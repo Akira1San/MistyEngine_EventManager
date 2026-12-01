@@ -14,11 +14,11 @@ public class EventManager : MonoBehaviour
         new Dictionary<string, ProgramFile>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> stamps =
         new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-    private readonly List<SheetInstance> sheets = new List<SheetInstance>();
 
     public IEventWorld World { get; private set; }
+    public EventRuntime Runtime { get; private set; }
     public int ProgramCount { get { return programs.Count; } }
-    public int SheetCount { get { return sheets.Count; } }
+    public int SheetCount { get { return Runtime.Sheets.Count; } }
 
     private string folder;
     private double lastPoll;
@@ -33,6 +33,7 @@ public class EventManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
         World = new MistyWorld();
+        Runtime = new EventRuntime(World);
         folder = ResolveGameFilesFolder();
     }
 
@@ -58,8 +59,7 @@ public class EventManager : MonoBehaviour
 
     public void Tick(double time)
     {
-        for (int i = 0; i < sheets.Count; i++)
-            sheets[i].Tick(time);
+        Runtime.Tick(time);
     }
 
     public static void Register(EventSheet sheet)
@@ -84,20 +84,21 @@ public class EventManager : MonoBehaviour
         var inst = new SheetInstance
         {
             Actor = sheet.gameObject,
+            ActorName = sheet.gameObject.name,
             Source = string.IsNullOrEmpty(sheet.EventFile) ? sheet.gameObject.name : sheet.EventFile,
         };
         ProgramFile program;
         if (programs.TryGetValue(inst.Source, out program))
             inst.Program = program;
-        sheets.Add(inst);
+        Runtime.Add(inst);
     }
 
     private void UnregisterInternal(EventSheet sheet)
     {
-        for (int i = sheets.Count - 1; i >= 0; i--)
+        for (int i = Runtime.Sheets.Count - 1; i >= 0; i--)
         {
-            if (sheets[i].Actor == sheet.gameObject)
-                sheets.RemoveAt(i);
+            if (Runtime.Sheets[i].Actor == sheet.gameObject)
+                Runtime.Remove(Runtime.Sheets[i]);
         }
     }
 
@@ -127,11 +128,11 @@ public class EventManager : MonoBehaviour
                 Debug.LogError("EventManager: " + name + ": " + e.Message);
             }
         }
-        for (int i = 0; i < sheets.Count; i++)
+        for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
-            if (programs.TryGetValue(sheets[i].Source, out program))
-                sheets[i].Program = program;
+            if (programs.TryGetValue(Runtime.Sheets[i].Source, out program))
+                Runtime.Sheets[i].Program = program;
         }
     }
 
@@ -160,10 +161,10 @@ public class EventManager : MonoBehaviour
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[key] = program;
                 stamps[key] = write;
-                for (int s = 0; s < sheets.Count; s++)
+                for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
-                    if (string.Equals(sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))
-                        sheets[s].Program = program;
+                    if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))
+                        Runtime.Sheets[s].Program = program;
                 }
                 Debug.Log("EventManager: reloaded " + key + ".events");
             }

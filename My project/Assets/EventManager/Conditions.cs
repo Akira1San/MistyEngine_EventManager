@@ -1,0 +1,189 @@
+using System.Collections.Generic;
+using Game;
+
+public enum ConditionKind
+{
+    Unknown,
+    Equal,
+    NotEqual,
+    Higher,
+    Lower,
+    ThingExists,
+    ThingMissing,
+    Chance,
+    KeyHeld,
+}
+
+public class ConditionNode
+{
+    public ConditionKind Kind = ConditionKind.Unknown;
+    public VariableValue Target = new VariableValue();
+    public ValueNode Right = new NumberValue();
+    public string Thing = "";
+    public double Percent;
+    public string Key = "";
+}
+
+public static class Conditions
+{
+    private static string Join(List<Token> words, int from, int toExclusive)
+    {
+        var parts = new List<string>();
+        for (int i = from; i < toExclusive; i++)
+            parts.Add(words[i].Text);
+        return string.Join(" ", parts);
+    }
+
+    private static VariableValue ReadVariable(List<Token> words, int from, int toExclusive)
+    {
+        var variable = new VariableValue();
+        int i = from;
+        if (i < toExclusive && (words[i].Text == "my" || words[i].Text == "me"))
+        {
+            variable.Owner = "my";
+            i++;
+        }
+        else if (i < toExclusive && words[i].Text == "global")
+        {
+            variable.Owner = "global";
+            i++;
+        }
+        if (i < toExclusive)
+            variable.Name = words[i].Text;
+        return variable;
+    }
+
+    private static ValueNode ReadValue(List<Token> words, int from)
+    {
+        if (from >= words.Count)
+            return new NumberValue();
+        Token t = words[from];
+        if (t.Type == TokenType.Number)
+            return new NumberValue { Line = t.Line, Value = t.Number };
+        if (t.Type == TokenType.Str)
+            return new TextValue { Line = t.Line, Text = t.Text };
+        if (t.Text == "true")
+            return new BooleanValue { Line = t.Line, Value = true };
+        if (t.Text == "false")
+            return new BooleanValue { Line = t.Line, Value = false };
+        return ReadVariable(words, from, words.Count);
+    }
+
+    public static ConditionNode Parse(List<Token> words)
+    {
+        var node = new ConditionNode();
+        if (words.Count < 2)
+            return node;
+        int first = 1;
+
+        if (words[first].Text == "chance" && first + 1 < words.Count)
+        {
+            string token = words[first + 1].Text;
+            if (token.EndsWith("%", System.StringComparison.Ordinal))
+                token = token.Substring(0, token.Length - 1);
+            double percent;
+            if (double.TryParse(token, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out percent))
+            {
+                node.Kind = ConditionKind.Chance;
+                node.Percent = percent;
+            }
+            return node;
+        }
+
+        int last = words.Count - 1;
+        if (words[last].Text == "held" && last - 1 >= first && words[last - 1].Text == "is")
+        {
+            node.Kind = ConditionKind.KeyHeld;
+            node.Key = Join(words, first, last - 1);
+            return node;
+        }
+
+        if (words[last].Text == "exists")
+        {
+            bool negated = last - 1 >= first && words[last - 1].Text == "not";
+            node.Kind = negated ? ConditionKind.ThingMissing : ConditionKind.ThingExists;
+            node.Thing = Join(words, first, negated ? last - 2 : last - 1);
+            return node;
+        }
+
+        int isIndex = -1;
+        for (int i = first; i < words.Count; i++)
+        {
+            if (words[i].Text == "is")
+            {
+                isIndex = i;
+                break;
+            }
+        }
+        if (isIndex < 0)
+            return node;
+
+        node.Target = ReadVariable(words, first, isIndex);
+        int valueIndex = isIndex + 1;
+        if (valueIndex < words.Count && words[valueIndex].Text == "not")
+        {
+            node.Kind = ConditionKind.NotEqual;
+            node.Right = ReadValue(words, valueIndex + 1);
+            return node;
+        }
+        if (valueIndex + 1 < words.Count && words[valueIndex].Text == "higher" && words[valueIndex + 1].Text == "than")
+        {
+            node.Kind = ConditionKind.Higher;
+            node.Right = ReadValue(words, valueIndex + 2);
+            return node;
+        }
+        if (valueIndex + 1 < words.Count && words[valueIndex].Text == "lower" && words[valueIndex + 1].Text == "than")
+        {
+            node.Kind = ConditionKind.Lower;
+            node.Right = ReadValue(words, valueIndex + 2);
+            return node;
+        }
+        node.Kind = ConditionKind.Equal;
+        node.Right = ReadValue(words, valueIndex);
+        return node;
+    }
+
+    public static bool Evaluate(ConditionNode node, EventContext context)
+    {
+        switch (node.Kind)
+        {
+            case ConditionKind.Equal:
+                return Compare(node, context, 0);
+            case ConditionKind.NotEqual:
+                return !Compare(node, context, 0);
+            case ConditionKind.Higher:
+                return Compare(node, context, 1);
+            case ConditionKind.Lower:
+                return Compare(node, context, -1);
+            case ConditionKind.ThingExists:
+                return context.Runtime.World.FindActor(node.Thing) != null;
+            case ConditionKind.ThingMissing:
+                return context.Runtime.World.FindActor(node.Thing) == null;
+            case ConditionKind.Chance:
+                return Rng.NextDouble() * 100.0 < node.Percent;
+            case ConditionKind.KeyHeld:
+                return context.Runtime.World.IsKeyHeld(node.Key);
+            default:
+                return false;
+        }
+    }
+
+    private static bool Compare(ConditionNode node, EventContext context, int mode)
+    {
+        ValueBox left = context.Read(node.Target);
+        ValueBox right = ValueEvaluator.Evaluate(node.Right, context.Resolve);
+        if (left.Kind == ValueKind.Text || right.Kind == ValueKind.Text)
+        {
+            bool equal = string.Equals(left.AsText(), right.AsText(), System.StringComparison.Ordinal);
+            return mode == 0 ? equal : !equal;
+        }
+        double a = left.AsNumber();
+        double b = right.AsNumber();
+        if (mode == 0)
+            return a == b;
+        if (mode == 1)
+            return a > b;
+        return a < b;
+    }
+}

@@ -1,0 +1,311 @@
+using System.Collections.Generic;
+using Game;
+using Misty;
+
+public class EventContext
+{
+    public GameObject Me;
+    public object Other;
+    public EventRuntime Runtime;
+    public SheetInstance Sheet;
+
+    public ValueBox Read(VariableValue variable)
+    {
+        ValueBox box;
+        if (variable.Owner == "my" || variable.Owner == "me")
+            box = Sheet.Variables.GetLocal(Me, variable.Name);
+        else if (variable.Owner == "other")
+            box = Sheet.Variables.GetLocal(Other, variable.Name);
+        else
+            box = Sheet.Variables.GetGlobal(variable.Name);
+        if (variable.Negated)
+            box = ValueBox.OfNumber(-box.AsNumber());
+        return box;
+    }
+
+    public ValueBox Resolve(VariableValue variable)
+    {
+        return Read(variable);
+    }
+
+    public ValueBox ReadMy(string name)
+    {
+        return Sheet.Variables.GetLocal(Me, name);
+    }
+
+    public ValueBox ReadGlobal(string name)
+    {
+        return Sheet.Variables.GetGlobal(name);
+    }
+
+    public void Write(VariableValue variable, ValueBox box)
+    {
+        if (variable.Owner == "my" || variable.Owner == "me")
+            Sheet.Variables.SetLocal(Me, variable.Name, box);
+        else if (variable.Owner == "other")
+            Sheet.Variables.SetLocal(Other, variable.Name, box);
+        else
+            Sheet.Variables.SetGlobal(variable.Name, box);
+    }
+}
+
+public class EventRuntime
+{
+    public IEventWorld World;
+    public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
+    public double Time;
+
+    private readonly HashSet<string> warnedActions = new HashSet<string>();
+    private bool sessionStarted;
+
+    public EventRuntime(IEventWorld world)
+    {
+        World = world;
+    }
+
+    public void Add(SheetInstance sheet)
+    {
+        sheet.AnchorTime = Time;
+        Sheets.Add(sheet);
+        sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Appears });
+        sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.SceneStart });
+    }
+
+    public void Remove(SheetInstance sheet)
+    {
+        Sheets.Remove(sheet);
+    }
+
+    public void Tick(double time)
+    {
+        Time = time;
+        var snapshot = new List<SheetInstance>(Sheets);
+
+        for (int s = 0; s < snapshot.Count; s++)
+            EnsureBuilt(snapshot[s]);
+
+        for (int s = 0; s < snapshot.Count; s++)
+        {
+            var fired = snapshot[s].FiredThisTick;
+            if (fired == null)
+                continue;
+            for (int i = 0; i < fired.Length; i++)
+                fired[i] = false;
+        }
+
+        if (!sessionStarted)
+        {
+            sessionStarted = true;
+            for (int s = 0; s < snapshot.Count; s++)
+                snapshot[s].PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.GameStart });
+        }
+
+        for (int s = 0; s < snapshot.Count; s++)
+            ResumeWaits(snapshot[s]);
+
+        for (int s = 0; s < snapshot.Count; s++)
+            DrainPushes(snapshot[s]);
+
+        for (int s = 0; s < snapshot.Count; s++)
+            PollTriggers(snapshot[s]);
+    }
+
+    private void EnsureBuilt(SheetInstance sheet)
+    {
+        if (sheet.Program == null)
+            return;
+        int count = sheet.Program.Events.Count;
+        if (sheet.FiredThisTick != null && sheet.FiredThisTick.Length == count)
+            return;
+        sheet.FiredThisTick = new bool[count];
+        sheet.LastFire = new double[count];
+        sheet.Triggers.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            sheet.Triggers.Add(Triggers.Classify(sheet.Program.Events[i].Trigger));
+            sheet.LastFire[i] = sheet.AnchorTime;
+        }
+    }
+
+    private void ResumeWaits(SheetInstance sheet)
+    {
+        for (int i = sheet.Waiting.Count - 1; i >= 0; i--)
+        {
+            PendingRun run = sheet.Waiting[i];
+            if (run.ResumeAt > Time)
+                continue;
+            sheet.Waiting.RemoveAt(i);
+            var context = new EventContext
+            {
+                Me = sheet.Actor,
+                Other = null,
+                Runtime = this,
+                Sheet = sheet,
+            };
+            RunBody(sheet, run.EventIndex, run.LineIndex, run.Gate, run.ConditionGate, context);
+        }
+    }
+
+    private void DrainPushes(SheetInstance sheet)
+    {
+        int pending = sheet.PushQueue.Count;
+        for (int k = 0; k < pending; k++)
+        {
+            PushSignal signal = sheet.PushQueue.Dequeue();
+            for (int i = 0; i < sheet.Triggers.Count; i++)
+            {
+                if (sheet.FiredThisTick[i])
+                    continue;
+                if (Matches(sheet, sheet.Triggers[i], signal))
+                    RunEvent(sheet, i, signal);
+            }
+        }
+    }
+
+    private void PollTriggers(SheetInstance sheet)
+    {
+        for (int i = 0; i < sheet.Triggers.Count; i++)
+        {
+            if (sheet.FiredThisTick[i])
+                continue;
+            TriggerDescriptor trigger = sheet.Triggers[i];
+            bool fired = false;
+            switch (trigger.Kind)
+            {
+                case TriggerKind.KeyHeld:
+                    fired = World.IsKeyHeld(trigger.Name);
+                    break;
+                case TriggerKind.EverySeconds:
+                    if (Time - sheet.LastFire[i] >= trigger.Seconds)
+                    {
+                        sheet.LastFire[i] = Time;
+                        fired = true;
+                    }
+                    break;
+            }
+            if (fired)
+                RunEvent(sheet, i, null);
+        }
+    }
+
+    private bool Matches(SheetInstance sheet, TriggerDescriptor trigger, PushSignal signal)
+    {
+        if (signal == null || trigger.Kind != signal.Kind)
+            return false;
+        switch (trigger.Kind)
+        {
+            case TriggerKind.SceneStart:
+            case TriggerKind.GameStart:
+            case TriggerKind.Appears:
+                return true;
+            case TriggerKind.KeyPressed:
+            case TriggerKind.KeyReleased:
+            case TriggerKind.MessageArrives:
+                return trigger.Name == signal.Name;
+            default:
+                return false;
+        }
+    }
+
+    private void RunEvent(SheetInstance sheet, int eventIndex, PushSignal signal)
+    {
+        sheet.FiredThisTick[eventIndex] = true;
+        var context = new EventContext
+        {
+            Me = sheet.Actor,
+            Other = signal != null ? signal.Other : null,
+            Runtime = this,
+            Sheet = sheet,
+        };
+        RunBody(sheet, eventIndex, 0, true, true, context);
+    }
+
+    private void RunBody(SheetInstance sheet, int eventIndex, int startIndex, bool gate, bool conditionGate, EventContext context)
+    {
+        List<BodyLineNode> body = sheet.Program.Events[eventIndex].Body;
+        for (int i = startIndex; i < body.Count; i++)
+        {
+            BodyLineNode line = body[i];
+            if (line.IsCondition)
+            {
+                ConditionNode condition = Conditions.Parse(line.Words);
+                bool result = Conditions.Evaluate(condition, context);
+                if (line.Words.Count > 0 && line.Words[0].Text == "unless")
+                    result = !result;
+                conditionGate = result;
+                gate = conditionGate;
+                continue;
+            }
+            if (line.IsOtherwise)
+            {
+                gate = !conditionGate;
+                continue;
+            }
+            if (!gate)
+                continue;
+            if (line.Statement != null && RunStatement(sheet, eventIndex, line, i, gate, conditionGate, context))
+                return;
+        }
+    }
+
+    private bool RunStatement(SheetInstance sheet, int eventIndex, BodyLineNode line, int lineIndex, bool gate, bool conditionGate, EventContext context)
+    {
+        StatementNode statement = line.Statement;
+        if (statement is SetNode set)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(set.Value, context.Resolve);
+            if (set.Op != '\0' && set.Right != null)
+            {
+                double left = value.AsNumber();
+                double right = ValueEvaluator.Evaluate(set.Right, context.Resolve).AsNumber();
+                value = ValueBox.OfNumber(ApplyOp(set.Op, left, right));
+            }
+            context.Write(set.Target, value);
+            return false;
+        }
+        if (statement is AddNode add)
+        {
+            ValueBox current = context.Read(add.Target);
+            double amount = ValueEvaluator.Evaluate(add.Amount, context.Resolve).AsNumber();
+            context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
+            return false;
+        }
+        if (statement is RawActionNode raw)
+        {
+            string word = raw.Words.Count > 0 ? raw.Words[0].Text : "";
+            if (word == "wait" && raw.Words.Count >= 3 && raw.Words[1].Type == TokenType.Number && raw.Words[2].Text == "seconds")
+            {
+                double seconds = raw.Words[1].Number;
+                sheet.Waiting.Add(new PendingRun
+                {
+                    EventIndex = eventIndex,
+                    LineIndex = lineIndex + 1,
+                    Gate = gate,
+                    ConditionGate = conditionGate,
+                    ResumeAt = Time + seconds,
+                });
+                return true;
+            }
+            if (word == "stop" && raw.Words.Count >= 3 && raw.Words[1].Text == "this" && raw.Words[2].Text == "event")
+                return true;
+            if (warnedActions.Add(word))
+                Debug.Log("EventRuntime: action not supported yet: " + word);
+            return false;
+        }
+        if (warnedActions.Add(statement.GetType().Name))
+            Debug.Log("EventRuntime: action not supported yet: " + statement.GetType().Name);
+        return false;
+    }
+
+    private static double ApplyOp(char op, double left, double right)
+    {
+        switch (op)
+        {
+            case '+': return left + right;
+            case '-': return left - right;
+            case '*': return left * right;
+            case '/': return right == 0 ? 0 : left / right;
+            default: return left;
+        }
+    }
+}

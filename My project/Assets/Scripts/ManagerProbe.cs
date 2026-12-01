@@ -1,12 +1,34 @@
+using Game;
 using Misty;
 
 public class ManagerProbe : MonoBehaviour
 {
+    private double nextLog;
+
     void Start()
     {
         var manager = EventManager.Instance;
         int programs = manager != null ? manager.ProgramCount : 0;
         int sheets = manager != null ? manager.SheetCount : 0;
         Debug.Log("ManagerProbe: programs=" + programs + " sheets=" + sheets);
+    }
+
+    void Update()
+    {
+        var manager = EventManager.Instance;
+        if (manager == null || manager.Runtime == null)
+            return;
+        if (Time.time < nextLog)
+            return;
+        nextLog = Time.time + 1.0;
+        var sheets = manager.Runtime.Sheets;
+        for (int i = 0; i < sheets.Count; i++)
+        {
+            var sheet = sheets[i];
+            if (sheet.Source != "RuntimeTest")
+                continue;
+            ValueBox step = sheet.Variables.GetLocal(sheet.Actor, "step");
+            Debug.Log("ManagerProbe: my step=" + step.AsNumber());
+        }
     }
 }

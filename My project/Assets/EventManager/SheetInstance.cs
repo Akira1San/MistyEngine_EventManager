@@ -4,18 +4,15 @@ using Misty;
 
 public class SheetInstance
 {
+    public GameObject Actor;
+    public string ActorName = "";
+    public string Source = "";
     public ProgramFile Program;
     public EventVariables Variables = new EventVariables();
-    public GameObject Actor;
-    public string Source = "";
-    public List<TriggerState> Triggers = new List<TriggerState>();
-
-    public void Tick(double time) { }
-}
-
-public class TriggerState
-{
-    public int EventIndex;
-    public double LastFire;
-    public bool FiredThisTick;
+    public List<TriggerDescriptor> Triggers = new List<TriggerDescriptor>();
+    public Queue<PushSignal> PushQueue = new Queue<PushSignal>();
+    public List<PendingRun> Waiting = new List<PendingRun>();
+    public bool[] FiredThisTick;
+    public double[] LastFire;
+    public double AnchorTime;
 }

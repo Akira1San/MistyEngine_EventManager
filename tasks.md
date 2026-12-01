@@ -192,6 +192,19 @@ Edit `Test.events` while in Play → Console shows `EventManager: reloaded Test.
 
 ### 6. Runtime core (`EventRuntime.cs` + minimal `Conditions.cs`)
 
+**Status: DONE** — runtime core written; verified against the parser AST and the generated Misty 0.5.0 API.
+- [x] `EventRuntime.cs` — tick loop (snapshot → clear FiredThisTick → resume waits → drain pushes → poll), `RunEvent`/`RunBody`, gates (`if`/`unless`/`otherwise`), `wait`/`stop this event`, `EventContext` (Read/Resolve/ReadMy/ReadGlobal/Write)
+- [x] `TriggerTypes.cs` — `TriggerKind`, `TriggerDescriptor`, `PushSignal`, `PendingRun`, plus `Triggers.Classify` (MVP: SceneStart/GameStart/Appears/EverySeconds)
+- [x] `Conditions.cs` — `ConditionKind` (Equal/NotEqual/Higher/Lower/ThingExists/ThingMissing/Chance/KeyHeld), `ConditionNode`, `Parse`, `Evaluate` via `ValueEvaluator` + `World`
+- [x] `RuntimeTest.events` — acceptance sheet
+- [x] `SheetInstance` expanded to full data shape; `EventManager` refactored to own an `EventRuntime` (Register/Unregister/Tick delegate to it)
+
+**Deviations / notes**
+- `PendingRun` gains an `EventIndex` field (the spec's `LineIndex`-only shape can't resume without knowing which event to continue).
+- `Triggers.Classify` is minimal here (SceneStart/GameStart/Appears/EverySeconds); Task 7 fills the rest of `Matches`/`TryPolled` and the message bus + variable watchers.
+- Global `EventRuntime` (this file) shadows the parser's `Game.EventRuntime` stub — no collision because the global namespace wins over `using Game;`.
+- `ManagerProbe` now also logs `my step` each second from the `RuntimeTest` sheet (Task 5 version only logged counts).
+
 **Files**
 - `My project\Assets\EventManager\EventRuntime.cs` — tick loop, `RunEvent`, gates, waits
 - `My project\Assets\EventManager\TriggerTypes.cs` — `TriggerKind`, `TriggerDescriptor`, `PushSignal`, `PendingRun`
