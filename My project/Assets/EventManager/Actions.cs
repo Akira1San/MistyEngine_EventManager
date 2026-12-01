@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using Game;
+
+public enum ActionVerb
+{
+    Unknown,
+    Move,
+    StopMoving,
+    Turn,
+    LookAt,
+    Face,
+    Teleport,
+    Scale,
+    Spawn,
+    Destroy,
+    SendMessage,
+    Set,
+    Add,
+    Hide,
+    Show,
+    Wait,
+    StopEvent,
+}
+
+public class ActionSpec
+{
+    public ActionVerb Verb = ActionVerb.Unknown;
+    public string Thing = "";
+    public string To = "";
+    public string Dir = "";
+    public double Number;
+    public bool HasNumber;
+    public ValueNode AmountNode;
+    public string Leftover = "";
+}
+
+public static class Actions
+{
+    private static bool IsWord(List<Token> words, int index, string text)
+    {
+        return index < words.Count && words[index].Type == TokenType.Word && words[index].Text == text;
+    }
+
+    private static bool IsNumber(List<Token> words, int index)
+    {
+        return index < words.Count && words[index].Type == TokenType.Number;
+    }
+
+    private static bool IsStr(List<Token> words, int index)
+    {
+        return index < words.Count && words[index].Type == TokenType.Str;
+    }
+
+    public static ActionSpec Parse(List<Token> words)
+    {
+        var spec = new ActionSpec();
+        if (words.Count == 0)
+            return spec;
+        spec.Leftover = words[0].Text;
+        string verb = words[0].Text;
+
+        switch (verb)
+        {
+            case "move":
+                spec.Verb = ActionVerb.Move;
+                if (words.Count >= 2)
+                    spec.Dir = words[1].Text;
+                if (IsWord(words, 2, "speed") && IsNumber(words, 3))
+                {
+                    spec.Number = words[3].Number;
+                    spec.HasNumber = true;
+                }
+                break;
+
+            case "stop":
+                if (IsWord(words, 1, "moving"))
+                    spec.Verb = ActionVerb.StopMoving;
+                else if (IsWord(words, 1, "this") && IsWord(words, 2, "event"))
+                    spec.Verb = ActionVerb.StopEvent;
+                break;
+
+            case "turn":
+                spec.Verb = ActionVerb.Turn;
+                if (words.Count >= 2)
+                    spec.Dir = words[1].Text;
+                if (IsNumber(words, 3))
+                {
+                    spec.Number = words[3].Number;
+                    spec.HasNumber = true;
+                }
+                break;
+
+            case "look":
+                if (IsWord(words, 1, "at") && words.Count >= 3)
+                {
+                    spec.Verb = ActionVerb.LookAt;
+                    spec.Thing = words[2].Text;
+                }
+                break;
+
+            case "face":
+                spec.Verb = ActionVerb.Face;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                break;
+
+            case "teleport":
+                spec.Verb = ActionVerb.Teleport;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                if (IsWord(words, 2, "to") && words.Count >= 4)
+                    spec.To = words[3].Text;
+                break;
+
+            case "scale":
+                spec.Verb = ActionVerb.Scale;
+                if (IsNumber(words, 1))
+                {
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                }
+                break;
+
+            case "spawn":
+                spec.Verb = ActionVerb.Spawn;
+                if (IsWord(words, 1, "prefab") && IsStr(words, 2))
+                {
+                    spec.Thing = words[2].Text;
+                    if (IsWord(words, 3, "at") && words.Count >= 5)
+                        spec.To = words[4].Text;
+                }
+                else
+                {
+                    if (words.Count >= 2)
+                        spec.Thing = words[1].Text;
+                    if (IsWord(words, 2, "at") && words.Count >= 4)
+                        spec.To = words[3].Text;
+                }
+                break;
+
+            case "destroy":
+                spec.Verb = ActionVerb.Destroy;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                break;
+
+            case "send":
+                if (IsWord(words, 1, "message") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.SendMessage;
+                    spec.Thing = words[2].Text;
+                    if (IsWord(words, 3, "to") && words.Count >= 5)
+                        spec.To = words[4].Text;
+                }
+                break;
+
+            case "hide":
+                spec.Verb = ActionVerb.Hide;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                break;
+
+            case "show":
+                spec.Verb = ActionVerb.Show;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                break;
+
+            case "wait":
+                spec.Verb = ActionVerb.Wait;
+                if (IsNumber(words, 1))
+                {
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                }
+                break;
+
+            case "set":
+                if (IsWord(words, 1, "scale") && IsWord(words, 2, "to"))
+                {
+                    spec.Verb = ActionVerb.Scale;
+                    if (IsNumber(words, 3))
+                    {
+                        spec.Number = words[3].Number;
+                        spec.HasNumber = true;
+                    }
+                }
+                else if (IsWord(words, 1, "time") && IsWord(words, 2, "scale") && IsWord(words, 3, "to"))
+                {
+                    spec.Verb = ActionVerb.Scale;
+                    if (IsNumber(words, 4))
+                    {
+                        spec.Number = words[4].Number;
+                        spec.HasNumber = true;
+                    }
+                }
+                break;
+        }
+        return spec;
+    }
+}

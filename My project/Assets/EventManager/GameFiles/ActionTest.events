@@ -1,0 +1,14 @@
+when scene starts
+	set my n to 0
+
+when W is held
+	move forward speed 4
+
+when T is pressed
+	teleport me to Marker
+
+when Space is pressed
+	spawn Bullet at me
+
+when message "boom" arrives
+	destroy me

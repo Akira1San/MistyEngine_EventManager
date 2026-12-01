@@ -379,10 +379,10 @@ public class EventRuntime
         }
         if (statement is RawActionNode raw)
         {
-            string word = raw.Words.Count > 0 ? raw.Words[0].Text : "";
-            if (word == "wait" && raw.Words.Count >= 3 && raw.Words[1].Type == TokenType.Number && raw.Words[2].Text == "seconds")
+            ActionSpec spec = Actions.Parse(raw.Words);
+            if (spec.Verb == ActionVerb.Wait)
             {
-                double seconds = raw.Words[1].Number;
+                double seconds = spec.HasNumber ? spec.Number : 0;
                 sheet.Waiting.Add(new PendingRun
                 {
                     EventIndex = eventIndex,
@@ -393,15 +393,118 @@ public class EventRuntime
                 });
                 return true;
             }
-            if (word == "stop" && raw.Words.Count >= 3 && raw.Words[1].Text == "this" && raw.Words[2].Text == "event")
+            if (spec.Verb == ActionVerb.StopEvent)
                 return true;
-            if (warnedActions.Add(word))
-                Debug.Log("EventRuntime: action not supported yet: " + word);
+            Execute(context, spec);
             return false;
         }
         if (warnedActions.Add(statement.GetType().Name))
             Debug.Log("EventRuntime: action not supported yet: " + statement.GetType().Name);
         return false;
+    }
+
+    private void Execute(EventContext context, ActionSpec spec)
+    {
+        switch (spec.Verb)
+        {
+            case ActionVerb.Move:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go == null)
+                    break;
+                Vector3 dir = DirVector(spec.Dir);
+                go.transform.position += dir * (float)spec.Number * Time.deltaTime;
+                break;
+            }
+            case ActionVerb.StopMoving:
+                break;
+            case ActionVerb.Turn:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go == null)
+                    break;
+                float sign = spec.Dir == "left" ? -1f : 1f;
+                go.transform.Rotate(0, sign * (float)spec.Number, 0);
+                break;
+            }
+            case ActionVerb.LookAt:
+            case ActionVerb.Face:
+            {
+                GameObject me = context.Me;
+                GameObject target = ResolveActor(context, spec.Thing);
+                if (me != null && target != null)
+                    me.transform.LookAt(target.transform.position);
+                break;
+            }
+            case ActionVerb.Teleport:
+            {
+                GameObject target = ResolveActor(context, spec.Thing);
+                GameObject dest = ResolveActor(context, spec.To);
+                if (target != null && dest != null)
+                    target.transform.position = dest.transform.position;
+                break;
+            }
+            case ActionVerb.Scale:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go != null)
+                    go.transform.localScale = Vector3.one * (float)spec.Number;
+                break;
+            }
+            case ActionVerb.Spawn:
+            {
+                GameObject template = GameObject.Find(spec.Thing);
+                GameObject dest = ResolveActor(context, spec.To);
+                if (template != null && dest != null)
+                    Misty.Object.Instantiate(template, dest.transform.position, Quaternion.identity);
+                break;
+            }
+            case ActionVerb.Destroy:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go != null)
+                    Misty.Object.Destroy(go);
+                break;
+            }
+            case ActionVerb.SendMessage:
+                SendMessage(spec.Thing, spec.To);
+                break;
+            case ActionVerb.Hide:
+            case ActionVerb.Show:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go != null)
+                    go.SetActive(spec.Verb == ActionVerb.Show);
+                break;
+            }
+            case ActionVerb.Set:
+            case ActionVerb.Add:
+                break;
+            default:
+                if (warnedActions.Add(spec.Leftover))
+                    Debug.Log("EventRuntime: action not supported yet: " + spec.Leftover);
+                break;
+        }
+    }
+
+    private static GameObject ResolveActor(EventContext context, string name)
+    {
+        if (string.IsNullOrEmpty(name) || name == "me")
+            return context.Me;
+        if (name == "other")
+            return context.Other as GameObject;
+        return context.Runtime.World.FindActor(name) as GameObject;
+    }
+
+    private static Vector3 DirVector(string dir)
+    {
+        switch (dir)
+        {
+            case "back": return new Vector3(0, 0, -1);
+            case "left": return new Vector3(-1, 0, 0);
+            case "right": return new Vector3(1, 0, 0);
+            default: return new Vector3(0, 0, 1);
+        }
     }
 
     private static double ApplyOp(char op, double left, double right)

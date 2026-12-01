@@ -36,6 +36,12 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox flag = sheet.Variables.GetLocal(sheet.Actor, "flag");
                 Debug.Log("ManagerProbe: my hits=" + hits.AsNumber() + " my flag=" + flag.AsText());
             }
+            else if (sheet.Source == "ActionTest")
+            {
+                ValueBox n = sheet.Variables.GetLocal(sheet.Actor, "n");
+                Vector3 pos = sheet.Actor.transform.position;
+                Debug.Log("ManagerProbe: my n=" + n.AsNumber() + " pos=" + pos.x + "," + pos.y + "," + pos.z);
+            }
         }
     }
 }

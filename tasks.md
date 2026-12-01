@@ -357,6 +357,17 @@ when my hits becomes 3
 
 ### 8. Actions (MVP)
 
+**Status: DONE** — MVP action parse + execute written; verified against the parser (RawActionNode for `move`/`teleport`/`spawn`/`destroy`/`set time scale`/etc.) and the generated Misty 0.5.0 API (`Transform.position/localScale/Rotate/LookAt`, `Object.Instantiate/Destroy`, `GameObject.SetActive`, `Time.deltaTime`, Vector3 ops).
+- [x] `Actions.cs` — `ActionVerb` (Move/StopMoving/Turn/LookAt/Face/Teleport/Scale/Spawn/Destroy/SendMessage/Set/Add/Hide/Show/Wait/StopEvent), `ActionSpec`, `Parse` for all MVP shapes
+- [x] `EventRuntime.cs` — `Execute(EventContext, ActionSpec)` switch + `ResolveActor` (me/other/name→FindActor) + `DirVector`; `RunStatement` now routes RawActionNode through `Actions.Parse`/`Execute` (Wait/StopEvent still handled by RunEvent)
+- [x] `ActionTest.events` — acceptance sheet
+- [x] `ManagerProbe` logs `my n` + position for the ActionTest sheet
+
+**Notes**
+- `set`/`add` arrive as `SetNode`/`AddNode` (Task 6) and are executed there; `Actions.Parse` only produces `Scale` for the raw `set scale to`/`set time scale to` forms (real `set <var>`/`add <n>` never reach RawActionNode).
+- `StopMoving` is a no-op in the MVP one-shot model; `Spawn` uses `GameObject.Find(Thing)` as the template (no prefab-path loader in the C# preview).
+- Unknown verb → one `EventRuntime: action not supported yet: <word>` log.
+
 **Files**
 - `My project\Assets\EventManager\Actions.cs` — MVP `ActionVerb`, `ActionSpec`, `Parse`
 - `My project\Assets\EventManager\EventRuntime.cs` — `Execute(EventContext, ActionSpec)` switch
