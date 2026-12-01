@@ -155,15 +155,19 @@ and `IsKeyHeld("w")` flips true while W is held in Play.
 
 ### 5. Components: `EventManager` + `EventSheet` + `SheetInstance` stub
 
+**Status: DONE** — all four files written; verified against the generated Misty 0.5.0 API (`Library/ScriptAssemblies/build/MistyEngine.cs`).
+- [x] `EventManager.cs` — singleton ticker/loader (Awake guard + DontDestroyOnLoad + MistyWorld; Start loads `*.events`; Update ticks + 0.25 s hot-reload poll; Register/Unregister queue sheets; reload keeps Variables)
+- [x] `EventSheet.cs` — `EventFile` + `UsePhysicsMovement`; Awake→Register, OnDestroy→Unregister
+- [x] `SheetInstance.cs` — stub (`Program`, `Variables`, `Actor`, `Source`, `Triggers`, `Tick(double){}`) + minimal `TriggerState` placeholder for Task 6
+- [x] `ManagerProbe.cs` — logs `ManagerProbe: programs=N sheets=N` at Start
+
 **Files**
 - `My project\Assets\EventManager\EventManager.cs` — singleton ticker/loader
 - `My project\Assets\EventManager\EventSheet.cs` — component with `EventFile`
 - `My project\Assets\EventManager\SheetInstance.cs` — minimal stub (Task 6 fills triggers/actions)
 - `My project\Assets\Scripts\ManagerProbe.cs` — acceptance probe
 
-**Path base**: `Application.persistentDataPath` is the project folder in the editor →
-`Path.Combine(Application.persistentDataPath, "Assets", "EventManager", "GameFiles")`.
-This is why `ParseTest`'s CWD-relative path failed earlier.
+**Path base (DEVIATION)**: `Application.persistentDataPath` does **not** exist in Misty 0.5.0 (confirmed against the API source), and ParseTest's CWD-relative path failed earlier. `EventManager.ResolveGameFilesFolder()` instead walks up from `AppContext.BaseDirectory`, `Directory.GetCurrentDirectory()`, and the executing assembly's directory to locate `Assets/EventManager/GameFiles`, falling back to the relative path.
 
 **EventManager**
 - `public static EventManager Instance;`
