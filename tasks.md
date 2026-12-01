@@ -1,0 +1,595 @@
+# Task list: EventManager → Misty Engine port
+
+## Overview
+
+Port a playable subset of the Flax EventManager into Misty Engine v0.5.0 as C# scripts (`using Misty;`, `class X : MonoBehaviour`).
+
+- **Misty build**: `C:\Users\plame\Downloads\MistyEngine-v0.5.0-windows-x64` (latest build; no 0.5.1 yet)
+- **Port project root**: `C:\Users\plame\Documents\akira\MistyEngine_EventManager\My project` (Misty 0.5.0 default 3D template; contains `Assets/`, `ProjectSettings/`, `Main.scene`)
+- **Plan folder**: `C:\Users\plame\Documents\akira\MistyEngine_EventManager\` (this `tasks.md` lives here, one level above the project)
+- **Flax reference**: `C:\Users\plame\Documents\akira\New\EventManager\EventManager\Source\Game`
+
+## Project facts
+
+- **Project root**: `C:\Users\plame\Documents\akira\MistyEngine_EventManager\My project`
+- **Misty build**: `C:\Users\plame\Downloads\MistyEngine-v0.5.0-windows-x64` (no 0.5.1 build yet)
+- **Template assets**: `Assets/Materials/{Accent,Platform}.mat`, `Assets/Scenes/Main.scene`
+- **`.meta` files**: every asset/folder has one; the editor writes them on import — commit them, don't hand-edit GUIDs
+- **Build Settings** (`ProjectSettings/BuildSettings.json`): lists scenes for File ▸ Build; add any new test scene there when testing builds
+
+## Decisions (confirmed)
+
+1. **Parser: keep full** — copy `Events/` verbatim (Ast, Lexer, Parser, WordRegistry, Values, EventFiles + exception types). Words we don't execute yet warn at runtime ("not supported in Misty port yet") instead of failing to parse.
+2. **Runtime: rewrite a slim core** — do NOT copy `EventRuntime.cs` (3,333 lines; calls Orders/Production/Research/Buffs/Weapons/Items/Spells/Save/Fog… directly and won't compile). Write `EventRuntime.cs` fresh (~800–1,200 lines) reusing `Ast`, `ValueBox`, `ValueEvaluator`, `Expressions`, `EventVariables`, plus the parse halves of `ActionWords`/`Conditions`/`Triggers`.
+3. **Bridge: rewrite** — `EventsManager` → `EventManager : MonoBehaviour` ticker/loader; `EventSheet` → component with `public string EventFile;`; `FlaxWorld` → `MistyWorld` slim `IEventWorld` adapter; `FlaxActions` → MVP word executors.
+
+## Layout inside the Misty project
+
+```
+My project/                    ← C:\Users\plame\Documents\akira\MistyEngine_EventManager\My project
+├─ Assets/
+│  ├─ EventManager/
+│  │  ├─ EventManager.cs       # singleton ticker, loads .events files, DontDestroyOnLoad
+│  │  ├─ EventSheet.cs         # component: public string EventFile; Register/Unregister
+│  │  ├─ EventRuntime.cs       # slim runtime: SheetInstance, Tick, gates, waits
+│  │  ├─ MistyWorld.cs         # slim IEventWorld over Misty.* (FindActor, NameOf, Actors, Distance, HasTag, IsKeyHeld…)
+│  │  ├─ EventWords.cs         # MVP triggers/actions/conditions executors
+│  │  ├─ Parser/               # copied verbatim from Flax Events/
+│  │  │  ├─ Ast.cs  Token.cs  Values.cs  Lexer.cs  EventParser.cs  WordRegistry.cs
+│  │  │  ├─ EventFiles.cs  LexException.cs  ParseException.cs
+│  │  └─ GameFiles/            # sample .events sheets
+│  ├─ Scenes/                  # Test.scene (Main.scene is the default template scene)
+│  ├─ Prefabs/                 # Bullet.prefab, Enemy.prefab
+│  └─ Editor/                  # optional custom inspector later
+├─ ProjectSettings/
+├─ .gitignore                  # Library/, Builds/ (default); add Logs/, Temp/, obj/, bin/, *.csproj.user, .vs/
+└─ README.md
+```
+
+## MVP vocabulary (v1)
+
+**Triggers**
+- `when scene starts` / `when game starts`
+- `when me appears`
+- `when <key> is pressed` / `is held` / `is released` (mouse buttons named like keys: "mouse 0", …)
+- `when every <n> seconds`
+- `when message "<name>" arrives`
+- `when <var> becomes <value>` / `when <var> changes`
+
+**Actions**
+- `move forward/back/left/right speed <n>` (transform movement)
+- `turn left/right degrees <n>` / `look at <thing>` / `face <thing>`
+- `teleport me to <thing>` / `teleport <thing> to <thing>`
+- `set scale …` / `scale …`
+- `spawn <thing> at <thing>` / `spawn prefab "<name>" at <thing>`
+- `destroy me` / `destroy <thing>`
+- `send message "<name>" [to <thing>]`
+- `set <var> to <value>` / `add <n> to <var>`
+- `hide me` / `show me`
+- `wait <n> seconds` / `stop this event`
+
+**Conditions** (gated under `unless`/`if`/`otherwise` lines)
+- `<var> is / is not / is higher than / is lower than <value>`
+- `<thing> exists` / `does not exist`
+- `chance <n>%`
+- `<key> is held`
+
+**Explicitly out of scope v1:** collisions/touch, navmesh `goto`, animations, UI/text, audio, scene load, RTS, inventory, spells.
+
+## Tasks
+
+### 1. Scaffold the Misty project
+- [x] Misty project created at `C:\Users\plame\Documents\akira\MistyEngine_EventManager\My project` (default template with `Main.scene`); `tasks.md` lives in `...\MistyEngine_EventManager\`
+- [x] `Assets/`, `ProjectSettings/` verified present; `Main.scene` opens in the editor
+- [ ] Extend `My project\.gitignore` (currently `Library/`, `Builds/`) with `Logs/`, `Temp/`, `obj/`, `bin/`, `*.csproj.user`, `.vs/`
+- [x] Play `Main.scene`: Scene Viewer renders, Console error-free, press Stop → back in editor (nothing moves yet — that's expected with no scripts attached)
+- [x] C# smoke test: add `My project\Assets\Scripts\Rotator.cs` (`transform.Rotate` every `Update`), attach it to a cube, Play → cube spins; keep it until we add EventManager
+Acceptance: editor starts, scene plays without errors, and C# scripts compile + run (Rotator spins).
+
+### 2. Import the Flax parser (`Events/`)
+- [x] Copy into `My project\Assets\EventManager\Parser/`: `Ast.cs`, `Token.cs`, `Values.cs`, `Lexer.cs`, `EventParser.cs`, `WordRegistry.cs`, `EventFiles.cs`, `LexException.cs`, `ParseException.cs`, `ProgramIncludes.cs`, `DialogueFileParser.cs`, `DialogueFiles.cs`, plus `Runtime\Conditions.cs` (`ConditionNode`), `Runtime\Bindings.cs` (`BindSpec`), `Runtime\DialogueProgram.cs` (`DialogueProgram`, `DialogueNodeDef`), `Runtime\Cooldowns.cs`
+- [ ] Keep `namespace Game` (parser classes don't derive MonoBehaviour, so they don't need file-name==class-name)
+- [x] Compile check: editor reports "C# scripts compiled." with no red underlines once a stub MonoBehaviour exists
+- [x] Write a throwaway `.events` in `My project\Assets\EventManager/GameFiles/` and confirm `EventParser.Parse` runs without throw (load via `System.IO.File.ReadAllText`) — confirmed compiles; runtime path for the stub is relative to the Misty project root, not `Assets/` (fix when wiring the real loader in Task 5)
+Acceptance: parser compiles and parses a sample sheet; unknown words inside sheets do not prevent load.
+
+### 3. Core value/variable layer
+- [x] Copy `Runtime/ValueBox.cs`, `ValueEvaluator.cs`, `Expressions.cs`, `EventVariables.cs`
+- [x] `Bindings.cs`: copied earlier (compiles standalone — pulls only `Cooldowns`, which is also in `Parser/`)
+Acceptance: compile; `EventVariables` can set/get globals and per-actor locals.
+
+### 4. Slim `IEventWorld` + `MistyWorld`
+
+**Files**
+- `My project\Assets\EventManager\IEventWorld.cs` — interface (MVP subset, `object` actors)
+- `My project\Assets\EventManager\MistyWorld.cs` — `public class MistyWorld : IEventWorld` + `NullEventWorld`
+- `My project\Assets\Scripts\WorldProbe.cs` — acceptance probe
+
+**Interface** (signatures copied from Flax `Runtime\EventWorld.cs`, MVP subset only; the rest is v2):
+```csharp
+using System.Collections.Generic;
+
+public interface IEventWorld
+{
+    bool IsKeyHeld(string key);
+    double Distance(object from, object to);
+    double Distance2D(object from, object to);
+    bool HasTag(object target, string tag);
+    string NameOf(object actor);
+    bool IsTouching(object a, object b);
+    bool IsMoving(object actor);
+    bool IsOnGround(object actor);
+    double Height(object actor);
+    object FindActor(string name);
+    IReadOnlyList<object> Actors();
+    IReadOnlyList<object> ActorsWithTag(string tag);
+    bool IsDescendantOf(object child, object root);
+    object ParentOf(object actor);
+}
+```
+Out of scope v1: UI/hover, animation progress, particles, gamepad, all RTS queries.
+
+**Misty mapping**
+| Method | Misty C# |
+|---|---|
+| `FindActor` | `GameObject.Find(name)` (active, exact name) |
+| `Actors` | `Object.FindObjectsOfType<MonoBehaviour>()` → `.gameObject`, dedupe |
+| `ActorsWithTag` | `GameObject.FindGameObjectsWithTag(tag)` |
+| `NameOf` | `((GameObject)actor).name` |
+| `HasTag` | `((GameObject)target).CompareTag(tag)` |
+| `Distance` / `Distance2D` | `Vector3.Distance` / XZ distance on `transform.position` |
+| `Height` | `transform.position.y` |
+| `IsOnGround` | `Physics.Raycast(pos, Vector3.down, out _, 0.1f)` |
+| `IsMoving` | `Rigidbody.velocity.magnitude > 0.01f`, else false |
+| `IsTouching` | distance < 0.5f (no colliders in MVP) |
+| `IsDescendantOf` / `ParentOf` | walk `transform.parent` |
+| `IsKeyHeld` | `Input.GetKey(KeyCode)` after `KeyNames.Normalize(key)` |
+
+**Key names**: add `static class KeyNames` mapping Flax sheet names → Misty (`"left shift"`→`LeftShift`, `"space"`→`Space`, `"w"`→`W`, `"mouse 0"`→`Mouse0`, …). Unknown names log once and return false (Task 7 triggers otherwise silently fail).
+
+**NullEventWorld**: same defaults as Flax `DefaultEventWorld` (FindActor→null, Actors→empty, IsOnGround→true, NameOf→ToString).
+
+**Acceptance**: `WorldProbe : MonoBehaviour` on the `Game` root logs at Start:
+`WorldProbe: FindActor("Player")=Player  Actors=N  IsOnGround=true`
+and `IsKeyHeld("w")` flips true while W is held in Play.
+
+### 5. Components: `EventManager` + `EventSheet` + `SheetInstance` stub
+
+**Files**
+- `My project\Assets\EventManager\EventManager.cs` — singleton ticker/loader
+- `My project\Assets\EventManager\EventSheet.cs` — component with `EventFile`
+- `My project\Assets\EventManager\SheetInstance.cs` — minimal stub (Task 6 fills triggers/actions)
+- `My project\Assets\Scripts\ManagerProbe.cs` — acceptance probe
+
+**Path base**: `Application.persistentDataPath` is the project folder in the editor →
+`Path.Combine(Application.persistentDataPath, "Assets", "EventManager", "GameFiles")`.
+This is why `ParseTest`'s CWD-relative path failed earlier.
+
+**EventManager**
+- `public static EventManager Instance;`
+- `Awake`: singleton guard (`Instance != null && Instance != this` → `Destroy(gameObject)`), `DontDestroyOnLoad(gameObject)`, create `MistyWorld` (Task 4).
+- `Start`: load every `*.events` in the folder → `Dictionary<string, ProgramFile>` via `EventParser.Parse(File.ReadAllText(path))`; log `EventManager: loaded N program(s)`; attach programs to sheets registered so far.
+- `Update`: `Tick(Time.time)`; every ~0.25 s poll `File.GetLastWriteTime` per file.
+- `Register(EventSheet)` / `Unregister(EventSheet)`: add/remove `SheetInstance`; if program already loaded, attach now; else queue.
+- Hot reload: on timestamp change → re-parse; replace `ProgramFile` in the cache; **keep** each `SheetInstance`'s `EventVariables` (globals + per-actor locals) and clear `FiredThisTick`; log `EventManager: reloaded <file>`.
+
+**EventSheet**
+- `public string EventFile = "";` (blank → `gameObject.name`), `public bool UsePhysicsMovement = false;`
+- `Awake`: `EventManager.Instance?.Register(this)` (queue if manager not ready).
+- `OnDestroy`: `EventManager.Instance?.Unregister(this)`.
+
+**SheetInstance (stub)**
+- `ProgramFile Program`, `EventVariables Variables`, `GameObject Actor`, `List<TriggerState> Triggers = new()`, `Tick(double time) { }` — Task 6 implements triggers/actions/waits.
+- Two sheets with the same `EventFile` share `Program` but get separate `SheetInstance`/`Variables`.
+
+**Acceptance**: `ManagerProbe : MonoBehaviour` on the `Game` root logs at Start:
+`ManagerProbe: programs=1  sheets=1`
+Edit `Test.events` while in Play → Console shows `EventManager: reloaded Test.events` without restarting.
+
+### 6. Runtime core (`EventRuntime.cs` + minimal `Conditions.cs`)
+
+**Files**
+- `My project\Assets\EventManager\EventRuntime.cs` — tick loop, `RunEvent`, gates, waits
+- `My project\Assets\EventManager\TriggerTypes.cs` — `TriggerKind`, `TriggerDescriptor`, `PushSignal`, `PendingRun`
+- `My project\Assets\EventManager\Conditions.cs` — MVP condition enum/node/parse/evaluate
+- `My project\Assets\EventManager\GameFiles\RuntimeTest.events` — acceptance sheet
+
+**Data types (MVP)**
+```csharp
+public enum TriggerKind { SceneStart, GameStart, Appears, KeyPressed, KeyHeld, KeyReleased,
+                          EverySeconds, MessageArrives, VarBecomes, VarChanges }
+
+public class TriggerDescriptor {
+    public TriggerKind Kind;
+    public string Name = "";      // key name, message name, variable name
+    public double Seconds;        // EverySeconds
+    public double Value;          // VarBecomes
+}
+
+public class PushSignal {
+    public TriggerKind Kind;
+    public string Name = "";
+    public object Other;
+}
+
+public class PendingRun {
+    public int LineIndex;
+    public bool Gate;
+    public bool ConditionGate;
+    public double ResumeAt;
+}
+```
+
+**SheetInstance (expand Task 5 stub)**
+`Actor` (GameObject), `ActorName`, `Source`, `Program`, `Variables`, `List<TriggerDescriptor> Triggers`, `Queue<PushSignal> PushQueue`, `List<PendingRun> Waiting`, `bool[] FiredThisTick`, `double[] LastFire`, `double AnchorTime`.
+
+**Tick(double time) order**
+1. `Time = time`; snapshot sheets.
+2. Clear `FiredThisTick[i] = false` for every sheet/event.
+3. **Resume waits**: for each sheet, move `Waiting` entries with `ResumeAt <= Time` back into execution at their saved `LineIndex`/`Gate`/`ConditionGate`.
+4. **Drain pushes**: for each sheet, dequeue `PushSignal`s; scan events top-to-bottom; skip `FiredThisTick[i]`; `Matches(sheet, Triggers[i], signal)` → `RunEvent(sheet, i, signal)`.
+5. **Poll triggers**: for each sheet/event not fired, `TryPolled` (KeyHeld, EverySeconds via `LastFire`, VarChanges via watch state).
+6. Clear one-shot push kinds (KeyPressed/Released) after the tick.
+
+**RunEvent(sheet, eventIndex, signal)**
+- Set `FiredThisTick[eventIndex] = true`; build `EventContext { Me = sheet.Actor, Other = signal.Other, Runtime = this, Sheet = sheet }`.
+- Walk `Program.Events[eventIndex].Body` with `gate = true`, `conditionGate = true`.
+- `unless <cond>` / `if <cond>`: evaluate → `conditionGate`; `gate = conditionGate`; `otherwise` → `gate = !conditionGate`.
+- Action lines run only while `gate` is true; a false gate skips until the next gate line.
+- `wait <n> seconds`: enqueue `PendingRun { LineIndex = i+1, Gate, ConditionGate, ResumeAt = Time + n }` and stop this event.
+- `stop this event`: stop this event.
+- Unknown action words: log once `EventRuntime: action not supported yet: <word>` and continue.
+
+**Conditions.cs (MVP)**
+`ConditionKind { Equal, NotEqual, Higher, Lower, ThingExists, ThingMissing, Chance, KeyHeld }`, `ConditionNode`, `Parse(List<Token>)`, `Evaluate(EventContext)` using `ValueEvaluator` + `World` (`FindActor`, `IsKeyHeld`). Unknown condition → `ConditionKind.Unknown` + one warning.
+
+**Acceptance**: `RuntimeTest.events`:
+```
+when scene starts
+  set my step to 0
+  add 1 to my step
+  wait 0.5 seconds
+  add 1 to my step
+
+when every 0.25 seconds
+  add 1 to my step
+```
+`ManagerProbe` logs `my step` each second; expected: +1 immediately, +1 after 0.5 s, then +1 per 0.25 s — proving order, wait resume, and once-per-tick.
+
+**Boundary with Task 7**: Task 6 defines the loop, `RunEvent`, gates, waits, and the MVP condition evaluator; Task 7 fills `Matches`/`TryPolled` for each `TriggerKind` and adds the message bus + variable watchers.
+
+### 7. Triggers (MVP)
+
+**Files**
+- `My project\Assets\EventManager\Triggers.cs` — `TriggerClassifier.Classify`, MVP `TriggerDescriptor`
+- `My project\Assets\EventManager\EventRuntime.cs` — add `Matches` / `TryPolled` (Task 6 owns the loop)
+- `My project\Assets\EventManager\GameFiles\TriggerTest.events` — acceptance sheet
+
+**TriggerDescriptor (MVP fields)**
+`Kind`, `Key` (key name), `RequireName` (message name), `Seconds` (Every), `WatchOwner` (`my`/`global`), `WatchName`, `WatchTarget` (ValueNode), `Threshold` (VarBecomes), `ExtraConditions` (from `and …`).
+
+**Classify (MVP shapes)**
+| Sheet line | Kind | Fields |
+|---|---|---|
+| `when scene starts` | `SceneStart` | — |
+| `when game starts` | `GameStart` | — |
+| `when me appears` | `Appears` | — |
+| `when <key> is pressed` | `KeyPressed` | `Key` |
+| `when <key> is held` | `KeyHeld` | `Key` |
+| `when <key> is released` | `KeyReleased` | `Key` |
+| `when every <n> seconds` | `Every` | `Seconds` |
+| `when message "<name>" arrives` | `Message` | `RequireName` |
+| `when <var> becomes <value>` | `WatchBecomes` | `WatchOwner/Name/Target`, `Threshold` |
+| `when <var> changes` | `WatchChanges` | `WatchOwner/Name` |
+
+Unknown shape → `TriggerKind.Unknown` + one warning at load; the event never fires.
+
+**Push signals (raised by EventManager each frame / by actions)**
+- `SceneStart` / `GameStart`: enqueued once (GameStart guarded by a `SessionStarted` flag).
+- `Appears`: enqueued when a sheet registers.
+- `KeyPressed` / `KeyReleased`: `EventManager.Update` polls `Input.GetKeyDown/Up` for the keys named in any sheet and enqueues per-sheet signals (only for keys actually used).
+- `MessageArrives`: `SendMessage(name, toName)` → if `toName` empty, enqueue to all sheets; else only sheets whose `Actor.name == toName`; signal carries `Name`.
+
+**Matches(sheet, descriptor, signal) (push)**
+- `descriptor.Kind == signal.Kind`.
+- `KeyPressed/KeyReleased/KeyHeld`: `descriptor.Key` equals the key name (normalized via `KeyNames`).
+- `Message`: `descriptor.RequireName == signal.Name`.
+- `SceneStart/GameStart/Appears`: always true.
+- `ExtraConditions`: all must evaluate true via `Conditions.Evaluate`.
+
+**TryPolled(sheet, eventIndex) (poll)**
+- `KeyHeld`: `World.IsKeyHeld(descriptor.Key)`.
+- `Every`: `Time - LastFire[i] >= Seconds` → fire and set `LastFire[i] = Time`.
+- `VarBecomes`: read current value; fire when `current == Threshold && last != Threshold`; store last.
+- `VarChanges`: fire when `current != last`; store last.
+- `WatchState` per event: `double LastValue; bool HasValue;`.
+
+**Message bus**: instance-level scan of sheets in `SendMessage`; no static state so multiple scenes don't leak.
+
+**Acceptance**: `TriggerTest.events`:
+```
+when scene starts
+  set my hits to 0
+
+when W is pressed
+  add 1 to my hits
+
+when every 1 seconds
+  add 1 to my hits
+
+when message "boom" arrives
+  add 10 to my hits
+
+when my hits becomes 3
+  set my flag to "three"
+```
+`ManagerProbe` logs `my hits` / `my flag`; press W, wait 1 s, `send message "boom"` from another sheet, and confirm each edge fires exactly once.
+
+### 8. Actions (MVP)
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs` — MVP `ActionVerb`, `ActionSpec`, `Parse`
+- `My project\Assets\EventManager\EventRuntime.cs` — `Execute(EventContext, ActionSpec)` switch
+- `My project\Assets\EventManager\GameFiles\ActionTest.events` — acceptance sheet
+
+**ActionVerb (MVP)**
+`Move, StopMoving, Turn, LookAt, Face, Teleport, Scale, Spawn, Destroy, SendMessage, Set, Add, Hide, Show` (`Wait`/`StopEvent` are executed by Task 6's `RunEvent`; parse them here).
+
+**ActionSpec (MVP fields)**
+`Verb`, `Thing` (target/actor/message name), `To` (destination), `Dir` (`forward/back/left/right`), `Number`, `HasNumber`, `AmountNode` (ValueNode), `Leftover`.
+
+**Parse shapes**
+| Sheet line | Verb | Fields |
+|---|---|---|
+| `move <dir> speed <n>` | `Move` | `Dir`, `Number` |
+| `stop moving` | `StopMoving` | — |
+| `turn <dir> degrees <n>` | `Turn` | `Dir`, `Number` |
+| `look at <thing>` / `face <thing>` | `LookAt`/`Face` | `Thing` |
+| `teleport me to <thing>` / `teleport <thing> to <thing>` | `Teleport` | `Thing`, `To` |
+| `set scale to <n>` / `scale <n>` | `Scale` | `Number` |
+| `spawn <thing> at <thing>` | `Spawn` | `Thing`, `To` |
+| `spawn prefab "<name>" at <thing>` | `Spawn` | `Thing` (template name), `To` |
+| `destroy me` / `destroy <thing>` | `Destroy` | `Thing` |
+| `send message "<name>" [to <thing>]` | `SendMessage` | `Thing` (message), `To` |
+| `set <var> to <value>` | `Set` | `Thing` (var), `AmountNode` |
+| `add <n> to <var>` | `Add` | `Thing` (var), `AmountNode` |
+| `hide me` / `show me` | `Hide`/`Show` | `Thing` |
+| `wait <n> seconds` | `Wait` | `Number` |
+| `stop this event` | `StopEvent` | — |
+
+Unknown verb → log once `EventRuntime: action not supported yet: <word>` and continue.
+
+**Execute (per verb)**
+- Resolve `me` = `context.Me`, `other` = `context.Other`, name → `World.FindActor(name)`.
+- `Move`: `transform.position += dirVector(Dir) * Number * Time.deltaTime` (one-shot per run; `when <key> is held` drives continuous movement).
+- `StopMoving`: no-op in MVP (one-shot model).
+- `Turn`: `transform.Rotate(0, (Dir=="left"?-1:1) * Number, 0)`.
+- `LookAt`/`Face`: `transform.LookAt(target.transform.position)`.
+- `Teleport`: `target.transform.position = dest.transform.position`.
+- `Scale`: `transform.localScale = Vector3.one * Number`.
+- `Spawn`: template = `GameObject.Find(Thing)` or `sheet.Template`; `Object.Instantiate(template, dest.transform.position, Quaternion.identity)`. No prefab-path loader in the C# preview — use a template actor named after the prefab.
+- `Destroy`: `Object.Destroy(target)`.
+- `SendMessage`: `EventManager.Instance.SendMessage(Thing, To)` (broadcast when `To` empty).
+- `Set`/`Add`: `sheet.Variables.SetLocal/SetGlobal` or `Add` via `ValueEvaluator`.
+- `Hide`/`Show`: `target.SetActive(false/true)`.
+
+**Acceptance**: `ActionTest.events`:
+```
+when scene starts
+  set my n to 0
+
+when W is held
+  move forward speed 4
+
+when T is pressed
+  teleport me to Marker
+
+when Space is pressed
+  spawn Bullet at me
+
+when message "boom" arrives
+  destroy me
+```
+`ManagerProbe` logs position / `my n`; hold W (cube moves), T (teleports to `Marker`), Space (spawns `Bullet`), and `send message "boom"` (cube destroyed).
+
+**Boundary**: Task 6 executes `wait`/`stop this event`; Task 8 parses all MVP verbs and executes the rest; Task 9 covers conditions (already partly in Task 6's evaluator).
+
+### 9. Conditions (MVP) — expand Task 6's `Conditions.cs`
+
+**Files**
+- `My project\Assets\EventManager\Conditions.cs` — expand the Task 6 evaluator
+- `My project\Assets\EventManager\GameFiles\ConditionTest.events` — acceptance sheet
+
+**ConditionKind (MVP)**
+`Equal, NotEqual, Higher, Lower, ThingExists, ThingMissing, KeyHeld, Chance, Moving, OnGround, HasTag` (Task 6 created the first 8; add `Moving`/`OnGround`/`HasTag` here).
+
+**ConditionNode (MVP fields)**
+`Kind`, `Owner` (`my`/`global`/empty), `Name` (variable), `Right` (ValueNode), `Thing` (actor name), `Key` (key name), `Tag`, `Percent`.
+
+**Parse shapes**
+| Sheet line | Kind | Fields |
+|---|---|---|
+| `<var> is <value>` | `Equal` | `Owner/Name`, `Right` |
+| `<var> is not <value>` | `NotEqual` | `Owner/Name`, `Right` |
+| `<var> is higher than <value>` | `Higher` | `Owner/Name`, `Right` |
+| `<var> is lower than <value>` | `Lower` | `Owner/Name`, `Right` |
+| `<thing> exists` | `ThingExists` | `Thing` |
+| `<thing> does not exist` | `ThingMissing` | `Thing` |
+| `chance <n>%` | `Chance` | `Percent` |
+| `<key> is held` | `KeyHeld` | `Key` |
+| `me is moving` | `Moving` | — |
+| `me is on ground` | `OnGround` | — |
+| `me has tag "<tag>"` | `HasTag` | `Tag` |
+
+Unknown shape → `ConditionKind.Unknown` + one warning; evaluates false.
+
+**Evaluate(EventContext)**
+- `Equal/NotEqual/Higher/Lower`: `ValueEvaluator.Evaluate(node.Right, context)` → `ValueBox`; read `Owner/Name` via `context.ReadMy`/`ReadGlobal`; compare numerically (or text for Equal/NotEqual).
+- `ThingExists/ThingMissing`: `World.FindActor(node.Thing) != null`.
+- `Chance`: `Random.value * 100 < node.Percent`.
+- `KeyHeld`: `World.IsKeyHeld(node.Key)`.
+- `Moving`/`OnGround`: `World.IsMoving(context.Me)` / `World.IsOnGround(context.Me)`.
+- `HasTag`: `World.HasTag(context.Me, node.Tag)`.
+
+**Gate integration** (already in Task 6's `RunEvent`): `unless`/`if` set `conditionGate`; `otherwise` inverts; actions run only while `gate` is true.
+
+**Acceptance**: `ConditionTest.events`:
+```
+when scene starts
+  set my hp to 10
+
+unless my hp is higher than 5
+  set my gate to "low"
+
+if my hp is lower than 20
+  set my gate to "hurt"
+
+when every 1 seconds
+  add -1 to my hp
+```
+`ManagerProbe` logs `my gate`; expected: `hurt` immediately, `low` after 5 s; `otherwise` flips the branch.
+
+**Boundary**: Task 6 creates `Conditions.cs` with the core 8 kinds + `Evaluate`; Task 9 adds `Moving`/`OnGround`/`HasTag`, the full parse table, and the gate acceptance test.
+
+### 10. Sample game test
+
+**Scene**: `My project\Assets\Scenes\Test.scene` (or repurpose `Main.scene`)
+
+**Hierarchy**
+- `Game` (empty) + `EventManager` + `ManagerProbe`
+- `Player` (cube) + `EventSheet` → `EventFile = "Player"`
+- `Enemy` (cube) + `EventSheet` → `EventFile = "Enemy"`
+- `Marker` (empty) at e.g. (5, 0, 0)
+- `Bullet` (small cube) — template actor; place far away or set inactive
+
+**`My project\Assets\EventManager\GameFiles\Player.events`**
+```
+when scene starts
+  set my hp to 3
+
+when W is held
+  move forward speed 4
+
+when S is held
+  move back speed 4
+
+when A is held
+  move left speed 4
+
+when D is held
+  move right speed 4
+
+when T is pressed
+  teleport me to Marker
+
+when Space is pressed
+  spawn Bullet at me
+
+when F is pressed
+  send message "die" to Enemy
+```
+
+**`My project\Assets\EventManager\GameFiles\Enemy.events`**
+```
+when scene starts
+  set my hp to 2
+
+when every 0.5 seconds
+  face Player
+  move forward speed 2
+
+when message "die" arrives
+  destroy me
+```
+
+**Notes**
+- `spawn Bullet at me` resolves the template via `GameObject.Find("Bullet")` (no prefab-path loader in the C# preview).
+- `send message "die" to Enemy` targets the sheet whose `Actor.name == "Enemy"`.
+- No collisions in MVP — "hit" is the `F` key; swap for a distance check later.
+- Enemy "chase" = `face Player` + `move forward` every 0.5 s (no navmesh in MVP).
+
+**Acceptance** (press Play):
+- WASD moves the Player cube; `T` teleports to `Marker`; `Space` spawns `Bullet` clones; `F` destroys `Enemy`.
+- `Enemy` turns toward `Player` and steps forward every 0.5 s.
+- Console: `EventManager: loaded 2 program(s)`, `ManagerProbe: programs=2 sheets=2`.
+- Add `Test.scene` to `ProjectSettings/BuildSettings.json` when testing a build.
+
+### 11. Hot reload + friendly errors
+
+**Files**
+- `My project\Assets\EventManager\EventManager.cs` — `CheckHotReload()` + `SwapProgram()`
+- `My project\Assets\EventManager\GameFiles\Player.events` — edit target for acceptance
+
+**Change detection**
+- `Dictionary<string, FileStamp>` where `FileStamp { DateTime LastWrite; ProgramFile Program; }`.
+- Every ~0.25 s in `Update`, for each watched file: if `File.GetLastWriteTime(path) != stamp.LastWrite` → re-parse.
+
+**Reload algorithm**
+1. `EventParser.Parse(File.ReadAllText(path))`.
+2. On success: replace `stamp.Program`; for every `SheetInstance` whose `Source == file` call `SwapSheetProgram(sheet, newProgram)`:
+   - keep `sheet.Variables` (globals + per-actor locals) untouched;
+   - clear `sheet.FiredThisTick`;
+   - set `sheet.LastFire[i] = Time` (avoid an immediate re-fire burst);
+   - keep `Waiting` entries (they resume against the new program by index).
+   - log `EventManager: reloaded <file>`.
+3. On failure (`ParseException`/`LexException`): log `EventManager: <file>:<line> <message>` and **keep the old program** — the sheet keeps playing.
+
+**Friendly errors**
+- Parse errors: `file:line` from the exception.
+- Runtime unknown action/trigger/condition: log once per word per session (`HashSet<string> _warned`), e.g. `EventRuntime: action not supported yet: <word>`.
+
+**Acceptance**
+- Play `Test.scene`; edit `Player.events` (`move forward speed 4` → `8`), save → Console `EventManager: reloaded Player.events`; cube moves faster without restarting Play.
+- Introduce a syntax error (e.g. `when W is press`), save → Console `EventManager: Player.events:<line> …`; old behavior continues until fixed.
+
+### 12. Docs
+
+**Files**
+- `C:\Users\plame\Documents\akira\MistyEngine_EventManager\README.md`
+- `C:\Users\plame\Documents\akira\New\Docs\misty-eventmanager-porting.md`
+
+**README.md sections**
+1. What this is — Misty port of the Flax EventManager (MVP subset).
+2. Requirements — Misty 0.5.0 build, .NET SDK 10.
+3. Open & run — open `My project` in Misty Hub, open `Test.scene`, Play.
+4. MVP word list — triggers/actions/conditions table (Tasks 7–9).
+5. Project layout — `Assets/EventManager/{Parser,GameFiles}`, `Assets/Scripts`.
+6. Known gaps — no collisions/navmesh/UI/audio/RTS; prefab loading via template actors; C# preview API gaps.
+7. Units — Flax cm → Misty m (÷100).
+
+**misty-eventmanager-porting.md sections**
+1. Flax→Misty API mapping table (`Actor`→`GameObject`, `FlaxWorld`→`MistyWorld`, etc.).
+2. Word coverage — implemented vs deferred.
+3. Architecture — parser reuse, slim runtime, bridge.
+4. Caveats — C# preview gaps, key-name mapping, path base (`Application.persistentDataPath`).
+5. Next steps — v2 list.
+
+**Acceptance**: both docs exist, accurate to implemented state, no stale claims.
+
+### 13. Stretch (v2) — not part of MVP
+
+Priority order:
+1. Collisions/distance (`touches`, `overlaps`, `near`) — colliders or distance checks.
+2. Navmesh `goto`/`arrives`/`sees` — `NavMeshAgent` (C# preview lacks it; Lua has it).
+3. Animations (`play anim`, `anim ends`) — `Animator` + events.
+4. Audio (`play sound`, `music`) — `AudioSource`.
+5. UI (`show text`, `hide`, buttons) — C# preview lacks UI; Lua has it.
+6. Scene load/restart (`load scene`, `restart`) — `SceneManager`.
+7. RTS (selection, resources, fog, production, orders).
+
+### 14. Definition of Done (milestone)
+
+- [ ] All acceptance probes pass (`WorldProbe`, `ManagerProbe`, `RuntimeTest`, `TriggerTest`, `ActionTest`, `ConditionTest`).
+- [ ] Sample game (`Test.scene`) runs end-to-end.
+- [ ] Hot reload works without restart.
+- [ ] Docs (README + porting) written and accurate.
+- [ ] Known gaps documented.
+- [ ] No compile errors; Console clean except expected warnings.
+
+## Open notes
+
+- Misty C# scripts are compiled into one `Assembly-CSharp.dll` (~0.2 s, recompiled on save). Play won't start while there are compile errors.
+- `namespace Game` classes (parser) compile fine; only MonoBehaviour scripts need file-name == class-name.
+- C# is *not* sandboxed like Misty Lua, so `System.IO.File.ReadAllText` for `.events` files works; `FileSystemWatcher` / polling works too.
+- v0.5.0 C# API still lacks CharacterController / Navigation / SpriteRenderer — our MVP uses transform/Rigidbody-free movement, which is fine.
+- **Unit convention:** the Flax source uses centimetres; Misty's guides use metres. Author `.events` speed values for Misty (Flax cm ÷ 100), e.g. `move forward speed 400` ≈ `move forward speed 4`. Review teleport distances, `near ... by N` thresholds, and gravity accordingly. Document the conversion in `README.md`.

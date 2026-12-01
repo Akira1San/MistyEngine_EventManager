@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+using Misty;
+
+public class MistyWorld : IEventWorld
+{
+    private static readonly HashSet<string> warnedKeys = new HashSet<string>();
+
+    private static GameObject Go(object actor)
+    {
+        return actor as GameObject;
+    }
+
+    public bool IsKeyHeld(string key)
+    {
+        KeyCode code;
+        if (!KeyNames.TryNormalize(key, out code))
+        {
+            if (warnedKeys.Add(key))
+                Debug.LogWarning("MistyWorld: unknown key name \"" + key + "\"");
+            return false;
+        }
+        return Input.GetKey(code);
+    }
+
+    public double Distance(object from, object to)
+    {
+        var a = Go(from);
+        var b = Go(to);
+        if (a == null || b == null)
+            return double.MaxValue;
+        return Vector3.Distance(a.transform.position, b.transform.position);
+    }
+
+    public double Distance2D(object from, object to)
+    {
+        var a = Go(from);
+        var b = Go(to);
+        if (a == null || b == null)
+            return double.MaxValue;
+        Vector3 pa = a.transform.position;
+        Vector3 pb = b.transform.position;
+        double dx = pa.x - pb.x;
+        double dz = pa.z - pb.z;
+        return Math.Sqrt(dx * dx + dz * dz);
+    }
+
+    public bool HasTag(object target, string tag)
+    {
+        var go = Go(target);
+        return go != null && go.CompareTag(tag);
+    }
+
+    public string NameOf(object actor)
+    {
+        var go = Go(actor);
+        return go == null ? "" : go.name;
+    }
+
+    public bool IsTouching(object a, object b)
+    {
+        var ga = Go(a);
+        var gb = Go(b);
+        if (ga == null || gb == null)
+            return false;
+        return Vector3.Distance(ga.transform.position, gb.transform.position) < 0.5f;
+    }
+
+    public bool IsMoving(object actor)
+    {
+        var go = Go(actor);
+        if (go == null)
+            return false;
+        var body = go.GetComponent<Rigidbody>();
+        return body != null && body.velocity.magnitude > 0.01f;
+    }
+
+    public bool IsOnGround(object actor)
+    {
+        var go = Go(actor);
+        if (go == null)
+            return true;
+        Vector3 pos = go.transform.position;
+        return Physics.Raycast(pos, Vector3.down, out RaycastHit hit, 0.1f);
+    }
+
+    public double Height(object actor)
+    {
+        var go = Go(actor);
+        return go == null ? 0.0 : go.transform.position.y;
+    }
+
+    public object FindActor(string name)
+    {
+        return GameObject.Find(name);
+    }
+
+    public IReadOnlyList<object> Actors()
+    {
+        var behaviours = Misty.Object.FindObjectsOfType<MonoBehaviour>();
+        var seen = new HashSet<GameObject>();
+        var result = new List<object>();
+        foreach (var behaviour in behaviours)
+        {
+            var go = behaviour.gameObject;
+            if (go != null && seen.Add(go))
+                result.Add(go);
+        }
+        return result;
+    }
+
+    public IReadOnlyList<object> ActorsWithTag(string tag)
+    {
+        var tagged = GameObject.FindGameObjectsWithTag(tag);
+        var result = new List<object>();
+        foreach (var go in tagged)
+            result.Add(go);
+        return result;
+    }
+
+    public bool IsDescendantOf(object child, object root)
+    {
+        var gc = Go(child);
+        var gr = Go(root);
+        if (gc == null || gr == null)
+            return ReferenceEquals(child, root);
+        Transform t = gc.transform;
+        while (t != null)
+        {
+            if (t.gameObject == gr)
+                return true;
+            t = t.parent;
+        }
+        return false;
+    }
+
+    public object ParentOf(object actor)
+    {
+        var go = Go(actor);
+        if (go == null || go.transform.parent == null)
+            return null;
+        return go.transform.parent.gameObject;
+    }
+}
+
+public class NullEventWorld : IEventWorld
+{
+    public bool IsKeyHeld(string key)
+    {
+        return false;
+    }
+
+    public double Distance(object from, object to)
+    {
+        return double.MaxValue;
+    }
+
+    public double Distance2D(object from, object to)
+    {
+        return double.MaxValue;
+    }
+
+    public bool HasTag(object target, string tag)
+    {
+        return false;
+    }
+
+    public string NameOf(object actor)
+    {
+        return actor == null ? "" : actor.ToString();
+    }
+
+    public bool IsTouching(object a, object b)
+    {
+        return false;
+    }
+
+    public bool IsMoving(object actor)
+    {
+        return false;
+    }
+
+    public bool IsOnGround(object actor)
+    {
+        return true;
+    }
+
+    public double Height(object actor)
+    {
+        return 0.0;
+    }
+
+    public object FindActor(string name)
+    {
+        return null;
+    }
+
+    public IReadOnlyList<object> Actors()
+    {
+        return new object[0];
+    }
+
+    public IReadOnlyList<object> ActorsWithTag(string tag)
+    {
+        return new object[0];
+    }
+
+    public bool IsDescendantOf(object child, object root)
+    {
+        return ReferenceEquals(child, root);
+    }
+
+    public object ParentOf(object actor)
+    {
+        return null;
+    }
+}
+
+public static class KeyNames
+{
+    private static readonly Dictionary<string, KeyCode> named = new Dictionary<string, KeyCode>
+    {
+        { "left shift", KeyCode.LeftShift },
+        { "right shift", KeyCode.RightShift },
+        { "shift", KeyCode.LeftShift },
+        { "left ctrl", KeyCode.LeftControl },
+        { "left control", KeyCode.LeftControl },
+        { "right ctrl", KeyCode.RightControl },
+        { "right control", KeyCode.RightControl },
+        { "ctrl", KeyCode.LeftControl },
+        { "left alt", KeyCode.LeftAlt },
+        { "right alt", KeyCode.RightAlt },
+        { "alt", KeyCode.LeftAlt },
+        { "space", KeyCode.Space },
+        { "space bar", KeyCode.Space },
+        { "enter", KeyCode.Return },
+        { "return", KeyCode.Return },
+        { "escape", KeyCode.Escape },
+        { "esc", KeyCode.Escape },
+        { "tab", KeyCode.Tab },
+        { "backspace", KeyCode.Backspace },
+        { "up", KeyCode.UpArrow },
+        { "up arrow", KeyCode.UpArrow },
+        { "down", KeyCode.DownArrow },
+        { "down arrow", KeyCode.DownArrow },
+        { "left", KeyCode.LeftArrow },
+        { "left arrow", KeyCode.LeftArrow },
+        { "right", KeyCode.RightArrow },
+        { "right arrow", KeyCode.RightArrow },
+        { "mouse 0", KeyCode.Mouse0 },
+        { "mouse 1", KeyCode.Mouse1 },
+        { "mouse 2", KeyCode.Mouse2 },
+    };
+
+    public static bool TryNormalize(string key, out KeyCode code)
+    {
+        code = KeyCode.None;
+        if (string.IsNullOrEmpty(key))
+            return false;
+        string normalized = key.Trim().ToLowerInvariant();
+        KeyCode mapped;
+        if (named.TryGetValue(normalized, out mapped))
+        {
+            code = mapped;
+            return true;
+        }
+        if (normalized.Length == 1)
+        {
+            char c = normalized[0];
+            if (c >= 'a' && c <= 'z')
+            {
+                code = (KeyCode)Enum.Parse(typeof(KeyCode), c.ToString().ToUpperInvariant());
+                return true;
+            }
+            if (c >= '0' && c <= '9')
+            {
+                code = (KeyCode)Enum.Parse(typeof(KeyCode), "Alpha" + c);
+                return true;
+            }
+        }
+        return false;
+    }
+}
