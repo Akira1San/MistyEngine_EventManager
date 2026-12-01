@@ -141,14 +141,14 @@ public class EventManager : MonoBehaviour
             }
             catch (Exception e)
             {
-                Debug.LogError("EventManager: " + name + ": " + e.Message);
+                Debug.LogError("EventManager: " + ErrorLocation(name, e) + " " + e.Message);
             }
         }
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
             if (programs.TryGetValue(Runtime.Sheets[i].Source, out program))
-                Runtime.Sheets[i].Program = program;
+                Runtime.SwapSheetProgram(Runtime.Sheets[i], program);
         }
     }
 
@@ -172,23 +172,32 @@ public class EventManager : MonoBehaviour
             }
             if (write == stamps[key])
                 continue;
+            stamps[key] = write;
             try
             {
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[key] = program;
-                stamps[key] = write;
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))
-                        Runtime.Sheets[s].Program = program;
+                        Runtime.SwapSheetProgram(Runtime.Sheets[s], program);
                 }
                 Debug.Log("EventManager: reloaded " + key + ".events");
             }
             catch (Exception e)
             {
-                Debug.LogError("EventManager: " + key + ": " + e.Message);
+                Debug.LogError("EventManager: " + ErrorLocation(key, e) + " " + e.Message);
             }
         }
+    }
+
+    private static string ErrorLocation(string name, Exception e)
+    {
+        if (e is ParseException parse)
+            return name + ":" + parse.Line;
+        if (e is LexException lex)
+            return name + ":" + lex.Line;
+        return name;
     }
 
     private static string ResolveGameFilesFolder()

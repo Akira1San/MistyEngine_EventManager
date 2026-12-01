@@ -56,6 +56,8 @@ public class EventRuntime
     public double Time;
 
     private readonly HashSet<string> warnedActions = new HashSet<string>();
+    private readonly HashSet<string> warnedTriggers = new HashSet<string>();
+    private readonly HashSet<string> warnedConditions = new HashSet<string>();
     private bool sessionStarted;
 
     public EventRuntime(IEventWorld world)
@@ -128,15 +130,44 @@ public class EventRuntime
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
-            sheet.Triggers.Add(TriggerClassifier.Classify(sheet.Program.Events[i].Trigger));
+            TriggerDescriptor trigger = TriggerClassifier.Classify(sheet.Program.Events[i].Trigger);
+            sheet.Triggers.Add(trigger);
             sheet.LastFire[i] = sheet.AnchorTime;
             sheet.Watch[i] = new WatchState();
+            WarnUnknownTrigger(sheet.Program.Events[i].Trigger, trigger);
         }
     }
 
     private static bool Alive(SheetInstance sheet)
     {
         return sheet != null && sheet.Actor != null;
+    }
+
+    public void SwapSheetProgram(SheetInstance sheet, ProgramFile program)
+    {
+        sheet.Program = program;
+        int count = program.Events.Count;
+        sheet.FiredThisTick = new bool[count];
+        sheet.LastFire = new double[count];
+        sheet.Watch = new WatchState[count];
+        sheet.Triggers.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            TriggerDescriptor trigger = TriggerClassifier.Classify(program.Events[i].Trigger);
+            sheet.Triggers.Add(trigger);
+            sheet.LastFire[i] = Time;
+            sheet.Watch[i] = new WatchState();
+            WarnUnknownTrigger(program.Events[i].Trigger, trigger);
+        }
+    }
+
+    private void WarnUnknownTrigger(List<Token> trigger, TriggerDescriptor descriptor)
+    {
+        if (descriptor.Kind != TriggerKind.Unknown)
+            return;
+        string word = trigger.Count > 0 ? trigger[0].Text : "?";
+        if (warnedTriggers.Add(word))
+            Debug.Log("EventRuntime: trigger not supported yet: " + word);
     }
 
     private void ResumeWaits(SheetInstance sheet)
@@ -352,6 +383,12 @@ public class EventRuntime
             if (line.IsCondition)
             {
                 ConditionNode condition = Conditions.Parse(line.Words);
+                if (condition.Kind == ConditionKind.Unknown && line.Words.Count > 1)
+                {
+                    string word = line.Words[1].Text;
+                    if (warnedConditions.Add(word))
+                        Debug.Log("EventRuntime: condition not supported yet: " + word);
+                }
                 bool result = Conditions.Evaluate(condition, context);
                 if (line.Words.Count > 0 && line.Words[0].Text == "unless")
                     result = !result;

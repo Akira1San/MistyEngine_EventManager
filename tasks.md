@@ -503,6 +503,15 @@ when every 1 seconds
 
 ### 10. Sample game test
 
+**Status: DONE** — verified in-editor (Play): WASD moves the Player cube, T teleports to Marker, Space spawns Bullet clones, F destroys the Enemy, Enemy faces/chases the Player, and stop→Play works after the re-Play fix.
+- [x] `Player.events` / `Enemy.events` created in `GameFiles/`
+- [x] `Main.scene` wired: EventManager + ManagerProbe on Game, EventSheet (EventFile=Player/Enemy) on Player/Enemy
+- [x] Re-Play fix: fresh EventManager takes over from a stale DontDestroyOnLoad instance; Start scans scene for sheets; RegisterInternal idempotent; EventRuntime skips dead actors; `Misty.Time.deltaTime` fully-qualified
+
+**Notes**
+- `spawn Bullet at me` creates a static clone — the bullet does not travel (no bullet-movement logic in MVP; add a `when every … move forward` sheet later).
+- Enemy "chase" = `face Player` + `move forward` every 0.5 s (no navmesh).
+
 **Scene**: `My project\Assets\Scenes\Test.scene` (or repurpose `Main.scene`)
 
 **Hierarchy**
@@ -565,6 +574,16 @@ when message "die" arrives
 - Add `Test.scene` to `ProjectSettings/BuildSettings.json` when testing a build.
 
 ### 11. Hot reload + friendly errors
+
+**Status: DONE** — hot reload re-parses changed `.events` and swaps the program into live sheets (keeps variables/waiting, clears FiredThisTick, LastFire=Time to avoid a re-fire burst); parse errors log `file:line` and keep the old program; unknown action/trigger/condition log once per word per session.
+- [x] `EventManager.CheckHotReload()` — 0.25 s poll, `stamps[key]=write` marked seen (no error spam), re-parse + `SwapSheetProgram` on success, keep old on failure
+- [x] `EventRuntime.SwapSheetProgram()` — rebuild triggers/arrays, keep `Variables`/`Waiting`, `LastFire[i]=Time`
+- [x] `ErrorLocation()` — `name:line` from `ParseException`/`LexException`
+- [x] Once-per-word warnings for unknown trigger (`WarnUnknownTrigger`) and condition (in `RunBody`); actions already via `warnedActions`
+
+**Notes**
+- On a failed reload the file's write time is still recorded, so the error logs once per bad save (not every 0.25 s); the next save re-parses.
+- `LoadAll` uses the same `SwapSheetProgram`/`ErrorLocation` path for the initial load.
 
 **Files**
 - `My project\Assets\EventManager\EventManager.cs` — `CheckHotReload()` + `SwapProgram()`
