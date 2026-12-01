@@ -437,6 +437,15 @@ when message "boom" arrives
 
 ### 9. Conditions (MVP) — expand Task 6's `Conditions.cs`
 
+**Status: DONE** — added `Moving`/`OnGround`/`HasTag` kinds, `Tag` field, parse shapes, and evaluate cases; verified `IEventWorld.IsMoving/IsOnGround/HasTag` exist.
+- [x] `Conditions.cs` — `ConditionKind` now includes `Moving`/`OnGround`/`HasTag`; `ConditionNode.Tag`; parse for `me is moving`, `me is on ground`, `me has tag "<tag>"` (placed before the generic `is` scan); Evaluate via `World.IsMoving/IsOnGround/HasTag(context.Me, …)`
+- [x] `ConditionTest.events` — acceptance sheet
+- [x] `ManagerProbe` logs `my hp` / `my gate` for the ConditionTest sheet
+
+**Notes / deviation**
+- The task's literal `ConditionTest.events` puts `unless`/`if` at column 0, which the parser rejects (`throw UnknownWord` — top-level lines must start with `when`/`include`/`bind`). The conditions are therefore indented under a `when`. To reproduce the acceptance behavior (hurt immediately, low after 5 s) the `if … hurt` runs under `scene starts` and the `unless … low` under `every 1 seconds`, so the gate re-evaluates as hp decays.
+- `ConditionNode` keeps `Target` (VariableValue) for Owner/Name instead of separate `Owner`/`Name` fields — equivalent.
+
 **Files**
 - `My project\Assets\EventManager\Conditions.cs` — expand the Task 6 evaluator
 - `My project\Assets\EventManager\GameFiles\ConditionTest.events` — acceptance sheet

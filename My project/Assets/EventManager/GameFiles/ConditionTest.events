@@ -1,0 +1,9 @@
+when scene starts
+	set my hp to 10
+	if my hp is lower than 20
+		set my gate to "hurt"
+
+when every 1 seconds
+	add -1 to my hp
+	unless my hp is higher than 5
+		set my gate to "low"

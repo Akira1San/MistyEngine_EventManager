@@ -42,6 +42,12 @@ public class ManagerProbe : MonoBehaviour
                 Vector3 pos = sheet.Actor.transform.position;
                 Debug.Log("ManagerProbe: my n=" + n.AsNumber() + " pos=" + pos.x + "," + pos.y + "," + pos.z);
             }
+            else if (sheet.Source == "ConditionTest")
+            {
+                ValueBox hp = sheet.Variables.GetLocal(sheet.Actor, "hp");
+                ValueBox gate = sheet.Variables.GetLocal(sheet.Actor, "gate");
+                Debug.Log("ManagerProbe: my hp=" + hp.AsNumber() + " my gate=" + gate.AsText());
+            }
         }
     }
 }

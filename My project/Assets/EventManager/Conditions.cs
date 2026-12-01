@@ -12,6 +12,9 @@ public enum ConditionKind
     ThingMissing,
     Chance,
     KeyHeld,
+    Moving,
+    OnGround,
+    HasTag,
 }
 
 public class ConditionNode
@@ -22,6 +25,7 @@ public class ConditionNode
     public string Thing = "";
     public double Percent;
     public string Key = "";
+    public string Tag = "";
 }
 
 public static class Conditions
@@ -121,6 +125,27 @@ public static class Conditions
             return node;
         }
 
+        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "moving")
+        {
+            node.Kind = ConditionKind.Moving;
+            return node;
+        }
+
+        if (toExclusive - first == 4 && words[first].Text == "me" && words[first + 1].Text == "is" &&
+            words[first + 2].Text == "on" && words[first + 3].Text == "ground")
+        {
+            node.Kind = ConditionKind.OnGround;
+            return node;
+        }
+
+        if (toExclusive - first == 4 && words[first].Text == "me" && words[first + 1].Text == "has" &&
+            words[first + 2].Text == "tag" && words[first + 3].Type == TokenType.Str)
+        {
+            node.Kind = ConditionKind.HasTag;
+            node.Tag = words[first + 3].Text;
+            return node;
+        }
+
         int isIndex = -1;
         for (int i = first; i < toExclusive; i++)
         {
@@ -178,6 +203,12 @@ public static class Conditions
                 return Rng.NextDouble() * 100.0 < node.Percent;
             case ConditionKind.KeyHeld:
                 return context.Runtime.World.IsKeyHeld(node.Key);
+            case ConditionKind.Moving:
+                return context.Runtime.World.IsMoving(context.Me);
+            case ConditionKind.OnGround:
+                return context.Runtime.World.IsOnGround(context.Me);
+            case ConditionKind.HasTag:
+                return context.Runtime.World.HasTag(context.Me, node.Tag);
             default:
                 return false;
         }
