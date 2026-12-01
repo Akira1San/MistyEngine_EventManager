@@ -1,8 +1,8 @@
 when scene starts
-	set my step to 0
-	add 1 to my step
-	wait 0.5 seconds
-	add 1 to my step
+  set my step to 0
+  add 1 to my step
+  wait 0.5 seconds
+  add 1 to my step
 
 when every 0.25 seconds
-	add 1 to my step
+  add 1 to my step

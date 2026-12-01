@@ -79,7 +79,12 @@ public class EventRuntime
     public void Tick(double time)
     {
         Time = time;
-        var snapshot = new List<SheetInstance>(Sheets);
+        var snapshot = new List<SheetInstance>();
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            if (Alive(Sheets[s]))
+                snapshot.Add(Sheets[s]);
+        }
 
         for (int s = 0; s < snapshot.Count; s++)
             EnsureBuilt(snapshot[s]);
@@ -127,6 +132,11 @@ public class EventRuntime
             sheet.LastFire[i] = sheet.AnchorTime;
             sheet.Watch[i] = new WatchState();
         }
+    }
+
+    private static bool Alive(SheetInstance sheet)
+    {
+        return sheet != null && sheet.Actor != null;
     }
 
     private void ResumeWaits(SheetInstance sheet)
@@ -267,6 +277,8 @@ public class EventRuntime
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
             if (!string.IsNullOrEmpty(toName) && !string.Equals(sheet.Actor.name, toName, System.StringComparison.OrdinalIgnoreCase))
                 continue;
             sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.MessageArrives, Name = name });
@@ -278,6 +290,8 @@ public class EventRuntime
         var keys = new HashSet<string>();
         for (int s = 0; s < Sheets.Count; s++)
         {
+            if (!Alive(Sheets[s]))
+                continue;
             var triggers = Sheets[s].Triggers;
             for (int i = 0; i < triggers.Count; i++)
             {
@@ -302,6 +316,8 @@ public class EventRuntime
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
             var triggers = sheet.Triggers;
             for (int i = 0; i < triggers.Count; i++)
             {
@@ -413,7 +429,7 @@ public class EventRuntime
                 if (go == null)
                     break;
                 Vector3 dir = DirVector(spec.Dir);
-                go.transform.position += dir * (float)spec.Number * Time.deltaTime;
+                go.transform.position += dir * (float)spec.Number * Misty.Time.deltaTime;
                 break;
             }
             case ActionVerb.StopMoving:

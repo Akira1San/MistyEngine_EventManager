@@ -27,14 +27,21 @@ public class EventManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
-            return;
+            Destroy(Instance.gameObject);
         }
         Instance = this;
+        pending.Clear();
         DontDestroyOnLoad(gameObject);
         World = new MistyWorld();
         Runtime = new EventRuntime(World);
         folder = ResolveGameFilesFolder();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+        pending.Clear();
     }
 
     void Start()
@@ -43,6 +50,9 @@ public class EventManager : MonoBehaviour
         for (int i = 0; i < pending.Count; i++)
             RegisterInternal(pending[i]);
         pending.Clear();
+        var sheets = FindObjectsOfType<EventSheet>();
+        for (int i = 0; i < sheets.Length; i++)
+            RegisterInternal(sheets[i]);
         Debug.Log("EventManager: loaded " + programs.Count + " program(s)");
     }
 
@@ -82,6 +92,11 @@ public class EventManager : MonoBehaviour
 
     private void RegisterInternal(EventSheet sheet)
     {
+        for (int i = 0; i < Runtime.Sheets.Count; i++)
+        {
+            if (Runtime.Sheets[i].Actor == sheet.gameObject)
+                return;
+        }
         var inst = new SheetInstance
         {
             Actor = sheet.gameObject,

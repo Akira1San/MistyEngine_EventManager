@@ -1,0 +1,23 @@
+when scene starts
+  set my hp to 3
+
+when W is held
+  move forward speed 4
+
+when S is held
+  move back speed 4
+
+when A is held
+  move left speed 4
+
+when D is held
+  move right speed 4
+
+when T is pressed
+  teleport me to Marker
+
+when Space is pressed
+  spawn Bullet at me
+
+when F is pressed
+  send message "die" to Enemy
