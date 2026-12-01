@@ -119,11 +119,13 @@ public class EventRuntime
             return;
         sheet.FiredThisTick = new bool[count];
         sheet.LastFire = new double[count];
+        sheet.Watch = new WatchState[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
-            sheet.Triggers.Add(Triggers.Classify(sheet.Program.Events[i].Trigger));
+            sheet.Triggers.Add(TriggerClassifier.Classify(sheet.Program.Events[i].Trigger));
             sheet.LastFire[i] = sheet.AnchorTime;
+            sheet.Watch[i] = new WatchState();
         }
     }
 
@@ -164,6 +166,13 @@ public class EventRuntime
 
     private void PollTriggers(SheetInstance sheet)
     {
+        var context = new EventContext
+        {
+            Me = sheet.Actor,
+            Other = null,
+            Runtime = this,
+            Sheet = sheet,
+        };
         for (int i = 0; i < sheet.Triggers.Count; i++)
         {
             if (sheet.FiredThisTick[i])
@@ -173,7 +182,7 @@ public class EventRuntime
             switch (trigger.Kind)
             {
                 case TriggerKind.KeyHeld:
-                    fired = World.IsKeyHeld(trigger.Name);
+                    fired = World.IsKeyHeld(trigger.Key);
                     break;
                 case TriggerKind.EverySeconds:
                     if (Time - sheet.LastFire[i] >= trigger.Seconds)
@@ -182,10 +191,33 @@ public class EventRuntime
                         fired = true;
                     }
                     break;
+                case TriggerKind.VarBecomes:
+                case TriggerKind.VarChanges:
+                    fired = PollWatch(sheet, i, trigger, context);
+                    break;
             }
-            if (fired)
+            if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
         }
+    }
+
+    private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
+    {
+        ValueBox current = context.Read(new VariableValue { Owner = trigger.WatchOwner, Name = trigger.WatchName });
+        double value = current.AsNumber();
+        WatchState state = sheet.Watch[index];
+        bool fired;
+        if (trigger.Kind == TriggerKind.VarBecomes)
+        {
+            fired = value == trigger.Threshold && (!state.HasValue || state.LastValue != trigger.Threshold);
+        }
+        else
+        {
+            fired = state.HasValue && value != state.LastValue;
+        }
+        state.LastValue = value;
+        state.HasValue = true;
+        return fired;
     }
 
     private bool Matches(SheetInstance sheet, TriggerDescriptor trigger, PushSignal signal)
@@ -197,13 +229,88 @@ public class EventRuntime
             case TriggerKind.SceneStart:
             case TriggerKind.GameStart:
             case TriggerKind.Appears:
-                return true;
+                break;
             case TriggerKind.KeyPressed:
             case TriggerKind.KeyReleased:
+                if (!string.Equals(trigger.Key, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             case TriggerKind.MessageArrives:
-                return trigger.Name == signal.Name;
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             default:
                 return false;
+        }
+        var context = new EventContext
+        {
+            Me = sheet.Actor,
+            Other = signal.Other,
+            Runtime = this,
+            Sheet = sheet,
+        };
+        return ExtraConditionsPass(trigger, context);
+    }
+
+    private static bool ExtraConditionsPass(TriggerDescriptor trigger, EventContext context)
+    {
+        for (int i = 0; i < trigger.ExtraConditions.Count; i++)
+        {
+            if (!Conditions.Evaluate(trigger.ExtraConditions[i], context))
+                return false;
+        }
+        return true;
+    }
+
+    public void SendMessage(string name, string toName)
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!string.IsNullOrEmpty(toName) && !string.Equals(sheet.Actor.name, toName, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.MessageArrives, Name = name });
+        }
+    }
+
+    public void PollKeyEdges()
+    {
+        var keys = new HashSet<string>();
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            var triggers = Sheets[s].Triggers;
+            for (int i = 0; i < triggers.Count; i++)
+            {
+                if (triggers[i].Kind == TriggerKind.KeyPressed || triggers[i].Kind == TriggerKind.KeyReleased)
+                    keys.Add(triggers[i].Key);
+            }
+        }
+        foreach (string key in keys)
+        {
+            KeyCode code;
+            if (!KeyNames.TryNormalize(key, out code))
+                continue;
+            if (Input.GetKeyDown(code))
+                EnqueueKey(key, TriggerKind.KeyPressed);
+            if (Input.GetKeyUp(code))
+                EnqueueKey(key, TriggerKind.KeyReleased);
+        }
+    }
+
+    private void EnqueueKey(string key, TriggerKind kind)
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            var triggers = sheet.Triggers;
+            for (int i = 0; i < triggers.Count; i++)
+            {
+                if (triggers[i].Kind == kind && string.Equals(triggers[i].Key, key, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    sheet.PushQueue.Enqueue(new PushSignal { Kind = kind, Name = key });
+                    break;
+                }
+            }
         }
     }
 

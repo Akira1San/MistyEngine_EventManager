@@ -14,5 +14,6 @@ public class SheetInstance
     public List<PendingRun> Waiting = new List<PendingRun>();
     public bool[] FiredThisTick;
     public double[] LastFire;
+    public WatchState[] Watch;
     public double AnchorTime;
 }

@@ -1,0 +1,14 @@
+when scene starts
+	set my hits to 0
+
+when W is pressed
+	add 1 to my hits
+
+when every 1 seconds
+	add 1 to my hits
+
+when message "boom" arrives
+	add 10 to my hits
+
+when my hits becomes 3
+	set my flag to "three"

@@ -277,6 +277,19 @@ when every 0.25 seconds
 
 ### 7. Triggers (MVP)
 
+**Status: DONE** — full trigger classification, push/poll matching, message bus, and variable watchers written; verified against the parser trigger shapes and the generated Misty 0.5.0 API (`Input.GetKeyDown/Up(KeyCode)`).
+- [x] `Triggers.cs` — `TriggerClassifier.Classify` for all MVP shapes (SceneStart/GameStart/Appears/KeyPressed/KeyHeld/KeyReleased/EverySeconds/MessageArrives/VarBecomes/VarChanges) + `and …` ExtraConditions
+- [x] `TriggerTypes.cs` — expanded `TriggerDescriptor` (Key/RequireName/Seconds/WatchOwner/Name/Target/Threshold/ExtraConditions) + `WatchState`
+- [x] `EventRuntime.cs` — full `Matches` (push, with ExtraConditions), `TryPolled`/`PollWatch` (KeyHeld/Every/VarBecomes/VarChanges via `WatchState`), `SendMessage` bus (toName filter), `PollKeyEdges`/`EnqueueKey`
+- [x] `TriggerTest.events` — acceptance sheet
+- [x] `EventManager.Update` calls `Runtime.PollKeyEdges()` before `Tick`; `ManagerProbe` logs `my hits`/`my flag`
+- [x] `Conditions.Parse(words, from, toExclusive)` overload added so trigger `and …` conditions parse without a leading `if`
+
+**Notes**
+- `TriggerKind` keeps the Task 6 names (`EverySeconds`/`MessageArrives`/`VarBecomes`/`VarChanges`) — semantically identical to the spec's `Every`/`Message`/`WatchBecomes`/`WatchChanges`.
+- `VarBecomes` fires on `current == Threshold && last != Threshold` (or first observation); `VarChanges` fires on `current != last` after the first observation.
+- `KeyHeld` stays a poll (not an edge); `KeyPressed`/`KeyReleased` are edge pushes polled in `EventManager.Update` only for keys actually used by some sheet.
+
 **Files**
 - `My project\Assets\EventManager\Triggers.cs` — `TriggerClassifier.Classify`, MVP `TriggerDescriptor`
 - `My project\Assets\EventManager\EventRuntime.cs` — add `Matches` / `TryPolled` (Task 6 owns the loop)

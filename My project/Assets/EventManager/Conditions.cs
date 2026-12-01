@@ -55,7 +55,12 @@ public static class Conditions
 
     private static ValueNode ReadValue(List<Token> words, int from)
     {
-        if (from >= words.Count)
+        return ReadValue(words, from, words.Count);
+    }
+
+    private static ValueNode ReadValue(List<Token> words, int from, int toExclusive)
+    {
+        if (from >= toExclusive)
             return new NumberValue();
         Token t = words[from];
         if (t.Type == TokenType.Number)
@@ -66,17 +71,26 @@ public static class Conditions
             return new BooleanValue { Line = t.Line, Value = true };
         if (t.Text == "false")
             return new BooleanValue { Line = t.Line, Value = false };
-        return ReadVariable(words, from, words.Count);
+        return ReadVariable(words, from, toExclusive);
     }
 
     public static ConditionNode Parse(List<Token> words)
     {
-        var node = new ConditionNode();
-        if (words.Count < 2)
-            return node;
-        int first = 1;
+        return ParseRange(words, 1, words.Count);
+    }
 
-        if (words[first].Text == "chance" && first + 1 < words.Count)
+    public static ConditionNode Parse(List<Token> words, int from, int toExclusive)
+    {
+        return ParseRange(words, from, toExclusive);
+    }
+
+    private static ConditionNode ParseRange(List<Token> words, int first, int toExclusive)
+    {
+        var node = new ConditionNode();
+        if (toExclusive - first < 1)
+            return node;
+
+        if (words[first].Text == "chance" && first + 1 < toExclusive)
         {
             string token = words[first + 1].Text;
             if (token.EndsWith("%", System.StringComparison.Ordinal))
@@ -91,7 +105,7 @@ public static class Conditions
             return node;
         }
 
-        int last = words.Count - 1;
+        int last = toExclusive - 1;
         if (words[last].Text == "held" && last - 1 >= first && words[last - 1].Text == "is")
         {
             node.Kind = ConditionKind.KeyHeld;
@@ -108,7 +122,7 @@ public static class Conditions
         }
 
         int isIndex = -1;
-        for (int i = first; i < words.Count; i++)
+        for (int i = first; i < toExclusive; i++)
         {
             if (words[i].Text == "is")
             {
@@ -121,26 +135,26 @@ public static class Conditions
 
         node.Target = ReadVariable(words, first, isIndex);
         int valueIndex = isIndex + 1;
-        if (valueIndex < words.Count && words[valueIndex].Text == "not")
+        if (valueIndex < toExclusive && words[valueIndex].Text == "not")
         {
             node.Kind = ConditionKind.NotEqual;
-            node.Right = ReadValue(words, valueIndex + 1);
+            node.Right = ReadValue(words, valueIndex + 1, toExclusive);
             return node;
         }
-        if (valueIndex + 1 < words.Count && words[valueIndex].Text == "higher" && words[valueIndex + 1].Text == "than")
+        if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "higher" && words[valueIndex + 1].Text == "than")
         {
             node.Kind = ConditionKind.Higher;
-            node.Right = ReadValue(words, valueIndex + 2);
+            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
             return node;
         }
-        if (valueIndex + 1 < words.Count && words[valueIndex].Text == "lower" && words[valueIndex + 1].Text == "than")
+        if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "lower" && words[valueIndex + 1].Text == "than")
         {
             node.Kind = ConditionKind.Lower;
-            node.Right = ReadValue(words, valueIndex + 2);
+            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
             return node;
         }
         node.Kind = ConditionKind.Equal;
-        node.Right = ReadValue(words, valueIndex);
+        node.Right = ReadValue(words, valueIndex, toExclusive);
         return node;
     }
 

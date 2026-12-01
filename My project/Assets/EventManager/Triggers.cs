@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using Game;
+
+public static class TriggerClassifier
+{
+    private static string[] Words(List<Token> tokens, int from, int toExclusive)
+    {
+        var words = new string[toExclusive - from];
+        for (int i = 0; i < words.Length; i++)
+            words[i] = tokens[from + i].Text;
+        return words;
+    }
+
+    private static bool Is(string[] words, int index, string text)
+    {
+        return index < words.Length && words[index] == text;
+    }
+
+    private static VariableValue ReadVariable(List<Token> tokens, int from, int toExclusive)
+    {
+        var variable = new VariableValue();
+        int i = from;
+        if (i < toExclusive && (tokens[i].Text == "my" || tokens[i].Text == "me"))
+        {
+            variable.Owner = "my";
+            i++;
+        }
+        else if (i < toExclusive && tokens[i].Text == "global")
+        {
+            variable.Owner = "global";
+            i++;
+        }
+        if (i < toExclusive)
+            variable.Name = tokens[i].Text;
+        return variable;
+    }
+
+    private static ValueNode ReadValue(List<Token> tokens, int from)
+    {
+        if (from >= tokens.Count)
+            return new NumberValue();
+        Token t = tokens[from];
+        if (t.Type == TokenType.Number)
+            return new NumberValue { Line = t.Line, Value = t.Number };
+        if (t.Type == TokenType.Str)
+            return new TextValue { Line = t.Line, Text = t.Text };
+        if (t.Text == "true")
+            return new BooleanValue { Line = t.Line, Value = true };
+        if (t.Text == "false")
+            return new BooleanValue { Line = t.Line, Value = false };
+        return ReadVariable(tokens, from, tokens.Count);
+    }
+
+    public static TriggerDescriptor Classify(List<Token> trigger)
+    {
+        int andIndex = -1;
+        for (int i = 0; i < trigger.Count; i++)
+        {
+            if (trigger[i].Type == TokenType.Word && trigger[i].Text == "and")
+            {
+                andIndex = i;
+                break;
+            }
+        }
+        int baseEnd = andIndex < 0 ? trigger.Count : andIndex;
+
+        var descriptor = ClassifyBase(trigger, baseEnd);
+
+        if (andIndex >= 0)
+        {
+            int start = andIndex + 1;
+            for (int i = andIndex + 1; i <= trigger.Count; i++)
+            {
+                if (i == trigger.Count || (trigger[i].Type == TokenType.Word && trigger[i].Text == "and"))
+                {
+                    if (i > start)
+                        descriptor.ExtraConditions.Add(Conditions.Parse(trigger, start, i));
+                    start = i + 1;
+                }
+            }
+        }
+        return descriptor;
+    }
+
+    private static TriggerDescriptor ClassifyBase(List<Token> trigger, int baseEnd)
+    {
+        var words = Words(trigger, 0, baseEnd);
+
+        if (baseEnd == 2 && Is(words, 0, "scene") && Is(words, 1, "starts"))
+            return new TriggerDescriptor { Kind = TriggerKind.SceneStart };
+        if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "starts"))
+            return new TriggerDescriptor { Kind = TriggerKind.GameStart };
+        if (baseEnd == 2 && Is(words, 0, "me") && Is(words, 1, "appears"))
+            return new TriggerDescriptor { Kind = TriggerKind.Appears };
+
+        if (baseEnd >= 3 && Is(words, 0, "every") && trigger[1].Type == TokenType.Number && Is(words, 2, "seconds"))
+            return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
+
+        if (baseEnd >= 3 && Is(words, 0, "message") && trigger[1].Type == TokenType.Str && Is(words, baseEnd - 1, "arrives"))
+            return new TriggerDescriptor { Kind = TriggerKind.MessageArrives, RequireName = trigger[1].Text };
+
+        if (baseEnd >= 3 && Is(words, baseEnd - 2, "is"))
+        {
+            string edge = words[baseEnd - 1];
+            if (edge == "pressed")
+                return new TriggerDescriptor { Kind = TriggerKind.KeyPressed, Key = Join(words, 0, baseEnd - 2) };
+            if (edge == "released")
+                return new TriggerDescriptor { Kind = TriggerKind.KeyReleased, Key = Join(words, 0, baseEnd - 2) };
+            if (edge == "held")
+                return new TriggerDescriptor { Kind = TriggerKind.KeyHeld, Key = Join(words, 0, baseEnd - 2) };
+        }
+
+        if (baseEnd >= 2 && Is(words, baseEnd - 1, "changes"))
+        {
+            VariableValue variable = ReadVariable(trigger, 0, baseEnd - 1);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.VarChanges,
+                WatchOwner = variable.Owner,
+                WatchName = variable.Name,
+            };
+        }
+
+        if (baseEnd >= 3 && Is(words, baseEnd - 2, "becomes"))
+        {
+            VariableValue variable = ReadVariable(trigger, 0, baseEnd - 2);
+            ValueNode target = ReadValue(trigger, baseEnd - 1);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.VarBecomes,
+                WatchOwner = variable.Owner,
+                WatchName = variable.Name,
+                WatchTarget = target,
+                Threshold = target is NumberValue number ? number.Value : 0,
+            };
+        }
+
+        return new TriggerDescriptor { Kind = TriggerKind.Unknown };
+    }
+
+    private static string Join(string[] words, int from, int toExclusive)
+    {
+        var parts = new List<string>();
+        for (int i = from; i < toExclusive; i++)
+            parts.Add(words[i]);
+        return string.Join(" ", parts);
+    }
+}

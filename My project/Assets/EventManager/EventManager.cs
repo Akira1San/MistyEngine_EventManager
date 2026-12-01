@@ -48,6 +48,7 @@ public class EventManager : MonoBehaviour
 
     void Update()
     {
+        Runtime.PollKeyEdges();
         Tick(Time.time);
         double now = Time.time;
         if (now - lastPoll >= 0.25)

@@ -25,10 +25,17 @@ public class ManagerProbe : MonoBehaviour
         for (int i = 0; i < sheets.Count; i++)
         {
             var sheet = sheets[i];
-            if (sheet.Source != "RuntimeTest")
-                continue;
-            ValueBox step = sheet.Variables.GetLocal(sheet.Actor, "step");
-            Debug.Log("ManagerProbe: my step=" + step.AsNumber());
+            if (sheet.Source == "RuntimeTest")
+            {
+                ValueBox step = sheet.Variables.GetLocal(sheet.Actor, "step");
+                Debug.Log("ManagerProbe: my step=" + step.AsNumber());
+            }
+            else if (sheet.Source == "TriggerTest")
+            {
+                ValueBox hits = sheet.Variables.GetLocal(sheet.Actor, "hits");
+                ValueBox flag = sheet.Variables.GetLocal(sheet.Actor, "flag");
+                Debug.Log("ManagerProbe: my hits=" + hits.AsNumber() + " my flag=" + flag.AsText());
+            }
         }
     }
 }
