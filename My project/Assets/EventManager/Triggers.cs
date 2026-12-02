@@ -113,6 +113,15 @@ public static class TriggerClassifier
                 return new TriggerDescriptor { Kind = TriggerKind.KeyHeld, Key = Join(words, 0, baseEnd - 2) };
         }
 
+        if (baseEnd >= 3 && Is(words, 0, "slider") && Is(words, baseEnd - 1, "changes"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.SliderChanged,
+                RequireName = Join(words, 1, baseEnd - 1),
+            };
+        }
+
         if (baseEnd >= 2 && Is(words, baseEnd - 1, "changes"))
         {
             VariableValue variable = ReadVariable(trigger, 0, baseEnd - 1);

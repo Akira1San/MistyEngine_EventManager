@@ -238,10 +238,32 @@ public class EventRuntime
                 case TriggerKind.VarChanges:
                     fired = PollWatch(sheet, i, trigger, context);
                     break;
+                case TriggerKind.SliderChanged:
+                {
+                    double value = PollSliderValue(trigger.RequireName);
+                    if (double.IsNaN(value))
+                        break;
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && value != state.LastValue;
+                    state.LastValue = value;
+                    state.HasValue = true;
+                    break;
+                }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
         }
+    }
+
+    private double PollSliderValue(string name)
+    {
+        GameObject go = World.FindActor(name) as GameObject;
+        if (go == null)
+            return double.NaN;
+        Slider slider = go.GetComponent<Slider>();
+        if (slider == null)
+            return double.NaN;
+        return slider.value;
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
@@ -612,6 +634,20 @@ public class EventRuntime
                 GameObject go = ResolveActor(context, spec.Thing);
                 if (go != null)
                     go.SetActive(spec.Verb == ActionVerb.Show);
+                break;
+            }
+            case ActionVerb.Toggle:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go == null)
+                    break;
+                Text text = go.GetComponent<Text>();
+                if (text != null)
+                {
+                    text.enabled = !text.enabled;
+                    break;
+                }
+                go.SetActive(!go.activeSelf);
                 break;
             }
             case ActionVerb.ShowText:

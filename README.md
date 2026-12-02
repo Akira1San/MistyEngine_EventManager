@@ -43,6 +43,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when message "<name>" arrives` | a sheet sends that message |
 | `when <var> becomes <value>` | the variable reaches the value |
 | `when <var> changes` | the variable changes |
+| `when slider <thing> changes` | the named Slider's value changes |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
@@ -68,6 +69,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `set progress of <thing> to <n>` | `Image.fillAmount` (0–1) |
 | `set color of <thing> to "r g b [a]"` | `Image` / `Text` color |
 | `print "<text>"` / `debug "<text>"` | write a line to the console |
+| `toggle <thing>` | flip a Text's enabled / a GameObject's active |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 

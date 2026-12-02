@@ -20,6 +20,7 @@ public enum ActionVerb
     Show,
     ShowText,
     HideText,
+    Toggle,
     Wait,
     StopEvent,
     PlaySound,
@@ -195,6 +196,12 @@ public static class Actions
                     if (words.Count >= 2)
                         spec.Thing = words[1].Text;
                 }
+                break;
+
+            case "toggle":
+                spec.Verb = ActionVerb.Toggle;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
                 break;
 
             case "wait":

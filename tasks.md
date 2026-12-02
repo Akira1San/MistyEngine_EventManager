@@ -704,6 +704,25 @@ when message "die" arrives
 
 **Acceptance**: put an `EventSheet` (`EventFile = PrintTest`) on `Game`; the console shows `scene started`, `tick` each second, and `T pressed` on `T`; `ManagerProbe` logs `my prints` (0 → 1 on `T`).
 
+### 22. Slider trigger + toggle (MVP)
+
+**Status: DONE** — `when slider <thing> changes` fires whenever the named `Slider`'s value changes (polled each tick), and `toggle <thing>` flips a target's visibility (`Text.enabled` for a Text, else `GameObject.SetActive`). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `TriggerTypes.cs` — `TriggerKind.SliderChanged`
+- [x] `Triggers.cs` — classify `when slider <thing> changes` (checked before the generic `<var> changes`)
+- [x] `EventRuntime.cs` — poll the slider value each tick (`PollSliderValue`), fire on change; `ActionVerb.Toggle` execute
+- [x] `Actions.cs` — `Toggle` verb + `toggle <thing>` parse
+- [x] `UITest.events` — `when slider HealthBar changes` + `toggle GameText` demo
+
+**Notes**
+- The slider is polled via `World.FindActor(name)` + `GetComponent<Slider>()`; a missing slider never fires (NaN guard).
+- `toggle light` flips the whole GameObject (the Misty C# API has no per-component Light toggle); `toggle` on a Text flips `Text.enabled`.
+
+**Files**
+- `My project\Assets\EventManager\TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`, `Actions.cs`
+- `My project\Assets\EventManager\GameFiles\UITest.events`
+
+**Acceptance**: drag the `HealthBar` slider → console prints `slider changed`; press `Y` → `Y: toggle GameText` and the GameText visibility flips.
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).

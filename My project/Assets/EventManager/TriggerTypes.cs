@@ -15,6 +15,7 @@ public enum TriggerKind
     VarBecomes,
     VarChanges,
     StateIs,
+    SliderChanged,
 }
 
 public class TriggerDescriptor

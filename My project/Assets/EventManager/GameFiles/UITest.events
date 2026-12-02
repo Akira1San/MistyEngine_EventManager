@@ -26,3 +26,10 @@ when H is pressed
 when U is pressed
   print "U: update label"
   set text of Label to "updated"
+
+when Y is pressed
+  print "Y: toggle GameText"
+  toggle GameText
+
+when slider HealthBar changes
+  print "slider changed"
