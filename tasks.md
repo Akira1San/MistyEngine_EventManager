@@ -619,7 +619,7 @@ when message "die" arrives
 
 **Files**
 - `C:\Users\plame\Documents\akira\MistyEngine_EventManager\README.md`
-- `C:\Users\plame\Documents\akira\New\Docs\misty-eventmanager-porting.md`
+- `C:\Users\plame\Documents\akira\MistyEngine_EventManager\misty-eventmanager-porting.md` (corrected: lives beside `tasks.md`, not `New/Docs/`)
 
 **README.md sections**
 1. What this is — Misty port of the Flax EventManager (MVP subset).
@@ -664,6 +664,27 @@ when message "die" arrives
 - The Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`) — the clip must be authored on the AudioSource component in the editor. `play sound "<name>"` resolves the actor (named `<name>`, or `at <thing>`, or Me) and plays its AudioSource.
 - `when "<name>" is done` is deferred (no registered trigger shape; would need an `isPlaying` poll).
 
+### 18. UI (MVP) — Text / Button
+
+**Status: DONE** — `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, and `set button <thing> enabled/disabled` written against the Misty 0.5.0 `UIBehaviour` API (`Text.text`, `Button.interactable`). Verified by compiling every source together with `Library/ScriptAssemblies/build/MistyEngine.cs` — 0 errors.
+- [x] `EventRuntime.cs` — `SetTextNode` → `SetText` (resolve actor → `Text.text`, optional reveal via `SetActive(true)`); `SetButtonEnabledNode` → `SetButtonEnabled` (`Button.interactable`); `ActionVerb.ShowText`/`HideText` → `FindGameText` (a `GameText` label, else the sheet actor's own `Text`)
+- [x] `Actions.cs` — `ShowText`/`HideText` verbs; `show text "..."` / `hide text` parsed out of the `show`/`hide` action words (so `show <thing>` / `hide <thing>` still work)
+- [x] `UITest.events` acceptance sheet; `ManagerProbe` logs `my shows` + `Label` text + `GameTextActive`
+
+**Notes / limitations**
+- The parser already produced `SetTextNode` / `SetButtonEnabledNode` (copied verbatim); until now they fell through `RunStatement` to the "action not supported yet" fallback.
+- `show text` / `hide text` target an actor named `GameText` with a `Text` component (Flax's convention); `set text of <thing>` targets any named actor with a `Text`.
+- `GameObject.Find` only finds *active* objects, so `set text of` a hidden label needs the label active first (the reveal step re-activates it once found).
+- Deferred (no runtime sprite/clip loading in the preview): `set image of <thing> to <sprite>`, `set portrait of`, `set progress of`, `set slider`, `set color of` — they log `action not supported yet: <Node>`.
+- No `Canvas`/`RectTransform` in the C# API; UI elements are GameObjects with `Text` / `Image` / `Button` (`UIBehaviour`) components.
+
+**Files**
+- `My project\Assets\EventManager\EventRuntime.cs` — `SetText` / `SetButtonEnabled` / `ShowText` / `HideText`
+- `My project\Assets\EventManager\Actions.cs` — `ShowText` / `HideText` parse
+- `My project\Assets\EventManager\GameFiles\UITest.events` — acceptance sheet
+
+**Acceptance**: add a `Label` (Text) and a `GameText` (Text) actor to the scene and an `EventSheet` (`EventFile = UITest`) on `Game`; `ManagerProbe` logs `Label="ready"`; `T` → `GameTextActive=true`; `H` → `GameTextActive=false`; `U` → `Label="updated"`.
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).
@@ -698,12 +719,13 @@ Priority order:
 
 ### 14. Definition of Done (milestone)
 
-- [ ] All acceptance probes pass (`WorldProbe`, `ManagerProbe`, `RuntimeTest`, `TriggerTest`, `ActionTest`, `ConditionTest`).
-- [ ] Sample game (`Test.scene`) runs end-to-end.
-- [ ] Hot reload works without restart.
-- [ ] Docs (README + porting) written and accurate.
-- [ ] Known gaps documented.
-- [ ] No compile errors; Console clean except expected warnings.
+**Review (Task 18 pass, 2026-12-02):**
+- [x] No compile errors — verified by compiling every source (EventManager + Scripts + `MistyEngine.cs`) with `dotnet build` (net10.0): **0 errors**; only the pre-existing `MistyEngine.cs` `AsyncOperation.Reset` warning. (Runtime Console still needs an in-editor Play.)
+- [x] Docs (README + porting) written and accurate — README Actions/Known-gaps and `misty-eventmanager-porting.md` updated for Task 18 (UI text/button); porting-doc path corrected to `MistyEngine_EventManager/misty-eventmanager-porting.md`.
+- [x] Known gaps documented — README + porting doc list UI-beyond-text/button, no `Canvas`, no runtime sprite/clip loading, prefab template, CWD-relative path base, key-name mapping, units.
+- [ ] All acceptance probes pass (`WorldProbe`, `ManagerProbe`, `RuntimeTest`, `TriggerTest`, `ActionTest`, `ConditionTest`, `UITest`) — **pending in-editor Play** (needs the Misty editor; not runnable here).
+- [ ] Sample game (`Test.scene`) runs end-to-end — **pending in-editor Play**.
+- [ ] Hot reload works without restart — **pending in-editor Play** (edit a `.events` while playing).
 
 ## Open notes
 

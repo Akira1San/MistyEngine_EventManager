@@ -1,0 +1,13 @@
+when scene starts
+  set my shows to 0
+  set text of Label to "ready"
+
+when T is pressed
+  show text "Game Over"
+  add 1 to my shows
+
+when H is pressed
+  hide text
+
+when U is pressed
+  set text of Label to "updated"

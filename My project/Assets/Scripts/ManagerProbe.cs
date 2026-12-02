@@ -63,6 +63,23 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox anims = sheet.Variables.GetLocal(sheet.Actor, "anims");
                 Debug.Log("ManagerProbe: my anims=" + anims.AsNumber());
             }
+            else if (sheet.Source == "UITest")
+            {
+                ValueBox shows = sheet.Variables.GetLocal(sheet.Actor, "shows");
+                string labelText = "";
+                GameObject labelGo = GameObject.Find("Label");
+                if (labelGo != null)
+                {
+                    Text label = labelGo.GetComponent<Text>();
+                    if (label != null)
+                        labelText = label.text;
+                }
+                bool gameTextActive = false;
+                GameObject gameText = GameObject.Find("GameText");
+                if (gameText != null)
+                    gameTextActive = gameText.activeSelf;
+                Debug.Log("ManagerProbe: my shows=" + shows.AsNumber() + " Label=\"" + labelText + "\" GameTextActive=" + gameTextActive);
+            }
         }
     }
 }

@@ -28,15 +28,18 @@ and next steps.
 ### Implemented (MVP)
 
 - **Triggers**: `scene starts`, `game starts`, `me appears`, `<key> is pressed/held/released`, `every <n> seconds`, `message "<name>" arrives`, `<var> becomes <value>`, `<var> changes`, plus `and <condition>` extras.
-- **Actions**: `move`, `stop moving`, `turn`, `look at`, `face`, `teleport`, `set scale`/`scale`, `spawn` (incl. `prefab "<name>"`), `destroy`, `send message`, `set`, `add`, `hide`, `show`, `wait`, `stop this event`.
+- **Actions**: `move`, `stop moving`, `turn`, `look at`, `face`, `teleport`, `set scale`/`scale`, `spawn` (incl. `prefab "<name>"`), `destroy`, `send message`, `set`, `add`, `hide`, `show`, `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, `set button <thing> enabled/disabled`, `wait`, `stop this event`.
 - **Conditions**: `is`, `is not`, `is higher than`, `is lower than`, `exists`, `does not exist`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
 
 ### Deferred (not in MVP)
 
-- Collisions, navmesh, UI, audio, RTS, inventory/equipment, objectives, save/load,
+- Collisions, navmesh, RTS, inventory/equipment, objectives, save/load,
   timers/cooldowns, and the full Flax word set. The parser already *recognizes*
   many of these words (they become `RawActionNode`/`Unknown` and log once), so
   they fail safe rather than crash.
+- **UI beyond text/button** — `set image of`, `set portrait of`, `set progress of`,
+  `set slider`, `set color of` (no runtime sprite/clip loading; no `Canvas` in the
+  C# API). `play music` / `loop music` are deferred for the same reason.
 
 ## 3. Architecture
 
@@ -71,12 +74,19 @@ and next steps.
 - **Re-Play** — `EventManager` is `DontDestroyOnLoad`; a fresh instance takes
   over from a stale one and the runtime skips destroyed actors, so stop→Play is
   stable.
+- **UI** — `Text` / `Image` / `Button` are `UIBehaviour` components on ordinary
+  GameObjects (no `Canvas`/`RectTransform` in the C# API). `set text of` /
+  `show text` / `hide text` / `set button … enabled` resolve the actor with
+  `GameObject.Find` (active objects only) and read/write the component; a
+  missing component warns once. `show text` / `hide text` use a `GameText` actor
+  by convention, falling back to the sheet's own `Text`.
 - **Units** — Flax cm → Misty m (÷100).
 
 ## 5. Next steps (v2)
 
 - Collisions + damage, navmesh or steering for chase, a real bullet with velocity.
-- Prefab/instantiate loader, UI/HUD bindings, audio.
+- Prefab/instantiate loader; UI/HUD beyond text/button (image swap, progress,
+  slider, color) once the preview exposes sprite loading and a canvas.
 - Flesh out the deferred word set (objectives, inventory, save/load, timers).
 - Replace the template-actor spawn and the CWD-relative path base once the
   preview exposes them.

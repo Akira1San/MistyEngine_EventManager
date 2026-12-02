@@ -443,6 +443,17 @@ public class EventRuntime
             sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.StateIs, Name = setState.State });
             return false;
         }
+        if (statement is SetTextNode setText)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(setText.Value, context.Resolve);
+            SetText(context, setText.Target, value.AsText(), setText.Reveal);
+            return false;
+        }
+        if (statement is SetButtonEnabledNode setButton)
+        {
+            SetButtonEnabled(context, setButton.Thing, setButton.Enabled);
+            return false;
+        }
         if (statement is RawActionNode raw)
         {
             ActionSpec spec = Actions.Parse(raw.Words);
@@ -584,6 +595,30 @@ public class EventRuntime
                     go.SetActive(spec.Verb == ActionVerb.Show);
                 break;
             }
+            case ActionVerb.ShowText:
+            {
+                GameObject label = FindGameText(context);
+                if (label == null)
+                {
+                    if (warnedActions.Add("showtext"))
+                        Debug.Log("EventRuntime: \"show text\" needs an actor named \"GameText\" with a Text component (or a Text on this sheet's actor)");
+                    break;
+                }
+                SetTextOnLabel(label, spec.Thing, true);
+                break;
+            }
+            case ActionVerb.HideText:
+            {
+                GameObject label = FindGameText(context);
+                if (label == null)
+                {
+                    if (warnedActions.Add("hidetext"))
+                        Debug.Log("EventRuntime: \"hide text\" needs an actor named \"GameText\" with a Text component");
+                    break;
+                }
+                label.SetActive(false);
+                break;
+            }
             case ActionVerb.Set:
             case ActionVerb.Add:
                 break;
@@ -601,6 +636,64 @@ public class EventRuntime
         if (name == "other")
             return context.Other as GameObject;
         return context.Runtime.World.FindActor(name) as GameObject;
+    }
+
+    private void SetText(EventContext context, string thing, string text, bool reveal)
+    {
+        if (string.IsNullOrEmpty(thing))
+        {
+            if (warnedActions.Add("settext-noname"))
+                Debug.Log("EventRuntime: \"set text of\" needs the name of the thing — like \"set text of ScoreLabel to Score\"");
+            return;
+        }
+        GameObject go = ResolveActor(context, thing);
+        Text label = go != null ? go.GetComponent<Text>() : null;
+        if (label == null)
+        {
+            if (warnedActions.Add("settext:" + thing))
+                Debug.Log("EventRuntime: \"set text of " + thing + "\" needs an actor with a Text component (couldn't find one named \"" + thing + "\")");
+            return;
+        }
+        SetTextOnLabel(go, text, reveal);
+    }
+
+    private void SetButtonEnabled(EventContext context, string thing, bool enabled)
+    {
+        if (string.IsNullOrEmpty(thing))
+        {
+            if (warnedActions.Add("setbutton-noname"))
+                Debug.Log("EventRuntime: \"set button\" needs the name of the button — like \"set button RestartButton enabled\"");
+            return;
+        }
+        GameObject go = ResolveActor(context, thing);
+        Button button = go != null ? go.GetComponent<Button>() : null;
+        if (button == null)
+        {
+            if (warnedActions.Add("setbutton:" + thing))
+                Debug.Log("EventRuntime: \"set button " + thing + " " + (enabled ? "enabled" : "disabled") + "\" needs an actor with a Button component (couldn't find one named \"" + thing + "\")");
+            return;
+        }
+        button.interactable = enabled;
+    }
+
+    private static void SetTextOnLabel(GameObject go, string text, bool reveal)
+    {
+        Text label = go.GetComponent<Text>();
+        if (label == null)
+            return;
+        if (reveal && !go.activeSelf)
+            go.SetActive(true);
+        label.text = text ?? "";
+    }
+
+    private static GameObject FindGameText(EventContext context)
+    {
+        GameObject go = GameObject.Find("GameText");
+        if (go != null && go.GetComponent<Text>() != null)
+            return go;
+        if (context.Me != null && context.Me.GetComponent<Text>() != null)
+            return context.Me;
+        return null;
     }
 
     private static Vector3 DirVector(string dir)

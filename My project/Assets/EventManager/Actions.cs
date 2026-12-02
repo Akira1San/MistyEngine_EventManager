@@ -18,6 +18,8 @@ public enum ActionVerb
     Add,
     Hide,
     Show,
+    ShowText,
+    HideText,
     Wait,
     StopEvent,
     PlaySound,
@@ -157,15 +159,31 @@ public static class Actions
                 break;
 
             case "hide":
-                spec.Verb = ActionVerb.Hide;
-                if (words.Count >= 2)
-                    spec.Thing = words[1].Text;
+                if (IsWord(words, 1, "text"))
+                {
+                    spec.Verb = ActionVerb.HideText;
+                }
+                else
+                {
+                    spec.Verb = ActionVerb.Hide;
+                    if (words.Count >= 2)
+                        spec.Thing = words[1].Text;
+                }
                 break;
 
             case "show":
-                spec.Verb = ActionVerb.Show;
-                if (words.Count >= 2)
-                    spec.Thing = words[1].Text;
+                if (IsWord(words, 1, "text"))
+                {
+                    spec.Verb = ActionVerb.ShowText;
+                    if (IsStr(words, 2))
+                        spec.Thing = words[2].Text;
+                }
+                else
+                {
+                    spec.Verb = ActionVerb.Show;
+                    if (words.Count >= 2)
+                        spec.Thing = words[1].Text;
+                }
                 break;
 
             case "wait":
