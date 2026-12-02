@@ -1,0 +1,557 @@
+{
+  "length": 1.0,
+  "loop": true,
+  "sample_rate": 30.0,
+  "curves": [
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00066855026,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0035112358,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0007907033,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 44.608906,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.033333335,
+          "value": 44.098732,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.06666667,
+          "value": 42.813942,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.1,
+          "value": 40.744312,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.13333334,
+          "value": 37.880165,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.16666667,
+          "value": 34.214966,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.2,
+          "value": 29.503954,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.23333333,
+          "value": 24.029894,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.26666668,
+          "value": 17.827082,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.3,
+          "value": 10.9402895,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.33333334,
+          "value": 3.4246376,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.36666667,
+          "value": -4.79005,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.4,
+          "value": -13.403319,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.43333334,
+          "value": -22.30757,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.46666667,
+          "value": -31.380096,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.5,
+          "value": -40.473698,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.53333336,
+          "value": -49.35073,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.56666666,
+          "value": -57.693916,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6,
+          "value": -65.05308,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6333333,
+          "value": -70.585625,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6666667,
+          "value": -72.97407,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.7,
+          "value": -71.67496,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.73333335,
+          "value": -68.005424,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.76666665,
+          "value": -63.45457,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8,
+          "value": -58.858215,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8333333,
+          "value": -54.61678,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8666667,
+          "value": -51.17919,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.9,
+          "value": -48.421547,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.93333334,
+          "value": -46.392616,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.96666664,
+          "value": -45.118122,
+          "tangent": "Linear"
+        },
+        {
+          "time": 1.0,
+          "value": -44.608887,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 15.982353,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.033333335,
+          "value": 15.6626215,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.06666667,
+          "value": 14.88355,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.1,
+          "value": 13.700079,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.13333334,
+          "value": 12.187909,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.16666667,
+          "value": 10.427732,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.2,
+          "value": 8.391138,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.23333333,
+          "value": 6.2629714,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.26666668,
+          "value": 4.070673,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.3,
+          "value": 1.8160927,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.33333334,
+          "value": -0.52381945,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.36666667,
+          "value": -3.0404353,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.4,
+          "value": -5.750582,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.43333334,
+          "value": -8.778911,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.46666667,
+          "value": -12.320331,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.5,
+          "value": -16.695807,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.53333336,
+          "value": -22.434132,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.56666666,
+          "value": -30.489853,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6,
+          "value": -42.666092,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6333333,
+          "value": -61.748512,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6666667,
+          "value": -88.41324,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.7,
+          "value": -114.176636,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.73333335,
+          "value": -132.37273,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.76666665,
+          "value": -143.83472,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8,
+          "value": -151.17247,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8333333,
+          "value": -156.07207,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8666667,
+          "value": -159.23816,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.9,
+          "value": -161.41197,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.93333334,
+          "value": -162.849,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.96666664,
+          "value": -163.69228,
+          "tangent": "Linear"
+        },
+        {
+          "time": 1.0,
+          "value": -164.01765,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -155.75,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.033333335,
+          "value": -155.97351,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.06666667,
+          "value": -156.5094,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.1,
+          "value": -157.29805,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.13333334,
+          "value": -158.25641,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.16666667,
+          "value": -159.29277,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.2,
+          "value": -160.36876,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.23333333,
+          "value": -161.32838,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.26666668,
+          "value": -162.11272,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.3,
+          "value": -162.67387,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.33333334,
+          "value": -162.96709,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.36666667,
+          "value": -162.93703,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.4,
+          "value": -162.50725,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.43333334,
+          "value": -161.57571,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.46666667,
+          "value": -159.97112,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.5,
+          "value": -157.39488,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.53333336,
+          "value": -153.3296,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.56666666,
+          "value": -146.83113,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6,
+          "value": -136.1121,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6333333,
+          "value": -118.398346,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.6666667,
+          "value": -93.02084,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.7,
+          "value": -68.434265,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.73333335,
+          "value": -51.327377,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.76666665,
+          "value": -40.864277,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8,
+          "value": -34.429638,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8333333,
+          "value": -30.329208,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.8666667,
+          "value": -27.802696,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.9,
+          "value": -26.141756,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.93333334,
+          "value": -25.083662,
+          "tangent": "Linear"
+        },
+        {
+          "time": 0.96666664,
+          "value": -24.479517,
+          "tangent": "Linear"
+        },
+        {
+          "time": 1.0,
+          "value": -24.24999,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.44050932,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.44050932,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.4405094,
+          "tangent": "Linear"
+        }
+      ]
+    }
+  ],
+  "events": []
+}

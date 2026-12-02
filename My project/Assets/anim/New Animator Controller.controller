@@ -1,0 +1,45 @@
+{
+  "parameters": [
+    {
+      "name": "attack",
+      "type": "Bool",
+      "default": 0.0
+    }
+  ],
+  "states": [
+    {
+      "name": "New State",
+      "motion": null,
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        -34.730732,
+        117.63053
+      ]
+    }
+  ],
+  "default_state": "New State",
+  "transitions": [],
+  "nodes": {
+    "entry": [
+      -250.0,
+      0.0
+    ],
+    "any_state": [
+      -2.3576245,
+      -215.25851
+    ],
+    "exit": [
+      350.0,
+      0.0
+    ],
+    "up": [
+      350.0,
+      -80.0
+    ]
+  }
+}

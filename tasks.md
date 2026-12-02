@@ -664,6 +664,27 @@ when message "die" arrives
 - The Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`) — the clip must be authored on the AudioSource component in the editor. `play sound "<name>"` resolves the actor (named `<name>`, or `at <thing>`, or Me) and plays its AudioSource.
 - `when "<name>" is done` is deferred (no registered trigger shape; would need an `isPlaying` poll).
 
+### 20. Music (later / deferred)
+
+**Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).
+- [ ] `play music "<name>"` / `loop music "<name>"` — play a pre-authored looping `AudioSource` (named bank, `loop = true`), one track at a time
+- [ ] `play music random from "a, b"` — pick one clip from the list
+- [ ] `when "<name>" is done` / music-fade edges — need an `isPlaying` poll or a track-done signal
+
+**Approach (when picked up):** same named-bank pattern as sound — one active GameObject per music clip with an `AudioSource` (`loop = true`); `play music` resolves and plays it, stopping the previous track first.
+
+### 19. Animations (MVP)
+
+**Status: DONE** — `play anim "<name>" [on <thing>]` / `loop anim "<name>" [on <thing>]` plays an `Animator` state. Verified `Animator.Play(string)` exists in the Misty 0.5.0 build.
+- [x] `ActionVerb.PlayAnimation`; `Actions.Parse` handles `play anim` / `loop anim` (with optional `on <thing>`)
+- [x] `EventRuntime.Execute` resolves the target (To → Me) and calls `Animator.Play(state)`; warns once if no Animator
+- [x] `AnimationTest.events` acceptance sheet; `ManagerProbe` logs `my anims`
+
+**Notes / limitation**
+- The clip/state must be authored on the `Animator` component in the editor; `Animator.Play(stateName)` jumps to that state (layer -1 searches every layer).
+- `stop anim`, `set anim speed`, and the `when anim "<name>" ends/starts/reaches/hits` triggers are deferred (no runtime handler / no clip-event API in the preview).
+- `loop anim` is treated the same as `play anim` for MVP (looping depends on the authored state's clip).
+
 ### 13. Stretch (v2) — not part of MVP
 
 Priority order:

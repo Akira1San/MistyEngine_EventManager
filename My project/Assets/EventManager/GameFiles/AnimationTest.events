@@ -1,0 +1,10 @@
+when scene starts
+	set my anims to 0
+
+when T is pressed
+	play anim "Attack"
+	add 1 to my anims
+
+when Y is pressed
+	play anim "Walk" on Player
+	add 1 to my anims

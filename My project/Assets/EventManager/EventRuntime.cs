@@ -557,6 +557,18 @@ public class EventRuntime
                     Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
                 break;
             }
+            case ActionVerb.PlayAnimation:
+            {
+                GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
+                if (target == null)
+                    break;
+                Animator animator = target.GetComponent<Animator>();
+                if (animator != null)
+                    animator.Play(spec.Thing);
+                else if (warnedActions.Add("anim:" + spec.Thing))
+                    Debug.Log("EventRuntime: no Animator on \"" + target.name + "\" for play anim \"" + spec.Thing + "\" — add an Animator with that state");
+                break;
+            }
             case ActionVerb.Hide:
             case ActionVerb.Show:
             {

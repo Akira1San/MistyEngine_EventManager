@@ -1,0 +1,3341 @@
+{
+  "length": 0.0,
+  "loop": true,
+  "sample_rate": 30.0,
+  "curves": [
+    {
+      "path": "sintel_rig/root",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00012427926,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.99998,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.019844193,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0010737169,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.040082727,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -2.6190646,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 174.29712,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -10.313873,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 8.2285824e-11,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0018548849,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.026373912,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 64.81847,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.R",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.015698558,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.R",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0009810269,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.R",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.03991095,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -2.5287035,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -175.56198,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 93.380585,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.010177974,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0012443003,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.03975161,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.8468298,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.014370626,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -1.7104403,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.9853577,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.R",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.R.socket2",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0041969446,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.R.socket2",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0012754701,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.R.socket2",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.04025209,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.R.socket2",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 85.449135,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.R.socket2",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -159.69565,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.R.socket2",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 105.448364,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.L",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.015698558,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.L",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0009810263,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.L",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.039863244,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.20942919,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 178.83209,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/hand_ik.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -91.63183,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.010177915,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0012462819,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.03975073,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.8633762,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.014902351,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.7128159,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.9822262,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-upper_arm_pole.L",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.00419695,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.001275468,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.04025209,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 85.44913,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 159.6948,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -105.44921,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -1.2023286e-9,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0010189583,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.042056203,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 83.394806,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99991,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99991,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.R",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0024826927,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.R",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0004762733,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.R",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00287263,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.R",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0024820191,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.R",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.00164442,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.R",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.01683665,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.R",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.93143994,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.R",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.1526309,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.R",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.93144,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.R.socket2",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.002494485,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.R.socket2",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0003796199,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.R.socket2",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.028747592,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.R.socket2",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -85.70278,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.R.socket2",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.98619,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.R.socket2",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.95735,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0024826927,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0004762733,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00287263,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.7653782,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 180.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0024821155,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0016445118,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.016836666,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -1.642395,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.9999,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99713,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.931596,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.1522443,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/VIS-thigh_pole.L",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.9315963,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.L.socket2",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.002494485,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.L.socket2",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0003796205,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.L.socket2",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.028747592,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.L.socket2",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -85.70278,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.L.socket2",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.9862,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-thigh.L.socket2",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.95729,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/DEF-hips",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 8.2285824e-11,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/DEF-hips",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0018548849,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/DEF-hips",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.026373912,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/DEF-hips",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 64.81847,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/DEF-hips",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/DEF-hips",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -6.191767e-11,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.00006277442,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.030452581,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.4571636,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.01569855,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0009810271,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.039910946,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 66.523094,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 145.20596,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 94.21346,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 248.52824,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00001619006,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/Bone",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 248.52826,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -18.439543,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 31.2434,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.9781,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.95216,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 31.242973,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.97427,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.9537,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-spine",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -18.439543,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-spine",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-spine",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-thigh.L.01",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 31.243387,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-thigh.L.01",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.99672,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-thigh.L.01",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.93912,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 31.2434,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.9781,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.95216,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-thigh.R.01",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 31.242947,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-thigh.R.01",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99667,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/DEF-thigh.R.01",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.93864,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 31.242973,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.97427,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.9537,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2/head",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.23398244,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2/head",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-head.socket2/head",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/foot_roll.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 10.195098,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/foot_roll.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.00041859737,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/foot_roll.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.9999,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/thigh_pole.L",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -5.7224312e-8,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/thigh_pole.L",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.01272439,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/thigh_pole.L",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.013496433,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/ribs",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 77.66338,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/ribs",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/ribs",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 66.27557,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/MCH-torso.01",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -75.49565,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/MCH-torso.01",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/MCH-torso.01",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -17.621452,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/DEF-ribs",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -17.621452,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/DEF-ribs",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/DEF-ribs",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 14.697677,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.013746208,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.058320075,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R/ORG-shin.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 14.696898,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R/ORG-shin.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.013746059,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R/ORG-shin.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.05832026,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.L/MCH-shin_ik.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 14.697677,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.L/MCH-shin_ik.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.013746208,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.L/MCH-shin_ik.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.058320075,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.R/MCH-shin_ik.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 14.696898,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.R/MCH-shin_ik.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.013746059,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/MCH-thigh_ik.R/MCH-shin_ik.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.05832026,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2/MCH-upper_arm.L.hinge/upper_arm.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.749617,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2/MCH-upper_arm.L.hinge/upper_arm.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -96.23173,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2/MCH-upper_arm.L.hinge/upper_arm.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -8.699532,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 46.151455,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -79.158455,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -28.209213,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 96.50263,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -79.15845,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 28.209244,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -96.50266,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/DEF-neck",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 46.151455,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/DEF-neck",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/DEF-neck",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-neck.02",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -79.10068,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-neck.02",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-neck.02",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-head.02",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -3.946971e-11,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-head.02",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0095989285,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-head.02",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0014087836,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-head.02",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -79.080795,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-head.02",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/MCH-head.02",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/shoulder.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -79.158455,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/shoulder.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -28.209213,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/shoulder.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 96.50263,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/shoulder.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -79.15845,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/shoulder.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 28.209244,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/shoulder.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -96.50266,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/ORG-foot.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -76.82077,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/ORG-foot.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.029744094,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/ORG-foot.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.010238556,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/DEF-shin.L.02",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/DEF-shin.L.02",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.021627149,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/DEF-shin.L.02",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R/ORG-shin.R/ORG-foot.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -76.820694,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R/ORG-shin.R/ORG-foot.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.03472543,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.R/ORG-shin.R/ORG-foot.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.011921173,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2/MCH-upper_arm.L.hinge/upper_arm.L/forearm.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.1744438,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2/MCH-upper_arm.L.hinge/upper_arm.L/forearm.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 4.926779,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/MCH-upper_arm.L.socket2/MCH-upper_arm.L.hinge/upper_arm.L/forearm.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -5.82132,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck/ORG-head",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -28.432804,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck/ORG-head",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck/ORG-head",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck/DEF-head",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -28.432804,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck/DEF-head",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-neck/DEF-head",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.393305,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -93.56948,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -1.6080736,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/DEF-upper_arm.L.01",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.308228,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/DEF-upper_arm.L.01",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -96.09851,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/DEF-upper_arm.L.01",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -2.5289352,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/MCH-upper_arm_ik.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.393305,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/MCH-upper_arm_ik.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -93.56948,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/MCH-upper_arm_ik.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -1.6080736,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/upper_arm_pole.L",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0030066553,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/upper_arm_pole.L",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.011011405,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/upper_arm_pole.L",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.00017592157,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.401993,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 93.935616,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.750882,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/DEF-upper_arm.R.01",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.326424,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/DEF-upper_arm.R.01",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 96.10121,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/DEF-upper_arm.R.01",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 2.5398903,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/MCH-upper_arm_ik.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 21.401993,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/MCH-upper_arm_ik.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 93.935616,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/MCH-upper_arm_ik.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.750882,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/upper_arm_pole.R",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0040735244,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/upper_arm_pole.R",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.011462655,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/upper_arm_pole.R",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.00016133588,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/ORG-foot.L/ORG-toe.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 22.58026,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/ORG-foot.L/ORG-toe.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99998,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-thigh.L/ORG-shin.L/ORG-foot.L/ORG-toe.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/MCH-foot.L.rocker.01/MCH-foot.L.rocker.02/MCH-foot.L.roll.01/MCH-foot.L.roll.02",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00048828122,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/MCH-foot.L.rocker.01/MCH-foot.L.rocker.02/MCH-foot.L.roll.01/MCH-foot.L.roll.02",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.9992,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/MCH-foot.L.rocker.01/MCH-foot.L.rocker.02/MCH-foot.L.roll.01/MCH-foot.L.roll.02",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 180.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -64.81845,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99998,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.99995,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-hips.reverse",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -1.1622603e-9,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-hips.reverse",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00087203237,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-hips.reverse",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0017270452,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 2.7687094,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 4.7640667,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -5.826912,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/MCH-upper_arm_ik.L/MCH-forearm_ik.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 2.7687094,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/MCH-upper_arm_ik.L/MCH-forearm_ik.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 4.7640667,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/MCH-upper_arm_ik.L/MCH-forearm_ik.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -5.826912,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 2.7156084,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -4.755952,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 6.321515,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/MCH-upper_arm_ik.R/MCH-forearm_ik.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 2.7156084,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/MCH-upper_arm_ik.R/MCH-forearm_ik.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -4.755952,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/MCH-upper_arm_ik.R/MCH-forearm_ik.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 6.321515,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L/ORG-hand.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 2.3427927,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L/ORG-hand.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -93.13315,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L/ORG-hand.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 1.1121601,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L/DEF-forearm.L.02",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00016251359,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L/DEF-forearm.L.02",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -93.155754,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.L/ORG-upper_arm.L/ORG-forearm.L/DEF-forearm.L.02",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0058013783,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R/ORG-hand.R",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 6.1993904,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R/ORG-hand.R",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 94.95846,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R/ORG-hand.R",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.90778035,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R/DEF-forearm.R.02",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.110754736,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R/DEF-forearm.R.02",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 94.91213,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/ORG-hips/ORG-spine/ORG-ribs/ORG-shoulder.R/ORG-upper_arm.R/ORG-forearm.R/DEF-forearm.R.02",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.06723977,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/MCH-foot.L.rocker.01/MCH-foot.L.rocker.02/MCH-foot.L.roll.01/MCH-toe.L.socket1/MCH-toe.L.parent/toe.L",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 22.580877,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/MCH-foot.L.rocker.01/MCH-foot.L.rocker.02/MCH-foot.L.roll.01/MCH-toe.L.socket1/MCH-toe.L.parent/toe.L",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.99997,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/foot_ik.L/MCH-foot.L.rocker.01/MCH-foot.L.rocker.02/MCH-foot.L.roll.01/MCH-toe.L.socket1/MCH-toe.L.parent/toe.L",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-spine.reverse",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -2.4285733e-9,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-spine.reverse",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.007177657,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-spine.reverse",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.004213696,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-ribs.flex_s",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -83.258,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-ribs.flex_s",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 179.99982,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-ribs.flex_s",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -179.9998,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-ribs.flex_s/MCH-ribs.flex/MCH-ribs.reverse",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 5.118074e-9,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-ribs.flex_s/MCH-ribs.flex/MCH-ribs.reverse",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.012360125,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/root/torso/pelvis/MCH-hips.flex_s/MCH-hips.flex/MCH-spine.flex_s/MCH-spine.flex/MCH-ribs.flex_s/MCH-ribs.flex/MCH-ribs.reverse",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.008347076,
+          "tangent": "Linear"
+        }
+      ]
+    }
+  ],
+  "events": []
+}

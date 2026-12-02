@@ -58,6 +58,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox plays = sheet.Variables.GetLocal(sheet.Actor, "plays");
                 Debug.Log("ManagerProbe: my plays=" + plays.AsNumber());
             }
+            else if (sheet.Source == "AnimationTest")
+            {
+                ValueBox anims = sheet.Variables.GetLocal(sheet.Actor, "anims");
+                Debug.Log("ManagerProbe: my anims=" + anims.AsNumber());
+            }
         }
     }
 }

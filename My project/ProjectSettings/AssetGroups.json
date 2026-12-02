@@ -1,0 +1,14 @@
+{
+  "groups": [
+    {
+      "name": "Default Local Group",
+      "entries": [],
+      "bundle_mode": "PackTogether",
+      "compression": "Lz4",
+      "include_in_build": true,
+      "location": "Local",
+      "remote_url": "https://example.com/bundles/{Platform}"
+    }
+  ],
+  "play_mode": "UseAssetDatabase"
+}

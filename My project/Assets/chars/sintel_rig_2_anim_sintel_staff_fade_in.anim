@@ -1,0 +1,107 @@
+{
+  "length": 0.375,
+  "loop": true,
+  "sample_rate": 30.0,
+  "curves": [
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.position.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.00066855026,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.position.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -0.0035112358,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.position.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.0007907033,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.rotation.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -72.19657,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.rotation.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -73.77356,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.rotation.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": -106.99662,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.scale.x",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.44050938,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.scale.y",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.44050938,
+          "tangent": "Linear"
+        }
+      ]
+    },
+    {
+      "path": "sintel_rig/sintel_staff/sintel_staff",
+      "property": "Transform.scale.z",
+      "keys": [
+        {
+          "time": 0.0,
+          "value": 0.44050932,
+          "tangent": "Linear"
+        }
+      ]
+    }
+  ],
+  "events": []
+}
