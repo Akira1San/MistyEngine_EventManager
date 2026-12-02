@@ -53,6 +53,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox note = sheet.Variables.GetLocal(sheet.Actor, "note");
                 Debug.Log("ManagerProbe: state=" + sheet.CurrentState + " my note=" + note.AsText());
             }
+            else if (sheet.Source == "SoundTest")
+            {
+                ValueBox plays = sheet.Variables.GetLocal(sheet.Actor, "plays");
+                Debug.Log("ManagerProbe: my plays=" + plays.AsNumber());
+            }
         }
     }
 }

@@ -1,0 +1,6 @@
+when scene starts
+  set my plays to 0
+
+when T is pressed
+  play sound "shot"
+  add 1 to my plays

@@ -224,13 +224,28 @@
     },
     {
       "components": {
+        "Audio Source": {
+          "clip": null,
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": true,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
         "GameObject": {
           "active": true,
           "component_order": [
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
-            "Scripts"
+            "Scripts",
+            "Audio Source"
           ],
           "is_static": false,
           "layer": 0,

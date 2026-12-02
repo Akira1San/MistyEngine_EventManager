@@ -1,11 +1,11 @@
 when scene starts
-	set state idle
+  set state idle
 
 when state is idle
-	set my note to "idle"
+  set my note to "idle"
 
 when T is pressed
-	set state chase
+  set state chase
 
 when state is chase
-	set my note to "chase"
+  set my note to "chase"

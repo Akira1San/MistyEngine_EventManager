@@ -535,6 +535,28 @@ public class EventRuntime
             case ActionVerb.SendMessage:
                 SendMessage(spec.Thing, spec.To);
                 break;
+            case ActionVerb.PlaySound:
+            {
+                GameObject target;
+                if (!string.IsNullOrEmpty(spec.To))
+                    target = ResolveActor(context, spec.To);
+                else if (!string.IsNullOrEmpty(spec.Thing))
+                {
+                    target = GameObject.Find(spec.Thing);
+                    if (target == null)
+                        target = context.Me;
+                }
+                else
+                    target = context.Me;
+                if (target == null)
+                    break;
+                AudioSource source = target.GetComponent<AudioSource>();
+                if (source != null)
+                    source.Play();
+                else if (warnedActions.Add("audio:" + spec.Thing))
+                    Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
+                break;
+            }
             case ActionVerb.Hide:
             case ActionVerb.Show:
             {

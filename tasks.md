@@ -653,6 +653,17 @@ when message "die" arrives
 - `set state <name>` (no `to`) is the action form; `when state is <name>` is the trigger; `state <name>` after a trigger is a modifier that gates the event.
 - The `StateIs` signal is enqueued on `set state` and drained on the next tick (push model), so state-change handlers fire once per change.
 
+### 17. Sound (MVP)
+
+**Status: DONE** — `play sound "<name>" [at <thing>]` / `play music "<name>"` plays the resolved actor's `AudioSource`. Verified `AudioSource.Play()` exists in the Misty 0.5.0 build.
+- [x] `ActionVerb.PlaySound`; `Actions.Parse` handles `play sound`/`play music`
+- [x] `EventRuntime.Execute` resolves the target (To → named actor → Me) and calls `AudioSource.Play()`; warns once if no AudioSource
+- [x] `SoundTest.events` acceptance sheet; `ManagerProbe` logs `my plays`
+
+**Notes / limitation**
+- The Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`) — the clip must be authored on the AudioSource component in the editor. `play sound "<name>"` resolves the actor (named `<name>`, or `at <thing>`, or Me) and plays its AudioSource.
+- `when "<name>" is done` is deferred (no registered trigger shape; would need an `isPlaying` poll).
+
 ### 13. Stretch (v2) — not part of MVP
 
 Priority order:

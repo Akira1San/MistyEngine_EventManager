@@ -21,3 +21,6 @@ when Space is pressed
 
 when F is pressed
   send message "die" to Enemy
+
+when q is pressed
+  play sound "PISTOL"

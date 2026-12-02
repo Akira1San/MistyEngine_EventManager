@@ -20,6 +20,7 @@ public enum ActionVerb
     Show,
     Wait,
     StopEvent,
+    PlaySound,
 }
 
 public class ActionSpec
@@ -172,6 +173,21 @@ public static class Actions
                 {
                     spec.Number = words[1].Number;
                     spec.HasNumber = true;
+                }
+                break;
+
+            case "play":
+                if (IsWord(words, 1, "sound") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.PlaySound;
+                    spec.Thing = words[2].Text;
+                    if (IsWord(words, 3, "at") && words.Count >= 5)
+                        spec.To = words[4].Text;
+                }
+                else if (IsWord(words, 1, "music") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.PlaySound;
+                    spec.Thing = words[2].Text;
                 }
                 break;
 
