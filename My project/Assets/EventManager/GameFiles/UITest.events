@@ -1,8 +1,9 @@
 when scene starts
   set my shows to 0
+  set my hidden to 0
   set text of Label to "ready"
   set slider HealthBar to 0.5
-  set progress HealthBar to 0.5
+  set progress Fill to 0.5
   set color of HeartIcon to "1 0 0"
 
 when T is pressed
@@ -10,7 +11,12 @@ when T is pressed
   add 1 to my shows
 
 when H is pressed
-  hide text
+  if my hidden is 0
+    hide text
+    set my hidden to 1
+  otherwise
+    show text
+    set my hidden to 0
 
 when U is pressed
   set text of Label to "updated"

@@ -116,7 +116,1061 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Game",
+          "tag": "Untagged"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/EventManager.cs"
+            },
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/Scripts/ManagerProbe.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            12.0,
+            -6.0,
+            -10.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Canvas": {
+          "enabled": true,
+          "render_mode": "ScreenSpaceOverlay",
+          "sort_order": 0
+        },
+        "Canvas Scaler": {
+          "enabled": true,
+          "match_width_or_height": 0.0,
+          "mode": "ScaleWithScreenSize",
+          "reference_resolution": [
+            800.0,
+            600.0
+          ],
+          "scale_factor": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Canvas",
+            "Canvas Scaler"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Canvas",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            0.0,
+            0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Label",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -98.0,
+            108.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "UpperLeft",
+          "color": [
+            0.19607843,
+            0.19607843,
+            0.19607843,
+            1.0
+          ],
+          "effects": {
+            "gradient": false,
+            "gradient_colors": [
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ]
+            ],
+            "outline_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "outline_width": 0.0,
+            "shadow": true,
+            "shadow_color": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ],
+            "shadow_offset": [
+              1.5,
+              -1.5
+            ],
+            "shadow_softness": 0.2
+          },
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "New Text",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 3
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "GameText",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -98.0,
+            72.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "UpperLeft",
+          "color": [
+            0.19607843,
+            0.19607843,
+            0.19607843,
+            1.0
+          ],
+          "effects": {
+            "gradient": false,
+            "gradient_colors": [
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ]
+            ],
+            "outline_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "outline_width": 0.0,
+            "shadow": true,
+            "shadow_color": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ],
+            "shadow_offset": [
+              1.5,
+              -1.5
+            ],
+            "shadow_softness": 0.2
+          },
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "New Text",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 3
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Slider"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "HealthBar",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -161.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            20.0
+          ]
+        },
+        "Slider": {
+          "direction": "LeftToRight",
+          "fill_rect": 9,
+          "handle_rect": 11,
+          "max_value": 1.0,
+          "min_value": 0.0,
+          "on_value_changed": [],
+          "selectable": {
+            "colors": {
+              "disabled": [
+                0.78431374,
+                0.78431374,
+                0.78431374,
+                0.5
+              ],
+              "highlighted": [
+                0.9607843,
+                0.9607843,
+                0.9607843,
+                1.0
+              ],
+              "multiplier": 1.0,
+              "normal": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "pressed": [
+                0.78431374,
+                0.78431374,
+                0.78431374,
+                1.0
+              ],
+              "selected": [
+                0.9607843,
+                0.9607843,
+                0.9607843,
+                1.0
+              ]
+            },
+            "interactable": true,
+            "target_graphic": 11
+          },
+          "value": 0.0,
+          "whole_numbers": false
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 3
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Background",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            0.8039216,
+            0.8039216,
+            0.8039216,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            0.75
+          ],
+          "anchor_min": [
+            0.0,
+            0.25
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            -0.0,
+            0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 6
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Fill Area",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            0.75
+          ],
+          "anchor_min": [
+            0.0,
+            0.25
+          ],
+          "anchored_position": [
+            -5.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            -20.0,
+            0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 6
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Fill",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            0.42,
+            0.6,
+            0.9,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            10.0,
+            0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Handle Slide Area",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            -20.0,
+            -0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 6
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Handle",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            20.0,
+            0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 10
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "HeartIcon",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            0.65882355,
+            0.60784316,
+            0.0,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            160.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            100.0,
+            100.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 3
+    },
+    {
+      "components": {
+        "Event System": {
+          "drag_threshold": 10.0,
+          "enabled": true,
+          "first_selected": null,
+          "send_navigation_events": true
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Event System"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "EventSystem",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Eventsheet",
+          "tag": "Untagged"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "UITest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            12.0,
+            -6.0,
+            -10.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "PrintSheet",
+          "tag": "Untagged"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "PrintTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            12.0,
+            -6.0,
+            -10.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
-  "version": 1
+  "version": 1,
+  "asset_guids": {
+    "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
+    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/Scripts/ManagerProbe.cs": "cde075f0c400eda371d144ac43fb29ed"
+  }
 }

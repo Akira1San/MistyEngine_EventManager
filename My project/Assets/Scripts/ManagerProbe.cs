@@ -74,10 +74,14 @@ public class ManagerProbe : MonoBehaviour
                     if (label != null)
                         labelText = label.text;
                 }
-                bool gameTextActive = false;
+                bool gameTextView = false;
                 GameObject gameText = GameObject.Find("GameText");
                 if (gameText != null)
-                    gameTextActive = gameText.activeSelf;
+                {
+                    Text gt = gameText.GetComponent<Text>();
+                    if (gt != null)
+                        gameTextView = gt.enabled;
+                }
                 float sliderValue = 0f;
                 float fill = 0f;
                 GameObject bar = GameObject.Find("HealthBar");
@@ -86,7 +90,11 @@ public class ManagerProbe : MonoBehaviour
                     Slider slider = bar.GetComponent<Slider>();
                     if (slider != null)
                         sliderValue = slider.value;
-                    Image img = bar.GetComponent<Image>();
+                }
+                GameObject fillGo = GameObject.Find("Fill");
+                if (fillGo != null)
+                {
+                    Image img = fillGo.GetComponent<Image>();
                     if (img != null)
                         fill = img.fillAmount;
                 }
@@ -98,7 +106,7 @@ public class ManagerProbe : MonoBehaviour
                     if (img != null)
                         red = img.color.r;
                 }
-                Debug.Log("ManagerProbe: my shows=" + shows.AsNumber() + " Label=\"" + labelText + "\" GameTextActive=" + gameTextActive + " slider=" + sliderValue + " fill=" + fill + " red=" + red);
+                Debug.Log("ManagerProbe: my shows=" + shows.AsNumber() + " Label=\"" + labelText + "\" GameTextView=" + gameTextView + " slider=" + sliderValue + " fill=" + fill + " red=" + red);
             }
             else if (sheet.Source == "PrintTest")
             {

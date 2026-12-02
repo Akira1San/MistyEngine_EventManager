@@ -623,7 +623,13 @@ public class EventRuntime
                         Debug.Log("EventRuntime: \"show text\" needs an actor named \"GameText\" with a Text component (or a Text on this sheet's actor)");
                     break;
                 }
-                SetTextOnLabel(label, spec.Thing, true);
+                Text text = label.GetComponent<Text>();
+                if (text != null)
+                {
+                    text.enabled = true;
+                    if (!string.IsNullOrEmpty(spec.Thing))
+                        text.text = spec.Thing;
+                }
                 break;
             }
             case ActionVerb.HideText:
@@ -635,7 +641,9 @@ public class EventRuntime
                         Debug.Log("EventRuntime: \"hide text\" needs an actor named \"GameText\" with a Text component");
                     break;
                 }
-                label.SetActive(false);
+                Text text = label.GetComponent<Text>();
+                if (text != null)
+                    text.enabled = false;
                 break;
             }
             case ActionVerb.Set:
@@ -804,8 +812,12 @@ public class EventRuntime
         Text label = go.GetComponent<Text>();
         if (label == null)
             return;
-        if (reveal && !go.activeSelf)
-            go.SetActive(true);
+        if (reveal)
+        {
+            if (!go.activeSelf)
+                go.SetActive(true);
+            label.enabled = true;
+        }
         label.text = text ?? "";
     }
 
