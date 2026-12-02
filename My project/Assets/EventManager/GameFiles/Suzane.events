@@ -1,0 +1,8 @@
+when scene starts
+  play anim "Idle"
+
+when N is pressed
+  play anim "up_down"
+
+when M is pressed
+  play anim "Idle"

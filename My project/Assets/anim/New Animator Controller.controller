@@ -1,15 +1,9 @@
 {
-  "parameters": [
-    {
-      "name": "attack",
-      "type": "Bool",
-      "default": 0.0
-    }
-  ],
+  "parameters": [],
   "states": [
     {
-      "name": "New State",
-      "motion": null,
+      "name": "walk",
+      "motion": "Assets/chars/sintel_rig_2_anim_sintel_rig_sintel_walk.anim",
       "blend_tree": null,
       "speed": 1.0,
       "speed_parameter": "",
@@ -17,21 +11,49 @@
       "tag": "",
       "machine": "",
       "position": [
-        -34.730732,
-        117.63053
+        62.045013,
+        131.73798
+      ]
+    },
+    {
+      "name": "attack1",
+      "motion": "Assets/chars/sintel_rig_2_anim_sintel_rig_sintel_attack_1.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        93.53315,
+        41.794083
+      ]
+    },
+    {
+      "name": "idle",
+      "motion": "Assets/chars/sintel_rig_2_anim_sintel_rig_sintel_defualt.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        -199.57204,
+        120.6012
       ]
     }
   ],
-  "default_state": "New State",
+  "default_state": "idle",
   "transitions": [],
   "nodes": {
     "entry": [
-      -250.0,
-      0.0
+      -186.0,
+      -32.666656
     ],
     "any_state": [
-      -2.3576245,
-      -215.25851
+      14.853867,
+      -147.97731
     ],
     "exit": [
       350.0,
@@ -41,5 +63,10 @@
       350.0,
       -80.0
     ]
+  },
+  "asset_guids": {
+    "Assets/chars/sintel_rig_2_anim_sintel_rig_sintel_attack_1.anim": "20ab399de0777639388a797569426844",
+    "Assets/chars/sintel_rig_2_anim_sintel_rig_sintel_defualt.anim": "9b41d5564cd94e12053da4387bdab324",
+    "Assets/chars/sintel_rig_2_anim_sintel_rig_sintel_walk.anim": "9f00509a5ae601e5b76df7deeae90abc"
   }
 }

@@ -1,0 +1,94 @@
+{
+  "parameters": [],
+  "states": [
+    {
+      "name": "Idle",
+      "motion": "Assets/chars/suzane/test_suzane_anim_Idle.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        -255.09077,
+        111.728806
+      ]
+    },
+    {
+      "name": "up_down",
+      "motion": "Assets/chars/suzane/test_suzane_anim_up_down.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        -17.169975,
+        93.35644
+      ]
+    }
+  ],
+  "default_state": "Idle",
+  "transitions": [
+    {
+      "from": "Entry",
+      "to": {
+        "State": "up_down"
+      },
+      "has_exit_time": false,
+      "exit_time": 0.75,
+      "fixed_duration": true,
+      "duration": 0.25,
+      "offset": 0.0,
+      "conditions": [],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "up_down"
+      },
+      "to": {
+        "State": "Idle"
+      },
+      "has_exit_time": true,
+      "exit_time": 0.75,
+      "fixed_duration": true,
+      "duration": 0.25,
+      "offset": 0.0,
+      "conditions": [],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    }
+  ],
+  "nodes": {
+    "entry": [
+      -250.0,
+      0.0
+    ],
+    "any_state": [
+      -250.0,
+      -80.0
+    ],
+    "exit": [
+      -39.333313,
+      -154.66667
+    ],
+    "up": [
+      350.0,
+      -80.0
+    ]
+  },
+  "asset_guids": {
+    "Assets/chars/suzane/test_suzane_anim_Idle.anim": "fc9b64701915ec5cf0b431b7eb3bcf99",
+    "Assets/chars/suzane/test_suzane_anim_up_down.anim": "2e1f9f0db6b858189469260cb0bf4671"
+  }
+}

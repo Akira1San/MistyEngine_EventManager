@@ -561,10 +561,17 @@ public class EventRuntime
             {
                 GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
                 if (target == null)
+                {
+                    if (warnedActions.Add("animtarget:" + spec.To))
+                        Debug.Log("EventRuntime: play anim target not found: \"" + spec.To + "\"");
                     break;
+                }
                 Animator animator = target.GetComponent<Animator>();
                 if (animator != null)
-                    animator.Play(spec.Thing);
+                {
+                    animator.Play(spec.Thing, -1, 0f);
+                    Debug.Log("EventRuntime: play anim \"" + spec.Thing + "\" on " + target.name);
+                }
                 else if (warnedActions.Add("anim:" + spec.Thing))
                     Debug.Log("EventRuntime: no Animator on \"" + target.name + "\" for play anim \"" + spec.Thing + "\" — add an Animator with that state");
                 break;

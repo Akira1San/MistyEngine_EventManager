@@ -2,7 +2,13 @@
   "groups": [
     {
       "name": "Default Local Group",
-      "entries": [],
+      "entries": [
+        {
+          "guid": "83f392a391c8a89a55c9f4ba6d20a00f",
+          "path": "Assets/chars/suzane/suzane animation Controller.controller",
+          "address": "Assets/chars/suzane/suzane animation Controller.controller"
+        }
+      ],
       "bundle_mode": "PackTogether",
       "compression": "Lz4",
       "include_in_build": true,

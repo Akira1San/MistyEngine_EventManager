@@ -1,0 +1,8 @@
+when scene starts
+  play anim "idle"
+
+when T is pressed
+  play anim "attack1"
+
+when Y is pressed
+  play anim "walk"
