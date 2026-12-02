@@ -1,10 +1,13 @@
 when scene starts
   set my prints to 0
-  print "scene started"
+  print "PrintTest ready"
 
 when T is pressed
-  print "T pressed"
+  print "PrintTest: T"
   add 1 to my prints
 
-when every 1 seconds
-  debug "tick"
+when H is pressed
+  print "PrintTest: H"
+
+when U is pressed
+  print "PrintTest: U"

@@ -626,6 +626,8 @@ public class EventRuntime
                 Text text = label.GetComponent<Text>();
                 if (text != null)
                 {
+                    if (!label.activeSelf)
+                        label.SetActive(true);
                     text.enabled = true;
                     if (!string.IsNullOrEmpty(spec.Thing))
                         text.text = spec.Thing;

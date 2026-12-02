@@ -5,18 +5,24 @@ when scene starts
   set slider HealthBar to 0.5
   set progress Fill to 0.5
   set color of HeartIcon to "1 0 0"
+  print "UITest ready"
 
 when T is pressed
+  print "T: show Game Over"
   show text "Game Over"
   add 1 to my shows
 
 when H is pressed
+  print "H pressed"
   if my hidden is 0
+    print "H: hide"
     hide text
     set my hidden to 1
   otherwise
+    print "H: show"
     show text
     set my hidden to 0
 
 when U is pressed
+  print "U: update label"
   set text of Label to "updated"
