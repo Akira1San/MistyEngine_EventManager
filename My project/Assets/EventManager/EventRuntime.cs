@@ -249,10 +249,32 @@ public class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.Near:
+                {
+                    object subject = ResolveTriggerSubject(trigger, context);
+                    object target = World.FindActor(trigger.RequireName);
+                    double dist = trigger.HasDistance ? trigger.Distance : 2.0;
+                    bool near = World.Distance2D(subject, target) <= dist;
+                    WatchState state = sheet.Watch[i];
+                    bool wasNear = state.HasValue && state.LastValue > 0;
+                    fired = near && !wasNear;
+                    state.LastValue = near ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
         }
+    }
+
+    private static object ResolveTriggerSubject(TriggerDescriptor trigger, EventContext context)
+    {
+        if (string.IsNullOrEmpty(trigger.Subject) || trigger.Subject == "me")
+            return context.Me;
+        if (trigger.Subject == "other")
+            return context.Other;
+        return context.Runtime.World.FindActor(trigger.Subject);
     }
 
     private double PollSliderValue(string name)

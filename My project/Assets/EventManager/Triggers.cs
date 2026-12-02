@@ -16,6 +16,14 @@ public static class TriggerClassifier
         return index < words.Length && words[index] == text;
     }
 
+    private static int IndexOf(string[] words, string text)
+    {
+        for (int i = 0; i < words.Length; i++)
+            if (words[i] == text)
+                return i;
+        return -1;
+    }
+
     private static VariableValue ReadVariable(List<Token> tokens, int from, int toExclusive)
     {
         var variable = new VariableValue();
@@ -120,6 +128,34 @@ public static class TriggerClassifier
                 Kind = TriggerKind.SliderChanged,
                 RequireName = Join(words, 1, baseEnd - 1),
             };
+        }
+
+        int nearIndex = IndexOf(words, "near");
+        if (nearIndex >= 2 && Is(words, nearIndex - 1, "is"))
+        {
+            string subject = Join(words, 0, nearIndex - 1);
+            int byIndex = -1;
+            for (int i = nearIndex + 1; i < baseEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            int thingEnd = byIndex >= 0 ? byIndex : baseEnd;
+            var descriptor = new TriggerDescriptor
+            {
+                Kind = TriggerKind.Near,
+                RequireName = Join(words, nearIndex + 1, thingEnd),
+                Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
+            };
+            if (byIndex >= 0 && byIndex + 1 < baseEnd && trigger[byIndex + 1].Type == TokenType.Number)
+            {
+                descriptor.HasDistance = true;
+                descriptor.Distance = trigger[byIndex + 1].Number;
+            }
+            return descriptor;
         }
 
         if (baseEnd >= 2 && Is(words, baseEnd - 1, "changes"))

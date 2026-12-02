@@ -723,6 +723,27 @@ when message "die" arrives
 
 **Acceptance**: drag the `HealthBar` slider → console prints `slider changed`; press `Y` → `Y: toggle GameText` and the GameText visibility flips.
 
+### 23. Collisions / distance (MVP)
+
+**Status: DONE** — conditions `<subject> is [not] near <thing> [by <dist>]`, `<subject> is touching <thing>`, `<subject> is above <thing> [by <dist>]` (X/Z distance, side touch, Y height), plus an enter-edge trigger `when <subject> is near <thing> [by <dist>]`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Conditions.cs` — `Near` / `Above` / `Touching` kinds; parse `<subject> is [not] near/above/touching <thing> [by <dist>]`; evaluate via `World.Distance2D` / `IsTouching` / `Height`
+- [x] `TriggerTypes.cs` — `TriggerKind.Near` + `Subject` / `Distance` / `HasDistance`
+- [x] `Triggers.cs` — classify `when <subject> is near <thing> [by <dist>]`
+- [x] `EventRuntime.cs` — poll the near edge each tick (`ResolveTriggerSubject`)
+- [x] `CollisionTest.events` acceptance sheet; `ManagerProbe` logs `my hits`
+
+**Notes**
+- `near` measures X/Z only (Y ignored); `above` measures Y. A missing `by` defaults to 2 m for `near`, 0 for `above`.
+- A missing subject/target resolves to null; `Distance2D` returns `double.MaxValue` (never near) and `IsTouching` returns false — fail-safe.
+- `me is touching <thing>` uses a 0.5 m overlap in `MistyWorld.IsTouching` (no real collider side-probes in the MVP).
+- `<subject>` may be `me`, `other`, or a thing name.
+
+**Files**
+- `My project\Assets\EventManager\Conditions.cs`, `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\CollisionTest.events`
+
+**Acceptance** (use `Main.scene`, which has `Player`/`Enemy`): put an `EventSheet` (`EventFile = CollisionTest`) on `Enemy`; walk `Player` within 3 m of `Enemy` → console prints `near Player` and `ManagerProbe` logs `my hits` (0 → 1).
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).

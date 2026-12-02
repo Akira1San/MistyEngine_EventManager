@@ -15,6 +15,9 @@ public enum ConditionKind
     Moving,
     OnGround,
     HasTag,
+    Near,
+    Above,
+    Touching,
 }
 
 public class ConditionNode
@@ -26,6 +29,10 @@ public class ConditionNode
     public double Percent;
     public string Key = "";
     public string Tag = "";
+    public string Subject = "me";
+    public double Distance;
+    public bool HasDistance;
+    public bool Negated;
 }
 
 public static class Conditions
@@ -160,6 +167,33 @@ public static class Conditions
 
         node.Target = ReadVariable(words, first, isIndex);
         int valueIndex = isIndex + 1;
+        bool neg = valueIndex < toExclusive && words[valueIndex].Text == "not";
+        int opIndex = neg ? valueIndex + 1 : valueIndex;
+        if (opIndex < toExclusive && (words[opIndex].Text == "near" || words[opIndex].Text == "above" || words[opIndex].Text == "touching"))
+        {
+            node.Subject = Join(words, first, isIndex);
+            node.Negated = neg;
+            string op = words[opIndex].Text;
+            int thingIndex = opIndex + 1;
+            int byIndex = -1;
+            for (int i = thingIndex; i < toExclusive; i++)
+            {
+                if (words[i].Text == "by")
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            int thingEnd = byIndex >= 0 ? byIndex : toExclusive;
+            node.Thing = Join(words, thingIndex, thingEnd);
+            if (byIndex >= 0 && byIndex + 1 < toExclusive)
+            {
+                node.HasDistance = true;
+                node.Right = ReadValue(words, byIndex + 1, toExclusive);
+            }
+            node.Kind = op == "near" ? ConditionKind.Near : op == "above" ? ConditionKind.Above : ConditionKind.Touching;
+            return node;
+        }
         if (valueIndex < toExclusive && words[valueIndex].Text == "not")
         {
             node.Kind = ConditionKind.NotEqual;
@@ -209,9 +243,41 @@ public static class Conditions
                 return context.Runtime.World.IsOnGround(context.Me);
             case ConditionKind.HasTag:
                 return context.Runtime.World.HasTag(context.Me, node.Tag);
+            case ConditionKind.Near:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                object target = context.Runtime.World.FindActor(node.Thing);
+                double dist = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 2.0;
+                bool near = context.Runtime.World.Distance2D(subject, target) <= dist;
+                return node.Negated ? !near : near;
+            }
+            case ConditionKind.Above:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                object target = context.Runtime.World.FindActor(node.Thing);
+                double dist = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 0.0;
+                bool above = context.Runtime.World.Height(subject) - context.Runtime.World.Height(target) >= dist;
+                return node.Negated ? !above : above;
+            }
+            case ConditionKind.Touching:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                object target = context.Runtime.World.FindActor(node.Thing);
+                bool touching = context.Runtime.World.IsTouching(subject, target);
+                return node.Negated ? !touching : touching;
+            }
             default:
                 return false;
         }
+    }
+
+    private static object ResolveSubject(string subject, EventContext context)
+    {
+        if (string.IsNullOrEmpty(subject) || subject == "me")
+            return context.Me;
+        if (subject == "other")
+            return context.Other;
+        return context.Runtime.World.FindActor(subject);
     }
 
     private static bool Compare(ConditionNode node, EventContext context, int mode)

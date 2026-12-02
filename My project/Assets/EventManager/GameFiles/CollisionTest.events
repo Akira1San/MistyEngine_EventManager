@@ -1,0 +1,11 @@
+when scene starts
+  set my hits to 0
+  print "CollisionTest ready"
+
+when me is near Player by 3
+  print "near Player"
+  add 1 to my hits
+
+when every 1 seconds
+  if me is touching Player
+    print "touching Player"

@@ -16,6 +16,7 @@ public enum TriggerKind
     VarChanges,
     StateIs,
     SliderChanged,
+    Near,
 }
 
 public class TriggerDescriptor
@@ -28,6 +29,9 @@ public class TriggerDescriptor
     public string WatchName = "";
     public ValueNode WatchTarget;
     public double Threshold;
+    public string Subject = "me";
+    public double Distance;
+    public bool HasDistance;
     public List<ConditionNode> ExtraConditions = new List<ConditionNode>();
 }
 

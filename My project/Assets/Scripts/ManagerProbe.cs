@@ -113,6 +113,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox prints = sheet.Variables.GetLocal(sheet.Actor, "prints");
                 Debug.Log("ManagerProbe: my prints=" + prints.AsNumber());
             }
+            else if (sheet.Source == "CollisionTest")
+            {
+                ValueBox hits = sheet.Variables.GetLocal(sheet.Actor, "hits");
+                Debug.Log("ManagerProbe: my hits=" + hits.AsNumber());
+            }
         }
     }
 }
