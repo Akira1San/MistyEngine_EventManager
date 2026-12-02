@@ -48,6 +48,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox gate = sheet.Variables.GetLocal(sheet.Actor, "gate");
                 Debug.Log("ManagerProbe: my hp=" + hp.AsNumber() + " my gate=" + gate.AsText());
             }
+            else if (sheet.Source == "StateTest")
+            {
+                ValueBox note = sheet.Variables.GetLocal(sheet.Actor, "note");
+                Debug.Log("ManagerProbe: state=" + sheet.CurrentState + " my note=" + note.AsText());
+            }
         }
     }
 }

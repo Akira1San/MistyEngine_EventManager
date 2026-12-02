@@ -16,4 +16,5 @@ public class SheetInstance
     public double[] LastFire;
     public WatchState[] Watch;
     public double AnchorTime;
+    public string CurrentState = "";
 }

@@ -613,6 +613,10 @@ when message "die" arrives
 
 ### 12. Docs
 
+**Status: DONE** — both docs written and accurate to the implemented MVP state.
+- [x] `MistyEngine_EventManager/README.md` — what/requirements/run, MVP word list (triggers/actions/conditions), project layout, known gaps, units
+- [x] `New/Docs/misty-eventmanager-porting.md` — Flax→Misty API map, word coverage (implemented vs deferred), architecture, caveats, next steps
+
 **Files**
 - `C:\Users\plame\Documents\akira\MistyEngine_EventManager\README.md`
 - `C:\Users\plame\Documents\akira\New\Docs\misty-eventmanager-porting.md`
@@ -634,6 +638,20 @@ when message "die" arrives
 5. Next steps — v2 list.
 
 **Acceptance**: both docs exist, accurate to implemented state, no stale claims.
+
+### 16. States (runtime wiring) — ported back
+
+**Status: DONE** — the parser already parsed states (`SetStateNode`, `BodyLineNode.RequiredState`, `when state is <name>` / `state <name>` modifier); this task wires the runtime side.
+- [x] `TriggerKind.StateIs` added; `TriggerClassifier` classifies `when state is <name>`
+- [x] `SheetInstance.CurrentState`
+- [x] `RunEvent` gates on `RequiredState` (event only fires while the state matches)
+- [x] `SetStateNode` executed: sets `CurrentState` and enqueues a `StateIs` push
+- [x] `Matches` handles `StateIs` (name match)
+- [x] `StateTest.events` acceptance sheet; `ManagerProbe` logs `state` + `my note`
+
+**Notes**
+- `set state <name>` (no `to`) is the action form; `when state is <name>` is the trigger; `state <name>` after a trigger is a modifier that gates the event.
+- The `StateIs` signal is enqueued on `set state` and drained on the next tick (push model), so state-change handlers fire once per change.
 
 ### 13. Stretch (v2) — not part of MVP
 

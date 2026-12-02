@@ -14,6 +14,7 @@ public enum TriggerKind
     MessageArrives,
     VarBecomes,
     VarChanges,
+    StateIs,
 }
 
 public class TriggerDescriptor

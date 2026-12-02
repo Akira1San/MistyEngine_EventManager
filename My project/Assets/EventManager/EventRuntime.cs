@@ -280,6 +280,10 @@ public class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.StateIs:
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             default:
                 return false;
         }
@@ -363,6 +367,9 @@ public class EventRuntime
 
     private void RunEvent(SheetInstance sheet, int eventIndex, PushSignal signal)
     {
+        EventNode ev = sheet.Program.Events[eventIndex];
+        if (ev.RequiredState != "" && !string.Equals(ev.RequiredState, sheet.CurrentState, System.StringComparison.OrdinalIgnoreCase))
+            return;
         sheet.FiredThisTick[eventIndex] = true;
         var context = new EventContext
         {
@@ -428,6 +435,12 @@ public class EventRuntime
             ValueBox current = context.Read(add.Target);
             double amount = ValueEvaluator.Evaluate(add.Amount, context.Resolve).AsNumber();
             context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
+            return false;
+        }
+        if (statement is SetStateNode setState)
+        {
+            sheet.CurrentState = setState.State;
+            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.StateIs, Name = setState.State });
             return false;
         }
         if (statement is RawActionNode raw)

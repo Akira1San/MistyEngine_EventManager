@@ -99,6 +99,9 @@ public static class TriggerClassifier
         if (baseEnd >= 3 && Is(words, 0, "message") && trigger[1].Type == TokenType.Str && Is(words, baseEnd - 1, "arrives"))
             return new TriggerDescriptor { Kind = TriggerKind.MessageArrives, RequireName = trigger[1].Text };
 
+        if (baseEnd >= 3 && Is(words, 0, "state") && Is(words, 1, "is"))
+            return new TriggerDescriptor { Kind = TriggerKind.StateIs, RequireName = Join(words, 2, baseEnd) };
+
         if (baseEnd >= 3 && Is(words, baseEnd - 2, "is"))
         {
             string edge = words[baseEnd - 1];
