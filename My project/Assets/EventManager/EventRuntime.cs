@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Game;
 using Misty;
 
@@ -454,6 +456,23 @@ public class EventRuntime
             SetButtonEnabled(context, setButton.Thing, setButton.Enabled);
             return false;
         }
+        if (statement is SetSliderNode setSlider)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(setSlider.Value, context.Resolve);
+            SetSlider(context, setSlider.Thing, value.AsNumber());
+            return false;
+        }
+        if (statement is SetProgressNode setProgress)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(setProgress.Value, context.Resolve);
+            SetProgress(context, setProgress.Thing, value.AsNumber(), setProgress.Reveal);
+            return false;
+        }
+        if (statement is SetControlColorNode setColor)
+        {
+            SetControlColor(context, setColor.Thing, setColor.Color);
+            return false;
+        }
         if (statement is RawActionNode raw)
         {
             ActionSpec spec = Actions.Parse(raw.Words);
@@ -674,6 +693,107 @@ public class EventRuntime
             return;
         }
         button.interactable = enabled;
+    }
+
+    private void SetSlider(EventContext context, string thing, double value)
+    {
+        if (string.IsNullOrEmpty(thing))
+        {
+            if (warnedActions.Add("setslider-noname"))
+                Debug.Log("EventRuntime: \"set slider\" needs the name of the slider — like \"set slider HealthBar to 50\"");
+            return;
+        }
+        GameObject go = ResolveActor(context, thing);
+        Slider slider = go != null ? go.GetComponent<Slider>() : null;
+        if (slider == null)
+        {
+            if (warnedActions.Add("setslider:" + thing))
+                Debug.Log("EventRuntime: \"set slider " + thing + "\" needs an actor with a Slider component (couldn't find one named \"" + thing + "\")");
+            return;
+        }
+        double sliderValue = value <= 1 ? value * 100.0 : value;
+        if (sliderValue < 0) sliderValue = 0;
+        if (sliderValue > 100) sliderValue = 100;
+        slider.minValue = 0;
+        slider.maxValue = 100;
+        slider.value = (float)sliderValue;
+    }
+
+    private void SetProgress(EventContext context, string thing, double value, bool reveal)
+    {
+        if (string.IsNullOrEmpty(thing))
+        {
+            if (warnedActions.Add("setprogress-noname"))
+                Debug.Log("EventRuntime: \"set progress of\" needs the name of the progress bar — like \"set progress of HealthBar to 0.5\"");
+            return;
+        }
+        GameObject go = ResolveActor(context, thing);
+        Image image = go != null ? go.GetComponent<Image>() : null;
+        if (image == null)
+        {
+            if (warnedActions.Add("setprogress:" + thing))
+                Debug.Log("EventRuntime: \"set progress of " + thing + "\" needs an actor with an Image component (a filled image) — couldn't find one named \"" + thing + "\"");
+            return;
+        }
+        double progress = value > 1 ? value / 100.0 : value;
+        if (progress < 0) progress = 0;
+        if (progress > 1) progress = 1;
+        if (reveal && !go.activeSelf)
+            go.SetActive(true);
+        image.fillAmount = (float)progress;
+    }
+
+    private void SetControlColor(EventContext context, string thing, string color)
+    {
+        if (string.IsNullOrEmpty(thing) || string.IsNullOrEmpty(color))
+        {
+            if (warnedActions.Add("setcolor-noname"))
+                Debug.Log("EventRuntime: \"set color of\" needs a thing and a color — like \"set color of HeartIcon to \\\"1 0 0\\\"\"");
+            return;
+        }
+        Color parsed;
+        if (!TryParseColor(color, out parsed))
+        {
+            if (warnedActions.Add("setcolor-parse:" + color))
+                Debug.Log("EventRuntime: couldn't parse \"" + color + "\" as a color — use \"r g b\" or \"r g b a\" with 0-1 floats");
+            return;
+        }
+        GameObject go = ResolveActor(context, thing);
+        Image image = go != null ? go.GetComponent<Image>() : null;
+        if (image != null)
+        {
+            image.color = parsed;
+            return;
+        }
+        Text text = go != null ? go.GetComponent<Text>() : null;
+        if (text != null)
+        {
+            text.color = parsed;
+            return;
+        }
+        if (warnedActions.Add("setcolor:" + thing))
+            Debug.Log("EventRuntime: \"set color of " + thing + "\" needs an actor with an Image or Text component (couldn't find one named \"" + thing + "\")");
+    }
+
+    private static bool TryParseColor(string text, out Color color)
+    {
+        color = new Color(1f, 1f, 1f, 1f);
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+        string[] parts = text.Trim().Split(new[] { ' ', ',', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 3 || parts.Length > 4)
+            return false;
+        float r, g, b, a = 1f;
+        if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out r))
+            return false;
+        if (!float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out g))
+            return false;
+        if (!float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out b))
+            return false;
+        if (parts.Length == 4 && !float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out a))
+            return false;
+        color = new Color(r, g, b, a);
+        return true;
     }
 
     private static void SetTextOnLabel(GameObject go, string text, bool reveal)

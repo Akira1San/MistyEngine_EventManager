@@ -28,7 +28,7 @@ and next steps.
 ### Implemented (MVP)
 
 - **Triggers**: `scene starts`, `game starts`, `me appears`, `<key> is pressed/held/released`, `every <n> seconds`, `message "<name>" arrives`, `<var> becomes <value>`, `<var> changes`, plus `and <condition>` extras.
-- **Actions**: `move`, `stop moving`, `turn`, `look at`, `face`, `teleport`, `set scale`/`scale`, `spawn` (incl. `prefab "<name>"`), `destroy`, `send message`, `set`, `add`, `hide`, `show`, `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, `set button <thing> enabled/disabled`, `wait`, `stop this event`.
+- **Actions**: `move`, `stop moving`, `turn`, `look at`, `face`, `teleport`, `set scale`/`scale`, `spawn` (incl. `prefab "<name>"`), `destroy`, `send message`, `set`, `add`, `hide`, `show`, `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, `set button <thing> enabled/disabled`, `set slider <thing> to <n>`, `set progress of <thing> to <n>`, `set color of <thing> to "r g b [a]"`, `wait`, `stop this event`.
 - **Conditions**: `is`, `is not`, `is higher than`, `is lower than`, `exists`, `does not exist`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
 
 ### Deferred (not in MVP)
@@ -37,9 +37,9 @@ and next steps.
   timers/cooldowns, and the full Flax word set. The parser already *recognizes*
   many of these words (they become `RawActionNode`/`Unknown` and log once), so
   they fail safe rather than crash.
-- **UI beyond text/button** — `set image of`, `set portrait of`, `set progress of`,
-  `set slider`, `set color of` (no runtime sprite/clip loading; no `Canvas` in the
-  C# API). `play music` / `loop music` are deferred for the same reason.
+- **UI beyond text/button/slider/image** — `set image of`, `set portrait of` (no runtime
+  sprite loading), and layout/anchoring (no `Canvas`/`RectTransform` in the C# API).
+  `play music` / `loop music` are deferred for the same audio-clip reason.
 
 ## 3. Architecture
 

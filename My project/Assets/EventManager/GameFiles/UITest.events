@@ -1,6 +1,9 @@
 when scene starts
   set my shows to 0
   set text of Label to "ready"
+  set slider HealthBar to 0.5
+  set progress HealthBar to 0.5
+  set color of HeartIcon to "1 0 0"
 
 when T is pressed
   show text "Game Over"

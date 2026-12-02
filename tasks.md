@@ -664,26 +664,26 @@ when message "die" arrives
 - The Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`) — the clip must be authored on the AudioSource component in the editor. `play sound "<name>"` resolves the actor (named `<name>`, or `at <thing>`, or Me) and plays its AudioSource.
 - `when "<name>" is done` is deferred (no registered trigger shape; would need an `isPlaying` poll).
 
-### 18. UI (MVP) — Text / Button
+### 18. UI (MVP) — Text / Button / Slider / Image
 
-**Status: DONE** — `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, and `set button <thing> enabled/disabled` written against the Misty 0.5.0 `UIBehaviour` API (`Text.text`, `Button.interactable`). Verified by compiling every source together with `Library/ScriptAssemblies/build/MistyEngine.cs` — 0 errors.
-- [x] `EventRuntime.cs` — `SetTextNode` → `SetText` (resolve actor → `Text.text`, optional reveal via `SetActive(true)`); `SetButtonEnabledNode` → `SetButtonEnabled` (`Button.interactable`); `ActionVerb.ShowText`/`HideText` → `FindGameText` (a `GameText` label, else the sheet actor's own `Text`)
+**Status: DONE** — `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, `set button <thing> enabled/disabled`, `set slider <thing> to <n>`, `set progress of <thing> to <n>`, and `set color of <thing> to "r g b [a]"` written against the Misty 0.5.0 `UIBehaviour` API (`Text.text`, `Button.interactable`, `Slider.value`, `Image.fillAmount/color`). Verified by compiling every source together with `Library/ScriptAssemblies/build/MistyEngine.cs` — 0 errors.
+- [x] `EventRuntime.cs` — `SetTextNode` → `SetText` (resolve actor → `Text.text`, optional reveal via `SetActive(true)`); `SetButtonEnabledNode` → `SetButtonEnabled` (`Button.interactable`); `SetSliderNode` → `SetSlider` (`Slider.value` 0–100); `SetProgressNode` → `SetProgress` (`Image.fillAmount` 0–1, reveal); `SetControlColorNode` → `SetControlColor` (`Image.color` else `Text.color`, parsed "r g b [a]"); `ActionVerb.ShowText`/`HideText` → `FindGameText` (a `GameText` label, else the sheet actor's own `Text`)
 - [x] `Actions.cs` — `ShowText`/`HideText` verbs; `show text "..."` / `hide text` parsed out of the `show`/`hide` action words (so `show <thing>` / `hide <thing>` still work)
-- [x] `UITest.events` acceptance sheet; `ManagerProbe` logs `my shows` + `Label` text + `GameTextActive`
+- [x] `UITest.events` acceptance sheet; `ManagerProbe` logs `my shows` + `Label` text + `GameTextActive` + `slider` + `fill` + `red`
 
 **Notes / limitations**
-- The parser already produced `SetTextNode` / `SetButtonEnabledNode` (copied verbatim); until now they fell through `RunStatement` to the "action not supported yet" fallback.
+- The parser already produced `SetTextNode` / `SetButtonEnabledNode` / `SetSliderNode` / `SetProgressNode` / `SetControlColorNode` (copied verbatim); until now they fell through `RunStatement` to the "action not supported yet" fallback.
 - `show text` / `hide text` target an actor named `GameText` with a `Text` component (Flax's convention); `set text of <thing>` targets any named actor with a `Text`.
 - `GameObject.Find` only finds *active* objects, so `set text of` a hidden label needs the label active first (the reveal step re-activates it once found).
-- Deferred (no runtime sprite/clip loading in the preview): `set image of <thing> to <sprite>`, `set portrait of`, `set progress of`, `set slider`, `set color of` — they log `action not supported yet: <Node>`.
-- No `Canvas`/`RectTransform` in the C# API; UI elements are GameObjects with `Text` / `Image` / `Button` (`UIBehaviour`) components.
+- Deferred (no runtime sprite/clip loading in the preview): `set image of <thing> to <sprite>`, `set portrait of` — they log `action not supported yet: <Node>`.
+- No `Canvas`/`RectTransform` in the C# API; UI elements are GameObjects with `Text` / `Image` / `Button` / `Slider` (`UIBehaviour`) components.
 
 **Files**
-- `My project\Assets\EventManager\EventRuntime.cs` — `SetText` / `SetButtonEnabled` / `ShowText` / `HideText`
+- `My project\Assets\EventManager\EventRuntime.cs` — `SetText` / `SetButtonEnabled` / `SetSlider` / `SetProgress` / `SetControlColor` / `ShowText` / `HideText`
 - `My project\Assets\EventManager\Actions.cs` — `ShowText` / `HideText` parse
 - `My project\Assets\EventManager\GameFiles\UITest.events` — acceptance sheet
 
-**Acceptance**: add a `Label` (Text) and a `GameText` (Text) actor to the scene and an `EventSheet` (`EventFile = UITest`) on `Game`; `ManagerProbe` logs `Label="ready"`; `T` → `GameTextActive=true`; `H` → `GameTextActive=false`; `U` → `Label="updated"`.
+**Acceptance**: add `Label` (Text), `GameText` (Text), `HealthBar` (Slider + filled Image), and `HeartIcon` (Image) actors to the scene and an `EventSheet` (`EventFile = UITest`) on `Game`; `ManagerProbe` logs `Label="ready"`, `slider=50`, `fill=0.5`, `red=1`; `T` → `GameTextActive=true`; `H` → `GameTextActive=false`; `U` → `Label="updated"`.
 
 ### 20. Music (later / deferred)
 

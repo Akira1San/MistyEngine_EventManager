@@ -64,6 +64,9 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `set text of <thing> to <value>` | set a `Text` component's text |
 | `show text "<value>"` / `hide text` | show/hide the `GameText` label |
 | `set button <thing> enabled/disabled` | `Button.interactable` |
+| `set slider <thing> to <n>` | `Slider.value` (0–100) |
+| `set progress of <thing> to <n>` | `Image.fillAmount` (0–1) |
+| `set color of <thing> to "r g b [a]"` | `Image` / `Text` color |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 
@@ -102,9 +105,10 @@ My project/Assets/
 
 - **No collisions / navmesh / RTS** — "hit" is a key press; chase is
   `face` + `move` on a timer.
-- **UI is text/button only** — `set text of`, `show text`/`hide text`,
-  `set button … enabled/disabled`. No image swap, progress, slider, color, or
-  layout (the C# API has no `Canvas`/`RectTransform`); `play sound` needs a
+- **UI is text/button/slider/image only** — `set text of`, `show text`/`hide text`,
+  `set button … enabled/disabled`, `set slider`, `set progress of` (filled Image),
+  `set color of`. No image/sprite swap or layout (the C# API has no
+  `Canvas`/`RectTransform` and no runtime sprite loading); `play sound` needs a
   pre-authored `AudioSource` (no runtime clip loading).
 - **Prefab loading** uses a template actor named after the prefab
   (`GameObject.Find(Thing)`); there is no prefab-path loader in the C# preview.

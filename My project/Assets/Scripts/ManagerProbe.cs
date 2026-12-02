@@ -78,7 +78,27 @@ public class ManagerProbe : MonoBehaviour
                 GameObject gameText = GameObject.Find("GameText");
                 if (gameText != null)
                     gameTextActive = gameText.activeSelf;
-                Debug.Log("ManagerProbe: my shows=" + shows.AsNumber() + " Label=\"" + labelText + "\" GameTextActive=" + gameTextActive);
+                float sliderValue = 0f;
+                float fill = 0f;
+                GameObject bar = GameObject.Find("HealthBar");
+                if (bar != null)
+                {
+                    Slider slider = bar.GetComponent<Slider>();
+                    if (slider != null)
+                        sliderValue = slider.value;
+                    Image img = bar.GetComponent<Image>();
+                    if (img != null)
+                        fill = img.fillAmount;
+                }
+                float red = 0f;
+                GameObject heart = GameObject.Find("HeartIcon");
+                if (heart != null)
+                {
+                    Image img = heart.GetComponent<Image>();
+                    if (img != null)
+                        red = img.color.r;
+                }
+                Debug.Log("ManagerProbe: my shows=" + shows.AsNumber() + " Label=\"" + labelText + "\" GameTextActive=" + gameTextActive + " slider=" + sliderValue + " fill=" + fill + " red=" + red);
             }
         }
     }
