@@ -27,8 +27,8 @@ and next steps.
 
 ### Implemented (MVP)
 
-- **Triggers**: `scene starts`, `game starts`, `me appears`, `<key> is pressed/held/released`, `every <n> seconds`, `message "<name>" arrives`, `<var> becomes <value>`, `<var> changes`, `slider <thing> changes`, `<subject> is near <thing> [by <dist>]`, plus `and <condition>` extras.
-- **Conditions**: `is` / `is not` / `higher than` / `lower than`, `<thing> exists` / `does not exist`, `<subject> is [not] near <thing> [by <dist>]`, `<subject> is touching <thing>`, `<subject> is [not] above <thing> [by <dist>]`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
+- **Triggers**: `scene starts`, `game starts`, `me appears`, `<key> is pressed/held/released`, `every <n> seconds`, `message "<name>" arrives`, `<var> becomes <value>`, `<var> changes`, `slider <thing> changes`, `<subject> is near <thing> [by <dist>]`, `<subject> sees <thing> [by <dist>]`, plus `and <condition>` extras.
+- **Conditions**: `is` / `is not` / `higher than` / `lower than`, `<thing> exists` / `does not exist`, `<subject> is [not] near <thing> [by <dist>]`, `<subject> is touching <thing>`, `<subject> is [not] above <thing> [by <dist>]`, `<subject> is [not] in range of <target>`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
 - **Actions**: `move`, `stop moving`, `turn`, `look at`, `face`, `teleport`, `set scale`/`scale`, `spawn` (incl. `prefab "<name>"`), `destroy`, `send message`, `set`, `add`, `hide`, `show`, `toggle`, `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, `set button <thing> enabled/disabled`, `set slider <thing> to <n>`, `set progress of <thing> to <n>`, `set color of <thing> to "r g b [a]"`, `print "<text>"` / `debug "<text>"`, `wait`, `stop this event`.
 - **Conditions**: `is`, `is not`, `is higher than`, `is lower than`, `exists`, `does not exist`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
 

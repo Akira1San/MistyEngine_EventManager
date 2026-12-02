@@ -17,6 +17,7 @@ public enum TriggerKind
     StateIs,
     SliderChanged,
     Near,
+    Sees,
 }
 
 public class TriggerDescriptor

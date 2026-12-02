@@ -45,6 +45,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when <var> changes` | the variable changes |
 | `when slider <thing> changes` | the named Slider's value changes |
 | `when <subject> is near <thing> [by <dist>]` | enter edge at that distance |
+| `when <subject> sees <thing> [by <dist>]` | enter edge with clear line-of-sight (≤8 m) |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
@@ -87,6 +88,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `<subject> is [not] near <thing> [by <dist>]` (X/Z, default 2 m) |
 | `<subject> is touching <thing>` (0.5 m overlap) |
 | `<subject> is [not] above <thing> [by <dist>]` (Y height) |
+| `<subject> is [not] in range of <target>` (vs `my attack range`, default 0.5 m) |
 
 ## Project layout
 

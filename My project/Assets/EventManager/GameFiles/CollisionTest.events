@@ -6,6 +6,11 @@ when me is near Player by 3
   print "near Player"
   add 1 to my hits
 
+when me sees Player by 8
+  print "sees Player"
+
 when every 1 seconds
+  if me is in range of Player
+    print "in range of Player"
   if me is touching Player
     print "touching Player"

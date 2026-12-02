@@ -18,6 +18,7 @@ public enum ConditionKind
     Near,
     Above,
     Touching,
+    InRange,
 }
 
 public class ConditionNode
@@ -169,6 +170,14 @@ public static class Conditions
         int valueIndex = isIndex + 1;
         bool neg = valueIndex < toExclusive && words[valueIndex].Text == "not";
         int opIndex = neg ? valueIndex + 1 : valueIndex;
+        if (opIndex + 2 < toExclusive && words[opIndex].Text == "in" && words[opIndex + 1].Text == "range" && words[opIndex + 2].Text == "of")
+        {
+            node.Subject = Join(words, first, isIndex);
+            node.Negated = neg;
+            node.Thing = Join(words, opIndex + 3, toExclusive);
+            node.Kind = ConditionKind.InRange;
+            return node;
+        }
         if (opIndex < toExclusive && (words[opIndex].Text == "near" || words[opIndex].Text == "above" || words[opIndex].Text == "touching"))
         {
             node.Subject = Join(words, first, isIndex);
@@ -256,8 +265,20 @@ public static class Conditions
                 object subject = ResolveSubject(node.Subject, context);
                 object target = context.Runtime.World.FindActor(node.Thing);
                 double dist = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 0.0;
-                bool above = context.Runtime.World.Height(subject) - context.Runtime.World.Height(target) >= dist;
+                bool above = subject != null && target != null &&
+                             context.Runtime.World.Height(subject) - context.Runtime.World.Height(target) >= dist;
                 return node.Negated ? !above : above;
+            }
+            case ConditionKind.InRange:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                object target = context.Runtime.World.FindActor(node.Thing);
+                double range = context.Read(new VariableValue { Owner = "my", Name = "attack range" }).AsNumber();
+                if (range <= 0)
+                    range = 0.5;
+                bool inRange = subject != null && target != null &&
+                               context.Runtime.World.Distance2D(subject, target) <= range;
+                return node.Negated ? !inRange : inRange;
             }
             case ConditionKind.Touching:
             {

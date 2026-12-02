@@ -744,6 +744,26 @@ when message "die" arrives
 
 **Acceptance** (use `Main.scene`, which has `Player`/`Enemy`): put an `EventSheet` (`EventFile = CollisionTest`) on `Enemy`; walk `Player` within 3 m of `Enemy` → console prints `near Player` and `ManagerProbe` logs `my hits` (0 → 1).
 
+### 24. In-range + line-of-sight (MVP)
+
+**Status: DONE** — condition `<subject> is [not] in range of <target>` (XZ distance vs `my attack range`, default 0.5 m), trigger `when <subject> sees <thing> [by <dist>]` (enter edge = XZ distance + raycast line-of-sight), and a fix so `above` fails safe when subject/target is missing. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Conditions.cs` — `InRange` kind; parse `<subject> is [not] in range of <thing>`; evaluate vs `my attack range`; `Above` null guard
+- [x] `IEventWorld.cs` / `MistyWorld.cs` — `CanSee(from, to)` (`Physics.Raycast`; target self-hit or clear path = seen); `NullEventWorld.CanSee` = false
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `TriggerKind.Sees`; classify `when <subject> sees <thing> [by <dist>]`
+- [x] `EventRuntime.cs` — poll the sees enter edge
+- [x] `CollisionTest.events` — `me is in range of Player`, `when me sees Player by 8`, `me is touching Player`
+
+**Notes**
+- `in range of` reads `my attack range` (metres); a unit that never set it defaults to 0.5 m (Flax's 50 cm melee reach).
+- `sees` needs colliders to block (same requirement as Flax `me sees`); a clear path or a hit on the target itself counts as seen. Default sight distance 8 m.
+- `above` now returns false when subject or target is missing (so `me is not above Missing` → true).
+
+**Files**
+- `My project\Assets\EventManager\Conditions.cs`, `IEventWorld.cs`, `MistyWorld.cs`, `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\CollisionTest.events`
+
+**Acceptance** (Main.scene): put `EventSheet` (`EventFile = CollisionTest`) on `Enemy`; approach `Player` → `sees Player` (≤8 m, clear path), `near Player` (≤3 m), `in range of Player` (≤`my attack range`).
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).

@@ -8,6 +8,7 @@ public interface IEventWorld
     bool HasTag(object target, string tag);
     string NameOf(object actor);
     bool IsTouching(object a, object b);
+    bool CanSee(object from, object to);
     bool IsMoving(object actor);
     bool IsOnGround(object actor);
     double Height(object actor);

@@ -262,6 +262,21 @@ public class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.Sees:
+                {
+                    object subject = ResolveTriggerSubject(trigger, context);
+                    object target = World.FindActor(trigger.RequireName);
+                    double dist = trigger.HasDistance ? trigger.Distance : 8.0;
+                    bool sees = subject != null && target != null &&
+                                World.Distance2D(subject, target) <= dist &&
+                                World.CanSee(subject, target);
+                    WatchState state = sheet.Watch[i];
+                    bool wasSees = state.HasValue && state.LastValue > 0;
+                    fired = sees && !wasSees;
+                    state.LastValue = sees ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);

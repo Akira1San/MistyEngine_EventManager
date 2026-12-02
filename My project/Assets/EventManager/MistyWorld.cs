@@ -66,6 +66,28 @@ public class MistyWorld : IEventWorld
         return Vector3.Distance(ga.transform.position, gb.transform.position) < 0.5f;
     }
 
+    public bool CanSee(object from, object to)
+    {
+        var a = Go(from);
+        var b = Go(to);
+        if (a == null || b == null)
+            return false;
+        Vector3 pa = a.transform.position;
+        Vector3 pb = b.transform.position;
+        Vector3 dir = pb - pa;
+        double dist = dir.magnitude;
+        if (dist < 0.001)
+            return true;
+        dir = dir / (float)dist;
+        RaycastHit hit;
+        if (Physics.Raycast(pa, dir, out hit, (float)dist))
+        {
+            var hitGo = hit.collider.gameObject;
+            return hitGo == b || hitGo.transform.IsChildOf(b.transform) || b.transform.IsChildOf(hitGo.transform);
+        }
+        return true;
+    }
+
     public bool IsMoving(object actor)
     {
         var go = Go(actor);
@@ -171,6 +193,11 @@ public class NullEventWorld : IEventWorld
     }
 
     public bool IsTouching(object a, object b)
+    {
+        return false;
+    }
+
+    public bool CanSee(object from, object to)
     {
         return false;
     }

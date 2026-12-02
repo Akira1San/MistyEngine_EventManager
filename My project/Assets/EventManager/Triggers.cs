@@ -130,6 +130,34 @@ public static class TriggerClassifier
             };
         }
 
+        int seesIndex = IndexOf(words, "sees");
+        if (seesIndex >= 1)
+        {
+            string subject = Join(words, 0, seesIndex);
+            int byIndex = -1;
+            for (int i = seesIndex + 1; i < baseEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            int thingEnd = byIndex >= 0 ? byIndex : baseEnd;
+            var descriptor = new TriggerDescriptor
+            {
+                Kind = TriggerKind.Sees,
+                RequireName = Join(words, seesIndex + 1, thingEnd),
+                Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
+            };
+            if (byIndex >= 0 && byIndex + 1 < baseEnd && trigger[byIndex + 1].Type == TokenType.Number)
+            {
+                descriptor.HasDistance = true;
+                descriptor.Distance = trigger[byIndex + 1].Number;
+            }
+            return descriptor;
+        }
+
         int nearIndex = IndexOf(words, "near");
         if (nearIndex >= 2 && Is(words, nearIndex - 1, "is"))
         {
