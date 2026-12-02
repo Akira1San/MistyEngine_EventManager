@@ -685,6 +685,25 @@ when message "die" arrives
 
 **Acceptance**: add `Label` (Text), `GameText` (Text), `HealthBar` (Slider + filled Image), and `HeartIcon` (Image) actors to the scene and an `EventSheet` (`EventFile = UITest`) on `Game`; `ManagerProbe` logs `Label="ready"`, `slider=50`, `fill=0.5`, `red=1`; `T` → `GameTextActive=true`; `H` → `GameTextActive=false`; `U` → `Label="updated"`.
 
+### 21. Print / debug (MVP)
+
+**Status: DONE** — `print "<text>"` and `debug "<text>"` (the print alias) write a line to the console via `Debug.Log`; `debug sight ...` / `debug post ...` / `debug off` (editor-play overlays) fall through to the "action not supported yet" fallback. Verified by compiling every source with `Library/ScriptAssemblies/build/MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — `ActionVerb.Print`; `print` / `debug` parse (single string literal used verbatim, else the remaining tokens joined with spaces, mirroring Flax `ParsePrint`); `debug sight/post/off` excluded
+- [x] `EventRuntime.cs` — `Execute` case `Print` → `Debug.Log(spec.Thing)`
+- [x] `PrintTest.events` acceptance sheet; `ManagerProbe` logs `my prints`
+
+**Notes**
+- `print` / `debug` are action words → `RawActionNode` (no dedicated AST node), so they route through `Actions.Parse`.
+- A bare `print W is held` joins the tokens → `W is held`; a single quoted string is used verbatim.
+- `debug sight` / `debug post` / `debug off` need a debug-draw overlay (no Misty C# equivalent) — they warn once.
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs` — `Print` verb + parse
+- `My project\Assets\EventManager\EventRuntime.cs` — `Print` execute
+- `My project\Assets\EventManager\GameFiles\PrintTest.events` — acceptance sheet
+
+**Acceptance**: put an `EventSheet` (`EventFile = PrintTest`) on `Game`; the console shows `scene started`, `tick` each second, and `T pressed` on `T`; `ManagerProbe` logs `my prints` (0 → 1 on `T`).
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).

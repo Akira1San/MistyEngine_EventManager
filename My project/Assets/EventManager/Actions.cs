@@ -24,6 +24,7 @@ public enum ActionVerb
     StopEvent,
     PlaySound,
     PlayAnimation,
+    Print,
 }
 
 public class ActionSpec
@@ -53,6 +54,16 @@ public static class Actions
     private static bool IsStr(List<Token> words, int index)
     {
         return index < words.Count && words[index].Type == TokenType.Str;
+    }
+
+    private static string PrintText(List<Token> words, int start)
+    {
+        if (start < words.Count && words[start].Type == TokenType.Str)
+            return words[start].Text;
+        var parts = new List<string>();
+        for (int i = start; i < words.Count; i++)
+            parts.Add(words[i].Text);
+        return string.Join(" ", parts);
     }
 
     public static ActionSpec Parse(List<Token> words)
@@ -192,6 +203,21 @@ public static class Actions
                 {
                     spec.Number = words[1].Number;
                     spec.HasNumber = true;
+                }
+                break;
+
+            case "print":
+                spec.Verb = ActionVerb.Print;
+                spec.Thing = PrintText(words, 1);
+                break;
+
+            case "debug":
+                // `debug sight ...` / `debug post ...` / `debug off` are editor-play overlays
+                // (no Misty equivalent yet); every other `debug ...` is the print alias.
+                if (!IsWord(words, 1, "sight") && !IsWord(words, 1, "post") && !IsWord(words, 1, "off"))
+                {
+                    spec.Verb = ActionVerb.Print;
+                    spec.Thing = PrintText(words, 1);
                 }
                 break;
 

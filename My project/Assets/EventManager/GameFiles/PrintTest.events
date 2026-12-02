@@ -1,0 +1,10 @@
+when scene starts
+  set my prints to 0
+  print "scene started"
+
+when T is pressed
+  print "T pressed"
+  add 1 to my prints
+
+when every 1 seconds
+  debug "tick"

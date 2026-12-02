@@ -641,6 +641,9 @@ public class EventRuntime
             case ActionVerb.Set:
             case ActionVerb.Add:
                 break;
+            case ActionVerb.Print:
+                Debug.Log(spec.Thing);
+                break;
             default:
                 if (warnedActions.Add(spec.Leftover))
                     Debug.Log("EventRuntime: action not supported yet: " + spec.Leftover);

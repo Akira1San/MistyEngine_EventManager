@@ -100,6 +100,11 @@ public class ManagerProbe : MonoBehaviour
                 }
                 Debug.Log("ManagerProbe: my shows=" + shows.AsNumber() + " Label=\"" + labelText + "\" GameTextActive=" + gameTextActive + " slider=" + sliderValue + " fill=" + fill + " red=" + red);
             }
+            else if (sheet.Source == "PrintTest")
+            {
+                ValueBox prints = sheet.Variables.GetLocal(sheet.Actor, "prints");
+                Debug.Log("ManagerProbe: my prints=" + prints.AsNumber());
+            }
         }
     }
 }

@@ -67,6 +67,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `set slider <thing> to <n>` | `Slider.value` (0–100) |
 | `set progress of <thing> to <n>` | `Image.fillAmount` (0–1) |
 | `set color of <thing> to "r g b [a]"` | `Image` / `Text` color |
+| `print "<text>"` / `debug "<text>"` | write a line to the console |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 
