@@ -764,6 +764,25 @@ when message "die" arrives
 
 **Acceptance** (Main.scene): put `EventSheet` (`EventFile = CollisionTest`) on `Enemy`; approach `Player` → `sees Player` (≤8 m, clear path), `near Player` (≤3 m), `in range of Player` (≤`my attack range`).
 
+### 25. Typewriter text (MVP)
+
+**Status: DONE** — `type text "..." into <thing> speed <n>` reveals a `Text` label one character at a time at N chars/sec (`speed 0` = instant), and `when text [of <thing>] finishes` fires once at the end. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `SheetInstance.cs` — `TypingState` + `Typing` list
+- [x] `EventRuntime.cs` — `TypeTextNode` → `RunTypeText` (resolve Text, start typing or instant); `TickTyping` advances the reveal each tick and enqueues `TextFinishes`
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `TriggerKind.TextFinishes`; classify `when text [of <thing>] finishes`
+- [x] `UITest.events` — `I` types into `Label`; `when text finishes` prints
+
+**Notes**
+- The reveal is tick-based (`Accumulator += delta * cps`); a destroyed target drops out.
+- Click-to-skip (show the rest) is not implemented in the MVP.
+- `speed 0` (or negative) shows the whole line at once and fires `text finishes` immediately.
+
+**Files**
+- `My project\Assets\EventManager\SheetInstance.cs`, `EventRuntime.cs`, `TriggerTypes.cs`, `Triggers.cs`
+- `My project\Assets\EventManager\GameFiles\UITest.events`
+
+**Acceptance** (Test.scene): press `I` → `Label` types out "Hello, traveler." at 20 cps; console prints `text finished` when done.
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).

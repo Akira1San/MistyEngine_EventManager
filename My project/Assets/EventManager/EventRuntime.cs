@@ -113,6 +113,9 @@ public class EventRuntime
             ResumeWaits(snapshot[s]);
 
         for (int s = 0; s < snapshot.Count; s++)
+            TickTyping(snapshot[s]);
+
+        for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
 
         for (int s = 0; s < snapshot.Count; s++)
@@ -345,6 +348,10 @@ public class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.TextFinishes:
+                if (!string.IsNullOrEmpty(trigger.RequireName) && !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             default:
                 return false;
         }
@@ -530,6 +537,13 @@ public class EventRuntime
         if (statement is SetControlColorNode setColor)
         {
             SetControlColor(context, setColor.Thing, setColor.Color);
+            return false;
+        }
+        if (statement is TypeTextNode typeText)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(typeText.Value, context.Resolve);
+            double cps = ValueEvaluator.Evaluate(typeText.Speed, context.Resolve).AsNumber();
+            RunTypeText(context, sheet, typeText.Target, value.AsText(), cps);
             return false;
         }
         if (statement is RawActionNode raw)
@@ -859,6 +873,70 @@ public class EventRuntime
         }
         if (warnedActions.Add("setcolor:" + thing))
             Debug.Log("EventRuntime: \"set color of " + thing + "\" needs an actor with an Image or Text component (couldn't find one named \"" + thing + "\")");
+    }
+
+    private void RunTypeText(EventContext context, SheetInstance sheet, string target, string text, double cps)
+    {
+        if (string.IsNullOrEmpty(target))
+        {
+            if (warnedActions.Add("typetext-noname"))
+                Debug.Log("EventRuntime: \"type text\" needs a label — like \"type text \\\"hi\\\" into DialogLabel speed 30\"");
+            return;
+        }
+        GameObject go = ResolveActor(context, target);
+        Text label = go != null ? go.GetComponent<Text>() : null;
+        if (label == null)
+        {
+            if (warnedActions.Add("typetext:" + target))
+                Debug.Log("EventRuntime: \"type text into " + target + "\" needs an actor with a Text component");
+            return;
+        }
+        string full = text ?? "";
+        if (cps <= 0)
+        {
+            label.text = full;
+            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.TextFinishes, Name = target });
+            return;
+        }
+        label.text = "";
+        sheet.Typing.Add(new TypingState
+        {
+            FullText = full,
+            TargetName = target,
+            Target = label,
+            CharsPerSecond = cps,
+            LastUpdate = Time,
+        });
+    }
+
+    private void TickTyping(SheetInstance sheet)
+    {
+        for (int i = sheet.Typing.Count - 1; i >= 0; i--)
+        {
+            TypingState t = sheet.Typing[i];
+            if (t.Target == null)
+            {
+                sheet.Typing.RemoveAt(i);
+                continue;
+            }
+            double delta = Time - t.LastUpdate;
+            t.LastUpdate = Time;
+            if (delta > 0)
+                t.Accumulator += delta * t.CharsPerSecond;
+            int target = (int)t.Accumulator;
+            if (target > t.Revealed)
+            {
+                if (target > t.FullText.Length)
+                    target = t.FullText.Length;
+                t.Revealed = target;
+                t.Target.text = t.FullText.Substring(0, t.Revealed);
+            }
+            if (t.Revealed >= t.FullText.Length)
+            {
+                sheet.Typing.RemoveAt(i);
+                sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.TextFinishes, Name = t.TargetName });
+            }
+        }
     }
 
     private static bool TryParseColor(string text, out Color color)

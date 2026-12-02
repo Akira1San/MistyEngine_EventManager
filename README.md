@@ -46,6 +46,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when slider <thing> changes` | the named Slider's value changes |
 | `when <subject> is near <thing> [by <dist>]` | enter edge at that distance |
 | `when <subject> sees <thing> [by <dist>]` | enter edge with clear line-of-sight (≤8 m) |
+| `when text [of <thing>] finishes` | a `type text` reveal completes |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
@@ -72,6 +73,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `set color of <thing> to "r g b [a]"` | `Image` / `Text` color |
 | `print "<text>"` / `debug "<text>"` | write a line to the console |
 | `toggle <thing>` | flip a Text's enabled / a GameObject's active |
+| `type text "<text>" into <thing> speed <n>` | reveal a Text label char-by-char (0 = instant) |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 

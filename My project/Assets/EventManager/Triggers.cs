@@ -130,6 +130,14 @@ public static class TriggerClassifier
             };
         }
 
+        if (baseEnd >= 2 && Is(words, 0, "text") && Is(words, baseEnd - 1, "finishes"))
+        {
+            string name = "";
+            if (baseEnd >= 4 && Is(words, 1, "of"))
+                name = Join(words, 2, baseEnd - 1);
+            return new TriggerDescriptor { Kind = TriggerKind.TextFinishes, RequireName = name };
+        }
+
         int seesIndex = IndexOf(words, "sees");
         if (seesIndex >= 1)
         {

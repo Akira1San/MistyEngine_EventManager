@@ -15,13 +15,13 @@ when T is pressed
 when H is pressed
   print "H pressed"
   if my hidden is 0
-  print "H: hide"
-  hide text
-  set my hidden to 1
+    print "H: hide"
+    hide text
+    set my hidden to 1
   otherwise
-  print "H: show"
-  show text
-  set my hidden to 0
+    print "H: show"
+    show text
+    set my hidden to 0
 
 when U is pressed
   print "U: update label"
@@ -30,6 +30,13 @@ when U is pressed
 when Y is pressed
   print "Y: toggle GameText"
   toggle GameText
+
+when I is pressed
+  print "I: type text"
+  type text "Hello, traveler." into Label speed 20
+
+when text finishes
+  print "text finished"
 
 when slider HealthBar changes
   print "slider changed"

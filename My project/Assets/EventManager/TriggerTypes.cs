@@ -18,6 +18,7 @@ public enum TriggerKind
     SliderChanged,
     Near,
     Sees,
+    TextFinishes,
 }
 
 public class TriggerDescriptor
