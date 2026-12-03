@@ -977,9 +977,13 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 `when wheel scroll up/down`, `when <thing> is clicked/right clicked/middle clicked/double clicked/hovered`, key rebinding (`capturing`, `when bindings change`).
 - Files: `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`.
 
-### 47. Self-test
-`when self test ends`.
-- Files: `TriggerTypes.cs`.
+### 47. Self-test (in-game)
+The in-game self-test: `expect <condition>` / `pass` / `test "<label>"` / `self test timeout <n> seconds` words, the `SelfTest` static tracker (cases, pass/fail/skip, timeout, captured warnings), and `when self test ends` (raised once when every case has settled). The shipped `SelfTest.events` + `SelfTest.scene` are the acceptance sheet.
+- **Parser gap:** the Misty `Parser/` copy is **missing `ExpectNode`** and the `expect` parse (Flax `Ast.cs:474`, `EventParser.cs:626`). `PassNode`/`TestNode`/`TimeoutNode` already exist — add `ExpectNode` + the `expect` branch.
+- Files: `Parser/Ast.cs` (ExpectNode), `Parser/EventParser.cs` (expect parse), `EventRuntime.cs` (Expect/Pass/Test/Timeout handling + SelfTest tracker + counter→global sync), `TriggerTypes.cs`/`Triggers.cs` (SelfTestEnds), new `SelfTest.cs`.
+- Acceptance: `SelfTest.events` — cases pass/fail/skip; `when self test ends` prints; `TestPassed`/`TestFailed` globals sync.
+
+**Note on `New/EventManager/EventManager/Tests/`** — `Program.cs` + `Domains/*.cs` + `Harness/` + `Fakes/` is the **developer headless test suite** (`Check()` assertions against a `FakeWorld`/`FakeActor`), not a runtime feature. It's a dev tool; porting it to Misty is optional (write equivalent tests if you want). The in-game self-test (Task 47 above) is the runtime feature it validates.
 
 ## Open notes
 
