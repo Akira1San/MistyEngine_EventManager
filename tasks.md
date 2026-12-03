@@ -844,7 +844,44 @@ Priority order (1–6 done; 7 RTS remains):
 4. [x] Audio (`play sound`, `music`) — Tasks 17/20 (`AudioSource` named bank).
 5. [x] UI (`show text`, `hide`, buttons, slider, image color, typewriter) — Tasks 18/22/25.
 6. [x] Scene load/restart (`load scene`, `restart scene`) — `SceneManager.LoadScene`; `restart scene` uses `EventManager.SceneName` (set in Inspector); `SceneTest.events`.
-7. [ ] RTS (selection, resources, fog, production, orders) — large v2, not started.
+7. RTS (selection, resources, fog, production, orders) — large v2, broken into sub-tasks below.
+
+### 13.7 RTS sub-tasks (v2)
+
+**13.7a — Selection** (`select me` / `select <unit>` / `select all <unit>` / `select units near me by <n>`; `when <thing> is selected` / `is deselected`; `when selection changes`; `when control group <n> is pressed` (1–0, Ctrl+1–0 assign); condition `me is selected`; `set my Selectable to 0`).
+- Scope: a per-player selection set on `MistyWorld` (list of GameObjects), left-click/box-select, control groups, and the selection triggers/condition. `Selectable` is a sheet variable.
+- Files: `MistyWorld.cs` (selection state), `Triggers.cs`/`TriggerTypes.cs` (Selected/Deselected/SelectionChanges/ControlGroup), `Conditions.cs` (Selected), `Actions.cs`/`EventRuntime.cs` (select).
+- Acceptance: `SelectTest.events` — select a unit, `when me is selected` prints; `1` recalls the group.
+
+**13.7b — Resources** (`Resources.events` → `set Resources to "Minerals, Gas, …"`; resource globals; `when resources change`; `when Minerals becomes <n>`; `can afford <building>` / `enough <res> for <thing>`; `<Building>Cost`; `add <n> to <res>`).
+- Scope: a resource-name registry (data-driven, read before other sheets), canonical globals, change/becomes triggers, and the afford/cost conditions. No code changes needed for `add`/`set` (already globals).
+- Files: `EventManager.cs` (load `Resources.events` first), `Triggers.cs`/`TriggerTypes.cs` (ResourcesChange), `Conditions.cs` (Afford).
+- Acceptance: `ResourceTest.events` — `add 100 to Minerals`, `when resources change` prints, `enough Minerals for Barracks`.
+
+**13.7c — Orders** (`move` / `attack` / `attack-move` / `stop` orders; `when order completes`; `when queued order starts`; `my current order`; order queue).
+- Scope: a per-unit order queue (issue/promote/complete), `my current order` variable, and the order triggers. Builds on `goto`/`move`.
+- Files: `MistyWorld.cs` (order state), `Triggers.cs`/`TriggerTypes.cs` (OrderComplete/QueuedOrderStart), `Actions.cs`/`EventRuntime.cs` (attack/attack-move/stop).
+- Acceptance: `OrderTest.events` — issue move, `when order completes` prints.
+
+**13.7d — Production / Research** (buildings; `place` / `train`; production queue; `when construction completes`; `when <building> finishes training <unit>` / `finishes researching <name>`; `starts producing` / `starts researching`; `production queue is empty`; `lift off` / `land`; `me is airborne`).
+- Scope: building construction progress, train/research queues with timers, and the production triggers. Largest sub-task.
+- Files: `MistyWorld.cs` (buildings/queues), `Triggers.cs`/`TriggerTypes.cs`, `Actions.cs`/`EventRuntime.cs`.
+- Acceptance: `ProdTest.events` — `place Barracks`, `when construction completes` prints; `train Marine`, `when Barracks finishes training Marine` prints.
+
+**13.7e — Fog of war** (visibility per player; `me sees` already exists; fog blocks enemy visibility).
+- Scope: a per-player visibility grid/overlay; gates selection/attack on visible enemies. Depends on 13.7a/13.7c.
+- Files: `MistyWorld.cs`, `Conditions.cs`.
+- Acceptance: `FogTest.events` — an enemy outside sight is not selectable/attackable.
+
+**13.7f — Combat / deathmatch** (`when all enemies dead`; `enemy type "<name>"` stats; `when player <n> dies` / `kills player <m>`; `Player<n> Score`; `my Health`/`"damage"`).
+- Scope: enemy-type stat application, death/score tracking, `when all enemies dead`. Partially covered by `me is near`/`sees`/`in range`.
+- Files: `Actions.cs`/`EventRuntime.cs` (enemy type), `Triggers.cs`/`TriggerTypes.cs` (AllEnemiesDead/PlayerDies/PlayerKills).
+- Acceptance: `CombatTest.events` — kill all enemies, `when all enemies dead` prints.
+
+**13.7g — Local two-player** (`when player <n> joins`; `player <n> is near me by <dist>`; `send message "…" to player <n>` / `to all players` / `to nearest player`; `spawn … at player <n>`).
+- Scope: `Player<n>` actor lookup, per-player message routing, and the join/near-player triggers. No networking.
+- Files: `Triggers.cs`/`TriggerTypes.cs` (PlayerJoins/PlayerNear), `Actions.cs`/`EventRuntime.cs` (send to player).
+- Acceptance: `TwoPlayerTest.events` — `when player 2 joins` prints; `send message "die" to player 2`.
 
 ### 14. Definition of Done (milestone)
 
