@@ -309,7 +309,6 @@ public class EventRuntime
                     if (!Input.GetKeyDown(KeyCode.Mouse0))
                         break;
                     GameObject hit = PickActor();
-                    Debug.Log("EventRuntime: click hit " + (hit != null ? hit.name : "nothing") + " (want " + trigger.RequireName + ")");
                     if (hit == null)
                         break;
                     Transform t = hit.transform;
