@@ -1045,7 +1045,26 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Files: new `Inventory.cs`, `Actions.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
 
 **48c — Dialogue & choices**: `talk to "<name>"` (open a `Dialogue_<name>.events`), `show choice "<text>"` (numbered scene buttons `Choice1`/`ChoiceA`), `when choice picked` + `my picked choice`, `clear dialogue`, `when dialogue ends`; `type text "<text>" into <thing> speed <n>` (done) for the line reveal.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`/`Triggers.cs`; the parser already has `DialogueFileParser`.
+
+**Status: DONE** — new `Dialogue.cs` (`ChoiceManager`: per-actor numbered choice sets, finds the next authored `Choice1`/`ChoiceA` button by name). `talk to <npc>` records `my talkingTo`; `show choice "text"` adds a numbered choice, paints `Choice<n>`'s label (`n. text`) and wires its `Button.onClick`; a click runs `PickChoice` → records `my picked choice`, hides the set's buttons, raises the `choice picked` message; `when choice picked` (sugar for the `choice picked` message) and `when dialogue ends` (raised by `clear dialogue`) both fire; `set speaker`/`play voice`/`add to backlog`/`set portrait of` execute (voice is a no-op — no runtime clip loading). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Dialogue.cs` — `ChoiceManager` + `ChoiceSet`/`ChoiceOption`
+- [x] `EventRuntime.cs` — `choices` store, `ShowChoice`/`PickChoice`/`ClearDialogue`/`SetTextOfActor`, talk/speaker/voice/backlog/portrait actions, `DialogueEnds` match
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `DialogueEnds`; classify `when choice picked`, `when dialogue ends`
+- [x] `EventParser.cs` — register `when choice picked`, `when dialogue ends` shapes
+- [x] `DialogueTest.events` + `ManagerProbe` logs `my picked choice` + `my talkingTo`
+- Files: new `Dialogue.cs`, `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`/`Triggers.cs`; the parser already has `DialogueFileParser`.
+
+**48c-v2 — Dialogue tree runner (`.dialog` external files)**: full port of Flax Task 50. `talk to "<name>"` now loads `<name>.dialog` from GameFiles, compiles it to a node tree, and runs it: `== node ==`, `@speaker`/`@portrait`/`@voice`/`@flag`/`@if`/`@label`/`@speed`, spoken lines (typed via the typewriter, advance on finish/skip), `> choice -> target` (numbered buttons, branch on pick), `-> target` / `-> end`. `when dialogue ends` fires once on close; `clear dialogue` cuts voice + hides choices. Voice is one channel (`@voice`), cut on skip/clear/close (no runtime clip loading — `OnPlayVoice`/`OnStopVoice` hooks).
+
+**Status: DONE** — verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Parser/DialogueProgram.cs` — `DialogueTag`/`DialogueTags`/`DialogueLine`/`DialogueChoice`/`DialogueNodeDef`/`DialogueProgram` (pure data)
+- [x] `Parser/DialogueFileParser.cs` — `.dialog` grammar → compiled `StatementNode` lists (uses `EventLexer`/`Conditions.Parse`)
+- [x] `Parser/DialogueFiles.cs` — recursive `.dialog` file loader (`DialogueFileResult`)
+- [x] `DialogueLibrary.cs` — conversation index by name (near-miss + broken-file-keeps-old-tree)
+- [x] `VoiceChannel.cs` — one voice-over channel
+- [x] `DialogueRunner.cs` — `DialogueConversation` + `DialogueRunner` (node cursor, typewriter sync, choice branch, `-> end`, jump guard)
+- [x] `DialogueTalk.cs` — `partial EventRuntime`: `TalkTo`/`EnsureDialogue`/`RunStatements`/`PlayVoice`/`CutVoice`/`IsTypingFor`/`RaisePush`/`OnRuntimeWarning`/`LoadDialogues`; `Runner.Tick` in main loop; `talk to` wired; `EventManager` loads dialogues on startup
+- [x] `Innkeeper.dialog` + `Innkeeper.events` copied; `ManagerProbe` logs `my MetInnkeeper` + `my RentedRoom`
 
 **48d — Use / combine**: `use <thing> [with <other>]`, `use <item> on <hotspot>`, combine two inventory items → a result (data-driven recipe table); gated on `my bag has`.
 - Files: `Actions.cs`, `EventRuntime.cs`, new `Recipes.cs`.

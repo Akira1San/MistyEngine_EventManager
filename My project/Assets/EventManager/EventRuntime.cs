@@ -63,7 +63,7 @@ public class EventContext
     }
 }
 
-public class EventRuntime
+public partial class EventRuntime
 {
     public IEventWorld World;
     public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
@@ -87,6 +87,7 @@ public class EventRuntime
     private readonly Dictionary<GameObject, Inventory> inventories = new Dictionary<GameObject, Inventory>();
     private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();
     private readonly Dictionary<string, List<string>> lists = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
+    private readonly ChoiceManager choices = new ChoiceManager();
 
     public EventRuntime(IEventWorld world)
     {
@@ -140,6 +141,8 @@ public class EventRuntime
 
         for (int s = 0; s < snapshot.Count; s++)
             TickTyping(snapshot[s]);
+
+        Runner.Tick(this);
 
         TickCamera();
 
@@ -482,6 +485,8 @@ public class EventRuntime
                 if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.DialogueEnds:
+                break;
             default:
                 return false;
         }
@@ -770,6 +775,47 @@ public class EventRuntime
                 }
             }
             heldCells.Remove(context.Me);
+            return false;
+        }
+        if (statement is TalkNode talk)
+        {
+            string npc = ValueEvaluator.Evaluate(talk.Value, context.Resolve).AsText();
+            context.Write(new VariableValue { Owner = "my", Name = "talkingTo" }, ValueBox.OfText(npc));
+            TalkTo(context, npc);
+            return false;
+        }
+        if (statement is ShowChoiceNode showChoice)
+        {
+            ShowChoice(context, ValueEvaluator.Evaluate(showChoice.Value, context.Resolve).AsText());
+            return false;
+        }
+        if (statement is ClearDialogueNode)
+        {
+            ClearDialogue(context);
+            return false;
+        }
+        if (statement is SetSpeakerNode setSpeaker)
+        {
+            string value = ValueEvaluator.Evaluate(setSpeaker.Value, context.Resolve).AsText();
+            SetTextOfActor("SpeakerLabel", value);
+            context.Write(new VariableValue { Owner = "", Name = "Speaker" }, ValueBox.OfText(value));
+            return false;
+        }
+        if (statement is PlayVoiceNode playVoice)
+        {
+            string value = ValueEvaluator.Evaluate(playVoice.Value, context.Resolve).AsText();
+            PlayVoice(context, value);
+            return false;
+        }
+        if (statement is AddBacklogNode backlog)
+        {
+            string value = ValueEvaluator.Evaluate(backlog.Value, context.Resolve).AsText();
+            Debug.Log("EventManager: backlog += " + value);
+            return false;
+        }
+        if (statement is SetPortraitNode portrait)
+        {
+            SetTextOfActor(portrait.Thing, portrait.Sprite);
             return false;
         }
         if (statement is SetNode set)
@@ -1281,6 +1327,101 @@ public class EventRuntime
             inventories[actor] = inventory;
         }
         return inventory;
+    }
+
+    private void ShowChoice(EventContext context, string text)
+    {
+        ChoiceOption option = choices.Add(context.Me, World, text);
+        if (option == null)
+        {
+            int next = 1;
+            ChoiceSet existing = choices.For(context.Me);
+            if (existing != null)
+                next = existing.Options.Count + 1;
+            Debug.Log("EventManager: show choice needs a scene Button named \"" +
+                ChoiceManager.SlotName(next) + "\" (or Choice" +
+                (char)('A' + Math.Min(next - 1, 25)) + ").");
+            return;
+        }
+        GameObject go = World.FindActor(option.Button) as GameObject;
+        Button button = go != null ? go.GetComponent<Button>() : null;
+        if (button != null)
+        {
+            button.onClick.RemoveAllListeners();
+            string captured = option.Button;
+            button.onClick.AddListener(delegate { PickChoice(captured); });
+        }
+        SetTextOfActor(option.Button, option.Label);
+        if (go != null)
+            go.SetActive(true);
+    }
+
+    private void PickChoice(string button)
+    {
+        if (!choices.TryFind(button, out ChoiceOption option, out ChoiceSet set))
+            return;
+        choices.Remove(set);
+        for (int i = 0; i < set.Options.Count; i++)
+        {
+            GameObject go = World.FindActor(set.Options[i].Button) as GameObject;
+            if (go != null)
+                go.SetActive(false);
+        }
+        SheetInstance ownerSheet = null;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            if (Sheets[s] != null && Sheets[s].Actor == set.Owner)
+            {
+                ownerSheet = Sheets[s];
+                break;
+            }
+        }
+        if (ownerSheet != null)
+            ownerSheet.Variables.SetLocal(set.Owner, ChoiceManager.PickedVariable, ValueBox.OfNumber(option.Index));
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Actor != set.Owner)
+                continue;
+            sheet.PushQueue.Enqueue(new PushSignal
+            {
+                Kind = TriggerKind.MessageArrives,
+                Name = ChoiceManager.PickedMessage,
+                Other = set.Owner,
+            });
+        }
+    }
+
+    private void ClearDialogue(EventContext context)
+    {
+        CutVoice(context.Me);
+        ChoiceSet set = choices.Take(context.Me);
+        if (set != null)
+        {
+            for (int i = 0; i < set.Options.Count; i++)
+            {
+                GameObject go = World.FindActor(set.Options[i].Button) as GameObject;
+                if (go != null)
+                    go.SetActive(false);
+            }
+        }
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Actor != context.Me)
+                continue;
+            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.DialogueEnds, Other = context.Me });
+        }
+    }
+
+    private void SetTextOfActor(string actorName, string value)
+    {
+        if (string.IsNullOrEmpty(actorName))
+            return;
+        GameObject go = World.FindActor(actorName) as GameObject;
+        Text label = go != null ? go.GetComponentInChildren<Text>() : null;
+        if (label != null)
+            label.text = value ?? "";
     }
 
     private void NotifyBagChanged(GameObject actor)

@@ -1,0 +1,38 @@
+# --- Innkeeper.dialog ---
+# The same conversation Innkeeper.events runs by hand, written as a dialogue file: the greeting
+# types out with a speaker and a portrait, two choices branch, and each branch leaves the story
+# flags and its own backlog line. The sheet only needs the two words — `talk to "Innkeeper"` and
+# `when dialogue ends` — and every line, choice and branch below is the writer's file.
+#
+# Scene actors it expects: Innkeeper (this sheet, clickable), DialogPanel with DialogLabel and
+# SpeakerLabel, InnkeeperPortrait, the buttons Choice1 and Choice2, and BacklogRow1..3 labels.
+#
+# The three `@voice` clips are placeholders — import them into the project, or delete the tags and
+# the file is silent (a missing clip warns once, exactly like `play sound`).
+
+# First visit and return visit are one node: two gates, one line each. A returning guest is not
+# offered the choices again, because the choices sit under the same gate as the greeting they
+# belong to.
+== greet ==
+@speaker Innkeeper
+@portrait InnkeeperPortrait innkeeper
+@voice innkeeper_greet
+@if my MetInnkeeper is true
+Back again? The room is still three coins.
+@if my MetInnkeeper is false
+A warm room, three coins a night. Interested?
+> I'll take it. -> rent
+> Just looking. -> browse
+
+== rent ==
+@flag MetInnkeeper
+@flag RentedRoom
+@voice innkeeper_rent
+Third door on the left. Sleep well.
+-> end
+
+== browse ==
+@flag MetInnkeeper
+@voice innkeeper_browse
+Suit yourself. The door is always open.
+-> end

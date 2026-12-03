@@ -96,6 +96,8 @@ namespace Game
             shapes.Add(SplitShape("when ground is clicked"));
             shapes.Add(SplitShape("when my bag changes"));
             shapes.Add(SplitShape("when slot <n> of grid <thing> is clicked"));
+            shapes.Add(SplitShape("when choice picked"));
+            shapes.Add(SplitShape("when dialogue ends"));
             shapes.Add(SplitShape("when \"<name>\" is done"));
             return shapes.ToArray();
         }

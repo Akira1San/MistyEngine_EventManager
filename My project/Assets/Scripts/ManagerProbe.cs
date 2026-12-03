@@ -142,6 +142,18 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox hasSword = sheet.Variables.GetLocal(sheet.Actor, "hasSword");
                 Debug.Log("ManagerProbe: my bag=\"" + bagText + "\" my hasSword=" + hasSword.AsText());
             }
+            else if (sheet.Source == "DialogueTest")
+            {
+                ValueBox picked = sheet.Variables.GetLocal(sheet.Actor, "picked choice");
+                ValueBox talking = sheet.Variables.GetLocal(sheet.Actor, "talkingTo");
+                Debug.Log("ManagerProbe: my picked choice=" + picked.AsNumber() + " my talkingTo=" + talking.AsText());
+            }
+            else if (sheet.Source == "Innkeeper")
+            {
+                ValueBox met = sheet.Variables.GetLocal(sheet.Actor, "MetInnkeeper");
+                ValueBox rented = sheet.Variables.GetLocal(sheet.Actor, "RentedRoom");
+                Debug.Log("ManagerProbe: my MetInnkeeper=" + met.AsText() + " my RentedRoom=" + rented.AsText());
+            }
         }
     }
 }

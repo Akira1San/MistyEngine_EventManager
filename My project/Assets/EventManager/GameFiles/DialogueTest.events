@@ -1,0 +1,16 @@
+when scene starts
+  set my picked choice to 0
+
+when T is pressed
+  talk to "Old Man"
+  show choice "Tell me about the village"
+  show choice "I'll be going"
+
+when choice picked
+  if my picked choice is 1
+    set text of Text to "The village is in danger."
+  if my picked choice is 2
+    set text of Text to "Farewell, traveler."
+
+when dialogue ends
+  set text of Text to "Conversation over."

@@ -221,6 +221,12 @@ public static class TriggerClassifier
             return descriptor;
         }
 
+        if (baseEnd == 3 && Is(words, 1, "choice") && Is(words, 2, "picked"))
+            return new TriggerDescriptor { Kind = TriggerKind.MessageArrives, RequireName = ChoiceManager.PickedMessage };
+
+        if (baseEnd == 3 && Is(words, 1, "dialogue") && Is(words, 2, "ends"))
+            return new TriggerDescriptor { Kind = TriggerKind.DialogueEnds };
+
         if (baseEnd == 3 && Is(words, 0, "my") && Is(words, 1, "bag") && Is(words, 2, "changes"))
             return new TriggerDescriptor { Kind = TriggerKind.BagChanges };
 

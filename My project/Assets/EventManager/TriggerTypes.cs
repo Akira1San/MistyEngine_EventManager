@@ -26,6 +26,7 @@ public enum TriggerKind
     GroundClicked,
     BagChanges,
     GridSlotClicked,
+    DialogueEnds,
 }
 
 public class TriggerDescriptor

@@ -38,6 +38,7 @@ public class EventManager : MonoBehaviour
         Runtime = new EventRuntime(World);
         Runtime.SceneName = SceneName;
         folder = ResolveGameFilesFolder();
+        Runtime.LoadDialogues(folder);
     }
 
     void OnDestroy()
