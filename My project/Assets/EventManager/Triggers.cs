@@ -130,6 +130,9 @@ public static class TriggerClassifier
             };
         }
 
+        if (baseEnd == 2 && Is(words, 0, "path") && Is(words, 1, "blocked"))
+            return new TriggerDescriptor { Kind = TriggerKind.PathBlocked };
+
         if (baseEnd >= 2 && Is(words, 0, "text") && Is(words, baseEnd - 1, "finishes"))
         {
             string name = "";

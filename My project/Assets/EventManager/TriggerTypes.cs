@@ -19,6 +19,7 @@ public enum TriggerKind
     Near,
     Sees,
     TextFinishes,
+    PathBlocked,
 }
 
 public class TriggerDescriptor

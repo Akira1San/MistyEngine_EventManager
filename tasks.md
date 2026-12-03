@@ -783,6 +783,27 @@ when message "die" arrives
 
 **Acceptance** (Test.scene): press `I` → `Label` types out "Hello, traveler." at 20 cps; console prints `text finished` when done.
 
+### 26. Goto (navmesh) (MVP)
+
+**Status: DONE** — `goto <thing>` / `goto there` walk the baked nav mesh via `NavMeshAgent` (`speed <n>` = m/s, `by <n>` = stopping distance in m, default speed `my Speed` = 1.0), and `when path blocked` fires on `PathInvalid`. Falls back to a straight-line step when the actor has no `NavMeshAgent` / no baked mesh. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `IEventWorld.cs` / `MistyWorld.cs` — `SetDestination(actor, target, speed, stop)`, `PathBlocked(actor)`, `GroundPoint()` (mouse raycast); `NullEventWorld` stubs
+- [x] `Actions.cs` — `Goto` verb + parse (`goto <thing|there> [by <n>] [speed <n>]`; `facing forward` ignored)
+- [x] `EventRuntime.cs` — `Goto` execute (navmesh with straight-line fallback); `TriggerKind.PathBlocked` polled
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `PathBlocked`; classify `when path blocked`
+- [x] `GotoTest.events` + `ManagerProbe` logs `my arrived`
+
+**Notes**
+- Requires a `NavMeshAgent` component on the actor and a baked nav mesh in the scene; without them, `goto` degrades to a single straight-line step (Flax's "no mesh → straight line").
+- Units: `speed` and `by` are metres / m·s⁻¹ (Flax cm ÷ 100); default speed `my Speed` = 1.0.
+- `goto there` raycasts the mouse to the ground (first hit within 1000 m).
+- `facing forward` is ignored (the `NavMeshAgent` already turns the body).
+
+**Files**
+- `My project\Assets\EventManager\IEventWorld.cs`, `MistyWorld.cs`, `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`, `Triggers.cs`
+- `My project\Assets\EventManager\GameFiles\GotoTest.events`
+
+**Acceptance** (scene with baked mesh + `NavMeshAgent` on the sheet actor): press `G` → actor walks to `Player`; `ManagerProbe` logs `my arrived` (0 → 1 within 0.5 m); `path blocked` prints if the mesh refutes the route.
+
 ### 20. Music (later / deferred)
 
 **Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).

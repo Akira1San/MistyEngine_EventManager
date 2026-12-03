@@ -15,13 +15,13 @@ when T is pressed
 when H is pressed
   print "H pressed"
   if my hidden is 0
-    print "H: hide"
-    hide text
-    set my hidden to 1
+  print "H: hide"
+  hide text
+  set my hidden to 1
   otherwise
-    print "H: show"
-    show text
-    set my hidden to 0
+  print "H: show"
+  show text
+  set my hidden to 0
 
 when U is pressed
   print "U: update label"

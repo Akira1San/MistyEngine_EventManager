@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Misty;
 
 public interface IEventWorld
 {
@@ -9,6 +10,9 @@ public interface IEventWorld
     string NameOf(object actor);
     bool IsTouching(object a, object b);
     bool CanSee(object from, object to);
+    bool SetDestination(object actor, Vector3 target, double speed, double stopDistance);
+    bool PathBlocked(object actor);
+    Vector3 GroundPoint();
     bool IsMoving(object actor);
     bool IsOnGround(object actor);
     double Height(object actor);

@@ -9,6 +9,7 @@ public enum ActionVerb
     Turn,
     LookAt,
     Face,
+    Goto,
     Teleport,
     Scale,
     Spawn,
@@ -36,6 +37,8 @@ public class ActionSpec
     public string Dir = "";
     public double Number;
     public bool HasNumber;
+    public double StopDistance;
+    public bool HasStop;
     public ValueNode AmountNode;
     public string Leftover = "";
 }
@@ -118,6 +121,27 @@ public static class Actions
                 spec.Verb = ActionVerb.Face;
                 if (words.Count >= 2)
                     spec.Thing = words[1].Text;
+                break;
+
+            case "goto":
+                spec.Verb = ActionVerb.Goto;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                for (int i = 2; i < words.Count; i++)
+                {
+                    if (IsWord(words, i, "by") && IsNumber(words, i + 1))
+                    {
+                        spec.StopDistance = words[i + 1].Number;
+                        spec.HasStop = true;
+                        i++;
+                    }
+                    else if (IsWord(words, i, "speed") && IsNumber(words, i + 1))
+                    {
+                        spec.Number = words[i + 1].Number;
+                        spec.HasNumber = true;
+                        i++;
+                    }
+                }
                 break;
 
             case "teleport":

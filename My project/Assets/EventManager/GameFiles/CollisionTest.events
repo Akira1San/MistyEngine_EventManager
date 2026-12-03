@@ -11,6 +11,6 @@ when me sees Player by 8
 
 when every 1 seconds
   if me is in range of Player
-    print "in range of Player"
+  print "in range of Player"
   if me is touching Player
-    print "touching Player"
+  print "touching Player"

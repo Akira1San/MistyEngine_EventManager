@@ -1,0 +1,14 @@
+when scene starts
+  set my arrived to 0
+  print "GotoTest ready"
+
+when G is pressed
+  print "G: goto Player"
+  goto Player speed 2
+
+when path blocked
+  print "path blocked"
+
+when me is near Player by 0.5
+  print "arrived"
+  add 1 to my arrived

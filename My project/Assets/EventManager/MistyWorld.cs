@@ -92,6 +92,40 @@ public class MistyWorld : IEventWorld
         return true;
     }
 
+    public bool SetDestination(object actor, Vector3 target, double speed, double stopDistance)
+    {
+        var go = Go(actor);
+        if (go == null)
+            return false;
+        var agent = go.GetComponent<NavMeshAgent>();
+        if (agent == null)
+            return false;
+        agent.speed = (float)speed;
+        agent.stoppingDistance = (float)stopDistance;
+        return agent.SetDestination(target);
+    }
+
+    public bool PathBlocked(object actor)
+    {
+        var go = Go(actor);
+        if (go == null)
+            return false;
+        var agent = go.GetComponent<NavMeshAgent>();
+        return agent != null && agent.pathStatus == NavMeshPathStatus.PathInvalid;
+    }
+
+    public Vector3 GroundPoint()
+    {
+        var cam = Camera.main;
+        if (cam == null)
+            return Vector3.zero;
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+        if (Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
+            return hit.point;
+        return Vector3.zero;
+    }
+
     public bool IsMoving(object actor)
     {
         var go = Go(actor);
@@ -204,6 +238,21 @@ public class NullEventWorld : IEventWorld
     public bool CanSee(object from, object to)
     {
         return false;
+    }
+
+    public bool SetDestination(object actor, Vector3 target, double speed, double stopDistance)
+    {
+        return false;
+    }
+
+    public bool PathBlocked(object actor)
+    {
+        return false;
+    }
+
+    public Vector3 GroundPoint()
+    {
+        return Vector3.zero;
     }
 
     public bool IsMoving(object actor)

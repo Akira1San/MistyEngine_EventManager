@@ -47,6 +47,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when <subject> is near <thing> [by <dist>]` | enter edge at that distance |
 | `when <subject> sees <thing> [by <dist>]` | enter edge with clear line-of-sight (≤8 m) |
 | `when text [of <thing>] finishes` | a `type text` reveal completes |
+| `when path blocked` | the NavMeshAgent's path is invalid |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
@@ -74,6 +75,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `print "<text>"` / `debug "<text>"` | write a line to the console |
 | `toggle <thing>` | flip a Text's enabled / a GameObject's active |
 | `type text "<text>" into <thing> speed <n>` | reveal a Text label char-by-char (0 = instant) |
+| `goto <thing>` / `goto there [by <n>] [speed <n>]` | walk the nav mesh (straight-line fallback) |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 

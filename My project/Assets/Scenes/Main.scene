@@ -251,6 +251,24 @@
           "stereo_pan": 0.0,
           "volume": 1.0
         },
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
         "GameObject": {
           "active": true,
           "component_order": [
@@ -260,7 +278,8 @@
             "Scripts",
             "Audio Source",
             "Animator",
-            "Animation"
+            "Animation",
+            "Box Collider"
           ],
           "is_static": false,
           "layer": 0,
@@ -296,7 +315,7 @@
           "position": [
             0.0,
             0.5,
-            0.0
+            -6.813395
           ],
           "rotation": [
             0.0,
@@ -490,7 +509,7 @@
               "path": "Assets/EventManager/EventManager.cs"
             },
             {
-              "enabled": true,
+              "enabled": false,
               "fields": {},
               "path": "Assets/Scripts/ManagerProbe.cs"
             }
@@ -686,7 +705,7 @@
           "speed": 1.0
         },
         "GameObject": {
-          "active": true,
+          "active": false,
           "component_order": [
             "Transform",
             "Animation",
@@ -705,6 +724,12 @@
               "kind": "property",
               "object": 0,
               "property": "play_automatically"
+            },
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "active"
             },
             {
               "component": "Transform",
@@ -24574,7 +24599,7 @@
           "speed": 1.0
         },
         "GameObject": {
-          "active": true,
+          "active": false,
           "component_order": [
             "Transform",
             "Animation",
@@ -24599,6 +24624,12 @@
               "kind": "property",
               "object": 0,
               "property": "play_automatically"
+            },
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "active"
             },
             {
               "component": "Skinned Mesh Renderer",
@@ -24804,6 +24835,280 @@
         }
       },
       "parent": 518
+    },
+    {
+      "components": {
+        "Animation": {
+          "clip": "Assets/chars/suzane/test_suzane_anim_up_down.anim",
+          "clips": [
+            "Assets/chars/suzane/test_suzane_anim_Idle.anim",
+            "Assets/chars/suzane/test_suzane_anim_up_down.anim"
+          ],
+          "enabled": true,
+          "play_automatically": false,
+          "wrap_mode": "Default"
+        },
+        "Animator": {
+          "controller": "Assets/chars/suzane/suzane animation Controller.controller",
+          "enabled": true,
+          "keep_state_on_disable": false,
+          "speed": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Animation",
+            "Animator",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Enemy",
+          "tag": "Untagged"
+        },
+        "Prefab": {
+          "overrides": [
+            {
+              "component": "Animation",
+              "kind": "property",
+              "object": 0,
+              "property": "clip"
+            },
+            {
+              "component": "Animation",
+              "kind": "property",
+              "object": 0,
+              "property": "play_automatically"
+            },
+            {
+              "component": "Skinned Mesh Renderer",
+              "kind": "property",
+              "object": 8763096991671366,
+              "property": "materials"
+            },
+            {
+              "component": "Animator",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Box Collider",
+              "kind": "added_component",
+              "object": 8763096991671366
+            }
+          ],
+          "path": "Assets/chars/suzane/test_suzane_anim.glb"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "CollisionTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            -180.0,
+            0.0
+          ],
+          "position": [
+            -2.7444782,
+            0.0,
+            5.296283
+          ],
+          "rotation": [
+            -0.0,
+            -1.0,
+            0.0,
+            -4.371139e-8
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Armature",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4827934655108486
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 521
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Skinned Mesh Renderer",
+            "Box Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Suzanne",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8763096991671366
+        },
+        "Skinned Mesh Renderer": {
+          "blend_shape_weights": [],
+          "bones": [
+            524
+          ],
+          "bounds_center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "bounds_extents": [
+            2.0046942,
+            2.0046942,
+            2.0046942
+          ],
+          "cast_shadows": true,
+          "enabled": true,
+          "materials": [
+            "Assets/chars/suzane/suzane.mat"
+          ],
+          "mesh": "Assets/chars/suzane/test_suzane_anim.glb#0",
+          "receive_shadows": true,
+          "root_bone": 524,
+          "update_when_offscreen": false
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 522
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Bone",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4951642304641679
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 522
     }
   ],
   "version": 1,

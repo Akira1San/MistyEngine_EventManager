@@ -118,6 +118,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox hits = sheet.Variables.GetLocal(sheet.Actor, "hits");
                 Debug.Log("ManagerProbe: my hits=" + hits.AsNumber());
             }
+            else if (sheet.Source == "GotoTest")
+            {
+                ValueBox arrived = sheet.Variables.GetLocal(sheet.Actor, "arrived");
+                Debug.Log("ManagerProbe: my arrived=" + arrived.AsNumber());
+            }
         }
     }
 }

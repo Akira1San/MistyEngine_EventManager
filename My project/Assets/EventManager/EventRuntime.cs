@@ -280,6 +280,9 @@ public class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.PathBlocked:
+                    fired = World.PathBlocked(context.Me);
+                    break;
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
@@ -603,6 +606,42 @@ public class EventRuntime
                 GameObject target = ResolveActor(context, spec.Thing);
                 if (me != null && target != null)
                     me.transform.LookAt(target.transform.position);
+                break;
+            }
+            case ActionVerb.Goto:
+            {
+                GameObject me = context.Me;
+                if (me == null)
+                    break;
+                Vector3 target;
+                if (string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    target = World.GroundPoint();
+                }
+                else
+                {
+                    GameObject dest = ResolveActor(context, spec.Thing);
+                    if (dest == null)
+                    {
+                        if (warnedActions.Add("goto:" + spec.Thing))
+                            Debug.Log("EventRuntime: goto target not found: \"" + spec.Thing + "\"");
+                        break;
+                    }
+                    target = dest.transform.position;
+                }
+                double speed = spec.HasNumber ? spec.Number : context.Read(new VariableValue { Owner = "my", Name = "Speed" }).AsNumber();
+                if (speed <= 0)
+                    speed = 1.0;
+                double stop = spec.HasStop ? spec.StopDistance : 0.0;
+                if (!World.SetDestination(me, target, speed, stop))
+                {
+                    if (warnedActions.Add("goto-noagent"))
+                        Debug.Log("EventRuntime: goto needs a NavMeshAgent + baked nav mesh on \"" + me.name + "\" — falling back to a straight-line step");
+                    Vector3 d = target - me.transform.position;
+                    d.y = 0;
+                    if (d.magnitude > 0.001f)
+                        me.transform.position += d.normalized * (float)speed * Misty.Time.deltaTime;
+                }
                 break;
             }
             case ActionVerb.Teleport:
