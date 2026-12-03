@@ -941,9 +941,27 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 `quit` / `quit game`.
 - Files: `Actions.cs`, `EventRuntime.cs` (`Application.Quit`).
 
-### 38. Combat / weapons / spells / loot
-`damage <target> by <n> [<type>]`, `damage area around <spot> by <n> [for radius <r>]`, `aim "<ability>"` / `cancel aim`, `cast "<spell>" [at <thing>]` / `when cast fails`, weapons/ammo (`weapon is`, `ammo is`, `reloading`, `reload`), buffs (`add buff` / `remove buff`, `when buff starts/ends`), cooldowns (`put on cooldown`, `when "<name>" is ready`), `spawn item from "<table>"`, `roll "<rarity>" from "<table>"`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`.
+### 38. Combat (split into sub-tasks)
+
+**38a — Damage & aim**: `damage <target> by <n> [<type>]`, `damage area around <spot> by <n> [for radius <r>]`, `aim "<ability>" [at <thing>]` / `cancel aim`, `when aim picks`, `when <thing> health low`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (AimPicked/HealthLow).
+
+**38b — Weapons, ammo & reload**: `weapon is <name>`, `ammo is <n>`, `reloading`, `reload`, `when reload completes`; conditions `weapon is` / `ammo is` / `reloading`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (WeaponIs/AmmoIs/Reloading), `TriggerTypes.cs` (ReloadComplete).
+
+**38c — Buffs & debuffs**: `add buff "<name>" [for <s>]`, `remove buff "<name>"`, `when buff starts` / `when buff ends`; condition `has buff "<name>"`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (BuffStarts/BuffEnds).
+
+**38d — Cooldowns**: `put "<name>" on cooldown [for <s>]`, `when "<name>" is ready`; condition `cooldown ready`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (CooldownReady), `TriggerTypes.cs` (CooldownReady).
+
+**38e — Spells & cast**: `cast "<spell>" [at <thing>]`, `when cast fails "<spell>"` (mana/cooldown/purse gating).
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (CastFailed).
+
+**38f — Loot tables**: `spawn item from "<table>" at <spot>`, `roll "<rarity>" from "<table>"` (weighted drops).
+- Files: `Actions.cs`, `EventRuntime.cs`, new `LootTable.cs`.
+
+**Shared files:** `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
 
 ### 39. Skills
 `spend skill point on "<skill>"`, `reset skills`, `my "<skill>" is learned/maxed`, `when skill learned` / `when skills reset`.
