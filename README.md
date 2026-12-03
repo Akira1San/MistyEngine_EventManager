@@ -48,6 +48,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when <subject> sees <thing> [by <dist>]` | enter edge with clear line-of-sight (≤8 m) |
 | `when text [of <thing>] finishes` | a `type text` reveal completes |
 | `when path blocked` | the NavMeshAgent's path is invalid |
+| `when "<name>" is done` | a named AudioSource stops playing |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
@@ -76,6 +77,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `toggle <thing>` | flip a Text's enabled / a GameObject's active |
 | `type text "<text>" into <thing> speed <n>` | reveal a Text label char-by-char (0 = instant) |
 | `goto <thing>` / `goto there [by <n>] [speed <n>]` | walk the nav mesh (straight-line fallback) |
+| `play music "<name>"` / `loop music "<name>"` | play a looping music-bank source (one at a time) |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 

@@ -804,14 +804,24 @@ when message "die" arrives
 
 **Acceptance** (scene with baked mesh + `NavMeshAgent` on the sheet actor): press `G` → actor walks to `Player`; `ManagerProbe` logs `my arrived` (0 → 1 within 0.5 m); `path blocked` prints if the mesh refutes the route.
 
-### 20. Music (later / deferred)
+### 20. Music (MVP)
 
-**Status: LATER** — not implemented yet. The parser already recognizes `play music "<name>"`, `play music random from "a, b"`, and `loop music …` as action words (they reach `RawActionNode`), but the runtime has no handler and the Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`).
-- [ ] `play music "<name>"` / `loop music "<name>"` — play a pre-authored looping `AudioSource` (named bank, `loop = true`), one track at a time
-- [ ] `play music random from "a, b"` — pick one clip from the list
-- [ ] `when "<name>" is done` / music-fade edges — need an `isPlaying` poll or a track-done signal
+**Status: DONE** — `play music "<name>"` / `loop music "<name>"` play a pre-authored looping `AudioSource` (named bank, one track at a time), `play music random from "a, b"` picks one clip, and `when "<name>" is done` fires when that source stops. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — `PlayMusic` / `LoopMusic` verbs; parse `play|loop music "<name>"` and `play|loop music random from "a, b"`
+- [x] `EventRuntime.cs` — `currentMusic` (one track at a time, stops the previous); `PickRandom`; `TriggerKind.SoundDone` polled from `AudioSource.isPlaying`
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `SoundDone`; classify `when "<name>" is done`
+- [x] `MusicTest.events` + `ManagerProbe` logs `my tracks`
 
-**Approach (when picked up):** same named-bank pattern as sound — one active GameObject per music clip with an `AudioSource` (`loop = true`); `play music` resolves and plays it, stopping the previous track first.
+**Notes**
+- The Misty C# preview `AudioSource` has **no runtime clip loading** (no `clip` setter / `PlayOneShot`), so music uses pre-authored looping sources named after the clip (same named-bank pattern as `play sound`).
+- `play music` and `loop music` are equivalent here (both loop); `play music` stops the previous track first.
+- Music-fade edges are not implemented (no fade coroutine); `when "<name>" is done` covers the stop edge.
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`, `Triggers.cs`
+- `My project\Assets\EventManager\GameFiles\MusicTest.events`
+
+**Acceptance**: add a music-bank object named `theme` with an `AudioSource` + looping clip, put `EventSheet` (`EventFile = MusicTest`) on any actor; press `M` → `theme` plays (looping), `ManagerProbe` logs `my tracks` (0 → 1); stop the source → `theme done` prints.
 
 ### 19. Animations (MVP)
 

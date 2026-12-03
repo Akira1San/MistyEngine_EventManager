@@ -123,6 +123,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox arrived = sheet.Variables.GetLocal(sheet.Actor, "arrived");
                 Debug.Log("ManagerProbe: my arrived=" + arrived.AsNumber());
             }
+            else if (sheet.Source == "MusicTest")
+            {
+                ValueBox tracks = sheet.Variables.GetLocal(sheet.Actor, "tracks");
+                Debug.Log("ManagerProbe: my tracks=" + tracks.AsNumber());
+            }
         }
     }
 }

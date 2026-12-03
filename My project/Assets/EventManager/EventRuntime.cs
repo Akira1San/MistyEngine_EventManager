@@ -61,6 +61,7 @@ public class EventRuntime
     private readonly HashSet<string> warnedTriggers = new HashSet<string>();
     private readonly HashSet<string> warnedConditions = new HashSet<string>();
     private bool sessionStarted;
+    private AudioSource currentMusic;
 
     public EventRuntime(IEventWorld world)
     {
@@ -283,6 +284,17 @@ public class EventRuntime
                 case TriggerKind.PathBlocked:
                     fired = World.PathBlocked(context.Me);
                     break;
+                case TriggerKind.SoundDone:
+                {
+                    GameObject go = GameObject.Find(trigger.RequireName);
+                    AudioSource src = go != null ? go.GetComponent<AudioSource>() : null;
+                    bool playing = src != null && src.isPlaying;
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && state.LastValue > 0 && !playing;
+                    state.LastValue = playing ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
@@ -296,6 +308,17 @@ public class EventRuntime
         if (trigger.Subject == "other")
             return context.Other;
         return context.Runtime.World.FindActor(trigger.Subject);
+    }
+
+    private static string PickRandom(string csv)
+    {
+        if (string.IsNullOrEmpty(csv))
+            return "";
+        string[] parts = csv.Split(',');
+        int index = (int)(Rng.NextDouble() * parts.Length);
+        if (index >= parts.Length)
+            index = parts.Length - 1;
+        return parts[index].Trim();
     }
 
     private double PollSliderValue(string name)
@@ -697,6 +720,31 @@ public class EventRuntime
                     source.Play();
                 else if (warnedActions.Add("audio:" + spec.Thing))
                     Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
+                break;
+            }
+            case ActionVerb.PlayMusic:
+            case ActionVerb.LoopMusic:
+            {
+                string name = spec.Random ? PickRandom(spec.Thing) : spec.Thing;
+                if (string.IsNullOrEmpty(name))
+                {
+                    if (warnedActions.Add("music-noname"))
+                        Debug.Log("EventRuntime: play music needs a clip name — like \"play music \\\"theme\\\"\"");
+                    break;
+                }
+                GameObject go = GameObject.Find(name);
+                AudioSource source = go != null ? go.GetComponent<AudioSource>() : null;
+                if (source == null)
+                {
+                    if (warnedActions.Add("music:" + name))
+                        Debug.Log("EventRuntime: no AudioSource on \"" + name + "\" for play music — add a music-bank object named after the clip with an AudioSource + clip (loop)");
+                    break;
+                }
+                if (currentMusic != null && currentMusic != source)
+                    currentMusic.Stop();
+                source.loop = true;
+                source.Play();
+                currentMusic = source;
                 break;
             }
             case ActionVerb.PlayAnimation:

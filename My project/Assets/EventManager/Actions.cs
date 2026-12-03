@@ -26,6 +26,8 @@ public enum ActionVerb
     StopEvent,
     PlaySound,
     PlayAnimation,
+    PlayMusic,
+    LoopMusic,
     Print,
 }
 
@@ -39,6 +41,7 @@ public class ActionSpec
     public bool HasNumber;
     public double StopDistance;
     public bool HasStop;
+    public bool Random;
     public ValueNode AmountNode;
     public string Leftover = "";
 }
@@ -260,10 +263,16 @@ public static class Actions
                     if (IsWord(words, 3, "at") && words.Count >= 5)
                         spec.To = words[4].Text;
                 }
-                else if (IsWord(words, 1, "music") && IsStr(words, 2))
+                else if (IsWord(words, 1, "music"))
                 {
-                    spec.Verb = ActionVerb.PlaySound;
-                    spec.Thing = words[2].Text;
+                    spec.Verb = ActionVerb.PlayMusic;
+                    if (IsWord(words, 2, "random") && IsWord(words, 3, "from") && IsStr(words, 4))
+                    {
+                        spec.Random = true;
+                        spec.Thing = words[4].Text;
+                    }
+                    else if (IsStr(words, 2))
+                        spec.Thing = words[2].Text;
                 }
                 else if (IsWord(words, 1, "anim") && IsStr(words, 2))
                 {
@@ -275,7 +284,18 @@ public static class Actions
                 break;
 
             case "loop":
-                if (IsWord(words, 1, "anim") && IsStr(words, 2))
+                if (IsWord(words, 1, "music"))
+                {
+                    spec.Verb = ActionVerb.LoopMusic;
+                    if (IsWord(words, 2, "random") && IsWord(words, 3, "from") && IsStr(words, 4))
+                    {
+                        spec.Random = true;
+                        spec.Thing = words[4].Text;
+                    }
+                    else if (IsStr(words, 2))
+                        spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "anim") && IsStr(words, 2))
                 {
                     spec.Verb = ActionVerb.PlayAnimation;
                     spec.Thing = words[2].Text;

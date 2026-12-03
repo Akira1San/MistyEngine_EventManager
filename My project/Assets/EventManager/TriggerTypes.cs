@@ -20,6 +20,7 @@ public enum TriggerKind
     Sees,
     TextFinishes,
     PathBlocked,
+    SoundDone,
 }
 
 public class TriggerDescriptor

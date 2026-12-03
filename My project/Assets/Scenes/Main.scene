@@ -238,14 +238,14 @@
           "speed": 1.0
         },
         "Audio Source": {
-          "clip": null,
+          "clip": "Assets/sounds/WAVS/PISTOL.WAV",
           "enabled": true,
           "loop": false,
           "max_distance": 500.0,
           "min_distance": 1.0,
           "mute": false,
           "pitch": 1.0,
-          "play_on_awake": true,
+          "play_on_awake": false,
           "rolloff": "Logarithmic",
           "spatial_blend": 0.0,
           "stereo_pan": 0.0,
@@ -25161,6 +25161,7 @@
     "Assets/chars/suzane/suzane.mat": "fd99561a785a3c14be9d2421fb160cd1",
     "Assets/chars/suzane/test_suzane_anim.glb": "4790c3cc7bbea7256d9a9abd41e4f8f6",
     "Assets/chars/suzane/test_suzane_anim_Idle.anim": "fc9b64701915ec5cf0b431b7eb3bcf99",
-    "Assets/chars/suzane/test_suzane_anim_up_down.anim": "2e1f9f0db6b858189469260cb0bf4671"
+    "Assets/chars/suzane/test_suzane_anim_up_down.anim": "2e1f9f0db6b858189469260cb0bf4671",
+    "Assets/sounds/WAVS/PISTOL.WAV": "cc49c672161e2cb0a5dd93fa623a20c3"
   }
 }

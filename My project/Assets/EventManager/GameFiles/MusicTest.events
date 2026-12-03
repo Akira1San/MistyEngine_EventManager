@@ -1,0 +1,11 @@
+when scene starts
+  set my tracks to 0
+  print "MusicTest ready"
+
+when M is pressed
+  print "M: play music"
+  play music "theme"
+  add 1 to my tracks
+
+when "theme" is done
+  print "theme done"
