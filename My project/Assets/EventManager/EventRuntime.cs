@@ -32,6 +32,11 @@ public class EventContext
 
     public ValueBox ReadMy(string name)
     {
+        if (name == "bag")
+        {
+            Inventory bag = Runtime.InventoryOf(Me);
+            return ValueBox.OfText(bag != null ? bag.BagText() : "");
+        }
         const string bagPrefix = "bag count of ";
         if (name.StartsWith(bagPrefix, System.StringComparison.Ordinal))
         {

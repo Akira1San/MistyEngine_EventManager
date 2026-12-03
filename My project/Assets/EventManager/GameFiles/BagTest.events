@@ -9,18 +9,21 @@ when scene starts
 
 when K is pressed
   add Key to my bag
+  set text of Text to my bag
   print "picked up Key"
 
 when J is pressed
   remove Potion from my bag
+  set text of Text to my bag
   print "drank Potion"
 
 when my bag changes
-  print "bag changed"
+  set text of Text to my bag
   if my bag has Sword
-  set my hasSword to "yes"
+    set my hasSword to "yes"
   unless my bag has Sword
-  set my hasSword to "no"
+    set my hasSword to "no"
+  print "bag changed"
 
 when slot 1 of grid BagGrid is clicked
   print "clicked slot 1"
