@@ -63,7 +63,11 @@ public class MistyWorld : IEventWorld
         var gb = Go(b);
         if (ga == null || gb == null)
             return false;
-        return Vector3.Distance(ga.transform.position, gb.transform.position) < 0.5f;
+        Vector3 pa = ga.transform.position;
+        Vector3 pb = gb.transform.position;
+        double dx = pa.x - pb.x;
+        double dz = pa.z - pb.z;
+        return Math.Sqrt(dx * dx + dz * dz) < 0.5;
     }
 
     public bool CanSee(object from, object to)
