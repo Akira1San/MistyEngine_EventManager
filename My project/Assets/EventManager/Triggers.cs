@@ -133,6 +133,9 @@ public static class TriggerClassifier
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "clicked"))
             return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = Join(words, 0, 1) };
 
+        if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "hovered"))
+            return new TriggerDescriptor { Kind = TriggerKind.Hovered, RequireName = Join(words, 0, 1) };
+
         if (baseEnd == 3 && trigger[0].Type == TokenType.Str && Is(words, 1, "is") && Is(words, 2, "done"))
             return new TriggerDescriptor { Kind = TriggerKind.SoundDone, RequireName = trigger[0].Text };
 

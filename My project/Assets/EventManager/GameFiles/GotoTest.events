@@ -10,6 +10,9 @@ when Ground is clicked
   print "click: goto there"
   goto there speed 3
 
+when Ground is hovered
+  print "hover Ground"
+
 when path blocked
   print "path blocked"
 

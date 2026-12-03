@@ -305,28 +305,36 @@ public class EventRuntime
                     break;
                 }
                 case TriggerKind.Clicked:
+                    fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(trigger.RequireName);
+                    break;
+                case TriggerKind.Hovered:
                 {
-                    if (!Input.GetKeyDown(KeyCode.Mouse0))
-                        break;
-                    GameObject hit = PickActor();
-                    if (hit == null)
-                        break;
-                    Transform t = hit.transform;
-                    while (t != null)
-                    {
-                        if (string.Equals(t.name, trigger.RequireName, System.StringComparison.OrdinalIgnoreCase))
-                        {
-                            fired = true;
-                            break;
-                        }
-                        t = t.parent;
-                    }
+                    bool hover = PickMatches(trigger.RequireName);
+                    WatchState state = sheet.Watch[i];
+                    fired = hover && !(state.HasValue && state.LastValue > 0);
+                    state.LastValue = hover ? 1 : 0;
+                    state.HasValue = true;
                     break;
                 }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
         }
+    }
+
+    private static bool PickMatches(string name)
+    {
+        GameObject hit = PickActor();
+        if (hit == null)
+            return false;
+        Transform t = hit.transform;
+        while (t != null)
+        {
+            if (string.Equals(t.name, name, System.StringComparison.OrdinalIgnoreCase))
+                return true;
+            t = t.parent;
+        }
+        return false;
     }
 
     private static GameObject PickActor()

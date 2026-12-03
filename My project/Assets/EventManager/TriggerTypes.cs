@@ -22,6 +22,7 @@ public enum TriggerKind
     PathBlocked,
     SoundDone,
     Clicked,
+    Hovered,
 }
 
 public class TriggerDescriptor

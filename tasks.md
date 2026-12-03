@@ -1007,7 +1007,7 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `TriggerTypes.cs` (LevelComplete/AllEnemiesDead), `Actions.cs` (enemy type).
 
 ### 46. Input extras
-`when <thing> is clicked` (done — left-click raycast pick), `when <thing> is right-clicked` / `double-clicked`, `when wheel scroll up/down`, `when <thing> is hovered`, key rebinding (`capturing`, `when bindings change`).
+`when <thing> is clicked` (done — left-click raycast pick), `when <thing> is hovered` (done — enter edge), `when <thing> is right-clicked` / `double-clicked`, `when wheel scroll up/down`, key rebinding (`capturing`, `when bindings change`).
 - Files: `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`.
 
 ### 47. Self-test (in-game)

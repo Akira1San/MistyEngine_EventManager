@@ -50,6 +50,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when path blocked` | the NavMeshAgent's path is invalid |
 | `when "<name>" is done` | a named AudioSource stops playing |
 | `when <thing> is clicked` | a left-click on that actor (raycast pick) |
+| `when <thing> is hovered` | the pointer enters that actor (raycast pick) |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
