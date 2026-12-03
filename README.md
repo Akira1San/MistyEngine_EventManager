@@ -79,6 +79,10 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `goto <thing>` / `goto there [by <n>] [speed <n>]` | walk the nav mesh (straight-line fallback) |
 | `play music "<name>"` / `loop music "<name>"` | play a looping music-bank source (one at a time) |
 | `load scene "<name>"` / `restart scene` | `SceneManager.LoadScene` (restart uses `EventManager.SceneName`) |
+| `camera follows/looks at/at/switch/free` | move/aim/switch the main `Camera` |
+| `zoom camera by <n>` / `zoom in/out` | `Camera.fieldOfView` |
+| `pan camera <dir> [by <n>]` | move the camera in XZ |
+| `shake camera [strength <n>] [for <s>]` | decaying camera shake |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 

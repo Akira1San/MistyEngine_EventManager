@@ -30,6 +30,14 @@ public enum ActionVerb
     LoopMusic,
     LoadScene,
     RestartScene,
+    CameraFollow,
+    CameraLooksAt,
+    CameraAt,
+    CameraSwitch,
+    CameraFree,
+    ZoomCamera,
+    PanCamera,
+    ShakeCamera,
     Print,
 }
 
@@ -43,6 +51,7 @@ public class ActionSpec
     public bool HasNumber;
     public double StopDistance;
     public bool HasStop;
+    public double Duration;
     public bool Random;
     public ValueNode AmountNode;
     public string Leftover = "";
@@ -319,6 +328,86 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.RestartScene;
                     spec.Leftover = "restart scene";
+                }
+                break;
+
+            case "camera":
+                if (IsWord(words, 1, "follows") && words.Count >= 3)
+                {
+                    spec.Verb = ActionVerb.CameraFollow;
+                    spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "looks") && IsWord(words, 2, "at") && words.Count >= 4)
+                {
+                    spec.Verb = ActionVerb.CameraLooksAt;
+                    spec.Thing = words[3].Text;
+                }
+                else if (IsWord(words, 1, "at") && words.Count >= 3)
+                {
+                    spec.Verb = ActionVerb.CameraAt;
+                    spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "switch") && words.Count >= 3)
+                {
+                    spec.Verb = ActionVerb.CameraSwitch;
+                    spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "free"))
+                {
+                    spec.Verb = ActionVerb.CameraFree;
+                }
+                else if (IsWord(words, 1, "zoom"))
+                {
+                    if (IsWord(words, 2, "in")) { spec.Verb = ActionVerb.ZoomCamera; spec.Dir = "in"; }
+                    else if (IsWord(words, 2, "out")) { spec.Verb = ActionVerb.ZoomCamera; spec.Dir = "out"; }
+                    else if (IsWord(words, 2, "by") && IsNumber(words, 3)) { spec.Verb = ActionVerb.ZoomCamera; spec.Dir = "by"; spec.Number = words[3].Number; spec.HasNumber = true; }
+                }
+                break;
+
+            case "zoom":
+            {
+                int zi = 1;
+                if (IsWord(words, zi, "camera")) zi++;
+                if (IsWord(words, zi, "in")) { spec.Verb = ActionVerb.ZoomCamera; spec.Dir = "in"; }
+                else if (IsWord(words, zi, "out")) { spec.Verb = ActionVerb.ZoomCamera; spec.Dir = "out"; }
+                else if (IsWord(words, zi, "by") && IsNumber(words, zi + 1)) { spec.Verb = ActionVerb.ZoomCamera; spec.Dir = "by"; spec.Number = words[zi + 1].Number; spec.HasNumber = true; }
+                break;
+            }
+
+            case "pan":
+            {
+                int pi = 1;
+                if (IsWord(words, pi, "camera")) pi++;
+                if (pi < words.Count)
+                {
+                    spec.Verb = ActionVerb.PanCamera;
+                    spec.Dir = words[pi].Text;
+                    pi++;
+                    if (IsWord(words, pi, "by") && IsNumber(words, pi + 1))
+                    {
+                        spec.Number = words[pi + 1].Number;
+                        spec.HasNumber = true;
+                    }
+                }
+                break;
+            }
+
+            case "shake":
+                if (IsWord(words, 1, "camera"))
+                {
+                    spec.Verb = ActionVerb.ShakeCamera;
+                    int si = 2;
+                    if (IsWord(words, si, "strength") && IsNumber(words, si + 1))
+                    {
+                        spec.Number = words[si + 1].Number;
+                        spec.HasNumber = true;
+                        si += 2;
+                    }
+                    if (IsWord(words, si, "for") && IsNumber(words, si + 1))
+                    {
+                        spec.Duration = words[si + 1].Number;
+                        si += 2;
+                    }
                 }
                 break;
 

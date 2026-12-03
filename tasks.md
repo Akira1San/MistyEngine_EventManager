@@ -901,9 +901,24 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 `jump` / `jump strength <n>`, `wall jump` / `wall jump strength <n>`, `climb <thing>` / `climb down <thing>` / `stop climbing`, `grab <thing>` / `stop grabbing`, `crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push`, `parent` / `unparent`, `save checkpoint` / `respawn at <thing>`, `bounce`, `explode`, `fly to <spot> at <height>`, `lift off` / `land`, `wander` / `still`.
 - Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (Airborne/Climbing/Still/Wandering), `MistyWorld.cs`.
 
-### 28. Camera verbs
-`camera follow <thing>`, `camera looks at <thing>`, `camera at <x> <y> <z>`, `camera switch to <thing>`, `camera free`, `zoom camera <n>`, `pan camera by <x> <z>`, `shake camera strength <n> for <s>`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `MistyWorld.cs`.
+### 28. Camera verbs (MVP)
+
+**Status: DONE** — `camera follows <thing>` / `camera looks at <thing>` / `camera at <thing>` / `camera switch <thing>` / `camera free`, `zoom camera by <n>` / `zoom in` / `zoom out`, `pan camera <left|right|forward|backward> [by <n>]`, `shake camera [strength <n>] [for <s> seconds]`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — verbs + parse (`camera …`, `zoom …`, `pan …`, `shake …`)
+- [x] `EventRuntime.cs` — execute + `TickCamera` (follow re-applies each tick; shake is a decaying offset removed when done)
+- [x] `CameraTest.events` acceptance sheet
+
+**Notes**
+- `camera follows` stores the current camera→target offset and re-applies it each tick; `camera free` clears it.
+- `camera switch` enables the target's `Camera` and disables `Camera.main`.
+- `zoom` adjusts `fieldOfView` (clamped 10–120); `pan` moves the camera in XZ; `shake` adds a decaying random offset.
+- `camera at <x> <y> <z>` (coordinates) is not supported — use `camera at <thing>`.
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\CameraTest.events`
+
+**Acceptance**: put `EventSheet` (`EventFile = CameraTest`) on any actor; `C` → camera follows `Player`; `V` → free; `Z` → zoom in; `X` → shake.
 
 ### 29. Lighting & particles
 `set light intensity/color/range`, `enable light` / `disable light` / `toggle light`, `play particle "<name>"` / `stop particle` / `when "<name>" is done`.

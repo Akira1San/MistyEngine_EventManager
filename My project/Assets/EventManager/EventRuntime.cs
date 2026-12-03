@@ -63,6 +63,12 @@ public class EventRuntime
     private readonly HashSet<string> warnedConditions = new HashSet<string>();
     private bool sessionStarted;
     private AudioSource currentMusic;
+    private GameObject followTarget;
+    private Vector3 followOffset;
+    private float shakeStrength;
+    private double shakeEnd;
+    private double shakeDuration;
+    private Vector3 shakeOffset;
 
     public EventRuntime(IEventWorld world)
     {
@@ -116,6 +122,8 @@ public class EventRuntime
 
         for (int s = 0; s < snapshot.Count; s++)
             TickTyping(snapshot[s]);
+
+        TickCamera();
 
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
@@ -841,6 +849,78 @@ public class EventRuntime
                 else
                     SceneManager.LoadScene(SceneName);
                 break;
+            case ActionVerb.CameraFollow:
+            {
+                followTarget = ResolveActor(context, spec.Thing);
+                Camera cam = Camera.main;
+                if (followTarget != null && cam != null)
+                    followOffset = cam.transform.position - followTarget.transform.position;
+                break;
+            }
+            case ActionVerb.CameraLooksAt:
+            {
+                GameObject target = ResolveActor(context, spec.Thing);
+                Camera cam = Camera.main;
+                if (cam != null && target != null)
+                    cam.transform.LookAt(target.transform.position);
+                break;
+            }
+            case ActionVerb.CameraAt:
+            {
+                GameObject target = ResolveActor(context, spec.Thing);
+                Camera cam = Camera.main;
+                if (cam != null && target != null)
+                    cam.transform.position = target.transform.position;
+                break;
+            }
+            case ActionVerb.CameraSwitch:
+            {
+                GameObject target = ResolveActor(context, spec.Thing);
+                Camera next = target != null ? target.GetComponent<Camera>() : null;
+                if (next != null)
+                {
+                    Camera cur = Camera.main;
+                    if (cur != null && cur != next)
+                        cur.enabled = false;
+                    next.enabled = true;
+                }
+                break;
+            }
+            case ActionVerb.CameraFree:
+                followTarget = null;
+                break;
+            case ActionVerb.ZoomCamera:
+            {
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    if (spec.Dir == "in")
+                        cam.fieldOfView -= 5f;
+                    else if (spec.Dir == "out")
+                        cam.fieldOfView += 5f;
+                    else if (spec.HasNumber)
+                        cam.fieldOfView -= (float)spec.Number;
+                    if (cam.fieldOfView < 10f) cam.fieldOfView = 10f;
+                    if (cam.fieldOfView > 120f) cam.fieldOfView = 120f;
+                }
+                break;
+            }
+            case ActionVerb.PanCamera:
+            {
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    Vector3 d = spec.Dir == "left" ? Vector3.left : spec.Dir == "right" ? Vector3.right : spec.Dir == "forward" ? Vector3.forward : Vector3.back;
+                    double amount = spec.HasNumber ? spec.Number : 1.0;
+                    cam.transform.position += d * (float)amount;
+                }
+                break;
+            }
+            case ActionVerb.ShakeCamera:
+                shakeStrength = spec.HasNumber ? (float)spec.Number : 0.2f;
+                shakeDuration = spec.Duration > 0 ? spec.Duration : 0.3;
+                shakeEnd = Time + shakeDuration;
+                break;
             default:
                 if (warnedActions.Add(spec.Leftover))
                     Debug.Log("EventRuntime: action not supported yet: " + spec.Leftover);
@@ -1036,6 +1116,27 @@ public class EventRuntime
                 sheet.Typing.RemoveAt(i);
                 sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.TextFinishes, Name = t.TargetName });
             }
+        }
+    }
+
+    private void TickCamera()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+        if (followTarget != null)
+            cam.transform.position = followTarget.transform.position + followOffset;
+        if (Time < shakeEnd)
+        {
+            float f = (float)((shakeEnd - Time) / shakeDuration);
+            Vector3 o = new Vector3((float)(Rng.NextDouble() * 2 - 1), (float)(Rng.NextDouble() * 2 - 1), 0f) * shakeStrength * f;
+            cam.transform.position += o - shakeOffset;
+            shakeOffset = o;
+        }
+        else if (shakeOffset.x != 0f || shakeOffset.y != 0f || shakeOffset.z != 0f)
+        {
+            cam.transform.position -= shakeOffset;
+            shakeOffset = Vector3.zero;
         }
     }
 
