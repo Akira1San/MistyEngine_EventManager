@@ -893,6 +893,94 @@ Priority order (1–6 done; 7 RTS remains):
 - [ ] Sample game (`Test.scene`) runs end-to-end — **pending in-editor Play**.
 - [ ] Hot reload works without restart — **pending in-editor Play** (edit a `.events` while playing).
 
+## Porting backlog (remaining Flax words, not yet in tasks.md)
+
+Grouped by area; each is a candidate task. The parser already recognizes most of these (they reach `RawActionNode`/`Unknown` and warn once), so they fail safe until implemented.
+
+### 27. Movement / physics verbs
+`jump` / `jump strength <n>`, `wall jump` / `wall jump strength <n>`, `climb <thing>` / `climb down <thing>` / `stop climbing`, `grab <thing>` / `stop grabbing`, `crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push`, `parent` / `unparent`, `save checkpoint` / `respawn at <thing>`, `bounce`, `explode`, `fly to <spot> at <height>`, `lift off` / `land`, `wander` / `still`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (Airborne/Climbing/Still/Wandering), `MistyWorld.cs`.
+
+### 28. Camera verbs
+`camera follow <thing>`, `camera looks at <thing>`, `camera at <x> <y> <z>`, `camera switch to <thing>`, `camera free`, `zoom camera <n>`, `pan camera by <x> <z>`, `shake camera strength <n> for <s>`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `MistyWorld.cs`.
+
+### 29. Lighting & particles
+`set light intensity/color/range`, `enable light` / `disable light` / `toggle light`, `play particle "<name>"` / `stop particle` / `when "<name>" is done`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (ParticleEnd).
+
+### 30. Animation extras
+`stop anim`, `set anim speed to <n>`, `set root motion on/off`, `when anim "<name>" starts` / `reaches <n>%` / `hits "<marker>"` / `ends`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (AnimStart/AnimReaches/AnimMarker/AnimEnd).
+
+### 31. Audio extras
+`stop sound "<name>"`, `stop music`, `fade music to <n> in <s>`, `duck music by <n> for <s>`, `set music/sound/master volume to <n>`, `when music "<name>" ends` / `when "<name>" is done`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (MusicEnd).
+
+### 32. UI extras (beyond text/button/slider)
+`show group "<tag>"` / `hide group "<tag>"` (panels by tag), `focus <thing>` / `unfocus`, `navigate <dir>`, `when text of <thing> changes` / `is focused` / `lost focus` / `submitted`, `when button <n> is pressed/released`, `text of <thing> is <value>` / `progress of <thing> is` / `slider <thing> is`, `when row <n> of list <thing> is clicked` / `slot <n> of grid`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (TextIs/ProgressIs/SliderIs/Focused/ButtonPressed/ButtonReleased/ButtonDisabled), `TriggerTypes.cs`.
+
+### 33. Tween
+`tween <thing> to <x> <y> <z> over <s> [easing …]`, `when tween ends`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (TweenEnd).
+
+### 34. Moving platforms
+`moveplatform <thing> <axis> <distance> in <time> [easing linear|ease in|ease out|ease in out]`.
+- Files: `Actions.cs`, `EventRuntime.cs`.
+
+### 35. Time scale
+`set time scale to <n>` (pause/resume).
+- Files: `Actions.cs`, `EventRuntime.cs` (`Time.timeScale`).
+
+### 36. Prefab / scene spawning
+`spawn prefab "<name>" at <thing>`, `spawn scene "<name>"`, `add scene "<name>"`, `unload scene "<name>"`.
+- Files: `Actions.cs`, `EventRuntime.cs`.
+
+### 37. Quit
+`quit` / `quit game`.
+- Files: `Actions.cs`, `EventRuntime.cs` (`Application.Quit`).
+
+### 38. Combat / weapons / spells / loot
+`damage <target> by <n> [<type>]`, `damage area around <spot> by <n> [for radius <r>]`, `aim "<ability>"` / `cancel aim`, `cast "<spell>" [at <thing>]` / `when cast fails`, weapons/ammo (`weapon is`, `ammo is`, `reloading`, `reload`), buffs (`add buff` / `remove buff`, `when buff starts/ends`), cooldowns (`put on cooldown`, `when "<name>" is ready`), `spawn item from "<table>"`, `roll "<rarity>" from "<table>"`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`.
+
+### 39. Skills
+`spend skill point on "<skill>"`, `reset skills`, `my "<skill>" is learned/maxed`, `when skill learned` / `when skills reset`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`.
+
+### 40. Save / load
+`save checkpoint`, `respawn at <thing>`, `save slot exists "<slot>"`, `save game "<slot>"` / `load game "<slot>"`, `when game saves` / `when game loads`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`.
+
+### 41. Objectives
+`complete objective "<id>"` / `fail objective "<id>"`, `when objective "<id>" is completed/failed`, `when all objectives are completed`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`.
+
+### 42. Dialogue
+`talk to "<name>"`, `show choice "<text>"`, `clear dialogue`, `when dialogue ends` (the parser already has `DialogueFileParser`).
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (DialogueEnds).
+
+### 43. Hearing
+`when me hears "<sound>" by <dist>`, `me hears "<sound>" by <dist>`.
+- Files: `Triggers.cs`, `Conditions.cs` (Hears).
+
+### 44. Local multiplayer
+`when player <n> joins/dies/kills player <m>`, `when player <n> score changes`, `player <n> is near me by <dist>`, `send message "…" to player <n>/all/nearest`, per-player input bindings, `when all players dead`.
+- Files: `Triggers.cs`, `Conditions.cs`, `Actions.cs`, `EventRuntime.cs`.
+
+### 45. Level progression
+`when level complete`, `when all enemies dead`, `enemy type "<name>"` (stat application).
+- Files: `TriggerTypes.cs` (LevelComplete/AllEnemiesDead), `Actions.cs` (enemy type).
+
+### 46. Input extras
+`when wheel scroll up/down`, `when <thing> is clicked/right clicked/middle clicked/double clicked/hovered`, key rebinding (`capturing`, `when bindings change`).
+- Files: `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`.
+
+### 47. Self-test
+`when self test ends`.
+- Files: `TriggerTypes.cs`.
+
 ## Open notes
 
 - Misty C# scripts are compiled into one `Assembly-CSharp.dll` (~0.2 s, recompiled on save). Play won't start while there are compile errors.
