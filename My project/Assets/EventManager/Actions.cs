@@ -52,6 +52,10 @@ public class ActionSpec
     public double StopDistance;
     public bool HasStop;
     public double Duration;
+    public bool HasOffset;
+    public float OffsetX;
+    public float OffsetY;
+    public float OffsetZ;
     public bool Random;
     public ValueNode AmountNode;
     public string Leftover = "";
@@ -336,6 +340,16 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.CameraFollow;
                     spec.Thing = words[2].Text;
+                    int oi = 3;
+                    if (IsWord(words, oi, "by") || IsWord(words, oi, "offset"))
+                        oi++;
+                    if (IsNumber(words, oi) && IsNumber(words, oi + 1) && IsNumber(words, oi + 2))
+                    {
+                        spec.HasOffset = true;
+                        spec.OffsetX = (float)words[oi].Number;
+                        spec.OffsetY = (float)words[oi + 1].Number;
+                        spec.OffsetZ = (float)words[oi + 2].Number;
+                    }
                 }
                 else if (IsWord(words, 1, "looks") && IsWord(words, 2, "at") && words.Count >= 4)
                 {

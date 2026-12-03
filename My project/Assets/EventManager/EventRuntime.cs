@@ -854,7 +854,9 @@ public class EventRuntime
                 followTarget = ResolveActor(context, spec.Thing);
                 Camera cam = Camera.main;
                 if (followTarget != null && cam != null)
-                    followOffset = cam.transform.position - followTarget.transform.position;
+                    followOffset = spec.HasOffset
+                        ? new Vector3(spec.OffsetX, spec.OffsetY, spec.OffsetZ)
+                        : cam.transform.position - followTarget.transform.position;
                 break;
             }
             case ActionVerb.CameraLooksAt:

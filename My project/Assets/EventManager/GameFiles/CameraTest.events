@@ -5,6 +5,10 @@ when C is pressed
   print "C: camera follows Player"
   camera follows Player
 
+when B is pressed
+  print "B: camera follows Player by 0 5 -10"
+  camera follows Player by 0 5 -10
+
 when V is pressed
   print "V: camera free"
   camera free

@@ -903,13 +903,13 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 
 ### 28. Camera verbs (MVP)
 
-**Status: DONE** — `camera follows <thing>` / `camera looks at <thing>` / `camera at <thing>` / `camera switch <thing>` / `camera free`, `zoom camera by <n>` / `zoom in` / `zoom out`, `pan camera <left|right|forward|backward> [by <n>]`, `shake camera [strength <n>] [for <s> seconds]`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+**Status: DONE** — `camera follows <thing> [by <x> <y> <z>]` / `camera looks at <thing>` / `camera at <thing>` / `camera switch <thing>` / `camera free`, `zoom camera by <n>` / `zoom in` / `zoom out`, `pan camera <left|right|forward|backward> [by <n>]`, `shake camera [strength <n>] [for <s> seconds]`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
 - [x] `Actions.cs` — verbs + parse (`camera …`, `zoom …`, `pan …`, `shake …`)
 - [x] `EventRuntime.cs` — execute + `TickCamera` (follow re-applies each tick; shake is a decaying offset removed when done)
 - [x] `CameraTest.events` acceptance sheet
 
 **Notes**
-- `camera follows` stores the current camera→target offset and re-applies it each tick; `camera free` clears it.
+- `camera follows` stores the current camera→target offset and re-applies it each tick; `camera follows <thing> by <x> <y> <z>` sets an explicit offset; `camera free` clears it.
 - `camera switch` enables the target's `Camera` and disables `Camera.main`.
 - `zoom` adjusts `fieldOfView` (clamped 10–120); `pan` moves the camera in XZ; `shake` adds a decaying random offset.
 - `camera at <x> <y> <z>` (coordinates) is not supported — use `camera at <thing>`.
