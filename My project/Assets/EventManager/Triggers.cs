@@ -130,6 +130,15 @@ public static class TriggerClassifier
             };
         }
 
+        if (baseEnd == 1 && Is(words, 0, "clicked"))
+            return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = "left" };
+        if (baseEnd == 2 && Is(words, 1, "clicked"))
+        {
+            if (Is(words, 0, "left")) return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = "left" };
+            if (Is(words, 0, "right")) return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = "right" };
+            if (Is(words, 0, "middle")) return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = "middle" };
+        }
+
         if (baseEnd == 3 && trigger[0].Type == TokenType.Str && Is(words, 1, "is") && Is(words, 2, "done"))
             return new TriggerDescriptor { Kind = TriggerKind.SoundDone, RequireName = trigger[0].Text };
 

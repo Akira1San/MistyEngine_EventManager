@@ -304,6 +304,12 @@ public class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.Clicked:
+                {
+                    KeyCode code = trigger.RequireName == "right" ? KeyCode.Mouse1 : trigger.RequireName == "middle" ? KeyCode.Mouse2 : KeyCode.Mouse0;
+                    fired = Input.GetKeyDown(code);
+                    break;
+                }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);

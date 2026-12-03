@@ -6,6 +6,10 @@ when G is pressed
   print "G: goto Player"
   goto Player speed 2
 
+when left clicked
+  print "click: goto there"
+  goto there speed 3
+
 when path blocked
   print "path blocked"
 
