@@ -1018,6 +1018,32 @@ The in-game self-test: `expect <condition>` / `pass` / `test "<label>"` / `self 
 
 **Note on `New/EventManager/EventManager/Tests/`** — `Program.cs` + `Domains/*.cs` + `Harness/` + `Fakes/` is the **developer headless test suite** (`Check()` assertions against a `FakeWorld`/`FakeActor`), not a runtime feature. It's a dev tool; porting it to Misty is optional (write equivalent tests if you want). The in-game self-test (Task 47 above) is the runtime feature it validates.
 
+### 48. Point-and-click adventure (MVP)
+
+A data-driven adventure: click to walk, click hotspots to interact, talk/choose, inventory, and simple dialogue. Builds on `goto`/`when <thing> is clicked` (done) and the typewriter (done).
+
+**48a — Walk & hotspots**: `when <hotspot> is clicked` → walk to it, then run a body (use `goto <hotspot>` + `when me is near <hotspot> by <n>` to gate the interaction); `look at <thing>` / `look at there` for examine; cursor/hotspot feedback (`my cursor`, `set cursor`).
+- Files: `Actions.cs`/`EventRuntime.cs` (mostly done), `Conditions.cs`.
+
+**48b — Inventory (bag)**: `add <thing> to my inventory`, `remove <thing> from my inventory`, `my bag has <thing>`, `my bag count of <thing>`, `my bag items`, `my bag` (value); `when my bag changes`; `fill list <thing> from my bag`; `set row <n> of list <thing> to <value>`; grid slots (`set slot <n> of grid <thing> to/empty`, `when slot <n> of grid <thing> is clicked`).
+- Files: new `Inventory.cs`, `Actions.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
+
+**48c — Dialogue & choices**: `talk to "<name>"` (open a `Dialogue_<name>.events`), `show choice "<text>"` (numbered scene buttons `Choice1`/`ChoiceA`), `when choice picked` + `my picked choice`, `clear dialogue`, `when dialogue ends`; `type text "<text>" into <thing> speed <n>` (done) for the line reveal.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`/`Triggers.cs`; the parser already has `DialogueFileParser`.
+
+**48d — Use / combine**: `use <thing> [with <other>]`, `use <item> on <hotspot>`, combine two inventory items → a result (data-driven recipe table); gated on `my bag has`.
+- Files: `Actions.cs`, `EventRuntime.cs`, new `Recipes.cs`.
+
+**48e — Cursor & feedback**: `set cursor "<name>"` / `push cursor` / `pop cursor` / `hide cursor` / `show cursor`; `set my Cursor fps/hotspot/fallback/image`; hover feedback (`Hand`/`Attack`/`Cross`); `my cursor` value.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`; cursor art is scene content (`Cursor_<Name>` actors with `Image`).
+
+**48f — Adventure acceptance sheet**: `AdventureTest.events` + a small scene (Player, 2–3 hotspots, a `BagList`/`BagGrid`, a `DialogLabel`, `Choice1`/`Choice2`) exercising walk→look→take→talk→choose→use.
+
+**Notes**
+- Reuses `goto` (navmesh or straight-line), `when <thing> is clicked` (raycast), `type text` (reveal), `show choice` (buttons), and the message bus.
+- Inventory is a per-actor bag (list of item names + counts) + an optional 2-D grid; the bag is the source of truth, the grid is a view.
+- Dialogue files are data (`Dialogue_<name>.events`), parsed by the existing `DialogueFileParser`.
+
 ## Open notes
 
 - Misty C# scripts are compiled into one `Assembly-CSharp.dll` (~0.2 s, recompiled on save). Play won't start while there are compile errors.
