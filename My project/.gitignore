@@ -1,2 +1,8 @@
 Library/
 Builds/
+Logs/
+Temp/
+obj/
+bin/
+*.csproj.user
+.vs/

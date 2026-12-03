@@ -56,6 +56,7 @@ public class EventRuntime
     public IEventWorld World;
     public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
     public double Time;
+    public string SceneName = "";
 
     private readonly HashSet<string> warnedActions = new HashSet<string>();
     private readonly HashSet<string> warnedTriggers = new HashSet<string>();
@@ -827,6 +828,18 @@ public class EventRuntime
                 break;
             case ActionVerb.Print:
                 Debug.Log(spec.Thing);
+                break;
+            case ActionVerb.LoadScene:
+                SceneManager.LoadScene(spec.Thing);
+                break;
+            case ActionVerb.RestartScene:
+                if (string.IsNullOrEmpty(SceneName))
+                {
+                    if (warnedActions.Add("restart-noname"))
+                        Debug.Log("EventRuntime: restart scene needs EventManager.SceneName set in the Inspector");
+                }
+                else
+                    SceneManager.LoadScene(SceneName);
                 break;
             default:
                 if (warnedActions.Add(spec.Leftover))

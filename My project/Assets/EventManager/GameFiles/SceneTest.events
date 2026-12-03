@@ -1,0 +1,10 @@
+when scene starts
+  print "SceneTest ready"
+
+when L is pressed
+  print "L: load scene Test"
+  load scene "Test"
+
+when R is pressed
+  print "R: restart scene"
+  restart scene

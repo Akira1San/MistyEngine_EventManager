@@ -78,6 +78,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | `type text "<text>" into <thing> speed <n>` | reveal a Text label char-by-char (0 = instant) |
 | `goto <thing>` / `goto there [by <n>] [speed <n>]` | walk the nav mesh (straight-line fallback) |
 | `play music "<name>"` / `loop music "<name>"` | play a looping music-bank source (one at a time) |
+| `load scene "<name>"` / `restart scene` | `SceneManager.LoadScene` (restart uses `EventManager.SceneName`) |
 | `wait <n> seconds` | pause the event, resume later |
 | `stop this event` | end the event |
 

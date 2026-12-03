@@ -28,6 +28,8 @@ public enum ActionVerb
     PlayAnimation,
     PlayMusic,
     LoopMusic,
+    LoadScene,
+    RestartScene,
     Print,
 }
 
@@ -301,6 +303,22 @@ public static class Actions
                     spec.Thing = words[2].Text;
                     if (IsWord(words, 3, "on") && words.Count >= 5)
                         spec.To = words[4].Text;
+                }
+                break;
+
+            case "load":
+                if (IsWord(words, 1, "scene") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.LoadScene;
+                    spec.Thing = words[2].Text;
+                }
+                break;
+
+            case "restart":
+                if (IsWord(words, 1, "scene"))
+                {
+                    spec.Verb = ActionVerb.RestartScene;
+                    spec.Leftover = "restart scene";
                 }
                 break;
 

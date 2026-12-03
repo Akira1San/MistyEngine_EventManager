@@ -8,6 +8,8 @@ public class EventManager : MonoBehaviour
 {
     public static EventManager Instance;
 
+    public string SceneName = "";
+
     private static readonly List<EventSheet> pending = new List<EventSheet>();
 
     private readonly Dictionary<string, ProgramFile> programs =
@@ -34,6 +36,7 @@ public class EventManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         World = new MistyWorld();
         Runtime = new EventRuntime(World);
+        Runtime.SceneName = SceneName;
         folder = ResolveGameFilesFolder();
     }
 

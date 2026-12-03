@@ -81,14 +81,14 @@ My project/                    ← C:\Users\plame\Documents\akira\MistyEngine_Ev
 ### 1. Scaffold the Misty project
 - [x] Misty project created at `C:\Users\plame\Documents\akira\MistyEngine_EventManager\My project` (default template with `Main.scene`); `tasks.md` lives in `...\MistyEngine_EventManager\`
 - [x] `Assets/`, `ProjectSettings/` verified present; `Main.scene` opens in the editor
-- [ ] Extend `My project\.gitignore` (currently `Library/`, `Builds/`) with `Logs/`, `Temp/`, `obj/`, `bin/`, `*.csproj.user`, `.vs/`
+- [x] Extend `My project\.gitignore` (currently `Library/`, `Builds/`) with `Logs/`, `Temp/`, `obj/`, `bin/`, `*.csproj.user`, `.vs/`
 - [x] Play `Main.scene`: Scene Viewer renders, Console error-free, press Stop → back in editor (nothing moves yet — that's expected with no scripts attached)
 - [x] C# smoke test: add `My project\Assets\Scripts\Rotator.cs` (`transform.Rotate` every `Update`), attach it to a cube, Play → cube spins; keep it until we add EventManager
 Acceptance: editor starts, scene plays without errors, and C# scripts compile + run (Rotator spins).
 
 ### 2. Import the Flax parser (`Events/`)
 - [x] Copy into `My project\Assets\EventManager\Parser/`: `Ast.cs`, `Token.cs`, `Values.cs`, `Lexer.cs`, `EventParser.cs`, `WordRegistry.cs`, `EventFiles.cs`, `LexException.cs`, `ParseException.cs`, `ProgramIncludes.cs`, `DialogueFileParser.cs`, `DialogueFiles.cs`, plus `Runtime\Conditions.cs` (`ConditionNode`), `Runtime\Bindings.cs` (`BindSpec`), `Runtime\DialogueProgram.cs` (`DialogueProgram`, `DialogueNodeDef`), `Runtime\Cooldowns.cs`
-- [ ] Keep `namespace Game` (parser classes don't derive MonoBehaviour, so they don't need file-name==class-name)
+- [x] Keep `namespace Game` (parser classes don't derive MonoBehaviour, so they don't need file-name==class-name)
 - [x] Compile check: editor reports "C# scripts compiled." with no red underlines once a stub MonoBehaviour exists
 - [x] Write a throwaway `.events` in `My project\Assets\EventManager/GameFiles/` and confirm `EventParser.Parse` runs without throw (load via `System.IO.File.ReadAllText`) — confirmed compiles; runtime path for the stub is relative to the Misty project root, not `Assets/` (fix when wiring the real loader in Task 5)
 Acceptance: parser compiles and parses a sample sheet; unknown words inside sheets do not prevent load.
@@ -837,14 +837,14 @@ when message "die" arrives
 
 ### 13. Stretch (v2) — not part of MVP
 
-Priority order:
-1. Collisions/distance (`touches`, `overlaps`, `near`) — colliders or distance checks.
-2. Navmesh `goto`/`arrives`/`sees` — `NavMeshAgent` (C# preview lacks it; Lua has it).
-3. Animations (`play anim`, `anim ends`) — `Animator` + events.
-4. Audio (`play sound`, `music`) — `AudioSource`.
-5. UI (`show text`, `hide`, buttons) — C# preview lacks UI; Lua has it.
-6. Scene load/restart (`load scene`, `restart`) — `SceneManager`.
-7. RTS (selection, resources, fog, production, orders).
+Priority order (1–6 done; 7 RTS remains):
+1. [x] Collisions/distance (`touches`, `overlaps`, `near`) — Tasks 23/24 (distance checks, XZ touch, LOS).
+2. [x] Navmesh `goto`/`arrives`/`sees` — Task 26 (`NavMeshAgent` + `when path blocked`).
+3. [x] Animations (`play anim`, `anim ends`) — Task 19 (`Animator`).
+4. [x] Audio (`play sound`, `music`) — Tasks 17/20 (`AudioSource` named bank).
+5. [x] UI (`show text`, `hide`, buttons, slider, image color, typewriter) — Tasks 18/22/25.
+6. [x] Scene load/restart (`load scene`, `restart scene`) — `SceneManager.LoadScene`; `restart scene` uses `EventManager.SceneName` (set in Inspector); `SceneTest.events`.
+7. [ ] RTS (selection, resources, fog, production, orders) — large v2, not started.
 
 ### 14. Definition of Done (milestone)
 
