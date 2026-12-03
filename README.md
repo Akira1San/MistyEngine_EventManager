@@ -49,7 +49,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when text [of <thing>] finishes` | a `type text` reveal completes |
 | `when path blocked` | the NavMeshAgent's path is invalid |
 | `when "<name>" is done` | a named AudioSource stops playing |
-| `when [left/right/middle] clicked` | a mouse button press |
+| `when <thing> is clicked` | a left-click on that actor (raycast pick) |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 

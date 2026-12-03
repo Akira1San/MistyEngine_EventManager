@@ -306,14 +306,39 @@ public class EventRuntime
                 }
                 case TriggerKind.Clicked:
                 {
-                    KeyCode code = trigger.RequireName == "right" ? KeyCode.Mouse1 : trigger.RequireName == "middle" ? KeyCode.Mouse2 : KeyCode.Mouse0;
-                    fired = Input.GetKeyDown(code);
+                    if (!Input.GetKeyDown(KeyCode.Mouse0))
+                        break;
+                    GameObject hit = PickActor();
+                    if (hit == null)
+                        break;
+                    Transform t = hit.transform;
+                    while (t != null)
+                    {
+                        if (string.Equals(t.name, trigger.RequireName, System.StringComparison.OrdinalIgnoreCase))
+                        {
+                            fired = true;
+                            break;
+                        }
+                        t = t.parent;
+                    }
                     break;
                 }
             }
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, null);
         }
+    }
+
+    private static GameObject PickActor()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return null;
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+        if (Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
+            return hit.collider.gameObject;
+        return null;
     }
 
     private static object ResolveTriggerSubject(TriggerDescriptor trigger, EventContext context)

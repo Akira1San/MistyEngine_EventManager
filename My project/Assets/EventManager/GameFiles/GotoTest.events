@@ -6,7 +6,7 @@ when G is pressed
   print "G: goto Player"
   goto Player speed 2
 
-when left clicked
+when Ground is clicked
   print "click: goto there"
   goto there speed 3
 
