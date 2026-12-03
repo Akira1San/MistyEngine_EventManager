@@ -93,6 +93,9 @@ namespace Game
             // `when <thing> is hovered` (raycast hover) and `when "<name>" is done` (a named
             // AudioSource stopping) are runtime triggers the registry does not list.
             shapes.Add(SplitShape("when <thing> is hovered"));
+            shapes.Add(SplitShape("when ground is clicked"));
+            shapes.Add(SplitShape("when my bag changes"));
+            shapes.Add(SplitShape("when slot <n> of grid <thing> is clicked"));
             shapes.Add(SplitShape("when \"<name>\" is done"));
             return shapes.ToArray();
         }

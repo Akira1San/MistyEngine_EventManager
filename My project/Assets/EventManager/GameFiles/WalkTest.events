@@ -1,0 +1,40 @@
+when scene starts
+  set my cursor to "default"
+  set my steps to 0
+
+when ground is clicked
+  goto there
+  #add 1 to my steps
+
+when Hotspot is clicked
+  goto Hotspot
+  add 1 to my steps
+
+when me is near Hotspot by 1.5
+  set my cursor to "hand"
+  print "reached the hotspot"
+
+when L is pressed
+  look at there
+
+when R is pressed
+  set cursor "attack"
+  print "cursor attack"
+
+when P is pressed
+  push cursor "cross"
+
+when O is pressed
+  pop cursor
+
+when H is pressed
+  hide cursor
+
+when S is pressed
+  show cursor
+
+when Hotspot is hovered
+  set text of Text to "A dusty old hotspot."
+
+when Player_Hero is hovered
+  set text of Text to "The hero, ready for adventure."

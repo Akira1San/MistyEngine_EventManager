@@ -27,6 +27,7 @@ namespace Game
             new WordEntry { Kind = "trigger", Word = "when game starts", Example = "when game starts" },
             new WordEntry { Kind = "trigger", Word = "when scene starts", Example = "when scene starts" },
             new WordEntry { Kind = "trigger", Word = "when <thing> is clicked", Example = "when PlayButton is clicked" },
+            new WordEntry { Kind = "trigger", Word = "when ground is clicked", Example = "when ground is clicked", AltShape = "fires on LMB whenever the mouse ray hits any collider — the point-and-click walk-to-ground edge; pair with `goto there`" },
             new WordEntry { Kind = "trigger", Word = "when <thing> text changes", Example = "when NameBox text changes" },
             new WordEntry { Kind = "trigger", Word = "when <thing> is focused", Example = "when NameBox is focused" },
             new WordEntry { Kind = "trigger", Word = "when <thing> loses focus", Example = "when NameBox loses focus" },

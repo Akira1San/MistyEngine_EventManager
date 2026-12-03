@@ -130,8 +130,23 @@ public static class TriggerClassifier
             };
         }
 
+        if (baseEnd == 7 && Is(words, 0, "slot") && trigger[1].Type == TokenType.Number &&
+            Is(words, 2, "of") && Is(words, 3, "grid") && Is(words, 5, "is") && Is(words, 6, "clicked"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.GridSlotClicked,
+                Slot = (int)trigger[1].Number,
+                Grid = Join(words, 4, 5),
+            };
+        }
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "clicked"))
+        {
+            if (Is(words, 0, "ground"))
+                return new TriggerDescriptor { Kind = TriggerKind.GroundClicked };
             return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = Join(words, 0, 1) };
+        }
 
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "hovered"))
             return new TriggerDescriptor { Kind = TriggerKind.Hovered, RequireName = Join(words, 0, 1) };
@@ -205,6 +220,9 @@ public static class TriggerClassifier
             }
             return descriptor;
         }
+
+        if (baseEnd == 3 && Is(words, 0, "my") && Is(words, 1, "bag") && Is(words, 2, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.BagChanges };
 
         if (baseEnd >= 2 && Is(words, baseEnd - 1, "changes"))
         {

@@ -23,6 +23,9 @@ public enum TriggerKind
     SoundDone,
     Clicked,
     Hovered,
+    GroundClicked,
+    BagChanges,
+    GridSlotClicked,
 }
 
 public class TriggerDescriptor
@@ -38,6 +41,8 @@ public class TriggerDescriptor
     public string Subject = "me";
     public double Distance;
     public bool HasDistance;
+    public int Slot;
+    public string Grid = "";
     public List<ConditionNode> ExtraConditions = new List<ConditionNode>();
 }
 
@@ -52,6 +57,8 @@ public class PushSignal
     public TriggerKind Kind = TriggerKind.Unknown;
     public string Name = "";
     public object Other;
+    public string Grid = "";
+    public int Slot;
 }
 
 public class PendingRun

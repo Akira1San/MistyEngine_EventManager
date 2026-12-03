@@ -19,6 +19,7 @@ public enum ConditionKind
     Above,
     Touching,
     InRange,
+    BagHas,
 }
 
 public class ConditionNode
@@ -143,6 +144,14 @@ public static class Conditions
             words[first + 2].Text == "on" && words[first + 3].Text == "ground")
         {
             node.Kind = ConditionKind.OnGround;
+            return node;
+        }
+
+        if (toExclusive - first >= 4 && words[first].Text == "my" && words[first + 1].Text == "bag" &&
+            words[first + 2].Text == "has")
+        {
+            node.Kind = ConditionKind.BagHas;
+            node.Thing = Join(words, first + 3, toExclusive);
             return node;
         }
 
@@ -286,6 +295,11 @@ public static class Conditions
                 object target = context.Runtime.World.FindActor(node.Thing);
                 bool touching = context.Runtime.World.IsTouching(subject, target);
                 return node.Negated ? !touching : touching;
+            }
+            case ConditionKind.BagHas:
+            {
+                Inventory bag = context.Runtime.InventoryOf(context.Me);
+                return bag != null && bag.Has(node.Thing);
             }
             default:
                 return false;

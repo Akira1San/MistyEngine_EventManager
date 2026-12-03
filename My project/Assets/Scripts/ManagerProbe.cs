@@ -128,6 +128,20 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox tracks = sheet.Variables.GetLocal(sheet.Actor, "tracks");
                 Debug.Log("ManagerProbe: my tracks=" + tracks.AsNumber());
             }
+            else if (sheet.Source == "WalkTest")
+            {
+                ValueBox steps = sheet.Variables.GetLocal(sheet.Actor, "steps");
+                ValueBox cursor = sheet.Variables.GetGlobal("cursor");
+                Vector3 pos = sheet.Actor.transform.position;
+                Debug.Log("ManagerProbe: my steps=" + steps.AsNumber() + " my cursor=" + cursor.AsText() + " pos=" + pos.x + "," + pos.y + "," + pos.z);
+            }
+            else if (sheet.Source == "BagTest")
+            {
+                Inventory bag = manager.Runtime.InventoryOf(sheet.Actor);
+                string bagText = bag != null ? bag.BagText() : "";
+                ValueBox hasSword = sheet.Variables.GetLocal(sheet.Actor, "hasSword");
+                Debug.Log("ManagerProbe: my bag=\"" + bagText + "\" my hasSword=" + hasSword.AsText());
+            }
         }
     }
 }

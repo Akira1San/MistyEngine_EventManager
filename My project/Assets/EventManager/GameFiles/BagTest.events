@@ -1,0 +1,26 @@
+when scene starts
+  set my bag to ""
+  add Sword to my bag
+  add Sword to my bag
+  add Potion to my bag
+  fill list BagList from my bag
+  fill grid BagGrid from my bag
+  print "bag ready"
+
+when K is pressed
+  add Key to my bag
+  print "picked up Key"
+
+when J is pressed
+  remove Potion from my bag
+  print "drank Potion"
+
+when my bag changes
+  print "bag changed"
+  if my bag has Sword
+  set my hasSword to "yes"
+  unless my bag has Sword
+  set my hasSword to "no"
+
+when slot 1 of grid BagGrid is clicked
+  print "clicked slot 1"

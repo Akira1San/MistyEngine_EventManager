@@ -32,6 +32,13 @@ public class EventContext
 
     public ValueBox ReadMy(string name)
     {
+        const string bagPrefix = "bag count of ";
+        if (name.StartsWith(bagPrefix, System.StringComparison.Ordinal))
+        {
+            string item = name.Substring(bagPrefix.Length);
+            Inventory bag = Runtime.InventoryOf(Me);
+            return ValueBox.OfNumber(bag != null ? bag.CountOf(item) : 0);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 
@@ -69,6 +76,12 @@ public class EventRuntime
     private double shakeEnd;
     private double shakeDuration;
     private Vector3 shakeOffset;
+    private readonly List<string> cursorStack = new List<string>();
+    private string sheetCursor = "";
+    private bool cursorHidden;
+    private readonly Dictionary<GameObject, Inventory> inventories = new Dictionary<GameObject, Inventory>();
+    private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();
+    private readonly Dictionary<string, List<string>> lists = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
 
     public EventRuntime(IEventWorld world)
     {
@@ -151,6 +164,34 @@ public class EventRuntime
             sheet.Watch[i] = new WatchState();
             WarnUnknownTrigger(sheet.Program.Events[i].Trigger, trigger);
         }
+        WireSlotButtons(sheet);
+    }
+
+    private void WireSlotButtons(SheetInstance sheet)
+    {
+        for (int i = 0; i < sheet.Triggers.Count; i++)
+        {
+            TriggerDescriptor trigger = sheet.Triggers[i];
+            if (trigger.Kind != TriggerKind.GridSlotClicked)
+                continue;
+            string slotName = trigger.Grid + trigger.Slot;
+            GameObject go = World.FindActor(slotName) as GameObject;
+            Button button = go != null ? go.GetComponent<Button>() : null;
+            if (button == null)
+                continue;
+            int slot = trigger.Slot;
+            string grid = trigger.Grid;
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(delegate
+            {
+                sheet.PushQueue.Enqueue(new PushSignal
+                {
+                    Kind = TriggerKind.GridSlotClicked,
+                    Grid = grid,
+                    Slot = slot,
+                });
+            });
+        }
     }
 
     private static bool Alive(SheetInstance sheet)
@@ -174,6 +215,7 @@ public class EventRuntime
             sheet.Watch[i] = new WatchState();
             WarnUnknownTrigger(program.Events[i].Trigger, trigger);
         }
+        WireSlotButtons(sheet);
     }
 
     private void WarnUnknownTrigger(List<Token> trigger, TriggerDescriptor descriptor)
@@ -307,6 +349,9 @@ public class EventRuntime
                 case TriggerKind.Clicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(trigger.RequireName);
                     break;
+                case TriggerKind.GroundClicked:
+                    fired = Input.GetKeyDown(KeyCode.Mouse0) && PickActor() != null;
+                    break;
                 case TriggerKind.Hovered:
                 {
                     bool hover = PickMatches(trigger.RequireName);
@@ -424,6 +469,12 @@ public class EventRuntime
                 break;
             case TriggerKind.TextFinishes:
                 if (!string.IsNullOrEmpty(trigger.RequireName) && !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.GridSlotClicked:
+                if (trigger.Slot != signal.Slot)
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
             default:
@@ -560,6 +611,162 @@ public class EventRuntime
     private bool RunStatement(SheetInstance sheet, int eventIndex, BodyLineNode line, int lineIndex, bool gate, bool conditionGate, EventContext context)
     {
         StatementNode statement = line.Statement;
+        if (statement is AddNode add)
+        {
+            if (add.Target.Owner == "my" && add.Target.Name == "bag")
+            {
+                string thing = add.Amount is VariableValue vv ? vv.Name
+                    : add.Amount is TextValue tv ? tv.Text : null;
+                if (!string.IsNullOrEmpty(thing))
+                {
+                    Inventory bag = InventoryOf(context.Me);
+                    if (bag != null)
+                    {
+                        bag.Add(thing);
+                        bag.FillGrid();
+                        NotifyBagChanged(context.Me);
+                    }
+                }
+                return false;
+            }
+            ValueBox current = context.Read(add.Target);
+            double amount = ValueEvaluator.Evaluate(add.Amount, context.Resolve).AsNumber();
+            context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
+            return false;
+        }
+        if (statement is BagRemoveNode bagRemove)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null && bag.Remove(bagRemove.Thing))
+            {
+                bag.FillGrid();
+                NotifyBagChanged(context.Me);
+            }
+            return false;
+        }
+        if (statement is AddInventoryNode addInv)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                bag.Add(addInv.Thing);
+                bag.FillGrid();
+                NotifyBagChanged(context.Me);
+            }
+            return false;
+        }
+        if (statement is RemoveInventoryNode removeInv)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                bag.Remove(removeInv.Thing);
+                bag.ClearSlot(removeInv.Slot);
+                NotifyBagChanged(context.Me);
+            }
+            return false;
+        }
+        if (statement is EquipNode equip)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                bag.Remove(equip.Thing);
+                bag.FillGrid();
+                NotifyBagChanged(context.Me);
+                Debug.Log("EventRuntime: equip " + equip.Thing + " on " + context.Me.name);
+            }
+            return false;
+        }
+        if (statement is DropNode drop)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                bag.Remove(drop.Thing);
+                bag.FillGrid();
+                NotifyBagChanged(context.Me);
+            }
+            return false;
+        }
+        if (statement is FillListNode fillList)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+                FillList(context, fillList.Thing, bag);
+            return false;
+        }
+        if (statement is ClearListNode clearList)
+        {
+            ClearList(context, clearList.Thing);
+            return false;
+        }
+        if (statement is AddListRowNode addRow)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(addRow.Value, context.Resolve);
+            AddListRow(context, addRow.Thing, value.AsText());
+            return false;
+        }
+        if (statement is SetListRowNode setRow)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(setRow.Value, context.Resolve);
+            SetListRow(context, setRow.Thing, setRow.Index, value.AsText());
+            return false;
+        }
+        if (statement is FillGridNode fillGrid)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+                FillGrid(context, fillGrid.Thing, bag);
+            return false;
+        }
+        if (statement is ClearGridNode clearGrid)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                bag.Grid.Clear();
+                PaintGrid(context, clearGrid.Thing, bag);
+            }
+            return false;
+        }
+        if (statement is SetGridSlotNode setSlot)
+        {
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                if (setSlot.IsEmpty)
+                    bag.ClearSlot(setSlot.Index);
+                else
+                {
+                    ValueBox value = ValueEvaluator.Evaluate(setSlot.Value, context.Resolve);
+                    bag.SetSlot(setSlot.Index, value.AsText());
+                }
+                PaintGrid(context, setSlot.Thing, bag);
+            }
+            return false;
+        }
+        if (statement is HoldInventoryNode hold)
+        {
+            heldCells[context.Me] = hold.Slot;
+            return false;
+        }
+        if (statement is MoveHeldItemNode moveHeld)
+        {
+            if (heldCells.TryGetValue(context.Me, out int from) && from != moveHeld.Slot)
+            {
+                Inventory bag = InventoryOf(context.Me);
+                if (bag != null)
+                {
+                    string value = bag.SlotText(from);
+                    bag.SetSlot(moveHeld.Slot, value);
+                    bag.ClearSlot(from);
+                    PaintGrid(context, "BagGrid", bag);
+                }
+            }
+            heldCells.Remove(context.Me);
+            return false;
+        }
         if (statement is SetNode set)
         {
             ValueBox value = ValueEvaluator.Evaluate(set.Value, context.Resolve);
@@ -572,11 +779,11 @@ public class EventRuntime
             context.Write(set.Target, value);
             return false;
         }
-        if (statement is AddNode add)
+        if (statement is AddNode addNode)
         {
-            ValueBox current = context.Read(add.Target);
-            double amount = ValueEvaluator.Evaluate(add.Amount, context.Resolve).AsNumber();
-            context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
+            ValueBox current = context.Read(addNode.Target);
+            double amount = ValueEvaluator.Evaluate(addNode.Amount, context.Resolve).AsNumber();
+            context.Write(addNode.Target, ValueBox.OfNumber(current.AsNumber() + amount));
             return false;
         }
         if (statement is SetStateNode setState)
@@ -618,6 +825,11 @@ public class EventRuntime
             ValueBox value = ValueEvaluator.Evaluate(typeText.Value, context.Resolve);
             double cps = ValueEvaluator.Evaluate(typeText.Speed, context.Resolve).AsNumber();
             RunTypeText(context, sheet, typeText.Target, value.AsText(), cps);
+            return false;
+        }
+        if (statement is CursorNode cursor)
+        {
+            ApplyCursor(cursor);
             return false;
         }
         if (statement is RawActionNode raw)
@@ -674,9 +886,25 @@ public class EventRuntime
             case ActionVerb.Face:
             {
                 GameObject me = context.Me;
-                GameObject target = ResolveActor(context, spec.Thing);
-                if (me != null && target != null)
-                    me.transform.LookAt(target.transform.position);
+                if (me == null)
+                    break;
+                Vector3 target;
+                if (string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    target = World.GroundPoint();
+                }
+                else
+                {
+                    GameObject lookTarget = ResolveActor(context, spec.Thing);
+                    if (lookTarget == null)
+                    {
+                        if (warnedActions.Add("lookat:" + spec.Thing))
+                            Debug.Log("EventRuntime: look at target not found: \"" + spec.Thing + "\"");
+                        break;
+                    }
+                    target = lookTarget.transform.position;
+                }
+                me.transform.LookAt(target);
                 break;
             }
             case ActionVerb.Goto:
@@ -966,6 +1194,181 @@ public class EventRuntime
                 if (warnedActions.Add(spec.Leftover))
                     Debug.Log("EventRuntime: action not supported yet: " + spec.Leftover);
                 break;
+        }
+    }
+
+    private void ApplyCursor(CursorNode node)
+    {
+        switch (node.Op)
+        {
+            case CursorOp.Set:
+                sheetCursor = string.IsNullOrWhiteSpace(node.Name) ? "" : node.Name.Trim();
+                cursorHidden = false;
+                Cursor.visible = true;
+                SyncCursorGlobal();
+                break;
+            case CursorOp.Push:
+                if (!string.IsNullOrWhiteSpace(node.Name))
+                    cursorStack.Add(node.Name.Trim());
+                SyncCursorGlobal();
+                break;
+            case CursorOp.Pop:
+                if (cursorStack.Count > 0)
+                    cursorStack.RemoveAt(cursorStack.Count - 1);
+                SyncCursorGlobal();
+                break;
+            case CursorOp.Hide:
+                cursorHidden = true;
+                Cursor.visible = false;
+                SyncCursorGlobal();
+                break;
+            case CursorOp.Show:
+                cursorHidden = false;
+                Cursor.visible = true;
+                SyncCursorGlobal();
+                break;
+            case CursorOp.Lock:
+                Cursor.lockState = CursorLockMode.Locked;
+                cursorHidden = false;
+                Cursor.visible = true;
+                SyncCursorGlobal();
+                break;
+            case CursorOp.Unlock:
+                Cursor.lockState = CursorLockMode.None;
+                break;
+            case CursorOp.Toggle:
+                Cursor.lockState = Cursor.lockState == CursorLockMode.None
+                    ? CursorLockMode.Locked
+                    : CursorLockMode.None;
+                if (Cursor.lockState == CursorLockMode.Locked)
+                {
+                    cursorHidden = false;
+                    Cursor.visible = true;
+                }
+                SyncCursorGlobal();
+                break;
+        }
+    }
+
+    private void SyncCursorGlobal()
+    {
+        string resolved = cursorStack.Count > 0
+            ? cursorStack[cursorStack.Count - 1]
+            : string.IsNullOrEmpty(sheetCursor) ? "default" : sheetCursor;
+        if (cursorHidden)
+            resolved = "hidden";
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Variables == null)
+                continue;
+            sheet.Variables.SetGlobal(Game.EventRuntime.CursorGlobal, ValueBox.OfText(resolved));
+        }
+    }
+
+    public Inventory InventoryOf(GameObject actor)
+    {
+        if (actor == null)
+            return null;
+        if (!inventories.TryGetValue(actor, out Inventory inventory))
+        {
+            inventory = new Inventory();
+            inventories[actor] = inventory;
+        }
+        return inventory;
+    }
+
+    private void NotifyBagChanged(GameObject actor)
+    {
+        Inventory bag = InventoryOf(actor);
+        if (bag != null)
+        {
+            bag.FillGrid();
+            PaintGrid(null, "BagGrid", bag);
+            FillList(null, "BagList", bag);
+        }
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Actor != actor)
+                continue;
+            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.BagChanges });
+        }
+    }
+
+    private void FillList(EventContext context, string listName, Inventory bag)
+    {
+        List<string> rows = ListOf(listName);
+        rows.Clear();
+        rows.AddRange(bag.Names());
+        PaintList(context, listName, rows);
+    }
+
+    private void ClearList(EventContext context, string listName)
+    {
+        List<string> rows = ListOf(listName);
+        rows.Clear();
+        PaintList(context, listName, rows);
+    }
+
+    private void AddListRow(EventContext context, string listName, string value)
+    {
+        List<string> rows = ListOf(listName);
+        rows.Add(value ?? "");
+        PaintList(context, listName, rows);
+    }
+
+    private void SetListRow(EventContext context, string listName, int oneBasedIndex, string value)
+    {
+        List<string> rows = ListOf(listName);
+        int index = oneBasedIndex - 1;
+        while (rows.Count <= index)
+            rows.Add("");
+        rows[index] = value ?? "";
+        PaintList(context, listName, rows);
+    }
+
+    private List<string> ListOf(string listName)
+    {
+        if (string.IsNullOrEmpty(listName))
+            listName = "List";
+        if (!lists.TryGetValue(listName, out List<string> rows))
+        {
+            rows = new List<string>();
+            lists[listName] = rows;
+        }
+        return rows;
+    }
+
+    private void PaintList(EventContext context, string listName, List<string> rows)
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            string rowName = listName + (i + 1);
+            GameObject go = World.FindActor(rowName) as GameObject;
+            Text label = go != null ? go.GetComponentInChildren<Text>() : null;
+            if (label != null)
+                label.text = rows[i] ?? "";
+        }
+    }
+
+    private void FillGrid(EventContext context, string gridName, Inventory bag)
+    {
+        bag.FillGrid();
+        PaintGrid(context, gridName, bag);
+    }
+
+    private void PaintGrid(EventContext context, string gridName, Inventory bag)
+    {
+        if (string.IsNullOrEmpty(gridName))
+            gridName = "BagGrid";
+        for (int slot = 0; slot < 64; slot++)
+        {
+            string slotName = gridName + (slot + 1);
+            GameObject go = World.FindActor(slotName) as GameObject;
+            Text label = go != null ? go.GetComponentInChildren<Text>() : null;
+            if (label != null)
+                label.text = bag.SlotText(slot + 1);
         }
     }
 

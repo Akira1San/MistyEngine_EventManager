@@ -1023,9 +1023,25 @@ The in-game self-test: `expect <condition>` / `pass` / `test "<label>"` / `self 
 A data-driven adventure: click to walk, click hotspots to interact, talk/choose, inventory, and simple dialogue. Builds on `goto`/`when <thing> is clicked` (done) and the typewriter (done).
 
 **48a — Walk & hotspots**: `when <hotspot> is clicked` → walk to it, then run a body (use `goto <hotspot>` + `when me is near <hotspot> by <n>` to gate the interaction); `look at <thing>` / `look at there` for examine; cursor/hotspot feedback (`my cursor`, `set cursor`).
+
+**Status: DONE** — `look at there` now resolves the mouse ground point (`World.GroundPoint()`) instead of an actor; the five cursor words (`set/push/pop/hide/show cursor`, plus `lock/unlock/toggle cursor lock`) execute via `CursorNode` → `ApplyCursor`, maintaining a game-wide cursor stack + sheet request + hidden flag and syncing the `cursor` global on every sheet so `my cursor` reads it and `when my cursor changes` watches it. A new `when ground is clicked` trigger fires on LMB whenever the mouse ray hits any collider — the point-and-click walk-to-ground edge, paired with `goto there` (no tag or actor name needed). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `EventRuntime.cs` — `LookAt`/`Face` handle `there` → `World.GroundPoint()`; `RunStatement` routes `CursorNode` → `ApplyCursor`; `cursorStack`/`sheetCursor`/`cursorHidden` fields; `SyncCursorGlobal` writes `Game.EventRuntime.CursorGlobal` on all sheets; `GroundClicked` polled (LMB + `PickActor() != null`)
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `TriggerKind.GroundClicked`; classify `when ground is clicked`
+- [x] `WordRegistry.cs` / `EventParser.cs` — register `when ground is clicked` shape
+- [x] `WalkTest.events` acceptance sheet; `ManagerProbe` logs `my steps` + `my cursor` + position
+
 - Files: `Actions.cs`/`EventRuntime.cs` (mostly done), `Conditions.cs`.
 
 **48b — Inventory (bag)**: `add <thing> to my inventory`, `remove <thing> from my inventory`, `my bag has <thing>`, `my bag count of <thing>`, `my bag items`, `my bag` (value); `when my bag changes`; `fill list <thing> from my bag`; `set row <n> of list <thing> to <value>`; grid slots (`set slot <n> of grid <thing> to/empty`, `when slot <n> of grid <thing> is clicked`).
+
+**Status: DONE** — new `Inventory.cs` (per-actor bag: case-insensitive name→count stacks + a 2-D grid view rebuilt from the bag). `add <thing> to my bag` / `add <thing> to my inventory [at x,y]` / `remove <thing> from my bag` / `remove <thing> from my inventory slot <n>` / `equip` / `drop` execute; `my bag has <thing>` condition; `my bag count of <thing>` reads the live count via `EventContext.ReadMy`; `my bag` value via `BagText()`; `when my bag changes` trigger; `fill list/grid <thing> from my bag`, `set/add/clear list`, `set/clear grid slot`, `hold/move held item`; `when slot <n> of grid <thing> is clicked`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Inventory.cs` — bag + grid + list backing store
+- [x] `EventRuntime.cs` — `InventoryOf` store, bag/grid/list action execution, `NotifyBagChanged`, `ReadMy` bag-count prefix, `BagChanges`/`GridSlotClicked` polls; `GridSlotClicked` wired via UI `Button.onClick.AddListener` (engine handles the UI raycast — slots stay 2D Canvas Buttons, no 3D colliders); `PaintList`/`PaintGrid` use `GetComponentInChildren<Text>` so a Button's child Text label is painted
+- [x] `Conditions.cs` — `BagHas` kind + parse `my bag has <thing>` + evaluate
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `BagChanges`, `GridSlotClicked` (+ `Slot`/`Grid` fields); classify `when my bag changes`, `when slot <n> of grid <thing> is clicked`
+- [x] `EventParser.cs` — register `when my bag changes`, `when slot <n> of grid <thing> is clicked` shapes
+- [x] `BagTest.events` + `ManagerProbe` logs `my bag` + `my hasSword`
+
 - Files: new `Inventory.cs`, `Actions.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
 
 **48c — Dialogue & choices**: `talk to "<name>"` (open a `Dialogue_<name>.events`), `show choice "<text>"` (numbered scene buttons `Choice1`/`ChoiceA`), `when choice picked` + `my picked choice`, `clear dialogue`, `when dialogue ends`; `type text "<text>" into <thing> speed <n>` (done) for the line reveal.
