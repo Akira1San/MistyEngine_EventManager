@@ -139,6 +139,7 @@ namespace Game
             new WordEntry { Kind = "condition", Word = "Player<n> <counter> is <value>", Example = "Player1 Score is 3", AltShape = "counters are Score, Lives and Kills; `Player1Score` also reads" },
             new WordEntry { Kind = "condition", Word = "me touches <material> and <condition>", Example = "me touches Grass and me is moving" },
             new WordEntry { Kind = "condition", Word = "<key> is held", Example = "Shift is held" },
+            new WordEntry { Kind = "condition", Word = "<key> is pressed", Example = "E is pressed" },
             new WordEntry { Kind = "condition", Word = "<thing> is pressed", Example = "RestartButton is pressed" },
             new WordEntry { Kind = "condition", Word = "<thing> is released", Example = "RestartButton is released" },
             new WordEntry { Kind = "condition", Word = "<thing> is disabled", Example = "RestartButton is disabled" },

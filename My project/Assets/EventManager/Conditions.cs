@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game;
+using Misty;
 
 public enum ConditionKind
 {
@@ -12,6 +13,7 @@ public enum ConditionKind
     ThingMissing,
     Chance,
     KeyHeld,
+    KeyPressed,
     Moving,
     OnGround,
     HasTag,
@@ -122,6 +124,13 @@ public static class Conditions
         if (words[last].Text == "held" && last - 1 >= first && words[last - 1].Text == "is")
         {
             node.Kind = ConditionKind.KeyHeld;
+            node.Key = Join(words, first, last - 1);
+            return node;
+        }
+
+        if (words[last].Text == "pressed" && last - 1 >= first && words[last - 1].Text == "is")
+        {
+            node.Kind = ConditionKind.KeyPressed;
             node.Key = Join(words, first, last - 1);
             return node;
         }
@@ -255,6 +264,11 @@ public static class Conditions
                 return Rng.NextDouble() * 100.0 < node.Percent;
             case ConditionKind.KeyHeld:
                 return context.Runtime.World.IsKeyHeld(node.Key);
+            case ConditionKind.KeyPressed:
+            {
+                KeyCode code;
+                return KeyNames.TryNormalize(node.Key, out code) && Input.GetKeyDown(code);
+            }
             case ConditionKind.Moving:
                 return context.Runtime.World.IsMoving(context.Me);
             case ConditionKind.OnGround:

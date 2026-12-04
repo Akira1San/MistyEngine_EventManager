@@ -1100,6 +1100,9 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 `when <thing> is clicked` (done — left-click raycast pick), `when <thing> is hovered` (done — enter edge), `when <thing> is right-clicked` / `double-clicked`, `when wheel scroll up/down`, key rebinding (`capturing`, `when bindings change`).
 - Files: `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`.
 
+**Added: `if <key> is pressed` condition** (`ConditionKind.KeyPressed`) — a press-edge key check usable inside any `if`/`unless`, so a key can be AND-ed with other conditions (BGE-style sensor AND). Pairs with the existing `if <key> is held` (KeyHeld). Files: `Conditions.cs` (enum/parse/eval via `KeyNames.TryNormalize` + `Input.GetKeyDown`), `Parser/WordRegistry.cs` (`<key> is pressed` condition row).
+- **Caveat:** the edge is true only on the press frame, so it is reliable when the enclosing trigger also fires that frame (e.g. `when E is pressed`); with a slow polling trigger (`when every …`) a quick tap can be missed — use `is held` for polling.
+
 ### 47. Self-test (in-game)
 The in-game self-test: `expect <condition>` / `pass` / `test "<label>"` / `self test timeout <n> seconds` words, the `SelfTest` static tracker (cases, pass/fail/skip, timeout, captured warnings), and `when self test ends` (raised once when every case has settled). The shipped `SelfTest.events` + `SelfTest.scene` are the acceptance sheet.
 - **Parser gap:** the Misty `Parser/` copy is **missing `ExpectNode`** and the `expect` parse (Flax `Ast.cs:474`, `EventParser.cs:626`). `PassNode`/`TestNode`/`TimeoutNode` already exist — add `ExpectNode` + the `expect` branch.
