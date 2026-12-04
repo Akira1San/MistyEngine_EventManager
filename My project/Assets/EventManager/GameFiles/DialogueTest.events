@@ -8,9 +8,9 @@ when T is pressed
 
 when choice picked
   if my picked choice is 1
-    set text of Text to "The village is in danger."
+  set text of Text to "The village is in danger."
   if my picked choice is 2
-    set text of Text to "Farewell, traveler."
+  set text of Text to "Farewell, traveler."
 
 when dialogue ends
   set text of Text to "Conversation over."

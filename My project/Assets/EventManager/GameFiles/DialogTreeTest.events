@@ -1,0 +1,4 @@
+when T is pressed
+  show DialogPanel
+  talk to "Innkeeper"
+  print "started Innkeeper.dialog tree"

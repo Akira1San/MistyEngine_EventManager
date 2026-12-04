@@ -20,9 +20,9 @@ when J is pressed
 when my bag changes
   set text of Text to my bag
   if my bag has Sword
-    set my hasSword to "yes"
+  set my hasSword to "yes"
   unless my bag has Sword
-    set my hasSword to "no"
+  set my hasSword to "no"
   print "bag changed"
 
 when slot 1 of grid BagGrid is clicked

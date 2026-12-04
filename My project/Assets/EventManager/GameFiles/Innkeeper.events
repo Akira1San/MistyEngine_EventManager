@@ -7,6 +7,8 @@
 # SpeakerLabel, InnkeeperPortrait, the buttons Choice1 and Choice2, and BacklogRow1..3 labels.
 
 when me is clicked
+  show DialogPanel
+  clear dialogue
   if my MetInnkeeper is true
   set speaker to "Innkeeper"
   type text "Back again? The room is still three coins." into DialogLabel speed 40

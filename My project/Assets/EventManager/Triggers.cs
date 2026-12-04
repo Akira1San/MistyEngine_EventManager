@@ -221,10 +221,10 @@ public static class TriggerClassifier
             return descriptor;
         }
 
-        if (baseEnd == 3 && Is(words, 1, "choice") && Is(words, 2, "picked"))
+        if (baseEnd == 2 && Is(words, 0, "choice") && Is(words, 1, "picked"))
             return new TriggerDescriptor { Kind = TriggerKind.MessageArrives, RequireName = ChoiceManager.PickedMessage };
 
-        if (baseEnd == 3 && Is(words, 1, "dialogue") && Is(words, 2, "ends"))
+        if (baseEnd == 2 && Is(words, 0, "dialogue") && Is(words, 1, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.DialogueEnds };
 
         if (baseEnd == 3 && Is(words, 0, "my") && Is(words, 1, "bag") && Is(words, 2, "changes"))

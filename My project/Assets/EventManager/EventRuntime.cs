@@ -143,6 +143,7 @@ public partial class EventRuntime
             TickTyping(snapshot[s]);
 
         Runner.Tick(this);
+        PollChoiceKeys();
 
         TickCamera();
 
@@ -355,14 +356,14 @@ public partial class EventRuntime
                     break;
                 }
                 case TriggerKind.Clicked:
-                    fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(trigger.RequireName);
+                    fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName);
                     break;
                 case TriggerKind.GroundClicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickActor() != null;
                     break;
                 case TriggerKind.Hovered:
                 {
-                    bool hover = PickMatches(trigger.RequireName);
+                    bool hover = PickMatches(sheet, trigger.RequireName);
                     WatchState state = sheet.Watch[i];
                     fired = hover && !(state.HasValue && state.LastValue > 0);
                     state.LastValue = hover ? 1 : 0;
@@ -375,17 +376,29 @@ public partial class EventRuntime
         }
     }
 
-    private static bool PickMatches(string name)
+    private static bool PickMatches(SheetInstance sheet, string name)
     {
         GameObject hit = PickActor();
         if (hit == null)
             return false;
-        Transform t = hit.transform;
-        while (t != null)
+        if (string.Equals(name, "me", System.StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(name, "my", System.StringComparison.OrdinalIgnoreCase))
         {
-            if (string.Equals(t.name, name, System.StringComparison.OrdinalIgnoreCase))
+            Transform t = hit.transform;
+            while (t != null)
+            {
+                if (sheet.Actor != null && t.gameObject == sheet.Actor)
+                    return true;
+                t = t.parent;
+            }
+            return false;
+        }
+        Transform cur = hit.transform;
+        while (cur != null)
+        {
+            if (string.Equals(cur.name, name, System.StringComparison.OrdinalIgnoreCase))
                 return true;
-            t = t.parent;
+            cur = cur.parent;
         }
         return false;
     }
@@ -1343,6 +1356,7 @@ public partial class EventRuntime
                 (char)('A' + Math.Min(next - 1, 25)) + ").");
             return;
         }
+        Debug.Log("EventManager: show choice " + option.Index + ": " + text + " (button " + option.Button + ")");
         GameObject go = World.FindActor(option.Button) as GameObject;
         Button button = go != null ? go.GetComponent<Button>() : null;
         if (button != null)
@@ -1350,6 +1364,11 @@ public partial class EventRuntime
             button.onClick.RemoveAllListeners();
             string captured = option.Button;
             button.onClick.AddListener(delegate { PickChoice(captured); });
+            Debug.Log("EventManager: wired onClick for " + option.Button);
+        }
+        else
+        {
+            Debug.Log("EventManager: button " + option.Button + " NOT FOUND (need a UI Button with that name)");
         }
         SetTextOfActor(option.Button, option.Label);
         if (go != null)
@@ -1358,8 +1377,13 @@ public partial class EventRuntime
 
     private void PickChoice(string button)
     {
+        Debug.Log("EventManager: PickChoice called for button " + button);
         if (!choices.TryFind(button, out ChoiceOption option, out ChoiceSet set))
+        {
+            Debug.Log("EventManager: PickChoice found no matching choice for " + button);
             return;
+        }
+        Debug.Log("EventManager: choice picked: " + option.Index + " -> " + option.Text);
         choices.Remove(set);
         for (int i = 0; i < set.Options.Count; i++)
         {
@@ -1705,6 +1729,37 @@ public partial class EventRuntime
             {
                 sheet.Typing.RemoveAt(i);
                 sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.TextFinishes, Name = t.TargetName });
+            }
+        }
+    }
+
+    private void PollChoiceKeys()
+    {
+        for (int i = 1; i <= 9; i++)
+        {
+            KeyCode key = (KeyCode)((int)KeyCode.Alpha0 + i);
+            if (!Input.GetKeyDown(key))
+                continue;
+            Debug.Log("EventManager: number key " + i + " pressed");
+            for (int s = 0; s < Sheets.Count; s++)
+            {
+                SheetInstance sheet = Sheets[s];
+                if (sheet == null || sheet.Actor == null)
+                    continue;
+                ChoiceSet set = choices.For(sheet.Actor);
+                if (set == null)
+                    continue;
+                int drawn = 0;
+                for (int o = 0; o < set.Options.Count; o++)
+                {
+                    drawn++;
+                    if (drawn == i)
+                    {
+                        Debug.Log("EventManager: keyboard pick " + i + " -> " + set.Options[o].Button);
+                        PickChoice(set.Options[o].Button);
+                        return;
+                    }
+                }
             }
         }
     }

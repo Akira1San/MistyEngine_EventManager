@@ -1065,6 +1065,7 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - [x] `DialogueRunner.cs` — `DialogueConversation` + `DialogueRunner` (node cursor, typewriter sync, choice branch, `-> end`, jump guard)
 - [x] `DialogueTalk.cs` — `partial EventRuntime`: `TalkTo`/`EnsureDialogue`/`RunStatements`/`PlayVoice`/`CutVoice`/`IsTypingFor`/`RaisePush`/`OnRuntimeWarning`/`LoadDialogues`; `Runner.Tick` in main loop; `talk to` wired; `EventManager` loads dialogues on startup
 - [x] `Innkeeper.dialog` + `Innkeeper.events` copied; `ManagerProbe` logs `my MetInnkeeper` + `my RentedRoom`
+- **Note (build limitation):** the engine's UI `Button.onClick` does not invoke C# `AddListener` callbacks in this Misty build (the button is found & wired, but the click never reaches the listener). Choice picking therefore works via the **keyboard fallback** — press `1`..`9` while choices are showing (`PollChoiceKeys` → `PickChoice`). The choice labels show `n. text` so the number is visible. A 3D-collider click or a future engine fix can restore mouse picking.
 
 **48d — Use / combine**: `use <thing> [with <other>]`, `use <item> on <hotspot>`, combine two inventory items → a result (data-driven recipe table); gated on `my bag has`.
 - Files: `Actions.cs`, `EventRuntime.cs`, new `Recipes.cs`.
