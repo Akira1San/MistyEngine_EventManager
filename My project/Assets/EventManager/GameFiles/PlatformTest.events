@@ -1,0 +1,10 @@
+when scene starts
+  print "PlatformTest ready (M linear sweep, E ease in out)"
+
+when M is pressed
+  moveplatform Plat1 x 5 in 2
+  print "PlatformTest: M -> moveplatform Plat1 x 5 in 2"
+
+when E is pressed
+  moveplatform Plat1 y 3 in 1.5 easing ease in out
+  print "PlatformTest: E -> moveplatform Plat1 y 3 in 1.5 easing ease in out"

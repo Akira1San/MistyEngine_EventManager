@@ -92,6 +92,19 @@ public partial class EventRuntime
     private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();
     private readonly Dictionary<string, List<string>> lists = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
     private readonly ChoiceManager choices = new ChoiceManager();
+    private double lastTickTime;
+    private readonly List<PlatformState> platforms = new List<PlatformState>();
+
+    private sealed class PlatformState
+    {
+        public GameObject Subject;
+        public string Axis = "x";
+        public double Distance;
+        public double Duration;
+        public string Easing = "linear";
+        public Vector3 Start;
+        public double Phase;
+    }
 
     public EventRuntime(IEventWorld world)
     {
@@ -113,6 +126,8 @@ public partial class EventRuntime
 
     public void Tick(double time)
     {
+        double delta = time - lastTickTime;
+        lastTickTime = time;
         Time = time;
         var snapshot = new List<SheetInstance>();
         for (int s = 0; s < Sheets.Count; s++)
@@ -151,6 +166,7 @@ public partial class EventRuntime
         TickCursorArt();
 
         TickCamera();
+        TickPlatforms(delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
@@ -1328,6 +1344,36 @@ public partial class EventRuntime
                 else if (warnedActions.Add("unloadscene-noname"))
                     Debug.Log("EventRuntime: unload scene needs a name — like \"unload scene \\\"HUD\\\"\"");
                 break;
+            case ActionVerb.MovePlatform:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go == null)
+                {
+                    if (warnedActions.Add("moveplatform:" + spec.Thing))
+                        Debug.Log("EventRuntime: moveplatform target not found: \"" + spec.Thing + "\"");
+                    break;
+                }
+                if (!spec.HasNumber || spec.Duration <= 0)
+                {
+                    if (warnedActions.Add("moveplatform-non"))
+                        Debug.Log("EventRuntime: moveplatform needs a distance and a positive time — like \"moveplatform Plat1 x 200 in 2\"");
+                    break;
+                }
+                for (int i = platforms.Count - 1; i >= 0; i--)
+                    if (ReferenceEquals(platforms[i].Subject, go))
+                        platforms.RemoveAt(i);
+                platforms.Add(new PlatformState
+                {
+                    Subject = go,
+                    Axis = string.IsNullOrEmpty(spec.Dir) ? "x" : spec.Dir.ToLowerInvariant(),
+                    Distance = spec.Number,
+                    Duration = spec.Duration,
+                    Easing = string.IsNullOrEmpty(spec.Easing) ? "linear" : spec.Easing,
+                    Start = go.transform.position,
+                    Phase = 0.0,
+                });
+                break;
+            }
             case ActionVerb.CameraFollow:
             {
                 followTarget = ResolveActor(context, spec.Thing);
@@ -2080,6 +2126,54 @@ public partial class EventRuntime
         {
             cam.transform.position -= shakeOffset;
             shakeOffset = Vector3.zero;
+        }
+    }
+
+    private void TickPlatforms(double delta)
+    {
+        for (int i = platforms.Count - 1; i >= 0; i--)
+        {
+            PlatformState p = platforms[i];
+            if (p.Subject == null || p.Duration <= 0)
+            {
+                platforms.RemoveAt(i);
+                continue;
+            }
+            p.Phase += delta / p.Duration;
+            if (p.Phase >= 2.0)
+                p.Phase %= 2.0;
+            int leg = (int)p.Phase;
+            double frac = p.Phase - leg;
+            double eased = Ease(frac, p.Easing);
+            double offset = (leg % 2 == 0) ? eased : 1.0 - eased;
+            Vector3 pos = p.Start;
+            float d = (float)(p.Distance * offset);
+            if (p.Axis == "x")
+                pos.x += d;
+            else if (p.Axis == "y")
+                pos.y += d;
+            else
+                pos.z += d;
+            p.Subject.transform.position = pos;
+        }
+    }
+
+    private static double Ease(double t, string mode)
+    {
+        if (t < 0)
+            t = 0;
+        if (t > 1)
+            t = 1;
+        switch (mode)
+        {
+            case "ease in":
+                return t * t;
+            case "ease out":
+                return 1.0 - (1.0 - t) * (1.0 - t);
+            case "ease in out":
+                return t < 0.5 ? 2.0 * t * t : 1.0 - 2.0 * (1.0 - t) * (1.0 - t);
+            default:
+                return t;
         }
     }
 

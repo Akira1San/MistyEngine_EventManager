@@ -53,6 +53,7 @@ public enum ActionVerb
     SpawnScene,
     AddScene,
     UnloadScene,
+    MovePlatform,
 }
 
 public class ActionSpec
@@ -73,6 +74,7 @@ public class ActionSpec
     public bool Random;
     public ValueNode AmountNode;
     public string Leftover = "";
+    public string Easing = "linear";
 }
 
 public static class Actions
@@ -410,6 +412,44 @@ public static class Actions
                     spec.Thing = words[2].Text;
                 }
                 break;
+
+            case "moveplatform":
+            {
+                spec.Verb = ActionVerb.MovePlatform;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                if (words.Count >= 3)
+                {
+                    string axis = words[2].Text.ToLowerInvariant();
+                    spec.Dir = (axis == "x" || axis == "y" || axis == "z") ? axis : "x";
+                }
+                if (words.Count >= 4 && IsNumber(words, 3))
+                {
+                    spec.Number = words[3].Number;
+                    spec.HasNumber = true;
+                }
+                if (words.Count >= 6 && IsWord(words, 4, "in") && IsNumber(words, 5))
+                {
+                    spec.Duration = words[5].Number;
+                }
+                if (words.Count >= 8 && IsWord(words, 6, "easing"))
+                {
+                    if (IsWord(words, 7, "linear"))
+                    {
+                        spec.Easing = "linear";
+                    }
+                    else if (IsWord(words, 7, "ease"))
+                    {
+                        int k = 8;
+                        bool hasIn = k < words.Count && IsWord(words, k, "in");
+                        if (hasIn)
+                            k++;
+                        bool hasOut = k < words.Count && IsWord(words, k, "out");
+                        spec.Easing = hasIn && hasOut ? "ease in out" : hasIn ? "ease in" : "ease out";
+                    }
+                }
+                break;
+            }
 
             case "camera":
                 if (IsWord(words, 1, "follows") && words.Count >= 3)

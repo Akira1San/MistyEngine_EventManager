@@ -956,8 +956,22 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (TweenEnd).
 
 ### 34. Moving platforms
-`moveplatform <thing> <axis> <distance> in <time> [easing linear|ease in|ease out|ease in out]`.
-- Files: `Actions.cs`, `EventRuntime.cs`.
+
+**Status: DONE** — `moveplatform <thing> <axis> <distance> in <time> [easing linear|ease in|ease out|ease in out]` starts a ping-pong sweep along a world axis (x/y/z) by the signed distance, advanced each tick. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — `ActionVerb.MovePlatform` + `Easing` field on `ActionSpec`; parse `moveplatform <thing> <axis> <distance> in <time> [easing …]`
+- [x] `EventRuntime.cs` — `PlatformState` list + `TickPlatforms` (ping-pong `Phase` in legs, `Ease` per leg) + `MovePlatform` execute (retargets same subject); `Tick` computes `delta` from the scaled clock
+- [x] `PlatformTest.events`
+
+**Notes**
+- Ping-pong: leg 0 sweeps start→start+distance, leg 1 sweeps back, repeating; easing is applied per leg. A new `moveplatform` on the same subject replaces the old sweep.
+- Uses the scaled clock (`TimeScale`), so platforms freeze when `set time scale to 0`.
+- `moveplatform` moves `transform.position` directly (no Rigidbody/physics coupling in the preview).
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\PlatformTest.events`
+
+**Acceptance** (a `Plat1` cube, `EventSheet` `EventFile = PlatformTest`): `M` → `Plat1` ping-pongs +x by 5 over 2 s (linear); `E` → ping-pongs +y by 3 over 1.5 s (ease in out).
 
 ### 35. Time scale
 
