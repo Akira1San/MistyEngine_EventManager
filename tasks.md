@@ -961,17 +961,21 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 
 ### 35. Time scale
 
-**Status: DONE** — `set time scale to <n>` sets `Misty.Time.timeScale` (`0` = pause, `1` = normal, `2` = double). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+**Status: DONE** — `set time scale to <n>` drives a runtime-level scaled clock (`0` = pause, `1` = normal, `2` = double). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
 - [x] `Actions.cs` — new `ActionVerb.SetTimeScale`; the `set time scale to <n>` parse now produces it (previously mis-routed to `Scale`/`localScale`)
-- [x] `EventRuntime.cs` — `SetTimeScale` execute → `Misty.Time.timeScale = (float)spec.Number` (warns once if no number)
+- [x] `EventRuntime.cs` — `public double TimeScale` (default 1); `SetTimeScale` execute sets it (clamped ≥ 0, warns once if no number)
+- [x] `EventManager.cs` — maintains `scaledTime += Time.unscaledDeltaTime * Runtime.TimeScale` and feeds it to `Tick` (hot-reload poll stays on engine `Time.time`)
+- [x] `Rotator.cs` — spins with `Time.unscaledDeltaTime * Runtime.TimeScale` so the test cube pauses
 - [x] `TimeScaleTest.events` + `ManagerProbe` logs `my ts`/`timeScale`
 
-**Notes**
-- `Update` (and the `EventManager` tick/poll) is unscaled, so key-press triggers still fire while paused — press `Y` to resume after `T` pauses.
-- `Time.time`/`deltaTime` freeze at `timeScale = 0`, so `when every … seconds` and `wait` timers pause too (the intended pause behavior).
+**Notes / deviations**
+- **The engine clock cannot be set from scripts:** `Misty.Time.timeScale` has an `internal` setter and the native engine calls `Time.SetTime(...)` every frame, overwriting any script write. So `set time scale` does **not** touch `Misty.Time.timeScale`; it drives our own `EventRuntime.TimeScale` instead.
+- Scaled: event timers (`when every … seconds`, `wait`), the `EventManager` tick clock, and the `Rotator` test cube. `Update`/key-poll stay unscaled, so key triggers still fire while paused (press `Y` to resume after `T`).
+- **Not scaled (engine-driven):** particles, physics/Rigidbody, engine `Animator`, and `Misty.Time.time`/`deltaTime` keep running at `timeScale = 0` — the preview exposes no per-system time-scale flag. Use the `Rotator` cube to see the pause; `Test.scene` has a `Cube` with `Rotator` + `EventSheet`.
 
 **Files**
-- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`, `EventManager.cs`
+- `My project\Assets\Scripts\Rotator.cs`
 - `My project\Assets\EventManager\GameFiles\TimeScaleTest.events`
 
 **Acceptance** (actor with `EventSheet` `EventFile = TimeScaleTest`): `T` → `timeScale=0` (paused, `1s tick` stops); `Y` → `timeScale=1` (resumes); `ManagerProbe` logs `timeScale`.

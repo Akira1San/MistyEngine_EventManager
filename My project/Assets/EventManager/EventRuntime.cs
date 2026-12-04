@@ -70,6 +70,7 @@ public partial class EventRuntime
     public IEventWorld World;
     public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
     public double Time;
+    public double TimeScale = 1.0;
     public string SceneName = "";
 
     private readonly HashSet<string> warnedActions = new HashSet<string>();
@@ -1054,7 +1055,9 @@ public partial class EventRuntime
                         Debug.Log("EventRuntime: set time scale needs a number — like \"set time scale to 0\" (pause) or \"set time scale to 1\" (resume)");
                     break;
                 }
-                Misty.Time.timeScale = (float)spec.Number;
+                TimeScale = spec.Number;
+                if (TimeScale < 0)
+                    TimeScale = 0;
                 break;
             }
             case ActionVerb.Spawn:

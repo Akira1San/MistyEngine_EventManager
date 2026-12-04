@@ -24,6 +24,7 @@ public class EventManager : MonoBehaviour
 
     private string folder;
     private double lastPoll;
+    private double scaledTime;
 
     void Awake()
     {
@@ -63,7 +64,8 @@ public class EventManager : MonoBehaviour
     void Update()
     {
         Runtime.PollKeyEdges();
-        Tick(Time.time);
+        scaledTime += Time.unscaledDeltaTime * Runtime.TimeScale;
+        Tick(scaledTime);
         double now = Time.time;
         if (now - lastPoll >= 0.25)
         {

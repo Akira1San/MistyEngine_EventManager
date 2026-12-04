@@ -6,6 +6,10 @@ public class Rotator : MonoBehaviour
 
     void Update()
     {
-        transform.Rotate(0f, speed * Time.deltaTime, 0f);
+        float scale = 1f;
+        EventManager manager = EventManager.Instance;
+        if (manager != null && manager.Runtime != null)
+            scale = (float)manager.Runtime.TimeScale;
+        transform.Rotate(0f, speed * Time.unscaledDeltaTime * scale, 0f);
     }
 }
