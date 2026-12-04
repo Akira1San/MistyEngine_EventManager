@@ -1,0 +1,23 @@
+when scene starts
+  print "UseTest scene starts"
+  add Blade to my bag
+  add Hilt to my bag
+  set text of Text to my bag
+
+when A is pressed
+  add Blade to my bag
+  add Hilt to my bag
+  set text of Text to my bag
+  print "added Blade + Hilt"
+
+when C is pressed
+  combine Blade with Hilt into Sword
+  print "combined Blade + Hilt"
+
+when U is pressed
+  use Blade with Hilt
+  print "used Blade with Hilt"
+
+when my bag changes
+  set text of Text to my bag
+  print "bag changed"

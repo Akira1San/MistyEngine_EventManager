@@ -39,6 +39,7 @@ public enum ActionVerb
     PanCamera,
     ShakeCamera,
     Print,
+    Use,
 }
 
 public class ActionSpec
@@ -258,6 +259,14 @@ public static class Actions
             case "print":
                 spec.Verb = ActionVerb.Print;
                 spec.Thing = PrintText(words, 1);
+                break;
+
+            case "use":
+                spec.Verb = ActionVerb.Use;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                if (words.Count >= 4 && (IsWord(words, 2, "with") || IsWord(words, 2, "on")))
+                    spec.To = words[3].Text;
                 break;
 
             case "debug":

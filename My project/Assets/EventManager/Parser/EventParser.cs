@@ -755,6 +755,13 @@ namespace Game
                 line.IsCondition = true;
                 return;
             }
+            if (first.Text == "use")
+            {
+                var useRaw = new RawActionNode { Line = line.Line };
+                useRaw.Words.AddRange(line.Words);
+                line.Statement = useRaw;
+                return;
+            }
             throw UnknownWord(first);
         }
 

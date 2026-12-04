@@ -449,6 +449,8 @@ namespace Game
             new WordEntry { Kind = "action", Word = "unload", Example = "unload scene \"HUD\"" },
             new WordEntry { Kind = "action", Word = "quit", Example = "quit game" },
             new WordEntry { Kind = "action", Word = "print", Example = "print \"W is held\"" },
+            new WordEntry { Kind = "action", Word = "use <thing> [with <other>]", Example = "use Blade with Hilt", AltShape = "also `use <item> on <hotspot>` — uses an inventory item on a scene actor; `use X with Y` combines when a recipe matches" },
+            new WordEntry { Kind = "action", Word = "combine <thing> with <thing> [into <thing>]", Example = "combine Blade with Hilt into Sword" },
             new WordEntry { Kind = "action", Word = "debug", Example = "debug \"health = \" + my health" },
             new WordEntry { Kind = "structural", Word = "if", Example = "if Score is 0" },
             new WordEntry { Kind = "structural", Word = "otherwise", Example = "otherwise" },

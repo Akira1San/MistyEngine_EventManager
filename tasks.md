@@ -1068,7 +1068,13 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - **Note (build limitation):** the engine's UI `Button.onClick` does not invoke C# `AddListener` callbacks in this Misty build (the button is found & wired, but the click never reaches the listener). Choice picking therefore works via the **keyboard fallback** — press `1`..`9` while choices are showing (`PollChoiceKeys` → `PickChoice`). The choice labels show `n. text` so the number is visible. A 3D-collider click or a future engine fix can restore mouse picking.
 
 **48d — Use / combine**: `use <thing> [with <other>]`, `use <item> on <hotspot>`, combine two inventory items → a result (data-driven recipe table); gated on `my bag has`.
-- Files: `Actions.cs`, `EventRuntime.cs`, new `Recipes.cs`.
+
+**Status: DONE** — new `Recipes.cs` (data-driven recipe table: `First + Second -> Output`, built-in examples, `Add` for a future `RecipeData.events` loader). `combine X with Y [into Z]` (`CombineNode`) and `use X with Y` (new `ActionVerb.Use`) look up the table, check `my bag` counts, consume the ingredients and add the output; `use X on <hotspot>` (X in bag, Y an actor) raises a `used X on` message the hotspot's sheet can listen to. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Recipes.cs` — recipe table + `TryFind`/`Add`/`KnownNames`
+- [x] `Actions.cs` — `ActionVerb.Use` + parse `use X [with|on Y]`
+- [x] `EventRuntime.cs` — `CombineNode` → `DoCombine`; `ActionVerb.Use` → `DoUse`; bag consume/produce + `NotifyBagChanged`
+- [x] `UseTest.events` + `ManagerProbe` logs `my bag`
+- Files: `Actions.cs`, `EventRuntime.cs`, new `Recipes.cs`; the parser already has `CombineNode`.
 
 **48e — Cursor & feedback**: `set cursor "<name>"` / `push cursor` / `pop cursor` / `hide cursor` / `show cursor`; `set my Cursor fps/hotspot/fallback/image`; hover feedback (`Hand`/`Attack`/`Cross`); `my cursor` value.
 - Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`; cursor art is scene content (`Cursor_<Name>` actors with `Image`).

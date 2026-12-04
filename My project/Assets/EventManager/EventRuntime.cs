@@ -15,9 +15,11 @@ public class EventContext
     {
         ValueBox box;
         if (variable.Owner == "my" || variable.Owner == "me")
-            box = Sheet.Variables.GetLocal(Me, variable.Name);
+            box = ReadMy(variable.Name);
         else if (variable.Owner == "other")
             box = Sheet.Variables.GetLocal(Other, variable.Name);
+        else if (string.IsNullOrEmpty(variable.Owner) && variable.Name == "my bag")
+            box = ReadMy("bag");
         else
             box = Sheet.Variables.GetGlobal(variable.Name);
         if (variable.Negated)
@@ -500,6 +502,8 @@ public partial class EventRuntime
                 break;
             case TriggerKind.DialogueEnds:
                 break;
+            case TriggerKind.BagChanges:
+                break;
             default:
                 return false;
         }
@@ -636,7 +640,9 @@ public partial class EventRuntime
         StatementNode statement = line.Statement;
         if (statement is AddNode add)
         {
-            if (add.Target.Owner == "my" && add.Target.Name == "bag")
+            bool toBag = (add.Target.Owner == "my" && add.Target.Name == "bag") ||
+                         (string.IsNullOrEmpty(add.Target.Owner) && add.Target.Name == "my bag");
+            if (toBag)
             {
                 string thing = add.Amount is VariableValue vv ? vv.Name
                     : add.Amount is TextValue tv ? tv.Text : null;
@@ -647,6 +653,7 @@ public partial class EventRuntime
                     {
                         bag.Add(thing);
                         bag.FillGrid();
+                        Debug.Log("EventManager: added to bag: " + thing + " (bag now \"" + bag.BagText() + "\")");
                         NotifyBagChanged(context.Me);
                     }
                 }
@@ -788,6 +795,11 @@ public partial class EventRuntime
                 }
             }
             heldCells.Remove(context.Me);
+            return false;
+        }
+        if (statement is CombineNode combine)
+        {
+            DoCombine(context, combine.First, combine.Second, combine.HasTarget ? combine.Target : "");
             return false;
         }
         if (statement is TalkNode talk)
@@ -1168,6 +1180,9 @@ public partial class EventRuntime
             case ActionVerb.Print:
                 Debug.Log(spec.Thing);
                 break;
+            case ActionVerb.Use:
+                DoUse(context, spec);
+                break;
             case ActionVerb.LoadScene:
                 SceneManager.LoadScene(spec.Thing);
                 break;
@@ -1446,6 +1461,76 @@ public partial class EventRuntime
         Text label = go != null ? go.GetComponentInChildren<Text>() : null;
         if (label != null)
             label.text = value ?? "";
+    }
+
+    private void DoCombine(EventContext context, string first, string second, string target)
+    {
+        Inventory bag = InventoryOf(context.Me);
+        if (bag == null)
+            return;
+        Debug.Log("EventManager: combine " + first + " + " + second + " (bag \"" + bag.BagText() + "\")");
+        if (!Recipes.TryFind(first, second, out Recipe recipe))
+        {
+            if (warnedActions.Add("combine:" + first + "+" + second))
+                Debug.Log("EventManager: combine " + first + " with " + second + " isn't a recipe (" + Recipes.KnownNames() + ")");
+            return;
+        }
+        if (!string.IsNullOrEmpty(target) && !string.Equals(target, recipe.Output, System.StringComparison.OrdinalIgnoreCase))
+        {
+            if (warnedActions.Add("combine-target:" + first + "+" + second))
+                Debug.Log("EventManager: combine " + first + " with " + second + " makes " + recipe.Output + ", not " + target);
+            return;
+        }
+        if (bag.CountOf(first) < recipe.Count || bag.CountOf(second) < 1)
+        {
+            if (warnedActions.Add("combine-have:" + first + "+" + second))
+                Debug.Log("EventManager: combine " + first + " with " + second + " needs " + recipe.Count + " " + first + " and 1 " + second + "; I have " + bag.CountOf(first) + " and " + bag.CountOf(second));
+            return;
+        }
+        for (int i = 0; i < recipe.Count; i++)
+            bag.Remove(first);
+        bag.Remove(second);
+        for (int i = 0; i < recipe.OutputCount; i++)
+            bag.Add(recipe.Output);
+        bag.FillGrid();
+        NotifyBagChanged(context.Me);
+        Debug.Log("EventManager: combined " + first + " + " + second + " -> " + recipe.Output);
+    }
+
+    private void DoUse(EventContext context, ActionSpec spec)
+    {
+        Inventory bag = InventoryOf(context.Me);
+        if (bag == null)
+            return;
+        if (string.IsNullOrEmpty(spec.To))
+        {
+            Debug.Log("EventManager: use " + spec.Thing);
+            return;
+        }
+        if (Recipes.TryFind(spec.Thing, spec.To, out Recipe recipe))
+        {
+            DoCombine(context, spec.Thing, spec.To, "");
+            return;
+        }
+        if (bag.Has(spec.Thing))
+        {
+            GameObject target = ResolveActor(context, spec.To);
+            if (target != null)
+            {
+                Debug.Log("EventManager: used " + spec.Thing + " on " + spec.To);
+                SheetInstance targetSheet = SheetFor(target);
+                if (targetSheet != null)
+                    targetSheet.PushQueue.Enqueue(new PushSignal
+                    {
+                        Kind = TriggerKind.MessageArrives,
+                        Name = "used " + spec.Thing + " on",
+                        Other = target,
+                    });
+                return;
+            }
+        }
+        if (warnedActions.Add("use:" + spec.Thing + "+" + spec.To))
+            Debug.Log("EventManager: use " + spec.Thing + " with/on " + spec.To + " — no recipe, and " + spec.Thing + " not in bag or target not found");
     }
 
     private void NotifyBagChanged(GameObject actor)

@@ -154,6 +154,12 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox rented = sheet.Variables.GetLocal(sheet.Actor, "RentedRoom");
                 Debug.Log("ManagerProbe: my MetInnkeeper=" + met.AsText() + " my RentedRoom=" + rented.AsText());
             }
+            else if (sheet.Source == "UseTest")
+            {
+                Inventory bag = manager.Runtime.InventoryOf(sheet.Actor);
+                string bagText = bag != null ? bag.BagText() : "";
+                Debug.Log("ManagerProbe: my bag=\"" + bagText + "\"");
+            }
         }
     }
 }
