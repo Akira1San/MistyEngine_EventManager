@@ -1,0 +1,26 @@
+when scene starts
+  print "ButtonsTest ready (click LoadButton/RestartButton/QuitButton or press L/R/Q)"
+
+when LoadButton is clicked
+  print "ButtonsTest: Load clicked"
+  load scene "Test"
+
+when RestartButton is clicked
+  print "ButtonsTest: Restart clicked"
+  restart scene
+
+when QuitButton is clicked
+  print "ButtonsTest: Quit clicked"
+  quit game
+
+when L is pressed
+  print "ButtonsTest: L -> load scene Test"
+  load scene "Main"
+
+when R is pressed
+  print "ButtonsTest: R -> restart scene"
+  restart scene
+
+when Q is pressed
+  print "ButtonsTest: Q -> quit game"
+  quit game

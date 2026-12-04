@@ -985,8 +985,17 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `Actions.cs`, `EventRuntime.cs`.
 
 ### 37. Quit
-`quit` / `quit game`.
-- Files: `Actions.cs`, `EventRuntime.cs` (`Application.Quit`).
+
+**Status: DONE** — `quit` / `quit game` calls `Misty.Application.Quit()` (stops Play in the editor / exits the build). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — new `ActionVerb.Quit`; `case "quit"` parses both `quit` and `quit game`
+- [x] `EventRuntime.cs` — `Quit` execute → `Misty.Application.Quit()`
+- [x] `QuitTest.events` + `ManagerProbe` logs `my q`
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\QuitTest.events`
+
+**Acceptance** (actor with `EventSheet` `EventFile = QuitTest`): press `Q` → `QuitTest: Q -> quit game` prints and Play stops (editor) / the app quits (build).
 
 ### 38. Combat (split into sub-tasks)
 

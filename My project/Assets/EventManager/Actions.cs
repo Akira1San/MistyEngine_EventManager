@@ -49,6 +49,7 @@ public enum ActionVerb
     DisableLight,
     ToggleLight,
     SetTimeScale,
+    Quit,
 }
 
 public class ActionSpec
@@ -378,6 +379,10 @@ public static class Actions
                     spec.Verb = ActionVerb.RestartScene;
                     spec.Leftover = "restart scene";
                 }
+                break;
+
+            case "quit":
+                spec.Verb = ActionVerb.Quit;
                 break;
 
             case "camera":

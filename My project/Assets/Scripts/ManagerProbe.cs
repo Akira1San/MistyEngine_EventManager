@@ -188,7 +188,12 @@ public class ManagerProbe : MonoBehaviour
             else if (sheet.Source == "TimeScaleTest")
             {
                 ValueBox ts = sheet.Variables.GetLocal(sheet.Actor, "ts");
-                Debug.Log("ManagerProbe: my ts=" + ts.AsNumber() + " timeScale=" + Misty.Time.timeScale);
+                Debug.Log("ManagerProbe: my ts=" + ts.AsNumber() + " timeScale=" + manager.Runtime.TimeScale);
+            }
+            else if (sheet.Source == "QuitTest")
+            {
+                ValueBox q = sheet.Variables.GetLocal(sheet.Actor, "q");
+                Debug.Log("ManagerProbe: my q=" + q.AsNumber());
             }
         }
     }

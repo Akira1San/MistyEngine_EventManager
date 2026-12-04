@@ -1,0 +1,8 @@
+when scene starts
+  set my q to 0
+  print "QuitTest: scene starts (press Q to quit)"
+
+when Q is pressed
+  add 1 to my q
+  print "QuitTest: Q -> quit game"
+  quit game

@@ -1312,6 +1312,9 @@ public partial class EventRuntime
                 else
                     SceneManager.LoadScene(SceneName);
                 break;
+            case ActionVerb.Quit:
+                Misty.Application.Quit();
+                break;
             case ActionVerb.CameraFollow:
             {
                 followTarget = ResolveActor(context, spec.Thing);
