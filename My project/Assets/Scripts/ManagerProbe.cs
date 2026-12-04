@@ -166,6 +166,25 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox fps = sheet.Variables.GetLocal(sheet.Actor, CursorVariables.FpsVariable);
                 Debug.Log("ManagerProbe: my cursor=" + cursor.AsText() + " my Cursor fps=" + fps.AsNumber());
             }
+            else if (sheet.Source == "LightTest")
+            {
+                ValueBox glow = sheet.Variables.GetLocal(sheet.Actor, "glow");
+                float intensity = 0f;
+                bool lit = false;
+                Light light = sheet.Actor.GetComponent<Light>();
+                if (light == null)
+                    light = sheet.Actor.GetComponentInChildren<Light>();
+                if (light != null)
+                {
+                    intensity = light.intensity;
+                    lit = light.enabled;
+                }
+                bool smoking = false;
+                ParticleSystem ps = sheet.Actor.GetComponentInChildren<ParticleSystem>();
+                if (ps != null)
+                    smoking = ps.isPlaying;
+                Debug.Log("ManagerProbe: my glow=" + glow.AsNumber() + " intensity=" + intensity + " lit=" + lit + " smoking=" + smoking);
+            }
         }
     }
 }

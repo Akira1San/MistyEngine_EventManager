@@ -921,8 +921,23 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 **Acceptance**: put `EventSheet` (`EventFile = CameraTest`) on any actor; `C` → camera follows `Player`; `V` → free; `Z` → zoom in; `X` → shake.
 
 ### 29. Lighting & particles
-`set light intensity/color/range`, `enable light` / `disable light` / `toggle light`, `play particle "<name>"` / `stop particle` / `when "<name>" is done`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (ParticleEnd).
+
+**Status: DONE** — `set light intensity/color/range to <n>`, `enable light` / `disable light` / `toggle light` (on the sheet actor's `Light`, or a child's), `play particle "<name>"` / `stop particle "<name>"`, and the enter-edge trigger `when particle "<name>" ends` (fires on the `isPlaying` falling edge). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — `PlayParticle`/`StopParticle`/`SetLightIntensity`/`SetLightColor`/`SetLightRange`/`EnableLight`/`DisableLight`/`ToggleLight` verbs; parse for `play|stop particle "<name>"`, `set light intensity|color|range to …`, `enable|disable|toggle light` (the `toggle` case splits `light` from the UI `toggle <thing>`)
+- [x] `TriggerTypes.cs` — `TriggerKind.ParticleEnd`
+- [x] `Triggers.cs` — classify `when particle "<name>" ends` (before the generic `changes`/`becomes` scans)
+- [x] `EventRuntime.cs` — `FindLight` (own or child `Light`), `FindParticle`/`FindParticleByName` (named child → scene actor → own/first `ParticleSystem`), the light/particle `Execute` cases, and the `ParticleEnd` poll; `LightTest.events` + `ManagerProbe` logs `my glow` + `intensity` + `lit` + `smoking`
+
+**Notes / limitations**
+- The Misty C# preview has no runtime particle-asset loading — the `ParticleSystem` must be authored in the editor (a child named `<name>` under the sheet actor, or a scene actor of that name). Same named-bank pattern as `play sound`/`play music`.
+- `set light …` / `enable|disable|toggle light` act on `context.Me`'s `Light` (or a child's); the recommended setup is the `Light` under the actor the `EventSheet` is on.
+- `when "<name>" is done` stays the audio `SoundDone` edge (Task 20); particles use `when particle "<name>" ends`.
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\LightTest.events`
+
+**Acceptance** (actor with a `Light` + a child `ParticleSystem` named `smoke`, `EventSheet` `EventFile = LightTest`): `L` → intensity 2 + red + `my glow` 1; `K` → `lit=false`; `J` → `lit=true`; `P` → `smoke` plays; when it finishes → `my glow` +10.
 
 ### 30. Animation extras
 `stop anim`, `set anim speed to <n>`, `set root motion on/off`, `when anim "<name>" starts` / `reaches <n>%` / `hits "<marker>"` / `ends`.

@@ -359,6 +359,16 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.ParticleEnd:
+                {
+                    ParticleSystem ps = FindParticle(context, trigger.RequireName);
+                    bool playing = ps != null && ps.isPlaying;
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && state.LastValue > 0 && !playing;
+                    state.LastValue = playing ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.Clicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName);
                     break;
@@ -1120,6 +1130,97 @@ public partial class EventRuntime
                     Debug.Log("EventRuntime: no Animator on \"" + target.name + "\" for play anim \"" + spec.Thing + "\" — add an Animator with that state");
                 break;
             }
+            case ActionVerb.PlayParticle:
+            {
+                ParticleSystem ps = FindParticle(context, spec.Thing);
+                if (ps != null)
+                    ps.Play();
+                else if (warnedActions.Add("particle:" + spec.Thing))
+                    Debug.Log("EventRuntime: no ParticleSystem for play particle \"" + spec.Thing + "\" — add a ParticleSystem named \"" + spec.Thing + "\" under this actor (or a scene actor of that name)");
+                break;
+            }
+            case ActionVerb.StopParticle:
+            {
+                ParticleSystem ps = FindParticle(context, spec.Thing);
+                if (ps != null)
+                    ps.Stop();
+                else if (warnedActions.Add("particle-stop:" + spec.Thing))
+                    Debug.Log("EventRuntime: no ParticleSystem for stop particle \"" + spec.Thing + "\"");
+                break;
+            }
+            case ActionVerb.SetLightIntensity:
+            {
+                Light light = FindLight(context.Me);
+                if (light == null)
+                {
+                    if (warnedActions.Add("light-intensity"))
+                        Debug.Log("EventRuntime: no Light on \"" + (context.Me != null ? context.Me.name : "?") + "\" for set light intensity — add a Light on this actor or a child");
+                    break;
+                }
+                if (!spec.HasNumber)
+                {
+                    if (warnedActions.Add("light-intensity-non"))
+                        Debug.Log("EventRuntime: set light intensity needs a number — like \"set light intensity to 2\"");
+                    break;
+                }
+                light.intensity = (float)spec.Number;
+                break;
+            }
+            case ActionVerb.SetLightRange:
+            {
+                Light light = FindLight(context.Me);
+                if (light == null)
+                {
+                    if (warnedActions.Add("light-range"))
+                        Debug.Log("EventRuntime: no Light on \"" + (context.Me != null ? context.Me.name : "?") + "\" for set light range");
+                    break;
+                }
+                if (!spec.HasNumber)
+                {
+                    if (warnedActions.Add("light-range-non"))
+                        Debug.Log("EventRuntime: set light range needs a number — like \"set light range to 10\"");
+                    break;
+                }
+                light.range = (float)spec.Number;
+                break;
+            }
+            case ActionVerb.SetLightColor:
+            {
+                Light light = FindLight(context.Me);
+                if (light == null)
+                {
+                    if (warnedActions.Add("light-color"))
+                        Debug.Log("EventRuntime: no Light on \"" + (context.Me != null ? context.Me.name : "?") + "\" for set light color");
+                    break;
+                }
+                if (!TryParseColor(spec.Thing, out Color parsed))
+                {
+                    if (warnedActions.Add("light-color-parse:" + spec.Thing))
+                        Debug.Log("EventRuntime: couldn't parse \"" + spec.Thing + "\" as a light color — use \"r g b\" or \"r g b a\" with 0-1 floats");
+                    break;
+                }
+                light.color = parsed;
+                break;
+            }
+            case ActionVerb.EnableLight:
+            case ActionVerb.DisableLight:
+            case ActionVerb.ToggleLight:
+            {
+                Light light = FindLight(context.Me);
+                if (light == null)
+                {
+                    if (warnedActions.Add("light-toggle"))
+                        Debug.Log("EventRuntime: no Light on \"" + (context.Me != null ? context.Me.name : "?") + "\" for " + spec.Verb.ToString().ToLowerInvariant());
+                    break;
+                }
+                if (spec.Verb == ActionVerb.EnableLight)
+                    light.enabled = true;
+                else if (spec.Verb == ActionVerb.DisableLight)
+                    light.enabled = false;
+                else
+                    light.enabled = !light.enabled;
+                break;
+            }
             case ActionVerb.Hide:
             case ActionVerb.Show:
             {
@@ -1637,6 +1738,59 @@ public partial class EventRuntime
         if (name == "other")
             return context.Other as GameObject;
         return context.Runtime.World.FindActor(name) as GameObject;
+    }
+
+    private static Light FindLight(GameObject actor)
+    {
+        if (actor == null)
+            return null;
+        Light own = actor.GetComponent<Light>();
+        return own != null ? own : actor.GetComponentInChildren<Light>();
+    }
+
+    private static ParticleSystem FindParticle(EventContext context, string name)
+    {
+        GameObject me = context != null ? context.Me : null;
+        if (!string.IsNullOrEmpty(name))
+        {
+            if (me != null)
+            {
+                ParticleSystem match = FindParticleByName(me.transform, name);
+                if (match != null)
+                    return match;
+            }
+            GameObject go = GameObject.Find(name);
+            if (go != null)
+            {
+                ParticleSystem ps = go.GetComponent<ParticleSystem>();
+                if (ps != null)
+                    return ps;
+            }
+        }
+        if (me != null)
+        {
+            ParticleSystem own = me.GetComponent<ParticleSystem>();
+            if (own != null)
+                return own;
+            return me.GetComponentInChildren<ParticleSystem>();
+        }
+        return null;
+    }
+
+    private static ParticleSystem FindParticleByName(Transform root, string name)
+    {
+        if (root == null)
+            return null;
+        ParticleSystem own = root.gameObject.GetComponent<ParticleSystem>();
+        if (own != null && string.Equals(root.gameObject.name, name, System.StringComparison.OrdinalIgnoreCase))
+            return own;
+        for (int i = 0; i < root.childCount; i++)
+        {
+            ParticleSystem found = FindParticleByName(root.GetChild(i), name);
+            if (found != null)
+                return found;
+        }
+        return null;
     }
 
     private void SetText(EventContext context, string thing, string text, bool reveal)

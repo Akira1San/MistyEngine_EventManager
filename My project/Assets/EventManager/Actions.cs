@@ -40,6 +40,14 @@ public enum ActionVerb
     ShakeCamera,
     Print,
     Use,
+    PlayParticle,
+    StopParticle,
+    SetLightIntensity,
+    SetLightColor,
+    SetLightRange,
+    EnableLight,
+    DisableLight,
+    ToggleLight,
 }
 
 public class ActionSpec
@@ -115,6 +123,11 @@ public static class Actions
                     spec.Verb = ActionVerb.StopMoving;
                 else if (IsWord(words, 1, "this") && IsWord(words, 2, "event"))
                     spec.Verb = ActionVerb.StopEvent;
+                else if (IsWord(words, 1, "particle") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.StopParticle;
+                    spec.Thing = words[2].Text;
+                }
                 break;
 
             case "turn":
@@ -242,9 +255,26 @@ public static class Actions
                 break;
 
             case "toggle":
-                spec.Verb = ActionVerb.Toggle;
-                if (words.Count >= 2)
-                    spec.Thing = words[1].Text;
+                if (IsWord(words, 1, "light"))
+                {
+                    spec.Verb = ActionVerb.ToggleLight;
+                }
+                else
+                {
+                    spec.Verb = ActionVerb.Toggle;
+                    if (words.Count >= 2)
+                        spec.Thing = words[1].Text;
+                }
+                break;
+
+            case "enable":
+                if (IsWord(words, 1, "light"))
+                    spec.Verb = ActionVerb.EnableLight;
+                break;
+
+            case "disable":
+                if (IsWord(words, 1, "light"))
+                    spec.Verb = ActionVerb.DisableLight;
                 break;
 
             case "wait":
@@ -304,6 +334,11 @@ public static class Actions
                     spec.Thing = words[2].Text;
                     if (IsWord(words, 3, "on") && words.Count >= 5)
                         spec.To = words[4].Text;
+                }
+                else if (IsWord(words, 1, "particle") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.PlayParticle;
+                    spec.Thing = words[2].Text;
                 }
                 break;
 
@@ -435,7 +470,30 @@ public static class Actions
                 break;
 
             case "set":
-                if (IsWord(words, 1, "scale") && IsWord(words, 2, "to"))
+                if (IsWord(words, 1, "light") && IsWord(words, 2, "intensity") && IsWord(words, 3, "to"))
+                {
+                    spec.Verb = ActionVerb.SetLightIntensity;
+                    if (IsNumber(words, 4))
+                    {
+                        spec.Number = words[4].Number;
+                        spec.HasNumber = true;
+                    }
+                }
+                else if (IsWord(words, 1, "light") && IsWord(words, 2, "color") && IsWord(words, 3, "to") && IsStr(words, 4))
+                {
+                    spec.Verb = ActionVerb.SetLightColor;
+                    spec.Thing = words[4].Text;
+                }
+                else if (IsWord(words, 1, "light") && IsWord(words, 2, "range") && IsWord(words, 3, "to"))
+                {
+                    spec.Verb = ActionVerb.SetLightRange;
+                    if (IsNumber(words, 4))
+                    {
+                        spec.Number = words[4].Number;
+                        spec.HasNumber = true;
+                    }
+                }
+                else if (IsWord(words, 1, "scale") && IsWord(words, 2, "to"))
                 {
                     spec.Verb = ActionVerb.Scale;
                     if (IsNumber(words, 3))

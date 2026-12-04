@@ -1,0 +1,32 @@
+when scene starts
+  set my glow to 0
+  set light intensity to 1
+  set light range to 5
+  disable light
+  stop particle "smoke"
+  print "LightTest: scene starts (light off, smoke stopped)"
+
+when L is pressed
+  set light intensity to 2
+  set light color to "1 0 0"
+  add 1 to my glow
+  print "LightTest: L -> intensity 2, red"
+
+when K is pressed
+  disable light
+  add 1 to my glow
+  print "LightTest: K -> light off"
+
+when J is pressed
+  enable light
+  add 1 to my glow
+  print "LightTest: J -> light on"
+
+when P is pressed
+  play particle "smoke"
+  add 1 to my glow
+  print "LightTest: P -> play smoke"
+
+when particle "smoke" ends
+  add 10 to my glow
+  print "LightTest: smoke ended"

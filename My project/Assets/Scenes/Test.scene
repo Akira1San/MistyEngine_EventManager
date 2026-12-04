@@ -1160,11 +1160,323 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "LightTest",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            -2.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Light",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Light",
+          "tag": "Untagged"
+        },
+        "Light": {
+          "color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "intensity": 1.0,
+          "kind": "Spot",
+          "range": 10.0,
+          "shadows": "None",
+          "spot_angle": 71.0
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "LightTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            50.0,
+            -148.67885,
+            0.0
+          ],
+          "position": [
+            -2.0,
+            0.8223454,
+            -1.0
+          ],
+          "rotation": [
+            0.11408066,
+            -0.8726636,
+            0.40692976,
+            0.24464677
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Particle System"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "smoke",
+          "tag": "Untagged"
+        },
+        "Particle System": {
+          "color_over_lifetime": {
+            "enabled": false,
+            "gradient": {
+              "alpha_keys": [
+                {
+                  "alpha": 1.0,
+                  "time": 0.0
+                },
+                {
+                  "alpha": 1.0,
+                  "time": 1.0
+                }
+              ],
+              "color_keys": [
+                {
+                  "color": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "time": 0.0
+                },
+                {
+                  "color": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "time": 1.0
+                }
+              ]
+            }
+          },
+          "emission": {
+            "bursts": [],
+            "enabled": true,
+            "rate_over_time": {
+              "a": 10.0,
+              "b": 10.0,
+              "random": false
+            }
+          },
+          "main": {
+            "duration": 5.0,
+            "gravity_modifier": 0.0,
+            "looping": false,
+            "max_particles": 1000,
+            "play_on_awake": false,
+            "prewarm": false,
+            "simulation_space": "Local",
+            "start_color": {
+              "a": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "b": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "random": false
+            },
+            "start_delay": {
+              "a": 0.0,
+              "b": 0.0,
+              "random": false
+            },
+            "start_lifetime": {
+              "a": 5.0,
+              "b": 5.0,
+              "random": false
+            },
+            "start_size": {
+              "a": 1.0,
+              "b": 1.0,
+              "random": false
+            },
+            "start_speed": {
+              "a": 5.0,
+              "b": 5.0,
+              "random": false
+            }
+          },
+          "renderer": {
+            "blend": "Alpha",
+            "enabled": true,
+            "intensity": 1.0,
+            "texture": null
+          },
+          "seed": 0,
+          "shape": {
+            "angle": 25.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "enabled": true,
+            "radius": 1.0,
+            "shape": "Cone"
+          },
+          "size_over_lifetime": {
+            "enabled": false,
+            "end": 1.0,
+            "start": 0.0
+          }
+        },
+        "Transform": {
+          "euler_hint": [
+            -90.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            -0.70710677,
+            0.0,
+            0.0,
+            0.70710677
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 17
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Mesh Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane",
+          "tag": "Untagged"
+        },
+        "Mesh Collider": {
+          "convex": false,
+          "enabled": true,
+          "is_trigger": false,
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Mesh Filter": {
+          "mesh": "Plane"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/ground.mat",
+          "receive_shadows": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -2.0,
+            0.0,
+            -1.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
   "version": 1,
   "asset_guids": {
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
-    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150"
+    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101"
   }
 }
