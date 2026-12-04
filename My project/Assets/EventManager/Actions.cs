@@ -50,6 +50,9 @@ public enum ActionVerb
     ToggleLight,
     SetTimeScale,
     Quit,
+    SpawnScene,
+    AddScene,
+    UnloadScene,
 }
 
 public class ActionSpec
@@ -197,7 +200,14 @@ public static class Actions
 
             case "spawn":
                 spec.Verb = ActionVerb.Spawn;
-                if (IsWord(words, 1, "prefab") && IsStr(words, 2))
+                if (IsWord(words, 1, "scene") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.SpawnScene;
+                    spec.Thing = words[2].Text;
+                    if (IsWord(words, 3, "at") && words.Count >= 5)
+                        spec.To = words[4].Text;
+                }
+                else if (IsWord(words, 1, "prefab") && IsStr(words, 2))
                 {
                     spec.Thing = words[2].Text;
                     if (IsWord(words, 3, "at") && words.Count >= 5)
@@ -383,6 +393,22 @@ public static class Actions
 
             case "quit":
                 spec.Verb = ActionVerb.Quit;
+                break;
+
+            case "add":
+                if (IsWord(words, 1, "scene") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.AddScene;
+                    spec.Thing = words[2].Text;
+                }
+                break;
+
+            case "unload":
+                if (IsWord(words, 1, "scene") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.UnloadScene;
+                    spec.Thing = words[2].Text;
+                }
                 break;
 
             case "camera":

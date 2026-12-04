@@ -981,8 +981,22 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 **Acceptance** (actor with `EventSheet` `EventFile = TimeScaleTest`): `T` → `timeScale=0` (paused, `1s tick` stops); `Y` → `timeScale=1` (resumes); `ManagerProbe` logs `timeScale`.
 
 ### 36. Prefab / scene spawning
-`spawn prefab "<name>" at <thing>`, `spawn scene "<name>"`, `add scene "<name>"`, `unload scene "<name>"`.
-- Files: `Actions.cs`, `EventRuntime.cs`.
+
+**Status: DONE** — `spawn prefab "<name>" at <thing>` (template-actor clone), `spawn scene "<name>"` / `add scene "<name>"` (additive `SceneManager.LoadScene`), `unload scene "<name>"` (`UnloadSceneAsync`). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — `SpawnScene`/`AddScene`/`UnloadScene` verbs; `spawn scene "<name>" [at <thing>]` split out of `spawn`; new `add scene` and `unload scene` cases
+- [x] `EventRuntime.cs` — `SpawnScene`/`AddScene` → `SceneManager.LoadScene(name, Additive)`; `UnloadScene` → `SceneManager.UnloadSceneAsync(name)` (warns once if no name)
+- [x] `SpawnTest.events` + `ManagerProbe` logs `my spawned`
+
+**Notes / limitations**
+- **No prefab asset system in the Misty C# preview:** `spawn prefab "<name>"` / `spawn <thing>` clones a **template GameObject already in the scene** named `<name>` via `Object.Instantiate` (place it inactive or far away). There is no `.prefab` file loader.
+- `spawn scene` and `add scene` are both **additive** loads (the preview has no per-spawn object placement); `spawn scene "X" at <thing>` ignores the `at` target. The scene must exist and be in `ProjectSettings/BuildSettings.json` (File ▸ Build) or the load fails.
+- `unload scene` is async (`UnloadSceneAsync`); the scene must have been loaded additively.
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\SpawnTest.events`
+
+**Acceptance** (template `Bullet` GameObject + a `HUD` scene in Build Settings, `EventSheet` `EventFile = SpawnTest`): `P` → clones `Bullet` at the actor; `S`/`A` → `HUD` loads additively; `U` → `HUD` unloads; `ManagerProbe` logs `my spawned`.
 
 ### 37. Quit
 

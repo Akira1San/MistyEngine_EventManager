@@ -195,6 +195,11 @@ public class ManagerProbe : MonoBehaviour
                 ValueBox q = sheet.Variables.GetLocal(sheet.Actor, "q");
                 Debug.Log("ManagerProbe: my q=" + q.AsNumber());
             }
+            else if (sheet.Source == "SpawnTest")
+            {
+                ValueBox spawned = sheet.Variables.GetLocal(sheet.Actor, "spawned");
+                Debug.Log("ManagerProbe: my spawned=" + spawned.AsNumber());
+            }
         }
     }
 }

@@ -1315,6 +1315,19 @@ public partial class EventRuntime
             case ActionVerb.Quit:
                 Misty.Application.Quit();
                 break;
+            case ActionVerb.SpawnScene:
+            case ActionVerb.AddScene:
+                if (!string.IsNullOrEmpty(spec.Thing))
+                    SceneManager.LoadScene(spec.Thing, LoadSceneMode.Additive);
+                else if (warnedActions.Add("spawnscene-noname"))
+                    Debug.Log("EventRuntime: spawn/add scene needs a name — like \"add scene \\\"HUD\\\"\"");
+                break;
+            case ActionVerb.UnloadScene:
+                if (!string.IsNullOrEmpty(spec.Thing))
+                    SceneManager.UnloadSceneAsync(spec.Thing);
+                else if (warnedActions.Add("unloadscene-noname"))
+                    Debug.Log("EventRuntime: unload scene needs a name — like \"unload scene \\\"HUD\\\"\"");
+                break;
             case ActionVerb.CameraFollow:
             {
                 followTarget = ResolveActor(context, spec.Thing);

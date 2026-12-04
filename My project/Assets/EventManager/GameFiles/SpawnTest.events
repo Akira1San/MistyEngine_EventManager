@@ -1,0 +1,20 @@
+when scene starts
+  set my spawned to 0
+  print "SpawnTest ready (P prefab, S spawn scene, A add scene, U unload scene)"
+
+when P is pressed
+  spawn prefab "Bullet" at me
+  add 1 to my spawned
+  print "SpawnTest: P -> spawn prefab Bullet"
+
+when S is pressed
+  spawn scene "HUD"
+  print "SpawnTest: S -> spawn scene HUD (additive)"
+
+when A is pressed
+  add scene "HUD"
+  print "SpawnTest: A -> add scene HUD (additive)"
+
+when U is pressed
+  unload scene "HUD"
+  print "SpawnTest: U -> unload scene HUD"
