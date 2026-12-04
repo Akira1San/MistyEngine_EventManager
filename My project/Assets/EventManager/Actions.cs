@@ -54,6 +54,7 @@ public enum ActionVerb
     AddScene,
     UnloadScene,
     MovePlatform,
+    Animate,
 }
 
 public class ActionSpec
@@ -441,6 +442,49 @@ public static class Actions
                     else if (IsWord(words, 7, "ease"))
                     {
                         int k = 8;
+                        bool hasIn = k < words.Count && IsWord(words, k, "in");
+                        if (hasIn)
+                            k++;
+                        bool hasOut = k < words.Count && IsWord(words, k, "out");
+                        spec.Easing = hasIn && hasOut ? "ease in out" : hasIn ? "ease in" : "ease out";
+                    }
+                }
+                break;
+            }
+
+            case "animate":
+            {
+                spec.Verb = ActionVerb.Animate;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                if (words.Count >= 3)
+                {
+                    string prop = words[2].Text.ToLowerInvariant();
+                    spec.To = (prop == "rotate" || prop == "rotation") ? "rotate" : "move";
+                }
+                if (words.Count >= 4)
+                {
+                    string axis = words[3].Text.ToLowerInvariant();
+                    spec.Dir = (axis == "x" || axis == "y" || axis == "z") ? axis : "y";
+                }
+                if (words.Count >= 5 && IsNumber(words, 4))
+                {
+                    spec.Number = words[4].Number;
+                    spec.HasNumber = true;
+                }
+                if (words.Count >= 7 && IsWord(words, 5, "over") && IsNumber(words, 6))
+                {
+                    spec.Duration = words[6].Number;
+                }
+                if (words.Count >= 9 && IsWord(words, 7, "easing"))
+                {
+                    if (IsWord(words, 8, "linear"))
+                    {
+                        spec.Easing = "linear";
+                    }
+                    else if (IsWord(words, 8, "ease"))
+                    {
+                        int k = 9;
                         bool hasIn = k < words.Count && IsWord(words, k, "in");
                         if (hasIn)
                             k++;

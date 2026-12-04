@@ -940,8 +940,22 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 **Acceptance** (actor with a `Light` + a child `ParticleSystem` named `smoke`, `EventSheet` `EventFile = LightTest`): `L` → intensity 2 + red + `my glow` 1; `K` → `lit=false`; `J` → `lit=true`; `P` → `smoke` plays; when it finishes → `my glow` +10.
 
 ### 30. Animation extras
-`stop anim`, `set anim speed to <n>`, `set root motion on/off`, `when anim "<name>" starts` / `reaches <n>%` / `hits "<marker>"` / `ends`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (AnimStart/AnimReaches/AnimMarker/AnimEnd).
+
+**Status: PARTIAL** — `play anim "<clip>" [on <thing>]` works (calls `Animator.Play(clip, -1, 0)`); the rest is **not feasible** with the preview API. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `play anim "<clip>" [on <thing>]` (Task 9) → `Animator.Play`
+- [~] `stop anim` / `set anim speed to <n>` / `set root motion on/off` — the C# `Animator` exposes only `Play`/`CrossFade`/`CrossFadeInFixedTime` + params; **no `speed`, `Stop`, or `rootMotion` members**, so these are not implementable.
+- [ ] `when anim "<name>" starts` / `reaches <n>%` / `hits "<marker>"` / `ends` — **not implementable**: there is no `GetCurrentAnimatorStateInfo`/clip-length/marker API to query state or time.
+- [x] `crossfade animation "<from>" to "<to>"` — triggerable via `Animator.CrossFade` (no completion event, since state can't be queried).
+
+**Notes / limitations**
+- The Misty C# preview exposes **only `Animator` (Mecanim)** — there is **no legacy `Animation` component** and no `AnimationClip` length/state-query API.
+- **Holding the last frame** (e.g. a door staying open) is an **Animator-Controller authoring** choice: set the clip **Loop = off** and give the state **no exit transition**; the script just fires `play anim "Open" on Door`.
+- **Caveat:** Task 9 found `Animator.Play` may be a **runtime stub** in the preview (only ever verified to log) — whether it actually animates a real controller is unverified; test in-editor with `DoorTest.events`.
+- Fallback that always works (no controller): the new `animate` verb (Task 33) — `animate Door rotate y 90 over 1` sets and **holds** the final transform.
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs` (existing `PlayAnimation`)
+- `My project\Assets\EventManager\GameFiles\DoorTest.events`
 
 ### 31. Audio extras
 `stop sound "<name>"`, `stop music`, `fade music to <n> in <s>`, `duck music by <n> for <s>`, `set music/sound/master volume to <n>`, `when music "<name>" ends` / `when "<name>" is done`.
@@ -952,8 +966,15 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (TextIs/ProgressIs/SliderIs/Focused/ButtonPressed/ButtonReleased/ButtonDisabled), `TriggerTypes.cs`.
 
 ### 33. Tween
-`tween <thing> to <x> <y> <z> over <s> [easing …]`, `when tween ends`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (TweenEnd).
+
+**Status: PARTIAL** — the transform-animation fallback is implemented as a new `animate` verb; the general Flax `tween` (any property + `when tween ends`) stays deferred. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `animate <thing> rotate|move <axis> <value> over <s> [easing linear|ease in|ease out|ease in out]` — one-shot eased transform animation that **holds the final value** (rotate via `transform.Rotate`, move via `transform.position`); a new `animate` on the same subject replaces the old one. Uses the scaled clock.
+- [x] `WordRegistry.cs` — registered the `animate` action word (2 example rows)
+- [ ] `tween <thing> to <x> <y> <z> over <s> [easing …]` (position/alpha/scale/color) + `when tween <thing> ends` (`TriggerKind.TweenEnd`) — still **deferred**: the words are registered (WordRegistry:364–368 action, :79 trigger) so they parse, but `tween` → `Unknown` (one warning, no-op) and `when tween … ends` → `TriggerKind.Unknown` (never fires). Revisit if a general property tween is needed.
+
+**Notes**
+- `animate` covers the common "open a door / slide a platform once and hold" case without an Animator Controller; `moveplatform` (Task 34) is the ping-pong variant.
+- Files: `Actions.cs`, `EventRuntime.cs` (`AnimState` + `TickAnimations`), `Parser/WordRegistry.cs`, `GameFiles/DoorTest.events`.
 
 ### 34. Moving platforms
 

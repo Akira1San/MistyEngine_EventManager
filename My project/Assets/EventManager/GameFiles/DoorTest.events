@@ -1,0 +1,14 @@
+when scene starts
+  print "DoorTest ready (O Animator open, C Animator close, M animate fallback)"
+
+when O is pressed
+  play anim "Open" on Door
+  print "DoorTest: O -> play anim \"Open\" on Door (Animator)"
+
+when C is pressed
+  play anim "Closed" on Door
+  print "DoorTest: C -> play anim \"Closed\" on Door (Animator)"
+
+when M is pressed
+  animate Door rotate y 90 over 1
+  print "DoorTest: M -> animate Door rotate y 90 over 1 (fallback, holds last frame)"

@@ -94,6 +94,7 @@ public partial class EventRuntime
     private readonly ChoiceManager choices = new ChoiceManager();
     private double lastTickTime;
     private readonly List<PlatformState> platforms = new List<PlatformState>();
+    private readonly List<AnimState> animStates = new List<AnimState>();
 
     private sealed class PlatformState
     {
@@ -104,6 +105,19 @@ public partial class EventRuntime
         public string Easing = "linear";
         public Vector3 Start;
         public double Phase;
+    }
+
+    private sealed class AnimState
+    {
+        public GameObject Subject;
+        public bool Rotate;
+        public string Axis = "y";
+        public double Value;
+        public double Duration;
+        public string Easing = "linear";
+        public Vector3 StartPos;
+        public double Elapsed;
+        public double PrevEased;
     }
 
     public EventRuntime(IEventWorld world)
@@ -167,6 +181,7 @@ public partial class EventRuntime
 
         TickCamera();
         TickPlatforms(delta);
+        TickAnimations(delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
@@ -1374,6 +1389,38 @@ public partial class EventRuntime
                 });
                 break;
             }
+            case ActionVerb.Animate:
+            {
+                GameObject go = ResolveActor(context, spec.Thing);
+                if (go == null)
+                {
+                    if (warnedActions.Add("animate:" + spec.Thing))
+                        Debug.Log("EventRuntime: animate target not found: \"" + spec.Thing + "\"");
+                    break;
+                }
+                if (!spec.HasNumber || spec.Duration <= 0)
+                {
+                    if (warnedActions.Add("animate-non"))
+                        Debug.Log("EventRuntime: animate needs a value and a positive time — like \"animate Door rotate y 90 over 1\"");
+                    break;
+                }
+                for (int i = animStates.Count - 1; i >= 0; i--)
+                    if (ReferenceEquals(animStates[i].Subject, go))
+                        animStates.RemoveAt(i);
+                animStates.Add(new AnimState
+                {
+                    Subject = go,
+                    Rotate = string.Equals(spec.To, "rotate", System.StringComparison.OrdinalIgnoreCase),
+                    Axis = string.IsNullOrEmpty(spec.Dir) ? "y" : spec.Dir.ToLowerInvariant(),
+                    Value = spec.Number,
+                    Duration = spec.Duration,
+                    Easing = string.IsNullOrEmpty(spec.Easing) ? "linear" : spec.Easing,
+                    StartPos = go.transform.position,
+                    Elapsed = 0.0,
+                    PrevEased = 0.0,
+                });
+                break;
+            }
             case ActionVerb.CameraFollow:
             {
                 followTarget = ResolveActor(context, spec.Thing);
@@ -2126,6 +2173,49 @@ public partial class EventRuntime
         {
             cam.transform.position -= shakeOffset;
             shakeOffset = Vector3.zero;
+        }
+    }
+
+    private void TickAnimations(double delta)
+    {
+        for (int i = animStates.Count - 1; i >= 0; i--)
+        {
+            AnimState a = animStates[i];
+            if (a.Subject == null || a.Duration <= 0)
+            {
+                animStates.RemoveAt(i);
+                continue;
+            }
+            a.Elapsed += delta;
+            double t = a.Elapsed / a.Duration;
+            if (t > 1.0)
+                t = 1.0;
+            double eased = Ease(t, a.Easing);
+            if (a.Rotate)
+            {
+                float step = (float)(a.Value * (eased - a.PrevEased));
+                if (a.Axis == "x")
+                    a.Subject.transform.Rotate(step, 0f, 0f);
+                else if (a.Axis == "z")
+                    a.Subject.transform.Rotate(0f, 0f, step);
+                else
+                    a.Subject.transform.Rotate(0f, step, 0f);
+                a.PrevEased = eased;
+            }
+            else
+            {
+                Vector3 pos = a.StartPos;
+                float d = (float)(a.Value * eased);
+                if (a.Axis == "x")
+                    pos.x += d;
+                else if (a.Axis == "z")
+                    pos.z += d;
+                else
+                    pos.y += d;
+                a.Subject.transform.position = pos;
+            }
+            if (t >= 1.0)
+                animStates.RemoveAt(i);
         }
     }
 

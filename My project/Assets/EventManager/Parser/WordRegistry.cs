@@ -368,6 +368,8 @@ namespace Game
             new WordEntry { Kind = "action", Word = "tween", Example = "tween PausePanel position to CenterPoint in 0.5 easing ease out" },
             new WordEntry { Kind = "action", Word = "moveplatform", Example = "moveplatform Plat1 x 200 in 2" },
             new WordEntry { Kind = "action", Word = "moveplatform", Example = "moveplatform Plat2 y -100 in 1.5 easing ease in out" },
+            new WordEntry { Kind = "action", Word = "animate", Example = "animate Door rotate y 90 over 1" },
+            new WordEntry { Kind = "action", Word = "animate", Example = "animate Door move x 5 over 1.5 easing ease out" },
             new WordEntry { Kind = "action", Word = "focus", Example = "focus NameBox" },
             new WordEntry { Kind = "action", Word = "unfocus", Example = "unfocus NameBox" },
             new WordEntry { Kind = "action", Word = "navigate", Example = "navigate up" },
