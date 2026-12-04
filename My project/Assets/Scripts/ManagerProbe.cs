@@ -185,6 +185,11 @@ public class ManagerProbe : MonoBehaviour
                     smoking = ps.isPlaying;
                 Debug.Log("ManagerProbe: my glow=" + glow.AsNumber() + " intensity=" + intensity + " lit=" + lit + " smoking=" + smoking);
             }
+            else if (sheet.Source == "TimeScaleTest")
+            {
+                ValueBox ts = sheet.Variables.GetLocal(sheet.Actor, "ts");
+                Debug.Log("ManagerProbe: my ts=" + ts.AsNumber() + " timeScale=" + Misty.Time.timeScale);
+            }
         }
     }
 }

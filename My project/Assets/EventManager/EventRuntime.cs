@@ -1046,6 +1046,17 @@ public partial class EventRuntime
                     go.transform.localScale = Vector3.one * (float)spec.Number;
                 break;
             }
+            case ActionVerb.SetTimeScale:
+            {
+                if (!spec.HasNumber)
+                {
+                    if (warnedActions.Add("timescale-non"))
+                        Debug.Log("EventRuntime: set time scale needs a number — like \"set time scale to 0\" (pause) or \"set time scale to 1\" (resume)");
+                    break;
+                }
+                Misty.Time.timeScale = (float)spec.Number;
+                break;
+            }
             case ActionVerb.Spawn:
             {
                 GameObject template = GameObject.Find(spec.Thing);

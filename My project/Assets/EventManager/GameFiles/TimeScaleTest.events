@@ -1,0 +1,17 @@
+when scene starts
+  set my ts to 0
+  print "TimeScaleTest: scene starts"
+
+when T is pressed
+  set time scale to 0
+  add 1 to my ts
+  print "TimeScaleTest: T -> time scale 0 (paused)"
+
+when Y is pressed
+  set time scale to 1
+  add 1 to my ts
+  print "TimeScaleTest: Y -> time scale 1 (resumed)"
+
+when every 1 seconds
+  add 1 to my ts
+  print "TimeScaleTest: 1s tick"

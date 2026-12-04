@@ -48,6 +48,7 @@ public enum ActionVerb
     EnableLight,
     DisableLight,
     ToggleLight,
+    SetTimeScale,
 }
 
 public class ActionSpec
@@ -504,7 +505,7 @@ public static class Actions
                 }
                 else if (IsWord(words, 1, "time") && IsWord(words, 2, "scale") && IsWord(words, 3, "to"))
                 {
-                    spec.Verb = ActionVerb.Scale;
+                    spec.Verb = ActionVerb.SetTimeScale;
                     if (IsNumber(words, 4))
                     {
                         spec.Number = words[4].Number;

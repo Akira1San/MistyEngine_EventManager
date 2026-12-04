@@ -960,8 +960,21 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `Actions.cs`, `EventRuntime.cs`.
 
 ### 35. Time scale
-`set time scale to <n>` (pause/resume).
-- Files: `Actions.cs`, `EventRuntime.cs` (`Time.timeScale`).
+
+**Status: DONE** — `set time scale to <n>` sets `Misty.Time.timeScale` (`0` = pause, `1` = normal, `2` = double). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Actions.cs` — new `ActionVerb.SetTimeScale`; the `set time scale to <n>` parse now produces it (previously mis-routed to `Scale`/`localScale`)
+- [x] `EventRuntime.cs` — `SetTimeScale` execute → `Misty.Time.timeScale = (float)spec.Number` (warns once if no number)
+- [x] `TimeScaleTest.events` + `ManagerProbe` logs `my ts`/`timeScale`
+
+**Notes**
+- `Update` (and the `EventManager` tick/poll) is unscaled, so key-press triggers still fire while paused — press `Y` to resume after `T` pauses.
+- `Time.time`/`deltaTime` freeze at `timeScale = 0`, so `when every … seconds` and `wait` timers pause too (the intended pause behavior).
+
+**Files**
+- `My project\Assets\EventManager\Actions.cs`, `EventRuntime.cs`
+- `My project\Assets\EventManager\GameFiles\TimeScaleTest.events`
+
+**Acceptance** (actor with `EventSheet` `EventFile = TimeScaleTest`): `T` → `timeScale=0` (paused, `1s tick` stops); `Y` → `timeScale=1` (resumes); `ManagerProbe` logs `timeScale`.
 
 ### 36. Prefab / scene spawning
 `spawn prefab "<name>" at <thing>`, `spawn scene "<name>"`, `add scene "<name>"`, `unload scene "<name>"`.
