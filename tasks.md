@@ -1077,7 +1077,12 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Files: `Actions.cs`, `EventRuntime.cs`, new `Recipes.cs`; the parser already has `CombineNode`.
 
 **48e — Cursor & feedback**: `set cursor "<name>"` / `push cursor` / `pop cursor` / `hide cursor` / `show cursor`; `set my Cursor fps/hotspot/fallback/image`; hover feedback (`Hand`/`Attack`/`Cross`); `my cursor` value.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`; cursor art is scene content (`Cursor_<Name>` actors with `Image`).
+
+**Status: DONE** — the five cursor words (`set/push/pop/hide/show`, plus `lock/unlock/toggle cursor lock`) execute via `CursorNode` → `ApplyCursor` (game-wide stack + sheet request + hidden flag, synced to the `cursor` global on every sheet so `my cursor` reads it and `when my cursor changes` watches it). `set my Cursor fps/hotspot/fallback/image` parse to per-actor variables (`CursorVariables.*`) and store normally (no sprite loading in MVP). Hover feedback is data-driven: `when <thing> is hovered` → `set cursor "hand"`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `CursorTest.events` acceptance sheet (hover hand, C/A cross/attack, P/O push/pop, H/S hide/show, `set my Cursor fps/hotspot/fallback`)
+- [x] `ManagerProbe` logs `my cursor` + `my Cursor fps`
+- [x] `EventRuntime.cs` — `ApplyCursor`/`SyncCursorGlobal` (from 48a), `my cursor` global read
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `CursorTest.events`; cursor art is scene content (`Cursor_<Name>` actors with `Image`).
 
 **48f — Adventure acceptance sheet**: `AdventureTest.events` + a small scene (Player, 2–3 hotspots, a `BagList`/`BagGrid`, a `DialogLabel`, `Choice1`/`Choice2`) exercising walk→look→take→talk→choose→use.
 

@@ -160,6 +160,12 @@ public class ManagerProbe : MonoBehaviour
                 string bagText = bag != null ? bag.BagText() : "";
                 Debug.Log("ManagerProbe: my bag=\"" + bagText + "\"");
             }
+            else if (sheet.Source == "CursorTest")
+            {
+                ValueBox cursor = sheet.Variables.GetGlobal("cursor");
+                ValueBox fps = sheet.Variables.GetLocal(sheet.Actor, CursorVariables.FpsVariable);
+                Debug.Log("ManagerProbe: my cursor=" + cursor.AsText() + " my Cursor fps=" + fps.AsNumber());
+            }
         }
     }
 }

@@ -1,0 +1,35 @@
+when scene starts
+  set cursor "default"
+  set my Cursor fps to 12
+  set my Cursor hotspot to "hand"
+  set my Cursor fallback to "default"
+  print "cursor ready"
+
+when Hotspot is hovered
+  set cursor "hand"
+  print "hover hand"
+
+when ground is clicked
+  set cursor "default"
+
+when C is pressed
+  set cursor "cross"
+  print "cursor cross"
+
+when A is pressed
+  set cursor "attack"
+  print "cursor attack"
+
+when P is pressed
+  push cursor "cross"
+
+when O is pressed
+  pop cursor
+
+when H is pressed
+  hide cursor
+  print "cursor hidden"
+
+when S is pressed
+  show cursor
+  print "cursor shown"

@@ -86,6 +86,7 @@ public partial class EventRuntime
     private readonly List<string> cursorStack = new List<string>();
     private string sheetCursor = "";
     private bool cursorHidden;
+    private readonly HashSet<string> knownCursors = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<GameObject, Inventory> inventories = new Dictionary<GameObject, Inventory>();
     private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();
     private readonly Dictionary<string, List<string>> lists = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
@@ -146,6 +147,7 @@ public partial class EventRuntime
 
         Runner.Tick(this);
         PollChoiceKeys();
+        TickCursorArt();
 
         TickCamera();
 
@@ -1336,6 +1338,7 @@ public partial class EventRuntime
             : string.IsNullOrEmpty(sheetCursor) ? "default" : sheetCursor;
         if (cursorHidden)
             resolved = "hidden";
+        knownCursors.Add(resolved);
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
@@ -1846,6 +1849,32 @@ public partial class EventRuntime
                     }
                 }
             }
+        }
+    }
+
+    private void TickCursorArt()
+    {
+        string active = "";
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Variables == null)
+                continue;
+            active = sheet.Variables.GetGlobal(Game.EventRuntime.CursorGlobal).AsText();
+            break;
+        }
+        if (cursorHidden)
+            active = "hidden";
+        Vector3 mouse = Input.mousePosition;
+        foreach (string name in knownCursors)
+        {
+            if (string.IsNullOrEmpty(name) || name == "hidden")
+                continue;
+            GameObject go = GameObject.Find("Cursor_" + name);
+            if (go == null)
+                continue;
+            bool match = !cursorHidden && string.Equals(name, active, System.StringComparison.OrdinalIgnoreCase);
+            go.transform.position = match ? new Vector3(mouse.x, mouse.y, 0f) : new Vector3(-9999f, -9999f, 0f);
         }
     }
 
