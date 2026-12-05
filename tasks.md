@@ -928,7 +928,7 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 
 #### 27b — Stance, speed & push
 
-**Status: PARTIAL** — `push` is now Flax's (`push <thing> <direction> [strength <value>] [for <s> seconds]`, direction in the target's frame, impulse or stepped move per body kind, repeated for the duration); `crouch` / `stand` / `toggle crouch` and `sprint` / `walk` / `toggle sprint` are still per-sheet flags with hardcoded multipliers (0.5 / 1.5) instead of Flax's stance capsule + sink + `my Stance` mirror and `my SprintSpeed` + `my Stamina` economy. `me is crouched` / `me is sprinting` are Misty extensions; Flax reads `my Stance is \"crouch\"` / `my Sprinting is 1`, which are not mirrored yet. Verified by compiling every source.
+**Status: DONE** — re-read against `Runtime/Stance.cs`, `Runtime/Sprint.cs` and `FlaxActions.Body.cs`. `push <thing> <direction> [strength <value>] [for <s> seconds]` (direction in the target's frame, impulse or stepped move per body kind, repeated for the duration); `sprint` / `walk` / `toggle sprint` multiply every `move` by `my SprintSpeed` (default 2, floored at 1) and spend `my Stamina` at 50/s while the body actually moves, refilling 16/s otherwise, dropping back to `walk` at 0 and refusing a sprint at 0; `crouch` / `stand` / `toggle crouch` halve the pace. `my Stance` and `my Sprinting` are mirrored as Flax mirrors them, so a ported `my Stance is \"crouch\"` gate works; `me is crouched` / `me is sprinting` remain Misty shorthands over the same state. The one thing that cannot come across is Flax's shortened CharacterController capsule and its sink — this engine has no CharacterController. Verified by compiling every source plus a headless harness over the pace/stamina arithmetic.
 - [x] `SheetInstance.cs` — `Crouched`/`Sprinting`
 - [x] `Actions.cs` — verbs + parse (extended `toggle`)
 - [x] `EventRuntime.cs` — apply cases; `move` stance multiplier; `push` (Rigidbody impulse / transform)
@@ -939,7 +939,8 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 **Notes**
 - `push` resolves its direction against the **target's** facing (`back` = behind the victim), takes `my knockback`-style values, and keeps shoving for a `for <s> seconds`. A missing target warns once instead of silently doing nothing.
 - Crouch/sprint only affect the sheet's own `move` (not other actors), as Flax does.
-- Outstanding for 27b: `my SprintSpeed` (Flax default 2, min 1) and the `my Stamina` drain/refill with exhaustion, the `my Stance` / `my Sprinting` mirrors, and the crouch sink. Duplicate registry rows for crouch/stand/sprint/walk still need deleting.
+- The stamina pool is only touched on a sheet that used a pace word (`UsesPace`) **and** declared `my Stamina`; an actor without a pool sprints for free, and a sheet keeping its own counter is never drained or topped up. `my MaxStamina` caps it (default 100).
+- Still missing, deliberately: Flax's EventSheet `Sprint Stamina` opt-in tick box (a sheet that manages stamina by hand but wants the runtime's economy), and the stance capsule/sink.
 - Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/StanceTest.events`.
 
 #### 27c — Traversal & checkpoints

@@ -433,6 +433,10 @@ public partial class EventRuntime
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
 
+        // After the sheets have moved this tick, so "sprinting while actually moving" is measured
+        // from where the bodies ended up.
+        TickStamina(delta);
+
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
     }
@@ -558,6 +562,20 @@ public partial class EventRuntime
     /// throw; real sheets pass a number (usually `my knockback`).</summary>
     private const double PushDefaultStrength = 0.05;
 
+    /// <summary>Flax's pace and stamina numbers (<c>Runtime/Sprint.cs</c>): a sprint multiplies
+    /// every `move` by `my SprintSpeed` (default 2, never below 1) and is paid for out of
+    /// `my Stamina`, drained while the body actually moves and refilled otherwise.</summary>
+    private const double SprintDefaultSpeed = 2.0;
+    private const double SprintMinSpeed = 1.0;
+    private const double SprintDefaultStamina = 100.0;
+    private const double SprintDrainPerSecond = 50.0;
+    private const double SprintRegenPerSecond = 16.0;
+    private const double SprintMovedEpsilon = 0.01;
+
+    /// <summary>How much of the authored pace a crouched actor may use (Flax
+    /// <c>Stance.CrouchSpeedFactor</c>).</summary>
+    private const double CrouchSpeedFactor = 0.5;
+
     /// <summary>
     /// One tick of a push, in the target's own frame (Flax `FlaxActions.Movement.ApplyPush`): a
     /// dynamic body takes an impulse, anything else is stepped along by speed × dt so a `for`
@@ -618,6 +636,149 @@ public partial class EventRuntime
             push.Remaining -= delta;
             if (push.Remaining <= 0.0)
                 pushes.RemoveAt(i);
+        }
+    }
+
+    /// <summary>Writes one of the mirrored state variables (`my Stance`, `my Sprinting`) onto the
+    /// acting actor — the spellings Flax sheets read, so a ported gate keeps working.</summary>
+    private static void WriteMirror(EventContext context, string name, ValueBox value)
+    {
+        if (context == null || context.Me == null || context.Sheet == null || context.Sheet.Variables == null)
+            return;
+        context.Sheet.Variables.SetLocal(context.Me, name, value);
+    }
+
+    /// <summary>`crouch` / `stand` / `toggle crouch`: the sheet's posture, mirrored into `my Stance`
+    /// as Flax does. There is no CharacterController to shorten in this engine, so the capsule half
+    /// of Flax's stance is the one part that cannot come across — the speed halving and the mirror
+    /// do.</summary>
+    private static void SetCrouch(EventContext context, bool crouched)
+    {
+        if (context.Sheet == null || context.Sheet.Crouched == crouched)
+            return;
+        context.Sheet.Crouched = crouched;
+        WriteMirror(context, StanceVariable, ValueBox.OfText(crouched ? "crouch" : "stand"));
+    }
+
+    /// <summary>`sprint` / `walk` / `toggle sprint` (Flax <c>SetPace</c>): a pace, not a move — every
+    /// `move` the sheet writes simply runs faster. `sprint` is refused while `my Stamina` is empty,
+    /// and using any pace word is what lets the runtime manage the pool from then on.</summary>
+    private static void SetPace(EventContext context, bool sprint)
+    {
+        if (context.Sheet == null)
+            return;
+        context.Sheet.UsesPace = true;
+        if (sprint && StaminaOf(context, out double stamina) && stamina <= 0.0)
+            return;
+        if (context.Sheet.Sprinting == sprint)
+            return;
+        context.Sheet.Sprinting = sprint;
+        WriteMirror(context, SprintingVariable, ValueBox.OfNumber(sprint ? 1 : 0));
+    }
+
+    /// <summary>The actor's `my Stamina`, when it declared one. False means "no pool" — a sheet
+    /// with no stamina variable sprints for free.</summary>
+    private static bool StaminaOf(EventContext context, out double stamina)
+    {
+        stamina = 0.0;
+        if (context.Sheet == null || context.Sheet.Variables == null || context.Me == null ||
+            !context.Sheet.Variables.HasLocal(context.Me, StaminaVariable))
+            return false;
+        stamina = context.Sheet.Variables.GetLocal(context.Me, StaminaVariable).AsNumber();
+        return true;
+    }
+
+    /// <summary>The multiplier a sprint asks for: `my SprintSpeed`, else 2, never below 1 — so a
+    /// sheet cannot use a fractional sprint to creep (Flax <c>Sprint.SpeedFactor</c>).</summary>
+    private static double SprintSpeedFactor(EventContext context)
+    {
+        if (context.Sheet == null || context.Sheet.Variables == null || context.Me == null ||
+            !context.Sheet.Variables.HasLocal(context.Me, SprintSpeedVariable))
+            return SprintDefaultSpeed;
+        return SprintFactor(context.ReadMy(SprintSpeedVariable).AsNumber());
+    }
+
+    /// <summary>The multiplier an authored `my SprintSpeed` produces — pure, so the floor and the
+    /// default can be checked without a scene (Flax <c>Sprint.SpeedFactor</c>).</summary>
+    public static double SprintFactor(double authored)
+        => Math.Max(SprintMinSpeed, authored > 0.0 ? authored : SprintDefaultSpeed);
+
+    /// <summary>
+    /// One tick of a stamina pool (Flax <c>Sprint.Tick</c>): sprinting while the body actually moves
+    /// drains, everything else refills, and the result clamps to 0..<paramref name="max"/> (a
+    /// non-positive max means the default pool). Pure, so the economy is checkable without a scene.
+    /// </summary>
+    public static double StaminaTick(double stamina, bool sprinting, bool moving, double max, double delta)
+    {
+        double ceiling = max > 0.0 ? max : SprintDefaultStamina;
+        double value = Math.Max(0.0, Math.Min(ceiling, stamina));
+        if (delta <= 0.0)
+            return value;
+        if (sprinting && moving)
+            value -= SprintDrainPerSecond * delta;
+        else
+            value += SprintRegenPerSecond * delta;
+        return Math.Max(0.0, Math.Min(ceiling, value));
+    }
+
+    /// <summary>Everything that scales a `move` speed: the stance (a crouch halves it) times the
+    /// pace (a sprint multiplies it), so a crouched sprint is 0.5 × 2 and neither word can cheat
+    /// the other (Flax <c>PaceSpeedFactor</c>).</summary>
+    private static float PaceSpeedFactor(EventContext context, GameObject subject)
+    {
+        if (context.Sheet == null || subject == null || subject != context.Me)
+            return 1f;
+        float factor = 1f;
+        if (context.Sheet.Crouched)
+            factor *= (float)CrouchSpeedFactor;
+        if (context.Sheet.Sprinting)
+            factor *= (float)SprintSpeedFactor(context);
+        return factor;
+    }
+
+    private const string StanceVariable = "Stance";
+    private const string SprintingVariable = "Sprinting";
+    private const string StaminaVariable = "Stamina";
+    private const string SprintSpeedVariable = "SprintSpeed";
+    private const string MaxStaminaVariable = "MaxStamina";
+
+    /// <summary>
+    /// One tick of every sheet's `my Stamina` pool (Flax `FlaxActions.Body.StepSprint` over
+    /// `Sprint.Tick`): sprinting while the body actually moves drains 50/s, everything else refills
+    /// 16/s, clamped to `my MaxStamina` (default 100), and an empty pool drops the sheet back to
+    /// `walk`. Only a sheet that used a pace word is touched, and only if it declared a pool — an
+    /// NPC with no `my Stamina` sprints for free, and a sheet keeping its own counter is left alone.
+    /// </summary>
+    private void TickStamina(double delta)
+    {
+        if (delta <= 0.0)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet) || !sheet.UsesPace || sheet.Variables == null)
+                continue;
+            GameObject actor = sheet.Actor;
+            Vector3 position = actor.transform.position;
+            bool moving = sheet.PaceMark.HasValue &&
+                          (position - sheet.PaceMark.Value).magnitude > (float)SprintMovedEpsilon;
+            sheet.PaceMark = position;
+            if (!sheet.Variables.HasLocal(actor, StaminaVariable))
+                continue;
+            double stamina = sheet.Variables.GetLocal(actor, StaminaVariable).AsNumber();
+            double max = sheet.Variables.HasLocal(actor, MaxStaminaVariable)
+                ? sheet.Variables.GetLocal(actor, MaxStaminaVariable).AsNumber()
+                : SprintDefaultStamina;
+            double value = StaminaTick(stamina, sheet.Sprinting, moving, max, delta);
+            if (Math.Abs(value - stamina) > 1e-9)
+                sheet.Variables.SetLocal(actor, StaminaVariable, ValueBox.OfNumber(value));
+            if (sheet.Sprinting && value <= 0.0)
+            {
+                // Out of breath: back to a walk, so holding the key cannot keep the sprint up on
+                // the trickle that refills it.
+                sheet.Sprinting = false;
+                sheet.Variables.SetLocal(actor, SprintingVariable, ValueBox.OfNumber(0));
+            }
         }
     }
 
@@ -1781,20 +1942,15 @@ public partial class EventRuntime
                 if (go == null)
                     break;
                 Vector3 dir = DirVector(spec.Dir);
-                float stance = 1f;
-                if (go == context.Me && context.Sheet != null)
-                {
-                    if (context.Sheet.Crouched)
-                        stance *= 0.5f;
-                    if (context.Sheet.Sprinting)
-                        stance *= 1.5f;
-                }
+                // Stance × pace: a crouch halves the pace, a sprint multiplies it (Flax
+                // PaceSpeedFactor), so a crouched sprint is 0.5 × 2 and neither word cheats.
+                float speedFactor = PaceSpeedFactor(context, go);
                 // The pace may be a literal or a value: `move forward speed my BulletSpeed` lets one
                 // sheet drive every projectile at the speed its weapon stamped on it (Task 38g).
                 double pace = spec.AmountNode != null
                     ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
                     : spec.Number;
-                go.transform.position += dir * (float)pace * stance * Misty.Time.deltaTime;
+                go.transform.position += dir * (float)pace * speedFactor * Misty.Time.deltaTime;
                 break;
             }
             case ActionVerb.StopMoving:
@@ -2246,22 +2402,22 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.Crouch:
-                context.Sheet.Crouched = true;
+                SetCrouch(context, true);
                 break;
             case ActionVerb.Stand:
-                context.Sheet.Crouched = false;
+                SetCrouch(context, false);
                 break;
             case ActionVerb.ToggleCrouch:
-                context.Sheet.Crouched = !context.Sheet.Crouched;
+                SetCrouch(context, context.Sheet == null || !context.Sheet.Crouched);
                 break;
             case ActionVerb.Sprint:
-                context.Sheet.Sprinting = true;
+                SetPace(context, true);
                 break;
             case ActionVerb.Walk:
-                context.Sheet.Sprinting = false;
+                SetPace(context, false);
                 break;
             case ActionVerb.ToggleSprint:
-                context.Sheet.Sprinting = !context.Sheet.Sprinting;
+                SetPace(context, context.Sheet == null || !context.Sheet.Sprinting);
                 break;
             case ActionVerb.Push:
             {

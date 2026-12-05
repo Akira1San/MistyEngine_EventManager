@@ -33,6 +33,16 @@ public class SheetInstance
     public int JumpsSpent;
     public bool Crouched;
     public bool Sprinting;
+
+    /// <summary>Set once the sheet has used a pace word (`sprint` / `walk` / `toggle sprint`): only
+    /// then does the runtime own its `my Stamina` pool, so a sheet that keeps its own counter is
+    /// never drained or topped up behind its back (Flax <c>SheetInstance.UsesPace</c>).</summary>
+    public bool UsesPace;
+
+    /// <summary>Where the actor stood at the last stamina tick, so "moving" is measured from the
+    /// body instead of assumed from a `move` line (Flax <c>SprintMarks</c>). Null until the first
+    /// tick.</summary>
+    public Vector3? PaceMark;
 }
 
 public class TypingState
