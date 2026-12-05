@@ -1,0 +1,19 @@
+when scene starts
+  play music "theme"
+  set music volume to 0.5
+  print "AudioExtrasTest ready (music=theme)"
+
+when M is pressed
+  fade music to 0.2 in 2
+  print "Fading music to 0.2"
+
+when D is pressed
+  duck music by 0.3 for 3
+  print "Ducking music by 0.3"
+
+when S is pressed
+  stop music
+  print "Music stopped"
+
+when music ends
+  print "Music ended"

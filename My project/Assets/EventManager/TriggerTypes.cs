@@ -22,6 +22,7 @@ public enum TriggerKind
     TextFinishes,
     PathBlocked,
     SoundDone,
+    MusicEnd,
     Clicked,
     RightClicked,
     DoubleClicked,

@@ -964,12 +964,35 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - `My project\Assets\EventManager\GameFiles\DoorTest.events`
 
 ### 31. Audio extras
-`stop sound "<name>"`, `stop music`, `fade music to <n> in <s>`, `duck music by <n> for <s>`, `set music/sound/master volume to <n>`, `when music "<name>" ends` / `when "<name>" is done`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (MusicEnd).
+
+**Status: DONE** — the Misty engine supports it (`AudioSource`: `Play`/`Stop`/`volume`/`isPlaying`/`loop`; no AudioMixer, so `master` is a tracked multiplier). `stop sound "<name>"`, `stop music`, `fade music to <n> in <s>`, `duck music by <n> for <s>`, `set music/sound/master volume to <n>`, `when music "<name>" ends` / `when music ends` (`when "<name>" is done` already existed). Verified by compiling every source — 0 errors.
+- [x] `Actions.cs` — `StopSound`/`StopMusic`/`FadeMusic`/`DuckMusic`/`SetVolume` verbs + parse (`stop sound/music`, `fade`, `duck`, `set … volume`)
+- [x] `EventRuntime.cs` — audio volume state + per-frame `UpdateAudio` (fade/duck); apply cases; `PlaySound`/`PlayMusic` respect volumes
+- [x] `TriggerTypes.cs` — `MusicEnd`
+- [x] `Triggers.cs` — parse `when music ["<name>"] ends`
+- [x] `Parser/WordRegistry.cs` — `fade`/`duck` action rows
+- [x] `AudioExtrasTest.events`
+
+**Notes**
+- `fade`/`duck`/`stop music`/`set music volume` act on the current music (`play music "<clip>"`); `set sound volume` applies to later `play sound`s; `master` scales both.
+- `stop sound "<name>"` stops the AudioSource on the object named `<name>`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`, `Triggers.cs`, `Parser/WordRegistry.cs`, `GameFiles/AudioExtrasTest.events`.
 
 ### 32. UI extras (beyond text/button/slider)
-`show group "<tag>"` / `hide group "<tag>"` (panels by tag), `focus <thing>` / `unfocus`, `navigate <dir>`, `when text of <thing> changes` / `is focused` / `lost focus` / `submitted`, `when button <n> is pressed/released`, `text of <thing> is <value>` / `progress of <thing> is` / `slider <thing> is`, `when row <n> of list <thing> is clicked` / `slot <n> of grid`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (TextIs/ProgressIs/SliderIs/Focused/ButtonPressed/ButtonReleased/ButtonDisabled), `TriggerTypes.cs`.
+
+Split into three (the original bundled visibility/focus, value conditions and widget triggers; only `GridSlotClicked` exists today):
+
+#### 32a — Groups, focus & navigation
+`show group "<tag>"` / `hide group "<tag>"` (panels by tag), `focus <thing>` / `unfocus`, `navigate <dir>`, `<thing> is focused` condition, `when <thing> is focused` / `when <thing> loses focus`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (Focused), `TriggerTypes.cs`.
+
+#### 32b — Widget value conditions
+`text of <thing> is <value>`, `progress of <thing> is <value>`, `slider <thing> is <value>`.
+- Files: `Conditions.cs` (TextIs/ProgressIs/SliderIs), `EventRuntime.cs`.
+
+#### 32c — Button, list & text-input triggers
+`when button <n> is pressed` / `released`, `when row <n> of list <thing> is clicked` (grid slot already done), `when <thing> text changes` / `when <thing> submits`.
+- Files: `Triggers.cs`, `TriggerTypes.cs` (ButtonPressed/ButtonReleased/RowClicked/TextChanges/Submitted), `EventRuntime.cs`.
 
 ### 33. Tween
 
@@ -1075,8 +1098,20 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 **Shared files:** `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
 
 ### 39. Skills
-`spend skill point on "<skill>"`, `reset skills`, `my "<skill>" is learned/maxed`, `when skill learned` / `when skills reset`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`.
+
+Split into three (the original bundled the data model, the actions and the triggers):
+
+#### 39a — Skill model & points
+`my skill points`, per-skill level + max, `my "<skill>" is learned` / `my "<skill>" is maxed`.
+- Files: `EventRuntime.cs` (skill store), `Conditions.cs`.
+
+#### 39b — Spend / reset actions
+`spend skill point on "<skill>"`, `reset skills` (refunds points).
+- Files: `Actions.cs`, `EventRuntime.cs`.
+
+#### 39c — Skill triggers
+`when skill learned "<name>"` (fires once per level gained), `when skills reset`.
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`.
 
 ### 40. Save / load
 `save checkpoint`, `respawn at <thing>`, `save slot exists "<slot>"`, `save game "<slot>"` / `load game "<slot>"`, `when game saves` / `when game loads`.

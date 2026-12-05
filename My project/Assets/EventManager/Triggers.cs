@@ -198,6 +198,11 @@ public static class TriggerClassifier
         if (baseEnd == 3 && trigger[0].Type == TokenType.Str && Is(words, 1, "is") && Is(words, 2, "done"))
             return new TriggerDescriptor { Kind = TriggerKind.SoundDone, RequireName = trigger[0].Text };
 
+        if (baseEnd == 2 && Is(words, 0, "music") && Is(words, 1, "ends"))
+            return new TriggerDescriptor { Kind = TriggerKind.MusicEnd };
+        if (baseEnd == 3 && Is(words, 0, "music") && trigger[1].Type == TokenType.Str && Is(words, 2, "ends"))
+            return new TriggerDescriptor { Kind = TriggerKind.MusicEnd, RequireName = trigger[1].Text };
+
         if (baseEnd == 3 && Is(words, 0, "particle") && trigger[1].Type == TokenType.Str && Is(words, 2, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.ParticleEnd, RequireName = trigger[1].Text };
 

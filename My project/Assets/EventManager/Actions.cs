@@ -66,6 +66,11 @@ public enum ActionVerb
     PlayerJoins,
     PlayerDies,
     PlayerKills,
+    StopSound,
+    StopMusic,
+    FadeMusic,
+    DuckMusic,
+    SetVolume,
 }
 
 public class ActionSpec
@@ -162,6 +167,33 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.StopParticle;
                     spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "sound") && IsStr(words, 2))
+                {
+                    spec.Verb = ActionVerb.StopSound;
+                    spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "music"))
+                    spec.Verb = ActionVerb.StopMusic;
+                break;
+
+            case "fade":
+                if (IsWord(words, 1, "music") && IsWord(words, 2, "to") && IsNumber(words, 3) && IsWord(words, 4, "in") && IsNumber(words, 5))
+                {
+                    spec.Verb = ActionVerb.FadeMusic;
+                    spec.Number = words[3].Number;
+                    spec.HasNumber = true;
+                    spec.Duration = words[5].Number;
+                }
+                break;
+
+            case "duck":
+                if (IsWord(words, 1, "music") && IsWord(words, 2, "by") && IsNumber(words, 3) && IsWord(words, 4, "for") && IsNumber(words, 5))
+                {
+                    spec.Verb = ActionVerb.DuckMusic;
+                    spec.Number = words[3].Number;
+                    spec.HasNumber = true;
+                    spec.Duration = words[5].Number;
                 }
                 break;
 
@@ -753,6 +785,14 @@ public static class Actions
                         spec.Number = words[4].Number;
                         spec.HasNumber = true;
                     }
+                }
+                else if ((IsWord(words, 1, "music") || IsWord(words, 1, "sound") || IsWord(words, 1, "master")) &&
+                         IsWord(words, 2, "volume") && IsWord(words, 3, "to") && IsNumber(words, 4))
+                {
+                    spec.Verb = ActionVerb.SetVolume;
+                    spec.Thing = words[1].Text;
+                    spec.Number = words[4].Number;
+                    spec.HasNumber = true;
                 }
                 break;
         }

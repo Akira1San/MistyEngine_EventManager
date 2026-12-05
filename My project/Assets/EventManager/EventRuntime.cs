@@ -78,6 +78,13 @@ public partial class EventRuntime
     private readonly HashSet<string> warnedConditions = new HashSet<string>();
     private bool sessionStarted;
     private AudioSource currentMusic;
+    private float musicVolume = 1f;
+    private float soundVolume = 1f;
+    private float masterVolume = 1f;
+    private bool musicFading;
+    private float musicFadeStart, musicFadeTarget, musicFadeDuration, musicFadeElapsed;
+    private bool musicDucked;
+    private float musicDuckAmount, musicDuckRestoreAt;
     private GameObject followTarget;
     private Vector3 followOffset;
     private float shakeStrength;
@@ -296,6 +303,7 @@ public partial class EventRuntime
         double delta = time - lastTickTime;
         lastTickTime = time;
         Time = time;
+        UpdateAudio();
         var snapshot = new List<SheetInstance>();
         for (int s = 0; s < Sheets.Count; s++)
         {
@@ -460,6 +468,32 @@ public partial class EventRuntime
         }
     }
 
+    private void UpdateAudio()
+    {
+        if (currentMusic == null)
+            return;
+        float vol = musicVolume * masterVolume;
+        if (musicFading)
+        {
+            musicFadeElapsed += Misty.Time.deltaTime;
+            float t = musicFadeDuration <= 0f ? 1f : Mathf.Clamp01(musicFadeElapsed / musicFadeDuration);
+            vol = Mathf.Lerp(musicFadeStart, musicFadeTarget, t);
+            if (t >= 1f)
+            {
+                musicFading = false;
+                musicVolume = masterVolume <= 0f ? musicFadeTarget : musicFadeTarget / masterVolume;
+            }
+        }
+        if (musicDucked)
+        {
+            if (Misty.Time.time >= musicDuckRestoreAt)
+                musicDucked = false;
+            else
+                vol = Mathf.Max(0f, vol - musicDuckAmount);
+        }
+        currentMusic.volume = vol;
+    }
+
     private void PollTriggers(SheetInstance sheet)
     {
         var context = new EventContext
@@ -545,6 +579,23 @@ public partial class EventRuntime
                 {
                     GameObject go = GameObject.Find(trigger.RequireName);
                     AudioSource src = go != null ? go.GetComponent<AudioSource>() : null;
+                    bool playing = src != null && src.isPlaying;
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && state.LastValue > 0 && !playing;
+                    state.LastValue = playing ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.MusicEnd:
+                {
+                    AudioSource src = currentMusic;
+                    if (!string.IsNullOrEmpty(trigger.RequireName))
+                    {
+                        GameObject go = GameObject.Find(trigger.RequireName);
+                        AudioSource named = go != null ? go.GetComponent<AudioSource>() : null;
+                        if (named != null)
+                            src = named;
+                    }
                     bool playing = src != null && src.isPlaying;
                     WatchState state = sheet.Watch[i];
                     fired = state.HasValue && state.LastValue > 0 && !playing;
@@ -1472,7 +1523,10 @@ public partial class EventRuntime
                     break;
                 AudioSource source = target.GetComponent<AudioSource>();
                 if (source != null)
+                {
+                    source.volume = soundVolume * masterVolume;
                     source.Play();
+                }
                 else if (warnedActions.Add("audio:" + spec.Thing))
                     Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
                 RecordSound(spec.Thing, target.transform.position);
@@ -1591,10 +1645,59 @@ public partial class EventRuntime
                 if (currentMusic != null && currentMusic != source)
                     currentMusic.Stop();
                 source.loop = true;
+                source.volume = musicVolume * masterVolume;
                 source.Play();
                 currentMusic = source;
                 break;
             }
+            case ActionVerb.StopSound:
+            {
+                GameObject go = GameObject.Find(spec.Thing);
+                AudioSource src = go != null ? go.GetComponent<AudioSource>() : null;
+                if (src != null)
+                    src.Stop();
+                break;
+            }
+            case ActionVerb.StopMusic:
+                if (currentMusic != null)
+                {
+                    currentMusic.Stop();
+                    currentMusic = null;
+                }
+                musicFading = false;
+                musicDucked = false;
+                break;
+            case ActionVerb.FadeMusic:
+                if (currentMusic != null)
+                {
+                    musicFadeStart = currentMusic.volume;
+                    musicFadeTarget = spec.HasNumber ? (float)spec.Number : 0f;
+                    musicFadeDuration = (float)spec.Duration;
+                    musicFadeElapsed = 0f;
+                    musicFading = true;
+                    musicDucked = false;
+                }
+                break;
+            case ActionVerb.DuckMusic:
+                if (currentMusic != null)
+                {
+                    musicDuckAmount = spec.HasNumber ? (float)spec.Number : 0f;
+                    musicDuckRestoreAt = Misty.Time.time + (float)spec.Duration;
+                    musicDucked = true;
+                    musicFading = false;
+                }
+                break;
+            case ActionVerb.SetVolume:
+                if (spec.Thing == "music")
+                {
+                    musicVolume = spec.HasNumber ? (float)spec.Number : 1f;
+                    musicFading = false;
+                }
+                else if (spec.Thing == "sound")
+                    soundVolume = spec.HasNumber ? (float)spec.Number : 1f;
+                else
+                    masterVolume = spec.HasNumber ? (float)spec.Number : 1f;
+                break;
             case ActionVerb.PlayAnimation:
             {
                 GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
