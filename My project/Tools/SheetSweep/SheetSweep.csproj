@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <AssemblyName>SheetSweep</AssemblyName>
+    <RootNamespace>SheetSweep</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Library\ScriptAssemblies\build\MistyEngine.cs" />
+    <Compile Include="..\..\Assets\**\*.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

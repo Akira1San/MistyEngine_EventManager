@@ -50,6 +50,16 @@ public class SheetInstance
 
     /// <summary>The body this actor holds, or null (Flax <c>FlaxActions.Grabs</c>).</summary>
     public GrabState Grab;
+
+    /// <summary>The leg this actor is wandering along, or null — what `me is wandering` reads
+    /// (Flax <c>Wanderer.legs</c>, kept on the sheet instead of a table).</summary>
+    public WanderLeg Wander;
+
+    /// <summary>`still` — parked, facing <see cref="StillTarget"/> when there is one.</summary>
+    public bool Still;
+
+    /// <summary>What a still actor keeps facing: the nearest Player when `still` ran, else null.</summary>
+    public GameObject StillTarget;
 }
 
 /// <summary>

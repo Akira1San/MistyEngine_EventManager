@@ -1,0 +1,21 @@
+# Wander / still (Task 27c-2): press W to shuffle off along a random heading, S to park. A wander
+# walks a random direction for a third of a second to a second and then picks another, turning to
+# face the way it goes; `still` drops the leg, halts any walk and keeps facing the nearest Player.
+
+when scene starts
+  print "WanderTest ready (W=wander S=still F=wander for 3 s)"
+
+when W is pressed
+  wander speed 0.5
+
+when F is pressed
+  wander speed 1 duration 3
+
+when S is pressed
+  still
+
+when every 1 seconds
+  if me is wandering
+    print "Wandering"
+  if me is still
+    print "Still"

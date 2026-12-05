@@ -32,6 +32,8 @@ public enum ConditionKind
     Crouched,
     Sprinting,
     Climbing,
+    Wandering,
+    Still,
     WeaponIs,
     AmmoIs,
     Reloading,
@@ -80,6 +82,8 @@ public static class Conditions
                 case "crouched": return ConditionKind.Crouched;
                 case "sprinting": return ConditionKind.Sprinting;
                 case "climbing": return ConditionKind.Climbing;
+                case "wandering": return ConditionKind.Wandering;
+                case "still": return ConditionKind.Still;
                 case "reloading": return ConditionKind.Reloading;
                 default: return ConditionKind.Unknown;
             }
@@ -529,6 +533,16 @@ public static class Conditions
             {
                 bool climbing = context.Sheet != null && context.Sheet.Climb != null;
                 return node.Negated ? !climbing : climbing;
+            }
+            case ConditionKind.Wandering:
+            {
+                bool wandering = context.Sheet != null && context.Sheet.Wander != null;
+                return node.Negated ? !wandering : wandering;
+            }
+            case ConditionKind.Still:
+            {
+                bool still = context.Sheet != null && context.Sheet.Still;
+                return node.Negated ? !still : still;
             }
             case ConditionKind.WeaponIs:
             {

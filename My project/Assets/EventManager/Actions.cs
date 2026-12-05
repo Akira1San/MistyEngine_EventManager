@@ -87,6 +87,8 @@ public enum ActionVerb
     StopClimbing,
     Grab,
     StopGrab,
+    Wander,
+    Still,
 }
 
 public class ActionSpec
@@ -266,6 +268,36 @@ public static class Actions
                 spec.Leftover = Join(words, 0, words.Count);
                 break;
             }
+
+            case "wander":
+            {
+                // `wander` / `wander speed <n|my Speed>` / `wander speed 1 duration 2` (Flax
+                // ActionWords `wander`): a fresh random heading every third of a second to a second,
+                // or for the authored duration. The walking itself happens in the tick.
+                spec.Verb = ActionVerb.Wander;
+                int wanderIndex = 1;
+                if (IsWord(words, wanderIndex, "speed"))
+                    wanderIndex += 1 + ReadAmount(words, wanderIndex + 1, spec);
+                if (IsWord(words, wanderIndex, "duration"))
+                {
+                    if (!IsNumber(words, wanderIndex + 1))
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                        break;
+                    }
+                    spec.Duration = words[wanderIndex + 1].Number;
+                    wanderIndex += 2;
+                }
+                spec.Leftover = wanderIndex < words.Count ? Join(words, wanderIndex, words.Count) : "";
+                break;
+            }
+
+            case "still":
+                // `still` — park and keep facing the target (Flax `ActionVerb.Still`).
+                spec.Verb = ActionVerb.Still;
+                spec.Leftover = words.Count > 1 ? Join(words, 1, words.Count) : "";
+                break;
 
             case "grab":
             {

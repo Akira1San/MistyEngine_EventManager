@@ -949,7 +949,7 @@ Split into four (read the original source first — see the porting-fidelity not
 
 ##### 27c-1 — Traversal (climb / grab)
 
-**Status: DONE** — re-read against `Jump.cs` (`StartClimb`/`StopClimb`/`LadderHeight`), the ladder block in `Step.cs`, `PhysicsMovement.ClimbStep`/`ClimbFinished`, `PhysicsGrab.cs` and `GrabSpring.cs`. `climb <thing>` / `climb down <thing>` / `climb <thing> speed <n|my ClimbSpeed>` / `stop climbing` and `me is climbing`; `grab <thing>` / `stop grabbing` with `my GrabDistance`, `my GrabBreak` and the `my Grabbed` mirror. Verified by compiling every source (0 errors) and a 54-check headless harness over the parse, the climb arithmetic, the spring arithmetic, the condition and the registry, plus a sweep of all 47 shipped `.events` files (0 unknown conditions). Play-mode behaviour is unverified — see the notes.
+**Status: DONE** — re-read against `Jump.cs` (`StartClimb`/`StopClimb`/`LadderHeight`), the ladder block in `Step.cs`, `PhysicsMovement.ClimbStep`/`ClimbFinished`, `PhysicsGrab.cs` and `GrabSpring.cs`. `climb <thing>` / `climb down <thing>` / `climb <thing> speed <n|my ClimbSpeed>` / `stop climbing` and `me is climbing`; `grab <thing>` / `stop grabbing` with `my GrabDistance`, `my GrabBreak` and the `my Grabbed` mirror. Verified by compiling every source (0 errors) and a 54-check headless harness over the parse, the climb arithmetic, the spring arithmetic, the condition and the registry, plus a sweep of all 47 shipped `.events` files (0 unknown actions or conditions, via `Tools/SheetSweep`). Play-mode behaviour is unverified — see the notes.
 - [x] `Climb.cs` — `Step`/`Finished`/`Pace`/`Height`, pure and in metres (1.5 m/s, 4 m, span swapped if written backwards)
 - [x] `GrabSpring.cs` — Flax's spring ported verbatim in metres (`Acceleration`, `GravityCompensation`, `Distance`, `IsBroken`, `PositiveOr`), 1.2 m hold, 2 m break, 100/20, 40 m/s² cap
 - [x] `SheetInstance.cs` — `ClimbState` / `GrabState` and the `Climb` / `Grab` fields (Flax's `Climbs` / `Grabs` tables, kept on the sheet)
@@ -974,10 +974,23 @@ Split into four (read the original source first — see the porting-fidelity not
 - Unverified in Play: that the climber visibly rides the ladder, that the hold point sits 1.2 m in front of the holder at its own height, and that the break distance feels right. The spring maths is checked, the transform wiring is not.
 
 ##### 27c-2 — Wander / still (TK)
-`wander speed <n> [duration <s>]` (random heading, 0.33–1s legs), `still` (park + face target); `me is wandering` / `me is still`; a real move clears both.
-- Registry: the `me is wandering` / `me is still` condition rows are deleted until the words exist (they now parse as `Unknown` and warn); the `wander` / `still` action rows are still ahead of the code and go with this pass.
-- Source: `Runtime/Wandering.cs`, `Bridge/FlaxActions/FlaxActions.Movement.cs`, `Task 16 — TK4 Feature Parity.md`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`.
+
+**Status: DONE** — re-read against `Runtime/Wandering.cs`, `FlaxActions.Movement.cs` (`StepWanderers`) and `FlaxActions.Execute.cs`. `wander` / `wander speed <n|my Speed>` / `wander speed <n> duration <s>` walks a random heading for a third of a second to a second (or the authored duration), then picks another; `still` parks the actor, halts its NavMesh walk and keeps it facing the nearest Player; `me is wandering` / `me is still` read the state, with `me is not …` for free from the shared state table; a real `move` / `goto` / `teleport` clears both. Verified by compiling every source (0 errors), a 44-check headless harness (parse, leg timing/heading maths, condition shapes, registry) and a sweep of all 48 shipped `.events` files (0 unknown actions or conditions, via `Tools/SheetSweep`).
+- [x] `Wanderer.cs` — `WanderLeg`, `RandomAngle`, `LegSeconds`, `Start`, `Advance`, `Direction`, pure and in metres (0.05 m/s default, 1/3–1 s legs, 0° = forward)
+- [x] `SheetInstance.cs` — `Wander` / `Still` / `StillTarget` (Flax's `Wanderer` tables, kept on the sheet)
+- [x] `Actions.cs` — `Wander`/`Still` verbs and parse (`wander [speed <value>] [duration <s>]`, `still`)
+- [x] `EventRuntime.cs` — apply, `TickWander` (leg advance, wall probe, facing), `ClearWander` on every real move, `StopAgent`, `NearestPlayer`
+- [x] `Conditions.cs` — `Wandering` / `Still`
+- [x] `Parser/WordRegistry.cs` — both action rows rewritten, both condition rows added
+- [x] `WanderTest.events`
+
+**Notes**
+- Flax's default pace is 5 cm/s, which is 0.05 m/s here — a shuffle, so a sheet that wants a real one writes a speed (`wander speed 0.5` is the old 50 cm/s guard).
+- Legs are timed in seconds, as in Flax after the guard complaint: a frame-counted leg read as a body standing still at editor frame rates.
+- The wall probe is a flat ray one step plus 2 cm ahead (Flax's `WanderProbe`); a blocked leg rolls a new heading, and the body only turns when the new heading is walkable, so a body pinned to a wall cannot spin in place.
+- Flax also steers a wanderer back onto the NavMesh when it drifts off (`WanderNavMeshLeash`, 50 cm). That is not ported: Misty's `goto` already falls back to a straight line when there is no baked mesh, and a wander is straight-line by design.
+- Unverified in Play: that the shuffle reads as wandering rather than twitching, and that the facing turn looks right. The leg timing and headings are checked; the transform wiring is not.
+- The sheet sweep now lives in the repo instead of being rebuilt per task: `dotnet run --project "My project/Tools/SheetSweep/SheetSweep.csproj"` parses every shipped `.events`, asks `Actions.Parse` about every action line and `Conditions.Parse` about every condition, prints `file:line` for each one that comes back unknown, and exits 1 if any do. Run it after touching the action or condition grammar.
 
 ##### 27c-3 — Checkpoint / respawn
 `save checkpoint` (writes `CheckpointX/Y/Z/Yaw` per-actor vars), `respawn at <thing>` (same warp as `teleport`).

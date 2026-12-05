@@ -438,6 +438,7 @@ public partial class EventRuntime
         TickStamina(delta);
         TickClimbs(delta);
         TickGrabs(delta);
+        TickWander(delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
@@ -930,6 +931,140 @@ public partial class EventRuntime
             double ay = GrabSpring.Acceleration(bodyPosition.y, velocity.y, holdPoint.y, grab.Strength, grab.Damping)
                       + GrabSpring.GravityCompensation(Physics.gravity.y);
             grab.Body.AddForce(new Vector3((float)ax, (float)ay, (float)az) * grab.Body.mass, ForceMode.Force);
+        }
+    }
+
+    /// <summary>`wander` and `still` are two halves of one mode pair: a real move ends both
+    /// (Flax <c>Wanderer.Clear</c>), so a sheet can switch between them freely.</summary>
+    private static void ClearWander(SheetInstance sheet)
+    {
+        if (sheet == null)
+            return;
+        sheet.Wander = null;
+        sheet.Still = false;
+        sheet.StillTarget = null;
+    }
+
+    /// <summary>
+    /// Halts or releases an actor's NavMesh walk, which is what `still` has to do beyond dropping the
+    /// wander leg — the agent would otherwise keep following the order it was last given.
+    /// </summary>
+    private static void StopAgent(GameObject actor, bool stop)
+    {
+        NavMeshAgent agent = actor != null ? actor.GetComponent<NavMeshAgent>() : null;
+        if (agent == null)
+            return;
+        if (stop)
+        {
+            agent.ResetPath();
+            agent.isStopped = true;
+        }
+        else if (agent.isStopped)
+            agent.isStopped = false;
+    }
+
+    /// <summary>The nearest actor tagged `Player`, or null — what `still` faces when the sheet names
+    /// nobody (Flax resolves `nearest Player`).</summary>
+    private GameObject NearestPlayer(GameObject me)
+    {
+        if (me == null)
+            return null;
+        GameObject best = null;
+        double bestDistance = double.MaxValue;
+        Vector3 here = me.transform.position;
+        foreach (object candidate in World.Actors())
+        {
+            GameObject go = candidate as GameObject;
+            if (go == null || go == me || !World.HasTag(go, "Player"))
+                continue;
+            double distance = (go.transform.position - here).magnitude;
+            if (distance >= bestDistance)
+                continue;
+            bestDistance = distance;
+            best = go;
+        }
+        return best;
+    }
+
+    /// <summary>Turn a body to walk along a flat heading, the way `goto ... facing forward` does — a
+    /// wanderer that slides sideways reads as a bug.</summary>
+    private static void FaceHeading(GameObject actor, Vector3 heading)
+    {
+        if (actor == null)
+            return;
+        Vector3 flat = new Vector3(heading.x, 0f, heading.z);
+        if (flat.sqrMagnitude < 1e-8f)
+            return;
+        actor.transform.rotation = Quaternion.LookRotation(flat.normalized);
+    }
+
+    /// <summary>
+    /// True when something solid that is not this actor sits within <paramref name="distance"/> along
+    /// the heading. A transform move ignores colliders, so a wanderer would otherwise walk into a
+    /// wall — and a body inside geometry loses line of sight, which reads as "the guard can't see
+    /// me" (Flax's `WanderBlocked`).
+    /// </summary>
+    private static bool WallAheadOf(GameObject actor, Vector3 heading, float distance)
+    {
+        if (actor == null || distance <= 0f)
+            return false;
+        Vector3 flat = new Vector3(heading.x, 0f, heading.z);
+        if (flat.sqrMagnitude < 1e-8f)
+            return false;
+        flat = flat.normalized;
+        if (!Physics.Raycast(actor.transform.position, flat, out RaycastHit hit, distance))
+            return false;
+        Transform hitTransform = hit.transform;
+        for (Transform t = hitTransform; t != null; t = t.parent)
+            if (t.gameObject == actor)
+                return false; // its own collider, or a child's
+        return true;
+    }
+
+    /// <summary>
+    /// One tick of `wander` and `still` (Flax `StepWanderers`): a wandering actor walks its leg's
+    /// heading and turns to face it, taking a fresh random heading when the leg runs out or a wall is
+    /// in the way; a still actor stands where it is and keeps facing its target.
+    /// </summary>
+    private void TickWander(double delta)
+    {
+        if (delta <= 0.0)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
+            GameObject actor = sheet.Actor;
+            if (sheet.Wander != null)
+            {
+                WanderLeg leg = sheet.Wander;
+                // Time the leg first, so an expired one is replaced before this tick's heading is read.
+                Wanderer.Advance(leg, delta);
+                double step = leg.Speed * delta;
+                Vector3 heading = Wanderer.Direction(leg.AngleDegrees);
+                if (WallAheadOf(actor, heading, (float)(step + Wanderer.ProbeMargin)))
+                {
+                    // A wall in front ends the leg instead of walking through it. Turn to face the new
+                    // heading only when it is walkable: turning on every blocked tick is what makes a
+                    // body pinned to a wall spin in place.
+                    leg.AngleDegrees = Wanderer.RandomAngle();
+                    heading = Wanderer.Direction(leg.AngleDegrees);
+                    if (!WallAheadOf(actor, heading, (float)(step + Wanderer.ProbeMargin)))
+                        FaceHeading(actor, heading);
+                    continue;
+                }
+                actor.transform.position += heading * (float)step;
+                FaceHeading(actor, heading);
+                continue;
+            }
+            if (sheet.Still && Present(sheet.StillTarget))
+            {
+                Vector3 d = sheet.StillTarget.transform.position - actor.transform.position;
+                d.y = 0f;
+                if (d.sqrMagnitude > 1e-6f)
+                    FaceHeading(actor, d.normalized);
+            }
         }
     }
 
@@ -2107,9 +2242,13 @@ public partial class EventRuntime
                     ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
                     : spec.Number;
                 go.transform.position += dir * (float)pace * speedFactor * Misty.Time.deltaTime;
+                // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
+                ClearWander(context.Sheet);
                 break;
             }
             case ActionVerb.StopMoving:
+                // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
+                ClearWander(context.Sheet);
                 break;
             case ActionVerb.Turn:
             {
@@ -2170,6 +2309,10 @@ public partial class EventRuntime
                 if (speed <= 0)
                     speed = 1.0;
                 double stop = spec.HasStop ? spec.StopDistance : 0.0;
+                // A real move ends the wander and the still park (Flax `Wanderer.Clear`), before the
+                // walk is issued so an agent re-enabled below can take the order.
+                ClearWander(context.Sheet);
+                StopAgent(me, false);
                 if (!World.SetDestination(me, target, speed, stop))
                 {
                     if (warnedActions.Add("goto-noagent"))
@@ -2191,6 +2334,7 @@ public partial class EventRuntime
                     // A warp is one jump no spring can follow, so anything this actor was holding —
                     // or being held in — is dropped first (Flax `ForgetGrab`).
                     ForgetGrab(target);
+                    ClearWander(SheetForActor(target));
                 }
                 break;
             }
@@ -2712,6 +2856,44 @@ public partial class EventRuntime
             case ActionVerb.StopGrab:
                 StopGrab(context.Sheet);
                 break;
+            case ActionVerb.Wander:
+            {
+                // `wander speed <n> [duration <s>]` (Flax `ActionVerb.Wander`): start a leg; the
+                // walking is one tick at a time in TickWander.
+                GameObject me = context.Me;
+                if (me == null || context.Sheet == null)
+                {
+                    if (warnedActions.Add("wander:nome"))
+                        Debug.Log("EventRuntime: wander needs to run on an actor's sheet — the global Game sheet has no body to walk.");
+                    break;
+                }
+                double speed = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.HasNumber ? spec.Number : Wanderer.DefaultSpeed;
+                context.Sheet.Wander = Wanderer.Start(speed, spec.Duration);
+                // A wander is a real move, so it ends `still` — and lets a stopped agent walk again.
+                context.Sheet.Still = false;
+                context.Sheet.StillTarget = null;
+                StopAgent(me, false);
+                break;
+            }
+            case ActionVerb.Still:
+            {
+                // `still` (Flax `ActionVerb.Still`): stop wandering, halt any walk, and keep facing the
+                // nearest Player — an explicit `face Player` later just replaces this tracker.
+                GameObject me = context.Me;
+                if (me == null || context.Sheet == null)
+                {
+                    if (warnedActions.Add("still:nome"))
+                        Debug.Log("EventRuntime: still needs to run on an actor's sheet — the global Game sheet has no body to park.");
+                    break;
+                }
+                context.Sheet.Wander = null;
+                context.Sheet.Still = true;
+                context.Sheet.StillTarget = NearestPlayer(me);
+                StopAgent(me, true);
+                break;
+            }
             case ActionVerb.PlayAnimation:
             {
                 GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
