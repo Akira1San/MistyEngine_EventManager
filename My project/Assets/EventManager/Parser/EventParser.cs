@@ -244,8 +244,19 @@ namespace Game
                 throw new ParseException("this `when` line has nothing indented under it — an event needs at least one line (indented 2 spaces) saying what happens", anchorLine);
             }
             pos++;
+            ParseBody(ev.Body);
+            return ev;
+        }
+
+        /// <summary>Parses one body level (2-space indent). A deeper <see cref="TokenType.Indent"/> attaches a
+        /// nested block to the preceding <c>if</c>/<c>unless</c>/<c>otherwise</c> line; a <see cref="TokenType.Dedent"/>
+        /// ends this level.</summary>
+        private void ParseBody(List<BodyLineNode> body)
+        {
             while (true)
             {
+                if (pos >= tokens.Count)
+                    break;
                 var t = tokens[pos];
                 if (t.Type == TokenType.Dedent)
                 {
@@ -260,10 +271,19 @@ namespace Game
                     continue;
                 }
                 if (t.Type == TokenType.Indent)
-                    throw TooDeep(t);
-                ev.Body.Add(ParseBodyLine(ev.Body));
+                {
+                    pos++;
+                    if (body.Count == 0)
+                        throw new ParseException("this indented block needs an `if`/`unless`/`otherwise` line right above it", t.Line);
+                    BodyLineNode parent = body[body.Count - 1];
+                    if (!parent.IsCondition && !parent.IsOtherwise)
+                        throw new ParseException("this indented block needs an `if`/`unless`/`otherwise` line right above it", t.Line);
+                    parent.Body = new List<BodyLineNode>();
+                    ParseBody(parent.Body);
+                    continue;
+                }
+                body.Add(ParseBodyLine(body));
             }
-            return ev;
         }
 
         private ParseException TooDeep(Token indentToken)

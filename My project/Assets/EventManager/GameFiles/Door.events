@@ -1,0 +1,18 @@
+when scene starts
+  set my doorOpen to 0
+  print "Door ready (E near toggles open/close)"
+
+when E is pressed
+  if Player is near "Sliding Door Frame" by 4
+    if my doorOpen is 0
+      animate "Left Door" move x -0.8 over 0.6
+      animate "Right Door" move x 0.8 over 0.6
+      set my doorOpen to 1
+      print "Door: opening"
+    otherwise
+      animate "Left Door" move x 0.8 over 0.6
+      animate "Right Door" move x -0.8 over 0.6
+      set my doorOpen to 0
+      print "Door: closing"
+  otherwise
+    print "Door: Player NOT near"

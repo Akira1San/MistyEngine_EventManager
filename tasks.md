@@ -1190,6 +1190,20 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Inventory is a per-actor bag (list of item names + counts) + an optional 2-D grid; the bag is the source of truth, the grid is a view.
 - Dialogue files are data (`Dialogue_<name>.events`), parsed by the existing `DialogueFileParser`.
 
+### 49. Nested `if`/`otherwise` blocks (indentation)
+
+**Status: DONE** — nested blocks now work via 2-spaces-per-level indentation (4 spaces = level 2, 6 = level 3; tabs are still rejected by the lexer). A body `if`/`unless`/`otherwise` can carry an indented block, conditions nest, and each level's `otherwise` pairs with its own `if`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `Parser/Ast.cs` — `BodyLineNode.Body` (nested block)
+- [x] `Parser/EventParser.cs` — `ParseBody` recurses on `Indent`, attaches the block to the preceding `if`/`unless`/`otherwise` (replaces the old `TooDeep` rejection); `ValidateOtherwise` works per level
+- [x] `EventRuntime.cs` — `RunBody` is recursive (body list + `bool` stop) with a per-level `conditionGate`; `RunStatement` threads the body; `PendingRun.Body` so nested `wait`s resume into the right block
+- [x] `DialogueTalk.cs` — `RunStatements` builds a body list for the new `RunStatement` signature
+- [x] `Door.events` — nested `if Player is near …` → `if my doorOpen is 0` … `otherwise` … `otherwise` (near + state, no drift)
+
+**Notes**
+- Indentation is 2 spaces per level (the lexer rejects tabs and non-multiples of 2). A deeper block must sit under an `if`/`unless`/`otherwise` line.
+- `when` lines are still top-level (an event never nests inside another event).
+- Files: `Parser/Ast.cs`, `Parser/EventParser.cs`, `EventRuntime.cs`, `DialogueTalk.cs`, `GameFiles/Door.events`.
+
 ## Open notes
 
 - Misty C# scripts are compiled into one `Assembly-CSharp.dll` (~0.2 s, recompiled on save). Play won't start while there are compile errors.

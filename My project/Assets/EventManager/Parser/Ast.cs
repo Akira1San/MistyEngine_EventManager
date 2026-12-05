@@ -29,6 +29,8 @@ namespace Game
         /// <summary><c>otherwise</c>/<c>else</c>: runs when the condition line above it was false.</summary>
         public bool IsOtherwise;
         public StatementNode Statement;
+        /// <summary>Nested block indented under an <c>if</c>/<c>unless</c>/<c>otherwise</c> line (null when the line has no block).</summary>
+        public List<BodyLineNode> Body;
     }
 
     public abstract class StatementNode

@@ -287,7 +287,7 @@ public partial class EventRuntime
                 Runtime = this,
                 Sheet = sheet,
             };
-            RunBody(sheet, run.EventIndex, run.LineIndex, run.Gate, run.ConditionGate, context);
+            RunBody(sheet, run.EventIndex, run.Body, run.LineIndex, run.Gate, run.ConditionGate, context);
         }
     }
 
@@ -642,12 +642,11 @@ public partial class EventRuntime
             Runtime = this,
             Sheet = sheet,
         };
-        RunBody(sheet, eventIndex, 0, true, true, context);
+        RunBody(sheet, eventIndex, sheet.Program.Events[eventIndex].Body, 0, true, true, context);
     }
 
-    private void RunBody(SheetInstance sheet, int eventIndex, int startIndex, bool gate, bool conditionGate, EventContext context)
+    private bool RunBody(SheetInstance sheet, int eventIndex, List<BodyLineNode> body, int startIndex, bool gate, bool conditionGate, EventContext context)
     {
-        List<BodyLineNode> body = sheet.Program.Events[eventIndex].Body;
         for (int i = startIndex; i < body.Count; i++)
         {
             BodyLineNode line = body[i];
@@ -665,21 +664,26 @@ public partial class EventRuntime
                     result = !result;
                 conditionGate = result;
                 gate = conditionGate;
+                if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
+                    return true;
                 continue;
             }
             if (line.IsOtherwise)
             {
                 gate = !conditionGate;
+                if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
+                    return true;
                 continue;
             }
             if (!gate)
                 continue;
-            if (line.Statement != null && RunStatement(sheet, eventIndex, line, i, gate, conditionGate, context))
-                return;
+            if (line.Statement != null && RunStatement(sheet, eventIndex, body, line, i, gate, conditionGate, context))
+                return true;
         }
+        return false;
     }
 
-    private bool RunStatement(SheetInstance sheet, int eventIndex, BodyLineNode line, int lineIndex, bool gate, bool conditionGate, EventContext context)
+    private bool RunStatement(SheetInstance sheet, int eventIndex, List<BodyLineNode> body, BodyLineNode line, int lineIndex, bool gate, bool conditionGate, EventContext context)
     {
         StatementNode statement = line.Statement;
         if (statement is AddNode add)
@@ -965,6 +969,7 @@ public partial class EventRuntime
                     Gate = gate,
                     ConditionGate = conditionGate,
                     ResumeAt = Time + seconds,
+                    Body = body,
                 });
                 return true;
             }

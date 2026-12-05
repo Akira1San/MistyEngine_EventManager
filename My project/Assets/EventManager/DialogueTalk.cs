@@ -29,10 +29,12 @@ public partial class EventRuntime
         SheetInstance sheet = context.Sheet;
         if (sheet == null)
             return;
+        var body = new List<BodyLineNode>();
         for (int i = 0; i < statements.Count; i++)
+            body.Add(new BodyLineNode { Line = statements[i].Line, Statement = statements[i] });
+        for (int i = 0; i < body.Count; i++)
         {
-            var line = new BodyLineNode { Line = statements[i].Line, Statement = statements[i] };
-            if (RunStatement(sheet, 0, line, i, true, true, context))
+            if (RunStatement(sheet, 0, body, body[i], i, true, true, context))
                 break;
         }
     }
