@@ -183,6 +183,36 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "reload") && Is(words, 1, "completes"))
             return new TriggerDescriptor { Kind = TriggerKind.ReloadComplete };
 
+        // `when me touches <thing>` — the moment this actor comes into contact with anything
+        // (Task 38g). Flax keyed this off a physics material; the port has none, so the thing is
+        // an actor name and contact is the same 0.5 m the `me is touching` condition uses.
+        if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches"))
+            return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireName = trigger[2].Text };
+        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 3, "by") &&
+            trigger[4].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Touches,
+                RequireName = trigger[2].Text,
+                Distance = trigger[4].Number,
+                HasDistance = true,
+            };
+
+        // `when me touches any <tag>` — any actor carrying that tag, so a bullet reacts to every
+        // enemy instead of one hardcoded name (Task 38g). The tag is Misty's own `tag` field, the
+        // closest thing the engine has to the physics material Flax keyed contact off.
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "any"))
+            return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireTag = trigger[3].Text };
+        if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "any") &&
+            Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Touches,
+                RequireTag = trigger[3].Text,
+                Distance = trigger[5].Number,
+                HasDistance = true,
+            };
+
         if (baseEnd == 3 && Is(words, 0, "all") && Is(words, 1, "enemies") && Is(words, 2, "dead"))
             return new TriggerDescriptor { Kind = TriggerKind.AllEnemiesDead };
 

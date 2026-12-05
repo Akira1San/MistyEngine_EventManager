@@ -11,13 +11,69 @@ public class EventContext
     public EventRuntime Runtime;
     public SheetInstance Sheet;
 
+    /// <summary>
+    /// The owner a variable really has. The parser hands a `set`/`add`/`deduct` target through as
+    /// one flat name (<c>my hp</c>, <c>other's damage</c>) while a condition splits it into owner +
+    /// name, so the two spellings used to address *different* variables — `set my hp to 3` wrote a
+    /// global literally called "my hp" that `my hp is lower than 20` never saw. Peeling the prefix
+    /// here is what makes the write and the read the same variable.
+    /// </summary>
+    public static VariableValue Normalize(VariableValue variable)
+    {
+        if (variable == null || !string.IsNullOrEmpty(variable.Owner) || string.IsNullOrEmpty(variable.Name))
+            return variable;
+        string name = variable.Name;
+        // `my bag` is its own computed read (`ReadMy` handles the inventory), not a local called
+        // "bag", so it is left alone.
+        if (name.StartsWith("my ", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(name, "my bag", StringComparison.OrdinalIgnoreCase))
+            return new VariableValue
+            {
+                Line = variable.Line,
+                Owner = "my",
+                Name = name.Substring(3),
+                Negated = variable.Negated,
+            };
+        if (name.StartsWith("other's ", StringComparison.OrdinalIgnoreCase))
+            return new VariableValue
+            {
+                Line = variable.Line,
+                Owner = "other",
+                Name = name.Substring(8),
+                Negated = variable.Negated,
+            };
+        if (name.StartsWith("global ", StringComparison.OrdinalIgnoreCase))
+            return new VariableValue
+            {
+                Line = variable.Line,
+                Name = name.Substring(7),
+                Negated = variable.Negated,
+            };
+        return variable;
+    }
+
     public ValueBox Read(VariableValue variable)
     {
+        variable = Normalize(variable);
         ValueBox box;
         if (variable.Owner == "my" || variable.Owner == "me")
             box = ReadMy(variable.Name);
         else if (variable.Owner == "other")
-            box = Sheet.Variables.GetLocal(Other, variable.Name);
+        {
+            // `other's damage` on a victim's sheet reads the *other actor's* store — the port keeps
+            // one EventVariables per sheet, so a bullet's stamped number lives on the bullet's
+            // sheet, not the sheet that is running (Task 38g). The acting sheet's own store is
+            // tried first, which is what a `set other's hp` write lands in.
+            box = new ValueBox();
+            if (Sheet.Variables.HasLocal(Other, variable.Name))
+                box = Sheet.Variables.GetLocal(Other, variable.Name);
+            else
+            {
+                SheetInstance otherSheet = Runtime != null ? Runtime.SheetForActor(Other as GameObject) : null;
+                if (otherSheet != null && otherSheet.Variables.HasLocal(Other, variable.Name))
+                    box = otherSheet.Variables.GetLocal(Other, variable.Name);
+            }
+        }
         else if (string.IsNullOrEmpty(variable.Owner) && variable.Name == "my bag")
             box = ReadMy("bag");
         else
@@ -72,6 +128,7 @@ public class EventContext
 
     public void Write(VariableValue variable, ValueBox box)
     {
+        variable = Normalize(variable);
         if (variable.Owner == "my" || variable.Owner == "me")
             Sheet.Variables.SetLocal(Me, variable.Name, box);
         else if (variable.Owner == "other")
@@ -564,6 +621,8 @@ public partial class EventRuntime
                 continue;
             TriggerDescriptor trigger = sheet.Triggers[i];
             bool fired = false;
+            // The actor a poll trigger matched this tick (a touch), handed to the event as `other`.
+            object firedOther = null;
             switch (trigger.Kind)
             {
                 case TriggerKind.KeyHeld:
@@ -637,6 +696,51 @@ public partial class EventRuntime
                         break;
                     sheet.ReloadSeen[i] = completed;
                     fired = true;
+                    break;
+                }
+                case TriggerKind.Touches:
+                {
+                    // `when me touches <thing>` / `when me touches any <tag>` — the moment of
+                    // contact, fired once per touch (Task 38g). Contact is the same distance
+                    // `me is touching` uses. A tag matches every actor carrying it, and the one
+                    // actually touched rides along as `other`, so the event does not have to
+                    // spell out which enemy it hit.
+                    object subject = ResolveTriggerSubject(trigger, context);
+                    object touched = null;
+                    if (subject != null)
+                    {
+                        if (!string.IsNullOrEmpty(trigger.RequireTag))
+                        {
+                            IReadOnlyList<object> candidates = World.ActorsWithTag(trigger.RequireTag);
+                            for (int c = 0; c < candidates.Count; c++)
+                            {
+                                object candidate = candidates[c];
+                                // My own body parts carry the tag too when a prefab tags its
+                                // children, and touching yourself is not a hit.
+                                if (candidate == null || candidate == subject || World.IsDescendantOf(candidate, subject))
+                                    continue;
+                                if (IsTouch(subject, candidate, trigger))
+                                {
+                                    touched = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            object target = World.FindActor(trigger.RequireName);
+                            if (target != null && IsTouch(subject, target, trigger))
+                                touched = target;
+                        }
+                    }
+                    WatchState state = sheet.Watch[i];
+                    bool touching = touched != null;
+                    bool wasTouching = state.HasValue && state.LastValue > 0;
+                    fired = touching && !wasTouching;
+                    state.LastValue = touching ? 1 : 0;
+                    state.HasValue = true;
+                    if (fired)
+                        firedOther = touched;
                     break;
                 }
                 case TriggerKind.PathBlocked:
@@ -807,8 +911,15 @@ public partial class EventRuntime
                 }
             }
             if (fired && ExtraConditionsPass(trigger, context))
-                RunEvent(sheet, i, null);
+                RunEvent(sheet, i, firedOther != null ? new PushSignal { Kind = TriggerKind.Touches, Other = firedOther } : null);
         }
+    }
+
+    private bool IsTouch(object subject, object target, TriggerDescriptor trigger)
+    {
+        return trigger.HasDistance
+            ? World.Distance2D(subject, target) <= trigger.Distance
+            : World.IsTouching(subject, target);
     }
 
     private static bool PickMatches(SheetInstance sheet, string name)
@@ -962,6 +1073,16 @@ public partial class EventRuntime
 
     public void SendMessage(string name, string toName)
     {
+        SendMessage(name, toName, null);
+    }
+
+    /// <summary>
+    /// Raises <c>message "&lt;name&gt;"</c> on the sheets of the matching actors. The
+    /// <paramref name="sender"/> rides along as `other`, so a receiving sheet can read
+    /// `other's damage` — a bullet's hit carries the number its weapon stamped on it (Task 38g).
+    /// </summary>
+    public void SendMessage(string name, string toName, GameObject sender)
+    {
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
@@ -969,7 +1090,12 @@ public partial class EventRuntime
                 continue;
             if (!string.IsNullOrEmpty(toName) && !string.Equals(sheet.Actor.name, toName, System.StringComparison.OrdinalIgnoreCase))
                 continue;
-            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.MessageArrives, Name = name });
+            sheet.PushQueue.Enqueue(new PushSignal
+            {
+                Kind = TriggerKind.MessageArrives,
+                Name = name,
+                Other = sender,
+            });
         }
     }
 
@@ -977,6 +1103,12 @@ public partial class EventRuntime
     {
         if (string.IsNullOrEmpty(to) || to == "all")
             return "";
+        if (to == "other")
+        {
+            // `send message "damage" to other` — the actor the trigger matched, so a touch or a
+            // sighting can answer whoever it was without naming them (Task 38g).
+            return context.Other != null ? World.NameOf(context.Other) : "";
+        }
         if (to == "nearest")
         {
             GameObject nearest = null;
@@ -1453,7 +1585,12 @@ public partial class EventRuntime
                     if (context.Sheet.Sprinting)
                         stance *= 1.5f;
                 }
-                go.transform.position += dir * (float)spec.Number * stance * Misty.Time.deltaTime;
+                // The pace may be a literal or a value: `move forward speed my BulletSpeed` lets one
+                // sheet drive every projectile at the speed its weapon stamped on it (Task 38g).
+                double pace = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.Number;
+                go.transform.position += dir * (float)pace * stance * Misty.Time.deltaTime;
                 break;
             }
             case ActionVerb.StopMoving:
@@ -1603,7 +1740,7 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.SendMessage:
-                SendMessage(spec.Thing, ResolveMessageTarget(context, spec.To));
+                SendMessage(spec.Thing, ResolveMessageTarget(context, spec.To), context.Me);
                 break;
             case ActionVerb.PlaySound:
             {
@@ -2805,6 +2942,13 @@ public partial class EventRuntime
         if (string.IsNullOrEmpty(held) && warnedActions.Add("weapon-none:" + line))
             Debug.Log("EventRuntime: `" + line + "` needs a weapon — set one first with \"set weapon to \\\"Pistol\\\"\"");
         return held ?? "";
+    }
+
+    /// <summary>The sheet driving an actor, or null when it has none — used for cross-sheet reads
+    /// like `other's damage` on a victim's sheet (Task 38g).</summary>
+    public SheetInstance SheetForActor(GameObject actor)
+    {
+        return actor != null ? SheetFor(actor) : null;
     }
 
     private static GameObject ResolveActor(EventContext context, string name)

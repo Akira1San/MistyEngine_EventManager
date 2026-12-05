@@ -5,5 +5,10 @@ when every 0.5 seconds
   face Player
   move forward speed 2
 
+when message "damage" arrives
+  add -other's damage to my hp
+  my hp is lower than 1
+  destroy me
+
 when message "die" arrives
   destroy me

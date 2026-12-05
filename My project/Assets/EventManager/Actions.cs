@@ -169,6 +169,17 @@ public static class Actions
                     spec.Number = words[3].Number;
                     spec.HasNumber = true;
                 }
+                else if (IsWord(words, 2, "speed") && words.Count >= 4)
+                {
+                    // `move forward speed my BulletSpeed` — a bullet's pace is stamped on it by
+                    // the weapon, so one sheet serves every projectile (Task 38g).
+                    if (IsWord(words, 3, "my") && words.Count >= 5)
+                        spec.AmountNode = new VariableValue { Owner = "my", Name = words[4].Text };
+                    else if (IsWord(words, 3, "my") || IsWord(words, 3, "other"))
+                        spec.AmountNode = new VariableValue { Owner = words[3].Text, Name = words.Count >= 5 ? words[4].Text : "" };
+                    else
+                        spec.AmountNode = new VariableValue { Name = words[3].Text };
+                }
                 break;
 
             case "stop":

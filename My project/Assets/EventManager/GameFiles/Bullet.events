@@ -1,0 +1,16 @@
+when every 0.02 seconds
+  my Life is higher than 0
+  my BulletSpeed is higher than 0
+  move forward speed my BulletSpeed
+
+when every 0.05 seconds
+  my Life is higher than 0
+  add -0.05 to my TimeLeft
+
+when every 0.05 seconds
+  my TimeLeft is lower than 0
+  destroy me
+
+when me touches any Enemy
+  send message "damage" to other
+  destroy me

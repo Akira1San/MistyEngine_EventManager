@@ -42,6 +42,7 @@ public enum TriggerKind
     AllPlayersDead,
     PlayerPressed,
     ReloadComplete,
+    Touches,
 }
 
 public class TriggerDescriptor
@@ -49,6 +50,9 @@ public class TriggerDescriptor
     public TriggerKind Kind = TriggerKind.Unknown;
     public string Key = "";
     public string RequireName = "";
+    /// <summary>For <c>when me touches any &lt;tag&gt;</c>: the tag that matches, so contact does
+    /// not depend on one hardcoded actor name (Task 38g).</summary>
+    public string RequireTag = "";
     public double Seconds;
     public string WatchOwner = "";
     public string WatchName = "";
