@@ -76,6 +76,7 @@ namespace Game
             new WordEntry { Kind = "trigger", Word = "when self test ends", Example = "when self test ends", AltShape = "fires once, after every self-test case on every sheet has passed, failed or been skipped (Task 51 Part B)" },
             new WordEntry { Kind = "condition", Word = "capturing a key", Example = "capturing a key" },
             new WordEntry { Kind = "trigger", Word = "when all players dead", Example = "when all players dead" },
+            new WordEntry { Kind = "trigger", Word = "when player <n> <action> is pressed", Example = "when player 1 jump is pressed", AltShape = "per-player input — reads the key bound by `bind player <n> <action> to <key>` (single-word action here; use the `player <n> <action> is pressed` condition for multi-word)" },
             new WordEntry { Kind = "trigger", Word = "when tween <thing> ends", Example = "when tween PausePanel ends" },
             new WordEntry { Kind = "trigger", Word = "when text finishes", Example = "when text finishes", AltShape = "when text of <thing> finishes" },
             new WordEntry { Kind = "trigger", Word = "when state is <thing>", Example = "when state is chase" },

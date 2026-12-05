@@ -114,6 +114,18 @@ public static class TriggerClassifier
         if (baseEnd >= 3 && Is(words, 0, "state") && Is(words, 1, "is"))
             return new TriggerDescriptor { Kind = TriggerKind.StateIs, RequireName = Join(words, 2, baseEnd) };
 
+        int pIs = -1;
+        for (int i = 2; i < baseEnd; i++)
+        {
+            if (Is(words, i, "is"))
+            {
+                pIs = i;
+                break;
+            }
+        }
+        if (pIs > 2 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, baseEnd - 1, "pressed"))
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerPressed, PlayerId = (int)trigger[1].Number, RequireName = Join(words, 2, pIs) };
+
         if (baseEnd >= 3 && Is(words, baseEnd - 2, "is"))
         {
             string edge = words[baseEnd - 1];

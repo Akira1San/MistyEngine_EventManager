@@ -1118,7 +1118,7 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 **Notes**
 - Players are numbered; `player <n> joins` registers one, `dies`/`kills` mark dead and bump per-player versions (join/death/kill/score). `when all players dead` is an edge on a global version bumped when every joined player is dead.
 - `send message "…" to player <n>` resolves to that player's actor name (so only its sheet receives); `all` = everyone, `nearest` = nearest other player's actor.
-- Per-player input bindings are **not** implemented yet (the input layer is single-player); the player model here is the event/stat layer.
+- Per-player input bindings are covered by **Task 55** (the player model here is the event/stat layer).
 - Files: `TriggerTypes.cs`, `Triggers.cs`, `Conditions.cs`, `Actions.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`, `GameFiles/MultiplayerTest.events`.
 
 ### 45. Level progression
@@ -1249,6 +1249,21 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Indentation is 2 spaces per level (the lexer rejects tabs and non-multiples of 2). A deeper block must sit under an `if`/`unless`/`otherwise` line.
 - `when` lines are still top-level (an event never nests inside another event).
 - Files: `Parser/Ast.cs`, `Parser/EventParser.cs`, `EventRuntime.cs`, `DialogueTalk.cs`, `GameFiles/Door.events`.
+
+### 55. Per-player input bindings
+
+**Status: DONE** — each player's action maps to a key (via the existing `rebind`/`bind` store), and `when player <n> <action> is pressed` (trigger) / `player <n> <action> is pressed` / `is held` (conditions) read that key through `Input`. Verified by compiling every source — 0 errors.
+- [x] `TriggerTypes.cs` — `PlayerPressed`
+- [x] `Conditions.cs` — `PlayerPressed`/`PlayerHeld` (+ parse/eval)
+- [x] `Triggers.cs` — parse `when player <n> <action> is pressed`
+- [x] `EventRuntime.cs` — `PlayerActionDown`/`PlayerActionHeld` (bound key → `Input`); eval
+- [x] `Parser/WordRegistry.cs` — trigger row
+- [x] `PlayerInputTest.events` — P1 jump=Space, P2 jump=Return
+
+**Notes**
+- Bindings come from `bind player <n> <action> to <key>` (or `rebind` + host `bind`); the key is looked up per player+action and read with `Input.GetKeyDown`/`GetKey`.
+- Single-word actions in the trigger shape; use the condition form for multi-word actions. Both players share one keyboard, so give them different keys.
+- Files: `TriggerTypes.cs`, `Conditions.cs`, `Triggers.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`, `GameFiles/PlayerInputTest.events`.
 
 ## Open notes
 

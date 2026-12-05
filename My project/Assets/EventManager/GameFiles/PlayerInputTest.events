@@ -1,0 +1,16 @@
+when scene starts
+  bind player 1 jump to Space
+  bind player 2 jump to Return
+  print "PlayerInputTest ready (P1 jump=Space, P2 jump=Return)"
+
+when player 1 jump is pressed
+  print "Player 1 jumped"
+
+when player 2 jump is pressed
+  print "Player 2 jumped"
+
+when every 1 seconds
+  if player 1 jump is held
+    print "P1 holding jump"
+  if player 2 jump is held
+    print "P2 holding jump"

@@ -25,6 +25,8 @@ public enum ConditionKind
     Hears,
     Capturing,
     PlayerNear,
+    PlayerPressed,
+    PlayerHeld,
 }
 
 public class ConditionNode
@@ -140,6 +142,27 @@ public static class Conditions
                 System.Globalization.CultureInfo.InvariantCulture, out node.Distance);
             node.HasDistance = true;
             return node;
+        }
+
+        int pIs = -1;
+        for (int i = first + 2; i < toExclusive; i++)
+        {
+            if (words[i].Text == "is")
+            {
+                pIs = i;
+                break;
+            }
+        }
+        if (pIs > first + 2 && words[first].Text == "player" && words[first + 1].Type == TokenType.Number)
+        {
+            string edge = words[toExclusive - 1].Text;
+            if (edge == "pressed" || edge == "held")
+            {
+                node.Kind = (edge == "pressed") ? ConditionKind.PlayerPressed : ConditionKind.PlayerHeld;
+                int.TryParse(words[first + 1].Text, out node.PlayerId);
+                node.Thing = Join(words, first + 2, pIs);
+                return node;
+            }
         }
 
         int last = toExclusive - 1;
@@ -366,6 +389,10 @@ public static class Conditions
                 bool near = EventRuntime.PlayerNear(node.PlayerId, context.Me.transform.position, dist);
                 return node.Negated ? !near : near;
             }
+            case ConditionKind.PlayerPressed:
+                return EventRuntime.PlayerActionDown(node.PlayerId, node.Thing);
+            case ConditionKind.PlayerHeld:
+                return EventRuntime.PlayerActionHeld(node.PlayerId, node.Thing);
             default:
                 return false;
         }

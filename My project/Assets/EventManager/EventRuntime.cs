@@ -252,6 +252,22 @@ public partial class EventRuntime
     public static int BindingsVersion { get { return bindingsVersion; } }
     public static string BindingFor(string target) { return keyBindings.TryGetValue(target ?? "", out string k) ? k : ""; }
 
+    public static bool PlayerActionDown(int player, string action)
+    {
+        KeyCode code;
+        if (KeyNames.TryNormalize(BindingFor(player + " " + action), out code))
+            return Input.GetKeyDown(code);
+        return false;
+    }
+
+    public static bool PlayerActionHeld(int player, string action)
+    {
+        KeyCode code;
+        if (KeyNames.TryNormalize(BindingFor(player + " " + action), out code))
+            return Input.GetKey(code);
+        return false;
+    }
+
     private static string NormalizeBinding(string s)
     {
         return (s ?? "").Trim().ToLowerInvariant();
@@ -643,6 +659,9 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.PlayerPressed:
+                    fired = EventRuntime.PlayerActionDown(trigger.PlayerId, trigger.RequireName);
+                    break;
                 case TriggerKind.DoubleClicked:
                 {
                     if (Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName))
