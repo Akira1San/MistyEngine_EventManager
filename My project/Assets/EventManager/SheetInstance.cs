@@ -16,6 +16,9 @@ public class SheetInstance
     public bool[] FiredThisTick;
     public double[] LastFire;
     public WatchState[] Watch;
+    /// <summary>`when reload completes`: the reload timer's completion count this event has
+    /// already answered, so each finished reload fires it once.</summary>
+    public int[] ReloadSeen;
     public double AnchorTime;
     public string CurrentState = "";
     public bool Airborne;

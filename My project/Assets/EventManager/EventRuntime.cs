@@ -46,6 +46,22 @@ public class EventContext
             Inventory bag = Runtime.InventoryOf(Me);
             return ValueBox.OfNumber(bag != null ? bag.CountOf(item) : 0);
         }
+        // `my Ammo` is the held weapon's count, so one HUD line can show the selected
+        // weapon's rounds without the sheet mirroring it (Task 38b).
+        if (string.Equals(name, "Ammo", StringComparison.OrdinalIgnoreCase))
+        {
+            string held = Sheet != null && Me != null &&
+                          Sheet.Variables.HasLocal(Me, WeaponData.CurrentWeaponVariable)
+                ? Sheet.Variables.GetLocal(Me, WeaponData.CurrentWeaponVariable).AsText()
+                : "";
+            return ValueBox.OfNumber(WeaponData.ReadAmmo(this, held));
+        }
+        // `my "reload" cooldown` / `my "stim" cooldown` — seconds left on a shared timer.
+        if (Cooldowns.TryReadVariable(name, out string timer))
+        {
+            double left = Runtime != null && Runtime.Timers != null ? Runtime.Timers.Remaining(Me, timer) : 0;
+            return ValueBox.OfNumber(left);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 
@@ -72,6 +88,13 @@ public partial class EventRuntime
     public double Time;
     public double TimeScale = 1.0;
     public string SceneName = "";
+
+    /// <summary>Shared per-actor named timers (Task 38b): `reload` is one of them, so
+    /// `reloading` is a countdown and `when reload completes` is its expiry edge.</summary>
+    private readonly Cooldowns cooldowns = new Cooldowns();
+
+    /// <summary>The timer table `reload`, `reloading` and `my "reload" cooldown` read.</summary>
+    public Cooldowns Timers { get { return cooldowns; } }
 
     private readonly HashSet<string> warnedActions = new HashSet<string>();
     private readonly HashSet<string> warnedTriggers = new HashSet<string>();
@@ -346,6 +369,8 @@ public partial class EventRuntime
         TickCamera();
         TickPlatforms(delta);
         TickAnimations(delta);
+        // Scaled like every other event clock, so `set time scale` pauses a reload too.
+        cooldowns.Tick(delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
@@ -364,6 +389,7 @@ public partial class EventRuntime
         sheet.FiredThisTick = new bool[count];
         sheet.LastFire = new double[count];
         sheet.Watch = new WatchState[count];
+        sheet.ReloadSeen = new int[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -415,6 +441,7 @@ public partial class EventRuntime
         sheet.FiredThisTick = new bool[count];
         sheet.LastFire = new double[count];
         sheet.Watch = new WatchState[count];
+        sheet.ReloadSeen = new int[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -598,6 +625,18 @@ public partial class EventRuntime
                         break;
                     float dist = trigger.HasDistance ? (float)trigger.Distance : float.MaxValue;
                     fired = HeardNew(sheet, trigger.RequireName, context.Me.transform.position, dist);
+                    break;
+                }
+                case TriggerKind.ReloadComplete:
+                {
+                    // `reload` is a named timer, so its completion count is the edge.
+                    if (sheet.ReloadSeen == null || i >= sheet.ReloadSeen.Length)
+                        break;
+                    int completed = cooldowns.Completion(sheet.Actor, Cooldowns.ReloadTimer);
+                    if (completed <= sheet.ReloadSeen[i])
+                        break;
+                    sheet.ReloadSeen[i] = completed;
+                    fired = true;
                     break;
                 }
                 case TriggerKind.PathBlocked:
@@ -1340,6 +1379,35 @@ public partial class EventRuntime
             ApplyCursor(cursor);
             return false;
         }
+        // Weapon & ammo statements (Task 38b): the parser already builds these nodes, so the
+        // runtime only has to act on them.
+        if (statement is SetWeaponNode setWeapon)
+        {
+            ExecuteSetWeapon(context, setWeapon);
+            return false;
+        }
+        if (statement is SetAmmoNode setAmmo)
+        {
+            string weapon = ResolveWeaponName(context, setAmmo.Weapon, setAmmo.WeaponVariable, "set ammo");
+            if (weapon.Length > 0)
+                WeaponData.WriteAmmo(context, weapon, ValueEvaluator.Evaluate(setAmmo.Value, context.Resolve).AsNumber());
+            return false;
+        }
+        if (statement is AddAmmoNode addAmmo)
+        {
+            string weapon = ResolveWeaponName(context, addAmmo.Weapon, addAmmo.WeaponVariable, "add to ammo");
+            if (weapon.Length > 0)
+            {
+                double held = WeaponData.ReadAmmo(context, weapon);
+                WeaponData.WriteAmmo(context, weapon, held + ValueEvaluator.Evaluate(addAmmo.Amount, context.Resolve).AsNumber());
+            }
+            return false;
+        }
+        if (statement is ReloadNode reload)
+        {
+            ExecuteReload(context, reload);
+            return false;
+        }
         if (statement is RawActionNode raw)
         {
             ActionSpec spec = Actions.Parse(raw.Words);
@@ -1525,13 +1593,8 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.Spawn:
-            {
-                GameObject template = GameObject.Find(spec.Thing);
-                GameObject dest = ResolveActor(context, spec.To);
-                if (template != null && dest != null)
-                    Misty.Object.Instantiate(template, dest.transform.position, Quaternion.identity);
+                SpawnAction(context, spec);
                 break;
-            }
             case ActionVerb.Destroy:
             {
                 GameObject go = ResolveActor(context, spec.Thing);
@@ -2566,6 +2629,182 @@ public partial class EventRuntime
             if (label != null)
                 label.text = bag.SlotText(slot + 1);
         }
+    }
+
+    /// <summary>
+    /// <c>spawn &lt;thing&gt; [at &lt;spot&gt;] [offset &lt;n&gt;]</c> (Task 38b): a bullet resolves the
+    /// held weapon first, so `spawn Bullet` fires a pistol ball, six shotgun pellets or a rocket
+    /// depending on what the sheet has equipped. Every clone is stamped with the weapon's numbers
+    /// so the bullet's own sheet can act on them (`my BulletSpeed`, `my damage`, `my Blast`).
+    /// </summary>
+    private void SpawnAction(EventContext context, ActionSpec spec)
+    {
+        GameObject dest = ResolveActor(context, spec.To);
+        if (dest == null)
+        {
+            if (warnedActions.Add("spawn-target:" + spec.To))
+                Debug.Log("EventRuntime: spawn target not found: \"" + spec.To + "\"");
+            return;
+        }
+        string templateName = spec.Thing;
+        if (string.IsNullOrEmpty(templateName))
+        {
+            if (warnedActions.Add("spawn-noname"))
+                Debug.Log("EventRuntime: spawn needs a thing — like \"spawn Bullet at me\"");
+            return;
+        }
+        bool isBullet = string.Equals(templateName, "Bullet", StringComparison.OrdinalIgnoreCase);
+        WeaponStats weapon = null;
+        if (isBullet)
+        {
+            weapon = WeaponData.ForActor(context);
+            if (weapon != null && !string.IsNullOrEmpty(weapon.Bullet))
+                templateName = weapon.Bullet;
+        }
+        GameObject template = GameObject.Find(templateName);
+        if (template == null)
+        {
+            if (warnedActions.Add("spawn:" + templateName))
+                Debug.Log("EventRuntime: spawn template not found: \"" + templateName + "\" — a template is a scene object with that name, placed away from the action");
+            return;
+        }
+        double offset = spec.AmountNode != null
+            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            : 0;
+        // `Multiplier` pellets per shot, fanned across `Spread` degrees around the aim.
+        int pellets = weapon == null ? 1 : Math.Max(1, (int)Math.Round(weapon.Multiplier));
+        double[] yaws = BulletMath.SpreadAngles(weapon == null ? 0 : weapon.Spread, pellets);
+        Vector3 spawnAt = dest.transform.position + dest.transform.forward * (float)offset;
+        Vector3 baseEuler = dest.transform.rotation.eulerAngles;
+        for (int i = 0; i < pellets; i++)
+        {
+            GameObject clone = Misty.Object.Instantiate(template, spawnAt, dest.transform.rotation);
+            if (clone == null)
+                break;
+            if (Math.Abs(yaws[i]) > 0.0001)
+                clone.transform.rotation = Quaternion.Euler(baseEuler + new Vector3(0f, (float)yaws[i], 0f));
+            if (isBullet && weapon != null)
+                StampBullet(context, clone, weapon, pellets > 1);
+            else if (isBullet)
+                SetCloneVariable(context, clone, "shooter", ValueBox.OfText(dest.name));
+        }
+        // A shot is heard as well as seen, so enemies react to gunfire without the shooter's
+        // sheet remembering a `play sound` line. One sound per shot, not one per pellet.
+        if (weapon != null && !string.IsNullOrEmpty(weapon.Sound))
+            EmitShotSound(weapon.Sound, spawnAt);
+    }
+
+    /// <summary>
+    /// Copies the held weapon's projectile data onto a freshly spawned bullet, so the bullet's own
+    /// sheet can act on it without looking the weapon up again: `my BulletSpeed`, `my Life`,
+    /// `my damage`, `my knockback`, `my blast` and the `my Bounce` / `my Explosive` /
+    /// `my Pierce` flags (Task 38b, spelled as the Flax bridge spelled them).
+    /// </summary>
+    private void StampBullet(EventContext context, GameObject clone, WeaponStats weapon, bool fromSpread)
+    {
+        SetCloneVariable(context, clone, "shooter", ValueBox.OfText(context.Me != null ? context.Me.name : ""));
+        SetCloneVariable(context, clone, "BulletSpeed", ValueBox.OfNumber(weapon.Speed));
+        SetCloneVariable(context, clone, "Life", ValueBox.OfNumber(weapon.Life));
+        SetCloneVariable(context, clone, "TimeLeft", ValueBox.OfNumber(weapon.Life));
+        // lowercase `damage` is what `other's damage` reads on the victim's sheet.
+        SetCloneVariable(context, clone, "damage", ValueBox.OfNumber(weapon.Damage));
+        SetCloneVariable(context, clone, "knockback", ValueBox.OfNumber(weapon.Knockback));
+        SetCloneVariable(context, clone, "blast", ValueBox.OfNumber(weapon.Blast));
+        SetCloneVariable(context, clone, "Bounce", ValueBox.OfBoolean(weapon.Bounce));
+        SetCloneVariable(context, clone, "Explosive", ValueBox.OfBoolean(weapon.Explosive));
+        SetCloneVariable(context, clone, "Pierce", ValueBox.OfBoolean(weapon.Pierce));
+        // Marked so an explosion can skip its own siblings in the spread.
+        SetCloneVariable(context, clone, "fromSpread", ValueBox.OfBoolean(fromSpread));
+    }
+
+    /// <summary>
+    /// Writes one variable onto another actor. The port keeps one variable store per sheet, so the
+    /// value goes into the clone's own store when it already has a sheet (a bullet template with an
+    /// EventSheet has one the moment it is instantiated) and into the shooter's store otherwise.
+    /// </summary>
+    private void SetCloneVariable(EventContext context, GameObject clone, string name, ValueBox value)
+    {
+        if (clone == null || string.IsNullOrEmpty(name))
+            return;
+        SheetInstance target = SheetFor(clone);
+        EventVariables variables = target != null ? target.Variables : context.Sheet.Variables;
+        variables.SetLocal(clone, name, value);
+    }
+
+    /// <summary>
+    /// Plays a shot: the weapon's sound goes on the sound bus (so `when me hears "gunshot"`
+    /// answers) and is played by a sound-bank object of that name when the scene has one, exactly
+    /// like `play sound` does.
+    /// </summary>
+    private void EmitShotSound(string name, Vector3 position)
+    {
+        if (string.IsNullOrEmpty(name))
+            return;
+        RecordSound(name, position);
+        GameObject bank = GameObject.Find(name);
+        AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
+        if (source == null)
+            return;
+        source.volume = soundVolume * masterVolume;
+        source.Play();
+    }
+
+    /// <summary>
+    /// `set weapon to "Pistol"` / `weapon "Pistol"` — records what the actor holds and drops a
+    /// reload in progress, because the new gun is not the one that was reloading.
+    /// </summary>
+    private void ExecuteSetWeapon(EventContext context, SetWeaponNode node)
+    {
+        string name = ValueEvaluator.Evaluate(node.Value, context.Resolve).AsText();
+        if (string.IsNullOrEmpty(name))
+        {
+            if (warnedActions.Add("setweapon-noname"))
+                Debug.Log("EventRuntime: set weapon needs a name — like \"set weapon to \\\"Pistol\\\"\"");
+            return;
+        }
+        string canonical = WeaponData.CanonicalFor(context.Sheet.Variables, name);
+        if (canonical == null && warnedActions.Add("weapon:" + name))
+            Debug.Log("EventRuntime: I don't know the weapon \"" + name + "\" — the built-in weapons are " +
+                      WeaponData.KnownNames() +
+                      ", and a new one needs its own <Weapon><Field> variables (see WeaponData.events)");
+        cooldowns.Forget(context.Me, Cooldowns.ReloadTimer);
+        context.Write(new VariableValue { Owner = "my", Name = WeaponData.CurrentWeaponVariable },
+            ValueBox.OfText(canonical ?? name));
+    }
+
+    /// <summary>
+    /// `reload` — starts the held weapon's reload timer. The timer is what makes `reloading` true
+    /// and later raises `when reload completes`.
+    /// </summary>
+    private void ExecuteReload(EventContext context, ReloadNode node)
+    {
+        // A bare `reload` reloads whatever is held; `reload Shotgun` names one.
+        string weapon = string.IsNullOrEmpty(node.Weapon) && string.IsNullOrEmpty(node.WeaponVariable)
+            ? context.ReadMy(WeaponData.CurrentWeaponVariable).AsText()
+            : ResolveWeaponName(context, node.Weapon, node.WeaponVariable, "reload");
+        double seconds = WeaponData.DefaultReload;
+        if (weapon.Length > 0 && WeaponData.TryGet(context.Sheet.Variables, weapon, out WeaponStats stats))
+            seconds = stats.Reload;
+        else if (warnedActions.Add("reload:" + weapon))
+            Debug.Log("EventRuntime: I don't know the weapon \"" + weapon + "\", so `reload` uses " +
+                      WeaponData.DefaultReload + " seconds");
+        cooldowns.Start(context.Me, Cooldowns.ReloadTimer, seconds);
+    }
+
+    /// <summary>
+    /// The weapon an ammo or reload line names. A blank name means `my Weapon` (whatever is held),
+    /// and a sheet that has not set one gets a warning instead of silently doing nothing.
+    /// </summary>
+    private string ResolveWeaponName(EventContext context, string weapon, string variable, string line)
+    {
+        if (!string.IsNullOrEmpty(weapon))
+            return weapon;
+        string held = string.IsNullOrEmpty(variable)
+            ? context.ReadMy(WeaponData.CurrentWeaponVariable).AsText()
+            : context.ReadMy(variable).AsText();
+        if (string.IsNullOrEmpty(held) && warnedActions.Add("weapon-none:" + line))
+            Debug.Log("EventRuntime: `" + line + "` needs a weapon — set one first with \"set weapon to \\\"Pistol\\\"\"");
+        return held ?? "";
     }
 
     private static GameObject ResolveActor(EventContext context, string name)

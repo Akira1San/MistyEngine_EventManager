@@ -333,6 +333,12 @@ public static class Actions
                         spec.Thing = words[1].Text;
                     if (IsWord(words, 2, "at") && words.Count >= 4)
                         spec.To = words[3].Text;
+                    // `spawn Bullet at me offset 0.6` — slide the clone along the spot's forward
+                    // axis, in metres (Task 38b; the offset is what keeps a shot out of the
+                    // shooter's own collider).
+                    int offsetIndex = FindWord(words, "offset");
+                    if (offsetIndex > 1 && IsNumber(words, offsetIndex + 1))
+                        spec.AmountNode = new NumberValue { Value = words[offsetIndex + 1].Number };
                 }
                 break;
 

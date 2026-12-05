@@ -1,0 +1,36 @@
+when scene starts
+  set weapon to "Pistol"
+  print "WeaponTest: 1 Pistol / 2 Shotgun / 3 Flamer - R reload, Space fire, 4 check weapon"
+
+when 1 is pressed
+  set weapon to "Pistol"
+  print "weapon: Pistol"
+
+when 2 is pressed
+  set weapon to "Shotgun"
+  print "weapon: Shotgun"
+
+when 3 is pressed
+  set weapon to "Flamer"
+  print "weapon: Flamer"
+
+when 4 is pressed
+  weapon is Pistol
+  print "still holding the pistol"
+
+when R is pressed
+  reload
+  print "reloading..."
+
+when Space is pressed
+  unless reloading
+  unless ammo my Weapon is 0
+  spawn Bullet at me offset 0.6
+  add -1 to ammo my Weapon
+
+when reload completes
+  print "reload complete"
+
+when every 2 seconds
+  ammo my Weapon is 0
+  print "out of ammo - press R"

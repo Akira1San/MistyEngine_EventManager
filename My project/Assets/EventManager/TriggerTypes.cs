@@ -41,6 +41,7 @@ public enum TriggerKind
     PlayerScoreChanges,
     AllPlayersDead,
     PlayerPressed,
+    ReloadComplete,
 }
 
 public class TriggerDescriptor

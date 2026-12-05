@@ -150,6 +150,10 @@ public class EventManager : MonoBehaviour
                 Debug.LogError("EventManager: " + ErrorLocation(name, e) + " " + e.Message);
             }
         }
+        // Weapon stats come from the data file too, so `spawn Bullet` already knows the
+        // numbers before any actor's `me appears` runs (Task 38b).
+        ProgramFile weaponData;
+        WeaponData.LoadData(programs.TryGetValue("WeaponData", out weaponData) ? weaponData : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -183,6 +187,8 @@ public class EventManager : MonoBehaviour
             {
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[key] = program;
+                if (string.Equals(key, "WeaponData", StringComparison.OrdinalIgnoreCase))
+                    WeaponData.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

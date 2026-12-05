@@ -178,6 +178,11 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "level") && (Is(words, 1, "complete") || Is(words, 1, "completes")))
             return new TriggerDescriptor { Kind = TriggerKind.LevelComplete };
 
+        // `when reload completes` — the held weapon's reload timer ran out (Task 38b). Read
+        // before the generic shapes so `reload` is never taken for a variable.
+        if (baseEnd == 2 && Is(words, 0, "reload") && Is(words, 1, "completes"))
+            return new TriggerDescriptor { Kind = TriggerKind.ReloadComplete };
+
         if (baseEnd == 3 && Is(words, 0, "all") && Is(words, 1, "enemies") && Is(words, 2, "dead"))
             return new TriggerDescriptor { Kind = TriggerKind.AllEnemiesDead };
 

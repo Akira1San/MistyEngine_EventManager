@@ -30,6 +30,9 @@ public enum ConditionKind
     Airborne,
     Crouched,
     Sprinting,
+    WeaponIs,
+    AmmoIs,
+    Reloading,
 }
 
 public class ConditionNode
@@ -133,6 +136,51 @@ public static class Conditions
         {
             node.Kind = ConditionKind.Capturing;
             return node;
+        }
+
+        // ---- weapons & ammo (Task 38b) ----
+        // `reloading` / `me is reloading`: true until the held weapon's reload timer runs out.
+        if (toExclusive - first == 1 && words[first].Text == "reloading")
+        {
+            node.Kind = ConditionKind.Reloading;
+            return node;
+        }
+        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" &&
+            words[first + 2].Text == "reloading")
+        {
+            node.Kind = ConditionKind.Reloading;
+            return node;
+        }
+        // `weapon is Pistol` — reads `my Weapon`, which `set weapon to` wrote. Sits before the
+        // generic `<var> is <value>` shape so `weapon` is never read as a global variable.
+        if (toExclusive - first >= 3 && words[first].Text == "weapon" && words[first + 1].Text == "is")
+        {
+            bool negated = words[first + 2].Text == "not";
+            node.Kind = ConditionKind.WeaponIs;
+            node.Negated = negated;
+            node.Thing = Join(words, first + (negated ? 3 : 2), toExclusive);
+            return node;
+        }
+        // `ammo Pistol is 0` / `ammo my Weapon is 0` — that weapon's ammo count on the acting
+        // actor; `my Weapon` reads the name from the held weapon instead of a literal.
+        if (words[first].Text == "ammo" && toExclusive - first >= 3)
+        {
+            int ammoIs = -1;
+            for (int i = first + 2; i < toExclusive; i++)
+            {
+                if (words[i].Text == "is")
+                {
+                    ammoIs = i;
+                    break;
+                }
+            }
+            if (ammoIs > first + 1)
+            {
+                node.Kind = ConditionKind.AmmoIs;
+                node.Thing = Join(words, first + 1, ammoIs);
+                node.Right = ReadValue(words, ammoIs + 1, toExclusive);
+                return node;
+            }
         }
 
         if (toExclusive - first >= 7 && words[first].Text == "player" && words[first + 1].Type == TokenType.Number &&
@@ -420,6 +468,28 @@ public static class Conditions
                 return context.Sheet != null && context.Sheet.Crouched;
             case ConditionKind.Sprinting:
                 return context.Sheet != null && context.Sheet.Sprinting;
+            case ConditionKind.WeaponIs:
+            {
+                bool same = string.Equals(context.ReadMy(WeaponData.CurrentWeaponVariable).AsText(), node.Thing,
+                    System.StringComparison.OrdinalIgnoreCase);
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.AmmoIs:
+            {
+                string weapon = node.Thing;
+                if (weapon.StartsWith("my ", System.StringComparison.OrdinalIgnoreCase))
+                    weapon = context.ReadMy(weapon.Substring(3)).AsText();
+                double held = WeaponData.ReadAmmo(context, weapon);
+                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                bool same = System.Math.Abs(held - wanted) < 0.0001;
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.Reloading:
+            {
+                bool reloading = context.Runtime != null && context.Runtime.Timers != null &&
+                                 context.Runtime.Timers.Remaining(context.Me, Game.Cooldowns.ReloadTimer) > 0;
+                return node.Negated ? !reloading : reloading;
+            }
             default:
                 return false;
         }
