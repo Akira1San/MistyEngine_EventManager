@@ -1132,8 +1132,34 @@ Split into three (the original bundled visibility/focus, value conditions and wi
 **38a — Damage & aim**: `damage <target> by <n> [<type>]`, `damage area around <spot> by <n> [for radius <r>]`, `aim "<ability>" [at <thing>]` / `cancel aim`, `when aim picks`, `when <thing> health low`.
 - Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (AimPicked/HealthLow).
 
-**38b — Weapons, ammo & reload**: `weapon is <name>`, `ammo is <n>`, `reloading`, `reload`, `when reload completes`; conditions `weapon is` / `ammo is` / `reloading`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (WeaponIs/AmmoIs/Reloading), `TriggerTypes.cs` (ReloadComplete).
+**38b — Weapons, ammo & reload**
+
+**Status: DONE** — new `Weapons.cs` (`WeaponStats`/`WeaponData`/`BulletMath`) on top of a new shared `Parser/DataTable.cs`; `set weapon to "<name>"` / `weapon "<name>"` / `set ammo <weapon> to <n>` / `add <n> to ammo <weapon>` / `reload [<weapon>]` execute (the parser already emitted those nodes — the runtime only had to act on them); conditions `weapon is <name>` / `ammo <weapon> is <n>` (incl. `ammo my Weapon`) / `reloading` / `me is reloading`; `when reload completes`; `spawn Bullet` is weapon-aware (bullet type, pellet fan, stamped numbers). Verified by compiling every source with `MistyEngine.cs` — 0 errors; plus a throwaway headless harness — 38/38 checks (built-ins, data-only weapon, global override, all six statement shapes, all five condition shapes, the trigger, `WeaponTest.events` parsing, and the spread/reflect/blast geometry).
+- [x] `Parser/DataTable.cs` — new: the one `<Row><Field>` loader (`LoadData`/`TrySplit`/`CanonicalFor`/`TryRead`/`MergeWith`) + `DataFile.ForEachLiteral`; live globals beat the file, fields match longest-first
+- [x] `Weapons.cs` — new: `WeaponStats` (17 fields), `WeaponData` (5 built-ins + data overlay + `ForActor`/`ReadAmmo`/`WriteAmmo` on a per-actor `<Weapon>Ammo`), `BulletMath` (`SpreadAngles`/`Reflect`/`WithinBlast`)
+- [x] `EventRuntime.cs` — `Cooldowns` table ticked on the **scaled** clock; `SetWeaponNode`/`SetAmmoNode`/`AddAmmoNode`/`ReloadNode` handlers (they previously fell through to "action not supported yet"); `my Ammo` and `my "<timer>" cooldown` reads; `SpawnAction` (weapon resolution, pellet fan, `offset`, stamping, shot sound)
+- [x] `Conditions.cs` — `WeaponIs`/`AmmoIs`/`Reloading` parse + eval (before the generic `<var> is <value>` shape, so `weapon`/`ammo` are never read as variables)
+- [x] `TriggerTypes.cs` / `Triggers.cs` — `ReloadComplete`; classify `when reload completes`
+- [x] `SheetInstance.cs` — `ReloadSeen` (one fire per finished reload)
+- [x] `Actions.cs` — `spawn … offset <n>`
+- [x] `EventManager.cs` — loads `WeaponData.events` at startup and on hot reload
+- [x] `GameFiles/WeaponData.events` (data-only `Flamer`) + `GameFiles/WeaponTest.events` (1/2/3 weapon, 4 held-weapon check, R reload, Space fire, out-of-ammo poll)
+
+**Notes / deviations**
+- **Metres, not centimetres.** `Speed`, `Knockback`, `Blast` and `spawn … offset` all use the port's units: pistol bullet 4 m/s, shotgun 3.6, uzi 4.6, rocket 1.8, rocket blast 3.2 m, grenade 4 m, knockback ~1 m. A ported TK sheet's `offset 30` must become `offset 0.3`. Damage/rate/spread/reload/ammo are unitless and copied from Flax unchanged.
+- **No per-player tech.** Flax layered `base × Player<N><Weapon><Field>BonusMultiplier + <Field>` on every numeric field (`Tech.Scale`); the port has no `Tech` system, so `ForActor` returns the shared numbers. `Player2 PistolDamage` does nothing yet.
+- **Bullet templates must exist in the scene.** `spawn Bullet` clones a scene object named after the held weapon's bullet type — `Bullet` (Pistol), `ShotgunPellet`, `UziBullet`, `Rocket`, `Grenade` — found with `GameObject.Find`, so the template has to be active and placed away from the action. Only `Bullet` exists (`Main.scene`); the other four need authoring before those weapons visibly fire. A missing template logs once (`spawn template not found`), not per frame.
+- **No wall impact yet.** Flax's `TK_Bullet.events` reacts with `when me touches wall`; the port has the polled `me is touching <thing>` condition but no `touches` trigger, so bullet sheets can stop at a named actor only. Adding `TriggerKind.Touches` is the follow-on.
+- **Per-sheet variable stores.** The port keeps one `EventVariables` per sheet, so stamped bullet variables (`BulletSpeed`, `Life`/`TimeLeft`, `damage`, `knockback`, `blast`, `Bounce`/`Explosive`/`Pierce`, `fromSpread`, `shooter`) are written into the clone's own store via `SheetFor(clone)`; a clone without a sheet falls back to the shooter's store.
+- `reload` is a named timer in the shared `Cooldowns` table (`Cooldowns.ReloadTimer`), so `reloading`, `when reload completes`, `my "reload" cooldown` and `set time scale` all agree; switching weapons drops a reload in progress.
+- `DataTable` is deliberately general — `EnemyTypes`, `ItemData` and `AffixData` (not ported yet) are meant to read through the same walk — and it keeps the file's row order (`RowNames`), so a weighted table's tie-breaks and a "first entry" test are stable across runs.
+
+**Files**
+- `My project\Assets\EventManager\Weapons.cs` (new), `Parser\DataTable.cs` (new)
+- `EventRuntime.cs`, `Conditions.cs`, `EventManager.cs`, `SheetInstance.cs`, `TriggerTypes.cs`, `Triggers.cs`, `Actions.cs`
+- `GameFiles\WeaponData.events`, `GameFiles\WeaponTest.events`
+
+**Acceptance** (actor with `EventSheet` `EventFile = WeaponTest`, plus a `Bullet` template in the scene): `1`/`2`/`3` → `weapon: Pistol`/`Shotgun`/`Flamer`; `4` while holding the pistol → `still holding the pistol`; `R` → `reloading…` then `reload complete` after the weapon's reload time; `Space` → a clone at 0.6 m with `my BulletSpeed`/`my damage` stamped and one round spent (`ammo my Weapon` down by 1), silent while `reloading` or empty; every 2 s on an empty weapon → `out of ammo - press R`. Shotgun entry fires six pellets across 12°; a data-only `Flamer` resolves from `WeaponData.events`.
 
 **38c — Buffs & debuffs**: `add buff "<name>" [for <s>]`, `remove buff "<name>"`, `when buff starts` / `when buff ends`; condition `has buff "<name>"`.
 - Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (BuffStarts/BuffEnds).
@@ -1248,7 +1274,7 @@ The in-game self-test: `expect <condition>` / `pass` / `test "<label>"` / `self 
 - Files: `Parser/Ast.cs` (ExpectNode), `Parser/EventParser.cs` (expect parse), `EventRuntime.cs` (Expect/Pass/Test/Timeout handling + SelfTest tracker + counter→global sync), `TriggerTypes.cs`/`Triggers.cs` (SelfTestEnds), new `SelfTest.cs`.
 - Acceptance: `SelfTest.events` — cases pass/fail/skip; `when self test ends` prints; `TestPassed`/`TestFailed` globals sync.
 
-**Note on `New/EventManager/EventManager/Tests/`** — `Program.cs` + `Domains/*.cs` + `Harness/` + `Fakes/` is the **developer headless test suite** (`Check()` assertions against a `FakeWorld`/`FakeActor`), not a runtime feature. It's a dev tool; porting it to Misty is optional (write equivalent tests if you want). The in-game self-test (Task 47 above) is the runtime feature it validates.
+**Note on `New/EventManager/EventManager/Tests/`** — `Program.cs` + `Domains/*.cs` + `Harness/` + `Fakes/` is the **developer headless test suite** (`Check()` assertions against a `FakeWorld`/`FakeActor`), not a runtime feature. It's a dev tool; porting it is blocked until the runtime is engine-free — see **Task 56**. The in-game self-test (Task 47 above) is the runtime feature it validates, and needs no refactor.
 
 ### 48. Point-and-click adventure (MVP)
 
@@ -1351,6 +1377,44 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Bindings come from `bind player <n> <action> to <key>` (or `rebind` + host `bind`); the key is looked up per player+action and read with `Input.GetKeyDown`/`GetKey`.
 - Single-word actions in the trigger shape; use the condition form for multi-word actions. Both players share one keyboard, so give them different keys.
 - Files: `TriggerTypes.cs`, `Conditions.cs`, `Triggers.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`, `GameFiles/PlayerInputTest.events`.
+
+### 56. Engine-free runtime core (re-split `EventRuntime` from the Misty bridge)
+
+**Status: TODO — not started.** Restore the Flax layering so the runtime can run **headless**: an engine-free core that only talks to `IEventWorld`, and a Misty bridge that owns every `Misty.*` / `GameObject` / `Rigidbody` / `AudioSource` call. This is the prerequisite for porting the 25,798-line Flax test suite (`New/EventManager/EventManager/Tests/`) and for any CI regression net over the ported verbs.
+
+**Why (measured, not guessed)**
+- In Flax the layering already exists: every file under `Source/Game/Runtime/` and `Source/Game/Events/` has **zero** `using FlaxEngine`, `IEventWorld` lives in `Runtime/EventWorld.cs`, and all engine coupling sits in `Bridge/` (incl. `Bridge/FlaxActions/*`). That is why `Tests/EventManagerTests.csproj` — which compiles **only** `..\Source\Game\Events\*.cs` + `..\Source\Game\Runtime\*.cs` — can drive the real runtime on a `FakeWorld`.
+- In this port the layering collapsed: `EventRuntime.cs` is 3,290 lines with **158** engine references (`Me.transform.position`, `GetComponent<Rigidbody>()`, `AudioSource`, `Misty.Object.Instantiate`, …) inline in the runtime, and `IEventWorld` takes `Misty.Vector3` in its signature. A `FakeActor` therefore has nothing to stand in for.
+- Already clean (0 engine references), and stay clean: `Parser/**`, `Actions.cs`, `Conditions.cs`, `Weapons.cs`, `Parser/DataTable.cs`, `Parser/Cooldowns.cs`.
+
+**Goal / acceptance**
+- `grep -rn "Misty\.\|GameObject\|Transform\b\|Rigidbody\|AudioSource\|Vector3" Core/` returns nothing.
+- A `Core`-only `net10.0` console/library project (compiling `Parser/**` + `Core/**`, **no `MistyEngine.cs`**) builds and runs a real `.events` program end-to-end against a test-side `FakeWorld`: spawn, move, a weapon firing with spread, a condition, and a timer — all asserted headlessly.
+- The game still compiles against `MistyEngine.cs` with 0 errors and plays unchanged; **no `.events` sheet edits** are needed by the refactor.
+- Behaviour is preserved verbatim — this is a move, not a redesign. Do not change semantics to make the split easier.
+
+**Sub-tasks**
+
+**56a — Grow `IEventWorld` to cover what the core needs.** Flax's `Runtime/EventWorld.cs` is the model. Today the port's interface is spatial-only; the core also needs position/orientation set, velocity, active/destroy, template spawn, sound emit, text/UI paint, particle, camera and cursor operations. Add them per subsystem, each with a real implementation in `MistyWorld` **and** a no-op/null one, so the core never reaches for an engine type.
+- Files: `IEventWorld.cs`, `MistyWorld.cs`, `NullEventWorld` (in `MistyWorld.cs`).
+
+**56b — Move the bridge into per-subsystem files.** Mirror `Bridge/FlaxActions/*`: `Bridge.Movement.cs`, `Bridge.Spawn.cs`, `Bridge.Audio.cs`, `Bridge.Ui.cs`, `Bridge.Camera.cs`, `Bridge.Particles.cs`, `Bridge.Cursor.cs` (as `partial` `EventRuntime` or a `MistyBridge` the core calls). Rule: these are the **only** files allowed to mention `Misty.*`.
+- Files: new `Assets/EventManager/Bridge/*.cs`, shrinking `EventRuntime.cs`.
+
+**56c — Extract the engine-free core.** `Core/EventRuntime.cs` (tick, trigger poll, statement dispatch, variables), `Core/Conditions.cs`, `Core/Actions.cs`, `Core/Cooldowns.cs`, `Core/Weapons.cs`, `Core/DataTable.cs`, `Core/SheetInstance.cs`. Reuse `Parser/**` untouched — it is already engine-free.
+- Files: new `Assets/EventManager/Core/*.cs`; the Misty-side `EventManager`/`EventSheet`/`MistyWorld` stay where they are.
+
+**56d — Prove parity headlessly.** Test-side `FakeWorld` (`SetDistance`, `SetTag`, `SetHeld`, … as Flax's `Tests/Fakes/FakeWorld.cs` does), plus a smoke program: `when scene starts → set weapon to "Shotgun" → spawn Bullet at me → add -1 to ammo my Weapon`, asserting the spawned clone's stamped `BulletSpeed`/`damage` and the ammo drop, all with no engine.
+- Files: new `Tests/FakeWorld.cs`, `Tests/Smoke.cs`.
+
+**56e — Port the Flax suite.** Copy `Tests/Harness/`, `Tests/Fakes/`, `Tests/Domains/*`, `Tests/Program.cs`; adapt `FakeWorld` to our `IEventWorld` and re-point each `Run*Tests()` at the ported core. Add `Tests/EventManagerTests.csproj` (net10.0, `Compile Include="..\My project\Assets\EventManager\{Parser,Core}\**\*.cs"`, **no** `MistyEngine.cs`). Gate: `dotnet run` green (Flax reports ~1142 checks at its last Task 16 milestone).
+- Files: new `Tests/**`, `Tests/EventManagerTests.csproj`.
+
+**Risks / rules**
+- This touches a 3,290-line file and nearly every verb. Do it **file-by-file with the compile check after each sub-task**, never in one sweep, and not while another porting task is mid-flight.
+- Do **not** fork state: `EventVariables` stays the single store, and the per-sheet store rule (a bullet's stamped variables live in the clone's own sheet) must survive the move.
+- Do **not** re-introduce a second `IEventWorld`; the core keeps one interface and `MistyWorld`/`FakeWorld`/`NullEventWorld` are its three implementations.
+- `Parser/` is out of scope — it must not gain a single engine reference.
 
 ## Open notes
 
