@@ -145,6 +145,91 @@ public class MistyWorld : IEventWorld
         return Physics.Raycast(pos, Vector3.down, out RaycastHit hit, 0.1f);
     }
 
+    /// <summary>How far past the actor's axis a wall still counts as "in reach" (m) — Flax's
+    /// 60 cm probe added to a default 50 cm capsule radius.</summary>
+    private const float WallReach = 1.1f;
+
+    /// <summary>
+    /// The half-width a side probe starts from (m) — Flax's 50 cm fallback for an actor with no
+    /// CharacterController to ask (Misty's colliders carry no size, so this is always the
+    /// fallback). A ray that started at the actor's centre would hit its own collider on the very
+    /// first step and report no wall at any distance, which is why the probes begin here instead.
+    /// </summary>
+    private const float WallRadius = 0.5f;
+
+    /// <summary>Clearance past that half-width, so the probe starts just off the surface instead
+    /// of exactly on it (a ray that begins on a face can hit it at distance zero).</summary>
+    private const float WallSkin = 0.02f;
+
+    /// <summary>
+    /// The four side probes behind `wall jump` and `me is touching wall` (Flax
+    /// <c>FlaxActions.Movement.IsTouchingWall</c>): rays out along the actor's forward and right
+    /// axes at chest height, ignoring its own colliders. The heading reported is the opposite of
+    /// the probe that found the wall — the way to spring away from it — so a wall jump cannot push
+    /// the actor into the surface it is touching.
+    /// </summary>
+    public bool IsTouchingWall(object actor, out double headingX, out double headingZ)
+    {
+        headingX = 0.0;
+        headingZ = 0.0;
+        var go = Go(actor);
+        if (go == null)
+            return false;
+        Vector3 origin = go.transform.position + new Vector3(0f, 0.5f, 0f);
+        Vector3 forward = go.transform.forward;
+        Vector3 right = go.transform.right;
+        var sides = new[]
+        {
+            new Vector3(forward.x, 0f, forward.z),
+            new Vector3(-forward.x, 0f, -forward.z),
+            new Vector3(right.x, 0f, right.z),
+            new Vector3(-right.x, 0f, -right.z),
+        };
+        double best = double.MaxValue;
+        // The probes start just outside the actor's body, not at its centre: a ray cast from the
+        // middle of the actor hits its own collider on the first step, and every side would report
+        // no wall however close one is. The reach still ends WallReach from the axis (Flax starts
+        // its probes on the CharacterController's radius in the same way).
+        float length = WallReach - WallRadius - WallSkin;
+        for (int i = 0; i < sides.Length; i++)
+        {
+            Vector3 dir = sides[i];
+            float dirLength = dir.magnitude;
+            if (dirLength < 1e-4f)
+                continue;
+            dir = dir / dirLength;
+            float travelled = WallRadius + WallSkin;
+            float left = length;
+            Vector3 start = origin + dir * travelled;
+            float wallDistance = float.MaxValue;
+            // A body wider than the assumed half-width is stepped through rather than mistaken for
+            // the wall, which keeps the probe working for a scaled-up actor.
+            for (int attempt = 0; attempt < 3 && left > 0f; attempt++)
+            {
+                if (!Physics.Raycast(start, dir, out RaycastHit hit, left))
+                    break;
+                Transform hitTransform = hit.transform;
+                if (hitTransform != null &&
+                    (hitTransform.gameObject == go || IsDescendantOf(hitTransform.gameObject, go)))
+                {
+                    float step = hit.distance + WallSkin;
+                    start += dir * step;
+                    travelled += step;
+                    left -= step;
+                    continue;
+                }
+                wallDistance = travelled + hit.distance;
+                break;
+            }
+            if (wallDistance >= best)
+                continue;
+            best = wallDistance;
+            headingX = -dir.x;
+            headingZ = -dir.z;
+        }
+        return best < double.MaxValue;
+    }
+
     public double Height(object actor)
     {
         var go = Go(actor);
@@ -298,6 +383,13 @@ public class NullEventWorld : IEventWorld
     public bool IsOnGround(object actor)
     {
         return true;
+    }
+
+    public bool IsTouchingWall(object actor, out double headingX, out double headingZ)
+    {
+        headingX = 0.0;
+        headingZ = 0.0;
+        return false;
     }
 
     public double Height(object actor)

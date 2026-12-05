@@ -909,17 +909,22 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 
 #### 27a — Jump, bounce & explode (air)
 
-**Status: DONE** — uses the `Rigidbody` when the actor has one (`velocity.y` jump, `AddForce` impulse explode, airborne = `|velocity.y| > 0.05`), with a transform-arc fallback for actors without a body. `jump` / `jump strength <n>`, `wall jump` / `wall jump strength <n>` (jump + facing push), `bounce` (small hop), `explode` (push nearby actors away), `me is airborne` condition. Verified by compiling every source — 0 errors.
-- [x] `SheetInstance.cs` — air state fields (fallback arc)
-- [x] `Actions.cs` — `Jump`/`JumpStrength`/`WallJump`/`WallJumpStrength`/`Bounce`/`Explode` verbs + parse
-- [x] `EventRuntime.cs` — apply cases (Rigidbody) + `TickAir` (airborne via vertical speed / arc fallback)
-- [x] `Conditions.cs` — `Airborne` (`me is airborne`)
-- [x] `Parser/WordRegistry.cs` — action rows
+**Status: DONE** — re-reviewed against the Flax source (`FlaxActions.Jump.cs`, `PhysicsMovement.cs`, `Conditions.cs`, `Spells.cs`) after the first pass turned out to have invented two verbs. `jump` / `jump again` / `jump strength <n|my X>`, `wall jump` / `wall jump strength <n>`, `bounce` (projectile reflect), `explode` / `explode radius <n>` / `explosive` (projectile blast), `me is airborne` / `me is on ground` / `me is touching wall`. Verified by compiling every source (0 errors) and a 21-check headless harness over the parse and condition layers.
+- [x] `SheetInstance.cs` — `JumpsSpent` (the `my Jumps` counter); arc fields kept
+- [x] `Actions.cs` — `Jump`/`WallJump`/`Bounce`/`Explode` verbs + parse (`Again`, strength as a value)
+- [x] `EventRuntime.cs` — `TakeOff`/`Land`/`IsAirborne`/`ConfiguredJumps`, Rigidbody + arc, projectile `bounce`/`explode`
+- [x] `Conditions.cs` — `Airborne` (probe + jump flag), `OnGround` (its negation), `TouchingWall`
+- [x] `IEventWorld.cs` / `MistyWorld.cs` — `IsTouchingWall` (four side probes, heading away from the wall)
+- [x] `Parser/WordRegistry.cs` — duplicate 27a stub rows removed; the faithful rows now describe what the code does
 - [x] `JumpTest.events`
 
 **Notes**
-- Actors with a `Rigidbody` use real physics; the arc (returns to jump-start height) is only the no-body fallback. `explode` shoves other rigidbodies within 3 units with an impulse.
-- Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`.
+- `jump strength <n>` is **this take-off's** strength, not a stored setting (Flax `PhysicsMovement.JumpVelocity`); plain `jump` is 3.5 m/s (350 cm/s) with a 0.2 m/s floor. `jump again` bypasses the airborne gate only while `my Jumps` (default 1) still has one left; landing hands the count back.
+- `bounce` and `explode` are **projectile** verbs, as in Flax: `bounce` mirrors the heading off the surface a short ray finds (reusing `BulletMath.Reflect`) and steps 8 cm clear; `explode` spawns the `Explosion` actor, emits the `explosion` sound, sends a `damage` message from the projectile to every sheet inside the radius (qualifier → `my blast` → 1.5), skips other projectiles, then destroys itself.
+- `wall jump` is refused on the ground and refused with no wall within about a metre, then springs **away** from the probed wall at 2.2 m/s — the first pass had the gate inverted and pushed along the facing direction.
+- `me is airborne` is `a take-off in flight || nothing underfoot`, so walking off a ledge reads airborne and `me is on ground` is exactly its negation (the old pair could both be true on a jump's first frames).
+- Wiring left for a later task: `Bullet.events` does not call `bounce`/`explode` yet, so `my Bounce` / `my Explosive` weapons do not use them.
+- Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `IEventWorld.cs`, `MistyWorld.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`.
 
 #### 27b — Stance, speed & push
 

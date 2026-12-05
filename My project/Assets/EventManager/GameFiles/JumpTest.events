@@ -1,19 +1,15 @@
 when scene starts
-  jump strength 5
-  wall jump strength 6
-  print "JumpTest ready (Space=jump, W=wall jump, B=bounce, E=explode)"
+  set my Jumps to 2
+  print "JumpTest ready (Space=jump, Left Shift=jump again, W=wall jump)"
 
 when Space is pressed
   jump
 
+when Left Shift is pressed
+  jump again
+
 when W is pressed
   wall jump
-
-when B is pressed
-  bounce
-
-when E is pressed
-  explode
 
 when every 1 seconds
   if me is airborne

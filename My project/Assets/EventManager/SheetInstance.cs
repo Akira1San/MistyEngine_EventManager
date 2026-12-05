@@ -25,8 +25,12 @@ public class SheetInstance
     public float AirVelocity;
     public float AirGroundY;
     public Vector3 AirDrift;
-    public float JumpStrength = 5f;
-    public float WallJumpStrength = 6f;
+    /// <summary>
+    /// Take-offs spent since the last landing — what `my Jumps` counts down (Flax
+    /// <c>PhysicsMovement.JumpsSpent</c>). Only `jump again` spends one; a plain `jump` uses the
+    /// ground gate instead.
+    /// </summary>
+    public int JumpsSpent;
     public bool Crouched;
     public bool Sprinting;
 }

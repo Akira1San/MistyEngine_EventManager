@@ -15,6 +15,10 @@ public interface IEventWorld
     Vector3 GroundPoint();
     bool IsMoving(object actor);
     bool IsOnGround(object actor);
+
+    /// <summary>True when something solid is within reach of the actor's sides; the heading it
+    /// reports points away from the wall, which is the direction `wall jump` springs along.</summary>
+    bool IsTouchingWall(object actor, out double headingX, out double headingZ);
     double Height(object actor);
     object FindActor(string name);
     IReadOnlyList<object> Actors();

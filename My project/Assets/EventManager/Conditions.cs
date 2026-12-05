@@ -28,6 +28,7 @@ public enum ConditionKind
     PlayerPressed,
     PlayerHeld,
     Airborne,
+    TouchingWall,
     Crouched,
     Sprinting,
     WeaponIs,
@@ -251,6 +252,15 @@ public static class Conditions
             return node;
         }
 
+        // `me is touching wall` — read before the generic `touching <thing>` comparison below, or
+        // the word "wall" would be taken for an actor's name.
+        if (toExclusive - first == 4 && words[first].Text == "me" && words[first + 1].Text == "is" &&
+            words[first + 2].Text == "touching" && words[first + 3].Text == "wall")
+        {
+            node.Kind = ConditionKind.TouchingWall;
+            return node;
+        }
+
         if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "crouched")
         {
             node.Kind = ConditionKind.Crouched;
@@ -397,7 +407,9 @@ public static class Conditions
             case ConditionKind.Moving:
                 return context.Runtime.World.IsMoving(context.Me);
             case ConditionKind.OnGround:
-                return context.Runtime.World.IsOnGround(context.Me);
+                // The exact negation of `me is airborne`, so the pair can never both read true —
+                // a plain ground ray stays "on ground" for the first frames of a take-off.
+                return !EventRuntime.IsAirborne(context);
             case ConditionKind.HasTag:
                 return context.Runtime.World.HasTag(context.Me, node.Tag);
             case ConditionKind.Near:
@@ -463,7 +475,15 @@ public static class Conditions
             case ConditionKind.PlayerHeld:
                 return EventRuntime.PlayerActionHeld(node.PlayerId, node.Thing);
             case ConditionKind.Airborne:
-                return context.Sheet != null && context.Sheet.Airborne;
+                // A take-off in flight, or nothing solid underfoot (Flax's Altitude/ground pair),
+                // so walking off a ledge reads airborne too.
+                return EventRuntime.IsAirborne(context);
+            case ConditionKind.TouchingWall:
+            {
+                double headingX, headingZ;
+                return context.Runtime != null &&
+                       context.Runtime.World.IsTouchingWall(context.Me, out headingX, out headingZ);
+            }
             case ConditionKind.Crouched:
                 return context.Sheet != null && context.Sheet.Crouched;
             case ConditionKind.Sprinting:

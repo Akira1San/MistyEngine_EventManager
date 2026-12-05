@@ -12,5 +12,11 @@ when every 0.05 seconds
   destroy me
 
 when me touches any enemy
-  send message "damage" to other
-  destroy me
+  if my Explosive is true
+    explode
+  otherwise
+    send message "damage" to other
+    if my Bounce is true
+      bounce
+    otherwise
+      destroy me

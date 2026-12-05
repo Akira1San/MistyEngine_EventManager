@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game;
 
@@ -72,9 +73,7 @@ public enum ActionVerb
     DuckMusic,
     SetVolume,
     Jump,
-    JumpStrength,
     WallJump,
-    WallJumpStrength,
     Bounce,
     Explode,
     Crouch,
@@ -103,6 +102,8 @@ public class ActionSpec
     public float OffsetZ;
     public bool Random;
     public ValueNode AmountNode;
+    /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
+    public bool Again;
     public string Leftover = "";
     public string Easing = "linear";
 }
@@ -122,6 +123,40 @@ public static class Actions
     private static bool IsStr(List<Token> words, int index)
     {
         return index < words.Count && words[index].Type == TokenType.Str;
+    }
+
+    /// <summary>
+    /// Reads one value for a spec — `3.5`, `my JumpPower`, `other's Power` or a bare name — into
+    /// <see cref="ActionSpec.Number"/> or <see cref="ActionSpec.AmountNode"/>, the same shapes
+    /// `move … speed` takes. A number is kept as written; anything else is read at run time, so
+    /// `jump strength my JumpPower` follows the variable and not the value it had at load.
+    /// </summary>
+    private static void ReadAmount(List<Token> words, int index, ActionSpec spec)
+    {
+        if (index >= words.Count)
+            return;
+        Token token = words[index];
+        if (token.Type == TokenType.Number)
+        {
+            spec.Number = token.Number;
+            spec.HasNumber = true;
+            return;
+        }
+        if (string.Equals(token.Text, "my", StringComparison.OrdinalIgnoreCase) && index + 1 < words.Count)
+        {
+            spec.AmountNode = new VariableValue { Owner = "my", Name = words[index + 1].Text };
+            return;
+        }
+        if (token.Text.EndsWith("'s", StringComparison.Ordinal) && index + 1 < words.Count)
+        {
+            spec.AmountNode = new VariableValue
+            {
+                Owner = token.Text.Substring(0, token.Text.Length - 2),
+                Name = words[index + 1].Text,
+            };
+            return;
+        }
+        spec.AmountNode = new VariableValue { Name = token.Text };
     }
 
     private static string Join(List<Token> words, int from, int toExclusive)
@@ -222,36 +257,41 @@ public static class Actions
                 break;
 
             case "jump":
-                if (IsWord(words, 1, "strength") && IsNumber(words, 2))
-                {
-                    spec.Verb = ActionVerb.JumpStrength;
-                    spec.Number = words[2].Number;
-                    spec.HasNumber = true;
-                }
-                else
-                    spec.Verb = ActionVerb.Jump;
+            {
+                // `jump` / `jump again` / `jump strength 3.5` / `jump strength my JumpPower` /
+                // `jump again strength 4` (Flax ActionWords `jump`): the strength belongs to *this*
+                // take-off — it is not stored for later jumps — and `again` is the counted air
+                // take-off that spends one of the actor's `my Jumps`.
+                spec.Verb = ActionVerb.Jump;
+                spec.Again = IsWord(words, 1, "again");
+                int jumpIndex = spec.Again ? 2 : 1;
+                if (IsWord(words, jumpIndex, "strength"))
+                    ReadAmount(words, jumpIndex + 1, spec);
                 break;
+            }
 
             case "wall":
                 if (IsWord(words, 1, "jump"))
                 {
-                    if (IsWord(words, 2, "strength") && IsNumber(words, 3))
-                    {
-                        spec.Verb = ActionVerb.WallJumpStrength;
-                        spec.Number = words[3].Number;
-                        spec.HasNumber = true;
-                    }
-                    else
-                        spec.Verb = ActionVerb.WallJump;
+                    spec.Verb = ActionVerb.WallJump;
+                    if (IsWord(words, 2, "strength"))
+                        ReadAmount(words, 3, spec);
                 }
                 break;
 
             case "bounce":
+                // `bounce` — a projectile reflects off what it just hit (Flax `BounceProjectile`),
+                // not an actor hop.
                 spec.Verb = ActionVerb.Bounce;
                 break;
 
             case "explode":
+            case "explosive":
+                // `explode` / `explode radius 3.2` (Flax `ExplodeProjectile`): the blast where
+                // this projectile stopped, radius qualifier overriding the weapon's `my blast`.
                 spec.Verb = ActionVerb.Explode;
+                if (IsWord(words, 1, "radius"))
+                    ReadAmount(words, 2, spec);
                 break;
 
             case "turn":

@@ -581,29 +581,129 @@ public partial class EventRuntime
         currentMusic.volume = vol;
     }
 
+    /// <summary>Gravity for the scripted (no-body) jump arc, m/s² — Flax's 981 cm/s².</summary>
+    private const float AirGravity = 9.81f;
+
+    /// <summary>`jump` with no strength, m/s — Flax's <c>DefaultJumpStrength</c> (350 cm/s).</summary>
+    private const double DefaultJump = 3.5;
+
+    /// <summary>Slowest take-off worth applying, m/s — Flax's <c>MinJumpStrength</c> floor.
+    /// `jump strength -5` rises at this instead of driving the actor through the floor.</summary>
+    private const double MinJump = 0.2;
+
+    /// <summary>Sideways speed a `wall jump` springs away from the wall at, m/s — Flax's
+    /// <c>WallJumpSpeed</c> (220 cm/s).</summary>
+    private const double WallJumpPush = 2.2;
+
+    /// <summary>`my Jumps` when the sheet never set one, and the blast radius when neither the
+    /// qualifier nor `my blast` gives one (Flax <c>DefaultJumps</c> / 150 cm).</summary>
+    private const int DefaultJumps = 1;
+    private const double DefaultBlast = 1.5;
+
+    /// <summary>How far ahead `bounce` looks for the surface (m) and how far clear of it the
+    /// projectile steps, so the next tick is not still touching it — Flax's 120 cm and 8 cm.</summary>
+    private const float BounceProbe = 1.2f;
+    private const double BounceStep = 0.08;
+
+    /// <summary>
+    /// `me is airborne` — a take-off still in flight, or nothing solid underfoot (Flax's
+    /// `Altitude > 0 || !IsOnGround`). `me is on ground` is its negation, so a sheet can never
+    /// see both true at once, which the old plain ground ray allowed on a jump's first frames.
+    /// </summary>
+    public static bool IsAirborne(EventContext context)
+    {
+        if (context == null || context.Me == null)
+            return false;
+        if (context.Sheet != null && context.Sheet.Airborne)
+            return true;
+        return context.Runtime == null || !context.Runtime.World.IsOnGround(context.Me);
+    }
+
     private void TickAir(SheetInstance sheet)
     {
+        // Nothing in flight — the common case for every sheet on the ground, and the reason the
+        // per-frame body lookup below is only paid by an actor that is actually jumping.
         if (!sheet.Airborne || sheet.Actor == null)
             return;
         Rigidbody body = sheet.Actor.GetComponent<Rigidbody>();
         if (body != null)
         {
-            sheet.Airborne = Mathf.Abs(body.velocity.y) > 0.05f;
+            // The body's own gravity does the falling; the flag only says a take-off is in
+            // flight. Touching down hands the `my Jumps` back, and nothing else clears it — the
+            // same lifetime Flax's jump flag has.
+            if (body.velocity.y <= 0.05f && World.IsOnGround(sheet.Actor))
+                Land(sheet);
             return;
         }
         float dt = Misty.Time.deltaTime;
-        sheet.AirVelocity -= 10f * dt;
+        sheet.AirVelocity -= AirGravity * dt;
         Vector3 p = sheet.Actor.transform.position;
         p.y += sheet.AirVelocity * dt;
         p += sheet.AirDrift * dt;
         if (sheet.AirVelocity < 0f && p.y <= sheet.AirGroundY)
         {
             p.y = sheet.AirGroundY;
-            sheet.Airborne = false;
             sheet.AirVelocity = 0f;
             sheet.AirDrift = Vector3.zero;
+            Land(sheet);
         }
         sheet.Actor.transform.position = p;
+    }
+
+    /// <summary>Back on solid ground: the take-off ends and `my Jumps` comes back (Flax clears
+    /// <c>JumpsSpent</c> on landing and on standing).</summary>
+    private static void Land(SheetInstance sheet)
+    {
+        sheet.Airborne = false;
+        sheet.JumpsSpent = 0;
+    }
+
+    /// <summary>
+    /// The strength for one take-off: the spec's own number or variable, else Flax's default, and
+    /// never below the floor. `jump strength <n>` does not store anything for the next jump — it
+    /// takes off at <n> (Flax `PhysicsMovement.JumpVelocity`).
+    /// </summary>
+    private static double TakeOffStrength(EventContext context, ActionSpec spec)
+    {
+        double strength = spec.AmountNode != null
+            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            : spec.HasNumber ? spec.Number : DefaultJump;
+        return Math.Max(MinJump, strength);
+    }
+
+    /// <summary>`my Jumps` — take-offs allowed between landings — else Flax's default of one.</summary>
+    private static int ConfiguredJumps(EventContext context)
+    {
+        if (context.Me == null || context.Sheet == null || context.Sheet.Variables == null)
+            return DefaultJumps;
+        if (!context.Sheet.Variables.HasLocal(context.Me, "Jumps"))
+            return DefaultJumps;
+        return Math.Max(0, (int)Math.Floor(context.ReadMy("Jumps").AsNumber()));
+    }
+
+    /// <summary>
+    /// Shared take-off for `jump`, `jump again` and `wall jump`: a dynamic body gets the vertical
+    /// speed (and the wall push, when there is one) with its X/Z replaced only for a push; an
+    /// actor with no body runs the scripted arc, which owns Y alone — Flax drops the wall push for
+    /// a bodyless actor rather than inventing horizontal motion it cannot sweep.
+    /// </summary>
+    private void TakeOff(EventContext context, double strength, double pushX, double pushZ)
+    {
+        SheetInstance sheet = context.Sheet;
+        bool push = Math.Abs(pushX) > 1e-6 || Math.Abs(pushZ) > 1e-6;
+        Rigidbody body = context.Me.GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            Vector3 v = body.velocity;
+            body.velocity = new Vector3(push ? (float)pushX : v.x, (float)strength, push ? (float)pushZ : v.z);
+        }
+        else
+        {
+            sheet.AirVelocity = (float)strength;
+            sheet.AirGroundY = context.Me.transform.position.y;
+            sheet.AirDrift = Vector3.zero;
+        }
+        sheet.Airborne = true;
     }
 
     private void PollTriggers(SheetInstance sheet)
@@ -1940,89 +2040,110 @@ public partial class EventRuntime
                     masterVolume = spec.HasNumber ? (float)spec.Number : 1f;
                 break;
             case ActionVerb.Jump:
-                if (context.Me != null && !context.Sheet.Airborne)
-                {
-                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
-                    if (body != null)
-                    {
-                        Vector3 v = body.velocity;
-                        body.velocity = new Vector3(v.x, context.Sheet.JumpStrength, v.z);
-                    }
-                    else
-                    {
-                        context.Sheet.AirVelocity = context.Sheet.JumpStrength;
-                        context.Sheet.AirGroundY = context.Me.transform.position.y;
-                        context.Sheet.AirDrift = Vector3.zero;
-                    }
-                    context.Sheet.Airborne = true;
-                }
-                break;
-            case ActionVerb.JumpStrength:
-                context.Sheet.JumpStrength = spec.HasNumber ? (float)spec.Number : 5f;
-                break;
-            case ActionVerb.WallJump:
-                if (context.Me != null && !context.Sheet.Airborne)
-                {
-                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
-                    Vector3 push = context.Me.transform.forward * 3f;
-                    if (body != null)
-                    {
-                        Vector3 v = body.velocity;
-                        body.velocity = new Vector3(v.x + push.x, context.Sheet.WallJumpStrength, v.z + push.z);
-                    }
-                    else
-                    {
-                        context.Sheet.AirVelocity = context.Sheet.WallJumpStrength;
-                        context.Sheet.AirGroundY = context.Me.transform.position.y;
-                        context.Sheet.AirDrift = push;
-                    }
-                    context.Sheet.Airborne = true;
-                }
-                break;
-            case ActionVerb.WallJumpStrength:
-                context.Sheet.WallJumpStrength = spec.HasNumber ? (float)spec.Number : 6f;
-                break;
-            case ActionVerb.Bounce:
-                if (context.Me != null && !context.Sheet.Airborne)
-                {
-                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
-                    if (body != null)
-                    {
-                        Vector3 v = body.velocity;
-                        body.velocity = new Vector3(v.x, 4f, v.z);
-                    }
-                    else
-                    {
-                        context.Sheet.AirVelocity = 4f;
-                        context.Sheet.AirGroundY = context.Me.transform.position.y;
-                        context.Sheet.AirDrift = Vector3.zero;
-                    }
-                    context.Sheet.Airborne = true;
-                }
-                break;
-            case ActionVerb.Explode:
             {
                 if (context.Me == null)
                     break;
-                Vector3 center = context.Me.transform.position;
-                const float radius = 3f;
-                const float force = 5f;
+                // Refused while a take-off is already in flight — that is what keeps a held key
+                // from chaining jumps. `jump again` is the counted exception: it passes only
+                // while the actor's `my Jumps` still has one left (Flax PhysicsMovement.CanJump).
+                SheetInstance sheet = context.Sheet;
+                bool grounded = !IsAirborne(context);
+                if (grounded)
+                    sheet.JumpsSpent = 0;
+                int jumpsLeft = Math.Max(0, ConfiguredJumps(context) - sheet.JumpsSpent);
+                if (!grounded && !(spec.Again && jumpsLeft > 0))
+                    break;
+                sheet.JumpsSpent++;
+                TakeOff(context, TakeOffStrength(context, spec), 0.0, 0.0);
+                break;
+            }
+            case ActionVerb.WallJump:
+            {
+                if (context.Me == null)
+                    break;
+                double headingX, headingZ;
+                bool wall = World.IsTouchingWall(context.Me, out headingX, out headingZ);
+                // Flax `PhysicsMovement.CanWallJump`: refused on the ground (that is a plain
+                // `jump`) and refused with no wall in reach — it is the spring back off a wall
+                // the actor is falling past, pushing away from it rather than into it.
+                if (!wall || !IsAirborne(context))
+                    break;
+                TakeOff(context, TakeOffStrength(context, spec), headingX * WallJumpPush, headingZ * WallJumpPush);
+                break;
+            }
+            case ActionVerb.Bounce:
+            {
+                // Flax `BounceProjectile`: reflect the heading off whatever is just ahead and keep
+                // flying. A `my Bounce` bullet calls this on contact; nothing here gates on air.
+                if (context.Me == null)
+                    break;
+                GameObject me = context.Me;
+                Vector3 forward = me.transform.forward;
+                double dirX = forward.x, dirZ = forward.z;
+                double length = Math.Sqrt(dirX * dirX + dirZ * dirZ);
+                if (length < 1e-6)
+                {
+                    dirX = 0.0;
+                    dirZ = 1.0;
+                    length = 1.0;
+                }
+                dirX /= length;
+                dirZ /= length;
+                double normalX = -dirX, normalZ = -dirZ;
+                if (Physics.Raycast(me.transform.position, new Vector3((float)dirX, 0f, (float)dirZ),
+                        out RaycastHit hit, BounceProbe))
+                {
+                    Transform hitTransform = hit.transform;
+                    if (hitTransform == null || hitTransform.gameObject != me)
+                    {
+                        normalX = hit.normal.x;
+                        normalZ = hit.normal.z;
+                    }
+                }
+                BulletMath.Reflect(dirX, dirZ, normalX, normalZ, out double outX, out double outZ);
+                double yaw = Math.Atan2(outX, outZ) * 180.0 / Math.PI;
+                me.transform.eulerAngles = new Vector3(0f, (float)yaw, 0f);
+                me.transform.position += new Vector3((float)(outX * BounceStep), 0f, (float)(outZ * BounceStep));
+                break;
+            }
+            case ActionVerb.Explode:
+            {
+                // Flax `ExplodeProjectile`: the blast where this projectile stopped. The Explosion
+                // actor shows it, the sound bus carries it, every sheet in the radius takes a
+                // "damage" message whose sender is the projectile (so `other's damage` reads the
+                // real number), and the projectile removes itself.
+                if (context.Me == null)
+                    break;
+                GameObject me = context.Me;
+                double blast = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.HasNumber ? spec.Number : context.ReadMy("blast").AsNumber();
+                if (blast <= 0)
+                    blast = DefaultBlast;
+                Vector3 at = me.transform.position;
+                GameObject template = GameObject.Find("Explosion");
+                if (template != null)
+                    Misty.Object.Instantiate(template, at, me.transform.rotation);
+                EmitShotSound("explosion", at);
                 for (int s = 0; s < Sheets.Count; s++)
                 {
                     SheetInstance other = Sheets[s];
-                    if (other == null || other == context.Sheet || other.Actor == null || !Alive(other))
+                    if (!Alive(other) || other.Actor == null || other.Actor == me)
                         continue;
-                    Vector3 d = other.Actor.transform.position - center;
-                    float dist = d.magnitude;
-                    if (dist > radius || dist < 0.001f)
+                    // Don't chain-react through the rest of a spread or other projectiles.
+                    if (context.Sheet.Variables != null &&
+                        context.Sheet.Variables.HasLocal(other.Actor, "BulletSpeed"))
                         continue;
-                    Vector3 push = d / dist * force * (1f - dist / radius);
-                    Rigidbody body = other.Actor.GetComponent<Rigidbody>();
-                    if (body != null)
-                        body.AddForce(push, ForceMode.Impulse);
-                    else
-                        other.Actor.transform.position += push;
+                    if (World.Distance(me, other.Actor) > blast)
+                        continue;
+                    other.PushQueue.Enqueue(new PushSignal
+                    {
+                        Kind = TriggerKind.MessageArrives,
+                        Name = "damage",
+                        Other = me,
+                    });
                 }
+                Misty.Object.Destroy(me);
                 break;
             }
             case ActionVerb.Crouch:
