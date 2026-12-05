@@ -946,19 +946,22 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// Halts or releases an actor's NavMesh walk, which is what `still` has to do beyond dropping the
-    /// wander leg — the agent would otherwise keep following the order it was last given.
+    /// Drops the walk an actor's NavMeshAgent was already following, which is what `wander` and
+    /// `still` both need beyond touching `isStopped`. Without the `ResetPath` an actor caught
+    /// mid-`goto` keeps walking toward its old destination while the wander also displaces its
+    /// position, so the two orders fight over the body.
+    ///
+    /// <paramref name="stop"/> then decides what the agent does next: true parks it (`still`), false
+    /// clears the stopped flag so the body can be walked again.
     /// </summary>
     private static void StopAgent(GameObject actor, bool stop)
     {
         NavMeshAgent agent = actor != null ? actor.GetComponent<NavMeshAgent>() : null;
         if (agent == null)
             return;
+        agent.ResetPath();
         if (stop)
-        {
-            agent.ResetPath();
             agent.isStopped = true;
-        }
         else if (agent.isStopped)
             agent.isStopped = false;
     }
@@ -1238,6 +1241,9 @@ public partial class EventRuntime
             sheet.AirDrift = Vector3.zero;
         }
         sheet.Airborne = true;
+        // A jump owns the body's motion until it lands, so a wander leg would be walking it
+        // sideways mid-air — drop it (Flax clears the wanderer on a launch).
+        ClearWander(sheet);
     }
 
     private void PollTriggers(SheetInstance sheet)
@@ -2787,6 +2793,8 @@ public partial class EventRuntime
                     Bottom = ladderY,
                     Top = ladderY + Climb.Height(LocalNumber(context, Climb.HeightVariable, 0.0)),
                 };
+                // The climb owns X/Z and drives Y, so a wander leg would fight it for the body.
+                ClearWander(context.Sheet);
                 break;
             }
             case ActionVerb.StopClimbing:
@@ -2851,6 +2859,8 @@ public partial class EventRuntime
                     Damping = GrabSpring.DefaultDamping,
                 };
                 WriteMirror(context, GrabSpring.Variable, ValueBox.OfText(held.name));
+                // A held body is the actor's business now: a wander leg would walk it out of reach.
+                ClearWander(context.Sheet);
                 break;
             }
             case ActionVerb.StopGrab:
@@ -2871,7 +2881,8 @@ public partial class EventRuntime
                     ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
                     : spec.HasNumber ? spec.Number : Wanderer.DefaultSpeed;
                 context.Sheet.Wander = Wanderer.Start(speed, spec.Duration);
-                // A wander is a real move, so it ends `still` — and lets a stopped agent walk again.
+                // A wander is a real move, so it ends `still` — and it drops any `goto` still in
+                // progress, or the agent would keep walking to the old destination under the wander.
                 context.Sheet.Still = false;
                 context.Sheet.StillTarget = null;
                 StopAgent(me, false);
