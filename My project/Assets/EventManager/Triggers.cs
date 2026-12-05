@@ -169,6 +169,17 @@ public static class TriggerClassifier
         if (baseEnd == 3 && Is(words, 0, "all") && Is(words, 1, "enemies") && Is(words, 2, "dead"))
             return new TriggerDescriptor { Kind = TriggerKind.AllEnemiesDead };
 
+        if (baseEnd == 3 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "joins"))
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerJoins, PlayerId = (int)trigger[1].Number };
+        if (baseEnd == 3 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "dies"))
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerDies, PlayerId = (int)trigger[1].Number };
+        if (baseEnd == 4 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "score") && Is(words, 3, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerScoreChanges, PlayerId = (int)trigger[1].Number };
+        if (baseEnd == 5 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "kills") && Is(words, 3, "player") && trigger[4].Type == TokenType.Number)
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerKills, PlayerId = (int)trigger[1].Number, OtherPlayerId = (int)trigger[4].Number };
+        if (baseEnd == 3 && Is(words, 0, "all") && Is(words, 1, "players") && Is(words, 2, "dead"))
+            return new TriggerDescriptor { Kind = TriggerKind.AllPlayersDead };
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "hovered"))
             return new TriggerDescriptor { Kind = TriggerKind.Hovered, RequireName = Join(words, 0, 1) };
 

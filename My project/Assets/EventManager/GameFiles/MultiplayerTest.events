@@ -1,0 +1,28 @@
+when scene starts
+  player 1 joins
+  player 2 joins
+  print "MultiplayerTest ready (P1, P2 joined)"
+
+when player 1 joins
+  print "Player 1 joined"
+
+when player 2 joins
+  print "Player 2 joined"
+
+when player 2 dies
+  print "Player 2 died"
+
+when player 1 kills player 2
+  print "Player 1 killed Player 2"
+
+when player 1 score changes
+  print "Player 1 score changed"
+
+when all players dead
+  print "All players dead"
+
+when K is pressed
+  player 1 kills player 2
+
+when J is pressed
+  player 2 joins

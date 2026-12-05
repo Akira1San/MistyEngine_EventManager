@@ -1105,8 +1105,21 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `TriggerTypes.cs`, `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`, `GameFiles/HearingTest.events`.
 
 ### 44. Local multiplayer
-`when player <n> joins/dies/kills player <m>`, `when player <n> score changes`, `player <n> is near me by <dist>`, `send message "…" to player <n>/all/nearest`, per-player input bindings, `when all players dead`.
-- Files: `Triggers.cs`, `Conditions.cs`, `Actions.cs`, `EventRuntime.cs`.
+
+**Status: DONE** — a player registry (`player <n> joins` / `dies` / `kills player <m>`) drives the edges: `when player <n> joins` / `dies` / `kills player <m>` / `score changes`, `when all players dead`, the `player <n> is near me by <dist>` condition, and `send message "..." to player <n>` / `all` / `nearest`. Verified by compiling every source — 0 errors.
+- [x] `TriggerTypes.cs` — `PlayerJoins`/`PlayerDies`/`PlayerKills`/`PlayerScoreChanges`/`AllPlayersDead` + `PlayerId`/`OtherPlayerId`
+- [x] `Triggers.cs` — parse the five player triggers
+- [x] `Conditions.cs` — `ConditionKind.PlayerNear` (+ `PlayerId`)
+- [x] `Actions.cs` — `PlayerJoins`/`PlayerDies`/`PlayerKills` verbs + parse; `send … to player <n>/all/nearest`
+- [x] `EventRuntime.cs` — player registry + version edges; `PlayerNear`; `ResolveMessageTarget`
+- [x] `Parser/WordRegistry.cs` — `player` action row
+- [x] `MultiplayerTest.events`
+
+**Notes**
+- Players are numbered; `player <n> joins` registers one, `dies`/`kills` mark dead and bump per-player versions (join/death/kill/score). `when all players dead` is an edge on a global version bumped when every joined player is dead.
+- `send message "…" to player <n>` resolves to that player's actor name (so only its sheet receives); `all` = everyone, `nearest` = nearest other player's actor.
+- Per-player input bindings are **not** implemented yet (the input layer is single-player); the player model here is the event/stat layer.
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `Conditions.cs`, `Actions.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`, `GameFiles/MultiplayerTest.events`.
 
 ### 45. Level progression
 

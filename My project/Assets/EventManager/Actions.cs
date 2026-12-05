@@ -63,6 +63,9 @@ public enum ActionVerb
     LoadBindings,
     EnemyType,
     NextLevel,
+    PlayerJoins,
+    PlayerDies,
+    PlayerKills,
 }
 
 public class ActionSpec
@@ -267,7 +270,38 @@ public static class Actions
                     spec.Verb = ActionVerb.SendMessage;
                     spec.Thing = words[2].Text;
                     if (IsWord(words, 3, "to") && words.Count >= 5)
-                        spec.To = words[4].Text;
+                    {
+                        if (IsWord(words, 4, "player") && IsNumber(words, 5))
+                            spec.To = "player " + words[5].Text;
+                        else if (IsWord(words, 4, "all"))
+                            spec.To = "all";
+                        else if (IsWord(words, 4, "nearest"))
+                            spec.To = "nearest";
+                        else
+                            spec.To = Join(words, 4, words.Count);
+                    }
+                }
+                break;
+
+            case "player":
+                if (IsNumber(words, 1) && IsWord(words, 2, "joins"))
+                {
+                    spec.Verb = ActionVerb.PlayerJoins;
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                }
+                else if (IsNumber(words, 1) && IsWord(words, 2, "dies"))
+                {
+                    spec.Verb = ActionVerb.PlayerDies;
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                }
+                else if (IsNumber(words, 1) && IsWord(words, 2, "kills") && IsWord(words, 3, "player") && IsNumber(words, 4))
+                {
+                    spec.Verb = ActionVerb.PlayerKills;
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                    spec.To = words[4].Text;
                 }
                 break;
 

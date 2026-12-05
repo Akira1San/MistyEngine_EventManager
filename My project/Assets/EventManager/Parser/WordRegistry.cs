@@ -287,6 +287,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "make", Example = "make me solid" },
             new WordEntry { Kind = "action", Word = "destroy", Example = "destroy me" },
             new WordEntry { Kind = "action", Word = "enemy", Example = "enemy type \"Zombie\"", AltShape = "enemy type my name" },
+            new WordEntry { Kind = "action", Word = "player", Example = "player 1 joins", AltShape = "player 2 dies / player 1 kills player 2 — local-multiplayer events that raise the matching `when player …` triggers" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Coin at SpawnPoint" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Bullet at me offset 30" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn prefab \"Hero\" at SpawnPoint" },

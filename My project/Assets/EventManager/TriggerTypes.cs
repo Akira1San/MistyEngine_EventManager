@@ -34,6 +34,11 @@ public enum TriggerKind
     BindingsChanged,
     LevelComplete,
     AllEnemiesDead,
+    PlayerJoins,
+    PlayerDies,
+    PlayerKills,
+    PlayerScoreChanges,
+    AllPlayersDead,
 }
 
 public class TriggerDescriptor
@@ -51,6 +56,8 @@ public class TriggerDescriptor
     public bool HasDistance;
     public int Slot;
     public string Grid = "";
+    public int PlayerId;
+    public int OtherPlayerId;
     public List<ConditionNode> ExtraConditions = new List<ConditionNode>();
 }
 

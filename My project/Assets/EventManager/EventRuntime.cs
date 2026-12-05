@@ -196,6 +196,58 @@ public partial class EventRuntime
     private static int bindingsVersion;
     private static int levelCompletedVersion;
 
+    private sealed class PlayerState
+    {
+        public int Id;
+        public bool Joined;
+        public bool Dead;
+        public int Score;
+        public int JoinVersion;
+        public int DeathVersion;
+        public int KillVersion;
+        public GameObject Actor;
+    }
+
+    private static readonly Dictionary<int, PlayerState> players = new Dictionary<int, PlayerState>();
+    private static int allPlayersDeadVersion;
+
+    private static PlayerState Player(int id)
+    {
+        PlayerState ps;
+        if (!players.TryGetValue(id, out ps))
+        {
+            ps = new PlayerState { Id = id };
+            players[id] = ps;
+        }
+        return ps;
+    }
+
+    private static bool AllJoinedPlayersDead()
+    {
+        bool any = false;
+        foreach (var ps in players.Values)
+        {
+            if (!ps.Joined)
+                continue;
+            any = true;
+            if (!ps.Dead)
+                return false;
+        }
+        return any;
+    }
+
+    public static GameObject PlayerActor(int id)
+    {
+        PlayerState ps;
+        return players.TryGetValue(id, out ps) ? ps.Actor : null;
+    }
+
+    public static bool PlayerNear(int id, Vector3 listener, float dist)
+    {
+        GameObject actor = PlayerActor(id);
+        return actor != null && (actor.transform.position - listener).magnitude <= dist;
+    }
+
     public static bool Capturing { get { return capturing; } }
     public static int BindingsVersion { get { return bindingsVersion; } }
     public static string BindingFor(string target) { return keyBindings.TryGetValue(target ?? "", out string k) ? k : ""; }
@@ -539,6 +591,58 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.PlayerJoins:
+                {
+                    PlayerState ps;
+                    bool has = players.TryGetValue(trigger.PlayerId, out ps);
+                    WatchState state = sheet.Watch[i];
+                    fired = has && state.HasValue && state.LastValue != ps.JoinVersion;
+                    if (has)
+                        state.LastValue = ps.JoinVersion;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.PlayerDies:
+                {
+                    PlayerState ps;
+                    bool has = players.TryGetValue(trigger.PlayerId, out ps);
+                    WatchState state = sheet.Watch[i];
+                    fired = has && state.HasValue && state.LastValue != ps.DeathVersion;
+                    if (has)
+                        state.LastValue = ps.DeathVersion;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.PlayerKills:
+                {
+                    PlayerState ps;
+                    bool has = players.TryGetValue(trigger.PlayerId, out ps);
+                    WatchState state = sheet.Watch[i];
+                    fired = has && state.HasValue && state.LastValue != ps.KillVersion;
+                    if (has)
+                        state.LastValue = ps.KillVersion;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.PlayerScoreChanges:
+                {
+                    PlayerState ps;
+                    bool has = players.TryGetValue(trigger.PlayerId, out ps);
+                    WatchState state = sheet.Watch[i];
+                    fired = has && state.HasValue && state.LastValue != ps.Score;
+                    if (has)
+                        state.LastValue = ps.Score;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.AllPlayersDead:
+                {
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && state.LastValue != allPlayersDeadVersion;
+                    state.LastValue = allPlayersDeadVersion;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.DoubleClicked:
                 {
                     if (Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName))
@@ -730,6 +834,40 @@ public partial class EventRuntime
                 continue;
             sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.MessageArrives, Name = name });
         }
+    }
+
+    private string ResolveMessageTarget(EventContext context, string to)
+    {
+        if (string.IsNullOrEmpty(to) || to == "all")
+            return "";
+        if (to == "nearest")
+        {
+            GameObject nearest = null;
+            float best = float.MaxValue;
+            Vector3 me = context.Me != null ? context.Me.transform.position : Vector3.zero;
+            foreach (var ps in players.Values)
+            {
+                if (ps.Actor == null || ps.Actor == context.Me)
+                    continue;
+                float d = (ps.Actor.transform.position - me).magnitude;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = ps.Actor;
+                }
+            }
+            return nearest != null ? nearest.name : "";
+        }
+        if (to.StartsWith("player ", System.StringComparison.OrdinalIgnoreCase))
+        {
+            int id;
+            if (int.TryParse(to.Substring(7), out id))
+            {
+                GameObject actor = PlayerActor(id);
+                return actor != null ? actor.name : "";
+            }
+        }
+        return to;
     }
 
     public void PollKeyEdges()
@@ -1296,7 +1434,7 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.SendMessage:
-                SendMessage(spec.Thing, spec.To);
+                SendMessage(spec.Thing, ResolveMessageTarget(context, spec.To));
                 break;
             case ActionVerb.PlaySound:
             {
@@ -1372,6 +1510,47 @@ public partial class EventRuntime
             case ActionVerb.NextLevel:
                 levelCompletedVersion++;
                 break;
+            case ActionVerb.PlayerJoins:
+            {
+                PlayerState ps = Player((int)spec.Number);
+                if (!ps.Joined)
+                {
+                    ps.Joined = true;
+                    ps.JoinVersion++;
+                }
+                break;
+            }
+            case ActionVerb.PlayerDies:
+            {
+                PlayerState ps = Player((int)spec.Number);
+                if (!ps.Dead)
+                {
+                    ps.Dead = true;
+                    ps.DeathVersion++;
+                }
+                if (AllJoinedPlayersDead())
+                    allPlayersDeadVersion++;
+                break;
+            }
+            case ActionVerb.PlayerKills:
+            {
+                PlayerState killer = Player((int)spec.Number);
+                int victimId;
+                if (int.TryParse(spec.To, out victimId))
+                {
+                    PlayerState victim = Player(victimId);
+                    if (!victim.Dead)
+                    {
+                        victim.Dead = true;
+                        victim.DeathVersion++;
+                    }
+                }
+                killer.KillVersion++;
+                killer.Score++;
+                if (AllJoinedPlayersDead())
+                    allPlayersDeadVersion++;
+                break;
+            }
             case ActionVerb.PlayMusic:
             case ActionVerb.LoopMusic:
             {

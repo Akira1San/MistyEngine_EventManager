@@ -24,6 +24,7 @@ public enum ConditionKind
     BagHas,
     Hears,
     Capturing,
+    PlayerNear,
 }
 
 public class ConditionNode
@@ -38,6 +39,7 @@ public class ConditionNode
     public string Subject = "me";
     public double Distance;
     public bool HasDistance;
+    public int PlayerId;
     public bool Negated;
 }
 
@@ -125,6 +127,18 @@ public static class Conditions
         if (words[first].Text == "capturing")
         {
             node.Kind = ConditionKind.Capturing;
+            return node;
+        }
+
+        if (toExclusive - first >= 7 && words[first].Text == "player" && words[first + 1].Type == TokenType.Number &&
+            words[first + 2].Text == "is" && words[first + 3].Text == "near" && words[first + 4].Text == "me" &&
+            words[first + 5].Text == "by" && words[first + 6].Type == TokenType.Number)
+        {
+            node.Kind = ConditionKind.PlayerNear;
+            int.TryParse(words[first + 1].Text, out node.PlayerId);
+            double.TryParse(words[first + 6].Text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out node.Distance);
+            node.HasDistance = true;
             return node;
         }
 
@@ -344,6 +358,14 @@ public static class Conditions
             }
             case ConditionKind.Capturing:
                 return EventRuntime.Capturing;
+            case ConditionKind.PlayerNear:
+            {
+                if (context.Me == null)
+                    return false;
+                float dist = node.HasDistance ? (float)node.Distance : float.MaxValue;
+                bool near = EventRuntime.PlayerNear(node.PlayerId, context.Me.transform.position, dist);
+                return node.Negated ? !near : near;
+            }
             default:
                 return false;
         }
