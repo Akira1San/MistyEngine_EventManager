@@ -1091,8 +1091,18 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (DialogueEnds).
 
 ### 43. Hearing
-`when me hears "<sound>" by <dist>`, `me hears "<sound>" by <dist>`.
-- Files: `Triggers.cs`, `Conditions.cs` (Hears).
+
+**Status: DONE** — `when me hears "<sound>" by <dist>` and `me hears "<sound>" by <dist>` work. `play sound "<clip>" [at "<thing>"]` records the sound (name + emitter position) on a static sound bus; `Hears` is the polled state (a matching sound within range in the last ~1s) and `MeHears` is the edge (each sound fires once per sheet). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `TriggerTypes.cs` — `TriggerKind.MeHears`
+- [x] `Triggers.cs` — parse `me hears "<sound>" by <dist>`
+- [x] `Conditions.cs` — `ConditionKind.Hears` (parse + eval via `EventRuntime.Heard`)
+- [x] `EventRuntime.cs` — sound bus (`RecordSound`/`Heard`/`HeardNew`); `PlaySound` records the clip name + target position
+- [x] `HearingTest.events` — self-hear test (`play sound "selfbell"` + `when me hears "selfbell" by 1`)
+
+**Notes**
+- The sound name is the clip name in `play sound "<clip>"`; the emitter is the target object (`at "<thing>"`, else the clip-named object, else `me`). Use `at "<thing>"` to place the sound in the world so distance matters.
+- A sound is "heard" for ~1s after it plays (no clip-length query); `MeHears` fires once per sound per sheet (edge), `Hears` is the live state.
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`, `GameFiles/HearingTest.events`.
 
 ### 44. Local multiplayer
 `when player <n> joins/dies/kills player <m>`, `when player <n> score changes`, `player <n> is near me by <dist>`, `send message "…" to player <n>/all/nearest`, per-player input bindings, `when all players dead`.

@@ -22,6 +22,7 @@ public enum ConditionKind
     Touching,
     InRange,
     BagHas,
+    Hears,
 }
 
 public class ConditionNode
@@ -172,6 +173,17 @@ public static class Conditions
             return node;
         }
 
+        if (first + 4 < toExclusive && words[first].Text == "me" && words[first + 1].Text == "hears" &&
+            words[first + 2].Type == TokenType.Str && words[first + 3].Text == "by" && words[first + 4].Type == TokenType.Number)
+        {
+            node.Kind = ConditionKind.Hears;
+            node.Thing = words[first + 2].Text;
+            double.TryParse(words[first + 4].Text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out node.Distance);
+            node.HasDistance = true;
+            return node;
+        }
+
         int isIndex = -1;
         for (int i = first; i < toExclusive; i++)
         {
@@ -314,6 +326,14 @@ public static class Conditions
             {
                 Inventory bag = context.Runtime.InventoryOf(context.Me);
                 return bag != null && bag.Has(node.Thing);
+            }
+            case ConditionKind.Hears:
+            {
+                if (context.Me == null)
+                    return false;
+                float dist = node.HasDistance ? (float)node.Distance : float.MaxValue;
+                bool heard = EventRuntime.Heard(node.Thing, context.Me.transform.position, dist);
+                return node.Negated ? !heard : heard;
             }
             default:
                 return false;

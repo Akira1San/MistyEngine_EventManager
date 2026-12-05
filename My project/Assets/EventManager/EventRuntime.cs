@@ -120,6 +120,76 @@ public partial class EventRuntime
         public double PrevEased;
     }
 
+    private struct HeardSound
+    {
+        public int Id;
+        public string Name;
+        public Vector3 Position;
+        public float Time;
+    }
+
+    private static readonly List<HeardSound> heardSounds = new List<HeardSound>();
+    private static readonly Dictionary<SheetInstance, int> lastHeardBySheet = new Dictionary<SheetInstance, int>();
+    private static int nextSoundId = 1;
+    private const float HeardWindow = 1.0f;
+
+    public static void RecordSound(string name, Vector3 position)
+    {
+        if (string.IsNullOrEmpty(name))
+            return;
+        heardSounds.Add(new HeardSound { Id = nextSoundId++, Name = name, Position = position, Time = Misty.Time.time });
+        float cutoff = Misty.Time.time - 2.0f;
+        for (int i = heardSounds.Count - 1; i >= 0; i--)
+            if (heardSounds[i].Time < cutoff)
+                heardSounds.RemoveAt(i);
+    }
+
+    public static bool Heard(string name, Vector3 listener, float dist)
+    {
+        if (string.IsNullOrEmpty(name))
+            return false;
+        float cutoff = Misty.Time.time - HeardWindow;
+        for (int i = 0; i < heardSounds.Count; i++)
+        {
+            HeardSound h = heardSounds[i];
+            if (h.Time < cutoff)
+                continue;
+            if (!string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if ((h.Position - listener).magnitude <= dist)
+                return true;
+        }
+        return false;
+    }
+
+    public static bool HeardNew(SheetInstance sheet, string name, Vector3 listener, float dist)
+    {
+        if (sheet == null || string.IsNullOrEmpty(name))
+            return false;
+        int last = lastHeardBySheet.TryGetValue(sheet, out int seen) ? seen : 0;
+        float cutoff = Misty.Time.time - HeardWindow;
+        int best = last;
+        bool found = false;
+        for (int i = 0; i < heardSounds.Count; i++)
+        {
+            HeardSound h = heardSounds[i];
+            if (h.Id <= last || h.Time < cutoff)
+                continue;
+            if (!string.Equals(h.Name, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if ((h.Position - listener).magnitude > dist)
+                continue;
+            if (h.Id > best)
+            {
+                best = h.Id;
+                found = true;
+            }
+        }
+        if (found)
+            lastHeardBySheet[sheet] = best;
+        return found;
+    }
+
     public EventRuntime(IEventWorld world)
     {
         World = world;
@@ -375,6 +445,14 @@ public partial class EventRuntime
                     fired = sees && !wasSees;
                     state.LastValue = sees ? 1 : 0;
                     state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.MeHears:
+                {
+                    if (context.Me == null)
+                        break;
+                    float dist = trigger.HasDistance ? (float)trigger.Distance : float.MaxValue;
+                    fired = HeardNew(sheet, trigger.RequireName, context.Me.transform.position, dist);
                     break;
                 }
                 case TriggerKind.PathBlocked:
@@ -1170,6 +1248,7 @@ public partial class EventRuntime
                     source.Play();
                 else if (warnedActions.Add("audio:" + spec.Thing))
                     Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
+                RecordSound(spec.Thing, target.transform.position);
                 break;
             }
             case ActionVerb.PlayMusic:

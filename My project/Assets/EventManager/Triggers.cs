@@ -101,6 +101,10 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "me") && Is(words, 1, "appears"))
             return new TriggerDescriptor { Kind = TriggerKind.Appears };
 
+        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "hears") && trigger[2].Type == TokenType.Str &&
+            Is(words, 3, "by") && trigger[4].Type == TokenType.Number)
+            return new TriggerDescriptor { Kind = TriggerKind.MeHears, RequireName = trigger[2].Text, Distance = trigger[4].Number, HasDistance = true };
+
         if (baseEnd >= 3 && Is(words, 0, "every") && trigger[1].Type == TokenType.Number && Is(words, 2, "seconds"))
             return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
 

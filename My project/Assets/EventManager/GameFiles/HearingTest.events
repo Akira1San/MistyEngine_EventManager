@@ -1,0 +1,8 @@
+when scene starts
+  print "HearingTest ready (self-hear every 2s)"
+
+when every 2 seconds
+  play sound "selfbell"
+
+when me hears "selfbell" by 1
+  print "Heard own bell"

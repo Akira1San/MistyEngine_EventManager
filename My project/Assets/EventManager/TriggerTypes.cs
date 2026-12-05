@@ -18,6 +18,7 @@ public enum TriggerKind
     SliderChanged,
     Near,
     Sees,
+    MeHears,
     TextFinishes,
     PathBlocked,
     SoundDone,
@@ -70,4 +71,5 @@ public class PendingRun
     public bool Gate;
     public bool ConditionGate;
     public double ResumeAt;
+    public List<BodyLineNode> Body;
 }
