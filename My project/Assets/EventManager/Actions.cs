@@ -61,6 +61,8 @@ public enum ActionVerb
     Bind,
     SaveBindings,
     LoadBindings,
+    EnemyType,
+    NextLevel,
 }
 
 public class ActionSpec
@@ -405,6 +407,19 @@ public static class Actions
             case "save":
                 if (IsWord(words, 1, "bindings"))
                     spec.Verb = ActionVerb.SaveBindings;
+                break;
+
+            case "enemy":
+                if (IsWord(words, 1, "type") && words.Count >= 3)
+                {
+                    spec.Verb = ActionVerb.EnemyType;
+                    spec.Thing = words[2].Text;
+                }
+                break;
+
+            case "next":
+                if (IsWord(words, 1, "level"))
+                    spec.Verb = ActionVerb.NextLevel;
                 break;
 
             case "loop":

@@ -32,6 +32,8 @@ public enum TriggerKind
     DialogueEnds,
     ParticleEnd,
     BindingsChanged,
+    LevelComplete,
+    AllEnemiesDead,
 }
 
 public class TriggerDescriptor

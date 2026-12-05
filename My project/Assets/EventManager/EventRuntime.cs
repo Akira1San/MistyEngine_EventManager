@@ -194,6 +194,7 @@ public partial class EventRuntime
     private static bool capturing;
     private static string captureTarget = "";
     private static int bindingsVersion;
+    private static int levelCompletedVersion;
 
     public static bool Capturing { get { return capturing; } }
     public static int BindingsVersion { get { return bindingsVersion; } }
@@ -504,6 +505,37 @@ public partial class EventRuntime
                     WatchState state = sheet.Watch[i];
                     fired = state.HasValue && state.LastValue != BindingsVersion;
                     state.LastValue = BindingsVersion;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.LevelComplete:
+                {
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && state.LastValue != levelCompletedVersion;
+                    state.LastValue = levelCompletedVersion;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.AllEnemiesDead:
+                {
+                    string myType = sheet.Variables.GetLocal(sheet.Actor, "Type").AsText();
+                    int alive = 0;
+                    if (!string.IsNullOrEmpty(myType))
+                    {
+                        for (int s = 0; s < Sheets.Count; s++)
+                        {
+                            SheetInstance other = Sheets[s];
+                            if (other == null || other == sheet || !Alive(other))
+                                continue;
+                            string t = other.Variables.GetLocal(other.Actor, "Type").AsText();
+                            if (string.Equals(t, myType, StringComparison.OrdinalIgnoreCase))
+                                alive++;
+                        }
+                    }
+                    WatchState state = sheet.Watch[i];
+                    bool wasDead = state.HasValue && state.LastValue > 0;
+                    fired = !string.IsNullOrEmpty(myType) && alive == 0 && !wasDead;
+                    state.LastValue = alive == 0 ? 1 : 0;
                     state.HasValue = true;
                     break;
                 }
@@ -1329,6 +1361,17 @@ public partial class EventRuntime
                     bindingsVersion++;
                 break;
             }
+            case ActionVerb.EnemyType:
+            {
+                string typeName = (string.IsNullOrEmpty(spec.Thing) || spec.Thing == "my")
+                    ? (context.Me != null ? context.Me.name : "")
+                    : spec.Thing;
+                context.Write(new VariableValue { Owner = "my", Name = "Type" }, ValueBox.OfText(typeName));
+                break;
+            }
+            case ActionVerb.NextLevel:
+                levelCompletedVersion++;
+                break;
             case ActionVerb.PlayMusic:
             case ActionVerb.LoopMusic:
             {

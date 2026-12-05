@@ -163,6 +163,12 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "bindings") && Is(words, 1, "change"))
             return new TriggerDescriptor { Kind = TriggerKind.BindingsChanged };
 
+        if (baseEnd == 2 && Is(words, 0, "level") && (Is(words, 1, "complete") || Is(words, 1, "completes")))
+            return new TriggerDescriptor { Kind = TriggerKind.LevelComplete };
+
+        if (baseEnd == 3 && Is(words, 0, "all") && Is(words, 1, "enemies") && Is(words, 2, "dead"))
+            return new TriggerDescriptor { Kind = TriggerKind.AllEnemiesDead };
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "hovered"))
             return new TriggerDescriptor { Kind = TriggerKind.Hovered, RequireName = Join(words, 0, 1) };
 

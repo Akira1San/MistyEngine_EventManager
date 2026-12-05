@@ -1109,8 +1109,19 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `Triggers.cs`, `Conditions.cs`, `Actions.cs`, `EventRuntime.cs`.
 
 ### 45. Level progression
-`when level complete`, `when all enemies dead`, `enemy type "<name>"` (stat application).
-- Files: `TriggerTypes.cs` (LevelComplete/AllEnemiesDead), `Actions.cs` (enemy type).
+
+**Status: DONE** — `when level complete` (edge; `next level` bumps a version), `when all enemies dead` (edge when no other sheet with the same `my Type` is alive), and `enemy type "<name>"` (sets `my Type`, the stat `all enemies dead` reads). Verified by compiling every source — 0 errors.
+- [x] `TriggerTypes.cs` — `LevelComplete`, `AllEnemiesDead`
+- [x] `Triggers.cs` — parse `level complete`/`level completes`, `all enemies dead`
+- [x] `EventParser.cs` — register the `when level complete` shape
+- [x] `EventRuntime.cs` — eval (`LevelComplete` version edge, `AllEnemiesDead` type count); `NextLevel` bumps the version; `EnemyType` writes `my Type`
+- [x] `Actions.cs` — `EnemyType`/`NextLevel` verbs + parse (`enemy type`, `next level`)
+- [x] `LevelProgressTest.events`
+
+**Notes**
+- `enemy type "<name>"` (or `enemy type my name`) sets `my Type`; `when all enemies dead` counts *other* live sheets with the same `my Type` and fires on the transition to zero (re-arms if a new one appears). A sheet with no `my Type` never fires it.
+- `next level` bumps a global version so every sheet's `when level complete` fires; it does not load a scene (no level-order list yet).
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `Parser/EventParser.cs`, `EventRuntime.cs`, `Actions.cs`, `GameFiles/LevelProgressTest.events`.
 
 ### 46. Input extras
 

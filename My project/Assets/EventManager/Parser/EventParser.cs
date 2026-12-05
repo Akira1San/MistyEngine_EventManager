@@ -99,6 +99,7 @@ namespace Game
             shapes.Add(SplitShape("when choice picked"));
             shapes.Add(SplitShape("when dialogue ends"));
             shapes.Add(SplitShape("when \"<name>\" is done"));
+            shapes.Add(SplitShape("when level complete"));
             return shapes.ToArray();
         }
 

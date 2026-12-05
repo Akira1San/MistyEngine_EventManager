@@ -1,0 +1,12 @@
+when scene starts
+  enemy type "Enemy"
+  print "LevelProgressTest ready (type=Enemy)"
+
+when all enemies dead
+  print "All enemies dead!"
+
+when level complete
+  print "Level complete!"
+
+when T is pressed
+  next level
