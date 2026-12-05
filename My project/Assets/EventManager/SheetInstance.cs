@@ -43,6 +43,42 @@ public class SheetInstance
     /// body instead of assumed from a `move` line (Flax <c>SprintMarks</c>). Null until the first
     /// tick.</summary>
     public Vector3? PaceMark;
+
+    /// <summary>The ladder this actor is holding, or null — what `me is climbing` reads and what the
+    /// climb tick drives (Flax <c>FlaxActions.Climbs</c>, kept on the sheet instead of a dictionary).</summary>
+    public ClimbState Climb;
+
+    /// <summary>The body this actor holds, or null (Flax <c>FlaxActions.Grabs</c>).</summary>
+    public GrabState Grab;
+}
+
+/// <summary>
+/// An in-progress <c>climb</c>: the ladder it holds, the ladder's span, the pace and the direction
+/// (+1 up, −1 down) — the fields of Flax's <c>OngoingClimb</c>.
+/// </summary>
+public class ClimbState
+{
+    public GameObject Ladder;
+    public double Speed = Climb.DefaultSpeed;
+    public int Direction = 1;
+    public double Bottom;
+    public double Top;
+}
+
+/// <summary>
+/// A body held by <c>grab</c>: the body itself and the spring's tune (Flax's <c>OngoingGrab</c>). The
+/// holder is the sheet this state hangs off.
+/// </summary>
+public class GrabState
+{
+    public GameObject Target;
+    public Rigidbody Body;
+    /// <summary>How far in front of the holder the body is held, in metres.</summary>
+    public double Distance = GrabSpring.DefaultDistance;
+    public double Strength = GrabSpring.DefaultStrength;
+    public double Damping = GrabSpring.DefaultDamping;
+    /// <summary>How far it may be torn away before the hold ends, in metres.</summary>
+    public double Break = GrabSpring.DefaultBreak;
 }
 
 public class TypingState

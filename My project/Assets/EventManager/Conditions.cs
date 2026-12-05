@@ -31,6 +31,7 @@ public enum ConditionKind
     TouchingWall,
     Crouched,
     Sprinting,
+    Climbing,
     WeaponIs,
     AmmoIs,
     Reloading,
@@ -60,6 +61,34 @@ public static class Conditions
         for (int i = from; i < toExclusive; i++)
             parts.Add(words[i].Text);
         return string.Join(" ", parts);
+    }
+
+    /// <summary>
+    /// The state words that answer `me is &lt;state&gt;` without naming a variable — the shapes a sheet
+    /// reads about its own body. Shared by the positive and the negated form, so `me is not
+    /// climbing` can never disagree with `me is climbing`.
+    /// </summary>
+    private static ConditionKind StateKind(List<Token> words, int from, int toExclusive)
+    {
+        int count = toExclusive - from;
+        if (count == 1)
+        {
+            switch (words[from].Text)
+            {
+                case "moving": return ConditionKind.Moving;
+                case "airborne": return ConditionKind.Airborne;
+                case "crouched": return ConditionKind.Crouched;
+                case "sprinting": return ConditionKind.Sprinting;
+                case "climbing": return ConditionKind.Climbing;
+                case "reloading": return ConditionKind.Reloading;
+                default: return ConditionKind.Unknown;
+            }
+        }
+        if (count == 2 && words[from].Text == "on" && words[from + 1].Text == "ground")
+            return ConditionKind.OnGround;
+        if (count == 2 && words[from].Text == "touching" && words[from + 1].Text == "wall")
+            return ConditionKind.TouchingWall;
+        return ConditionKind.Unknown;
     }
 
     private static VariableValue ReadVariable(List<Token> words, int from, int toExclusive)
@@ -246,44 +275,21 @@ public static class Conditions
             return node;
         }
 
-        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "moving")
+        // `me is <state>` and its negation `me is not <state>` — the words that read the actor's own
+        // body instead of a variable. One table answers both, so the negated form cannot drift from
+        // the positive one; the negation is carried on the node and applied when it is read.
+        // `me is touching wall` lives here too, ahead of the generic `touching <thing>` comparison,
+        // or the word "wall" would be taken for an actor's name.
+        if (toExclusive - first >= 3 && words[first].Text == "me" && words[first + 1].Text == "is")
         {
-            node.Kind = ConditionKind.Moving;
-            return node;
-        }
-
-        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "airborne")
-        {
-            node.Kind = ConditionKind.Airborne;
-            return node;
-        }
-
-        // `me is touching wall` — read before the generic `touching <thing>` comparison below, or
-        // the word "wall" would be taken for an actor's name.
-        if (toExclusive - first == 4 && words[first].Text == "me" && words[first + 1].Text == "is" &&
-            words[first + 2].Text == "touching" && words[first + 3].Text == "wall")
-        {
-            node.Kind = ConditionKind.TouchingWall;
-            return node;
-        }
-
-        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "crouched")
-        {
-            node.Kind = ConditionKind.Crouched;
-            return node;
-        }
-
-        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "sprinting")
-        {
-            node.Kind = ConditionKind.Sprinting;
-            return node;
-        }
-
-        if (toExclusive - first == 4 && words[first].Text == "me" && words[first + 1].Text == "is" &&
-            words[first + 2].Text == "on" && words[first + 3].Text == "ground")
-        {
-            node.Kind = ConditionKind.OnGround;
-            return node;
+            bool negated = words[first + 2].Text == "not";
+            ConditionKind state = StateKind(words, negated ? first + 3 : first + 2, toExclusive);
+            if (state != ConditionKind.Unknown)
+            {
+                node.Kind = state;
+                node.Negated = negated;
+                return node;
+            }
         }
 
         if (toExclusive - first >= 4 && words[first].Text == "my" && words[first + 1].Text == "bag" &&
@@ -420,11 +426,17 @@ public static class Conditions
                 return KeyNames.TryNormalize(node.Key, out code) && Input.GetKeyDown(code);
             }
             case ConditionKind.Moving:
-                return context.Runtime.World.IsMoving(context.Me);
+            {
+                bool moving = context.Runtime.World.IsMoving(context.Me);
+                return node.Negated ? !moving : moving;
+            }
             case ConditionKind.OnGround:
+            {
                 // The exact negation of `me is airborne`, so the pair can never both read true —
                 // a plain ground ray stays "on ground" for the first frames of a take-off.
-                return !EventRuntime.IsAirborne(context);
+                bool onGround = !EventRuntime.IsAirborne(context);
+                return node.Negated ? !onGround : onGround;
+            }
             case ConditionKind.HasTag:
                 return context.Runtime.World.HasTag(context.Me, node.Tag);
             case ConditionKind.Near:
@@ -490,19 +502,34 @@ public static class Conditions
             case ConditionKind.PlayerHeld:
                 return EventRuntime.PlayerActionHeld(node.PlayerId, node.Thing);
             case ConditionKind.Airborne:
+            {
                 // A take-off in flight, or nothing solid underfoot (Flax's Altitude/ground pair),
                 // so walking off a ledge reads airborne too.
-                return EventRuntime.IsAirborne(context);
+                bool airborne = EventRuntime.IsAirborne(context);
+                return node.Negated ? !airborne : airborne;
+            }
             case ConditionKind.TouchingWall:
             {
                 double headingX, headingZ;
-                return context.Runtime != null &&
+                bool touching = context.Runtime != null &&
                        context.Runtime.World.IsTouchingWall(context.Me, out headingX, out headingZ);
+                return node.Negated ? !touching : touching;
             }
             case ConditionKind.Crouched:
-                return context.Sheet != null && context.Sheet.Crouched;
+            {
+                bool crouched = context.Sheet != null && context.Sheet.Crouched;
+                return node.Negated ? !crouched : crouched;
+            }
             case ConditionKind.Sprinting:
-                return context.Sheet != null && context.Sheet.Sprinting;
+            {
+                bool sprinting = context.Sheet != null && context.Sheet.Sprinting;
+                return node.Negated ? !sprinting : sprinting;
+            }
+            case ConditionKind.Climbing:
+            {
+                bool climbing = context.Sheet != null && context.Sheet.Climb != null;
+                return node.Negated ? !climbing : climbing;
+            }
             case ConditionKind.WeaponIs:
             {
                 bool same = string.Equals(context.ReadMy(WeaponData.CurrentWeaponVariable).AsText(), node.Thing,

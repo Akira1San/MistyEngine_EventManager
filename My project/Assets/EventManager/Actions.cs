@@ -83,6 +83,10 @@ public enum ActionVerb
     Walk,
     ToggleSprint,
     Push,
+    Climb,
+    StopClimbing,
+    Grab,
+    StopGrab,
 }
 
 public class ActionSpec
@@ -237,9 +241,56 @@ public static class Actions
                 }
                 break;
 
+            case "climb":
+            {
+                // `climb Ladder` / `climb down Ladder` / `climb Ladder speed 1.5` (Flax ActionWords
+                // `climb`): take hold of a ladder actor. No speed means the default pace, and
+                // `speed my ClimbSpeed` works like every other amount.
+                int climbIndex = 1;
+                if (IsWord(words, climbIndex, "down"))
+                {
+                    spec.Dir = "down";
+                    climbIndex++;
+                }
+                if (climbIndex < words.Count && words[climbIndex].Type == TokenType.Word)
+                {
+                    spec.Verb = ActionVerb.Climb;
+                    spec.Thing = words[climbIndex].Text;
+                    climbIndex++;
+                    if (IsWord(words, climbIndex, "speed"))
+                        climbIndex += 1 + ReadAmount(words, climbIndex + 1, spec);
+                    spec.Leftover = climbIndex < words.Count ? Join(words, climbIndex, words.Count) : "";
+                    break;
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            case "grab":
+            {
+                // `grab Crate` (Flax PhysicsGrab): the tune is `my GrabDistance` / `my GrabBreak`,
+                // because a held crate is one setting for the whole game, not a number a sheet
+                // retypes on every line.
+                if (words.Count >= 2 && words[1].Type == TokenType.Word)
+                {
+                    spec.Verb = ActionVerb.Grab;
+                    spec.Thing = words[1].Text;
+                    spec.Leftover = words.Count > 2 ? Join(words, 2, words.Count) : "";
+                    break;
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
             case "stop":
                 if (IsWord(words, 1, "moving"))
                     spec.Verb = ActionVerb.StopMoving;
+                else if (IsWord(words, 1, "climbing"))
+                    spec.Verb = ActionVerb.StopClimbing;
+                else if (IsWord(words, 1, "grabbing"))
+                    spec.Verb = ActionVerb.StopGrab;
                 else if (IsWord(words, 1, "this") && IsWord(words, 2, "event"))
                     spec.Verb = ActionVerb.StopEvent;
                 else if (IsWord(words, 1, "particle") && IsStr(words, 2))

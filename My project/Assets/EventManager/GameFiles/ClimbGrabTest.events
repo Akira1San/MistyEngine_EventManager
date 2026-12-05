@@ -1,0 +1,30 @@
+# Climb / grab (Task 27c-1): a ladder actor named "Ladder" and a crate with a dynamic Rigidbody
+# named "Crate" make every line below true. The climb owns X/Z and Y while it lasts and lets go at
+# the end of the span; the grab holds the crate in front of the holder until it is torn past
+# `my GrabBreak`, which reads back as `my Grabbed`.
+
+when scene starts
+  print "ClimbGrabTest ready (1=climb 2=climb down 3=stop climbing 4=grab 5=stop grabbing)"
+
+when 1 is pressed
+  if me is not climbing
+    climb Ladder
+
+when 2 is pressed
+  if me is climbing
+    climb down Ladder
+
+when 3 is pressed
+  stop climbing
+
+when 4 is pressed
+  grab Crate
+
+when 5 is pressed
+  stop grabbing
+
+when every 1 seconds
+  if me is climbing
+    print "Climbing"
+  if my Grabbed is not ""
+    print "Holding a crate"

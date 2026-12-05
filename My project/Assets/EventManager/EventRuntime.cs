@@ -436,6 +436,8 @@ public partial class EventRuntime
         // After the sheets have moved this tick, so "sprinting while actually moving" is measured
         // from where the bodies ended up.
         TickStamina(delta);
+        TickClimbs(delta);
+        TickGrabs(delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
@@ -779,6 +781,155 @@ public partial class EventRuntime
                 sheet.Sprinting = false;
                 sheet.Variables.SetLocal(actor, SprintingVariable, ValueBox.OfNumber(0));
             }
+        }
+    }
+
+    /// <summary>The engine's own liveness test — a destroyed or unloaded object converts to false, so
+    /// a ladder or a held crate that leaves the scene ends the hold instead of throwing on the next
+    /// transform read.</summary>
+    private static bool Present(Misty.Object o) => o;
+
+    /// <summary>One of the acting actor's own variables as a number, or <paramref name="fallback"/> when
+    /// the sheet never wrote it — the shape `my LadderHeight` / `my GrabDistance` take.</summary>
+    private static double LocalNumber(EventContext context, string name, double fallback)
+    {
+        if (context == null || context.Sheet == null || context.Sheet.Variables == null || context.Me == null ||
+            !context.Sheet.Variables.HasLocal(context.Me, name))
+            return fallback;
+        return context.Sheet.Variables.GetLocal(context.Me, name).AsNumber();
+    }
+
+    /// <summary>
+    /// Let go of the ladder (Flax `StopClimb`): forget the climb, and put a dynamic body at rest so the
+    /// climb pace cannot carry into the fall. A climber that was not climbing is a quiet no-op, so a
+    /// key release can always say `stop climbing`.
+    /// </summary>
+    private static void StopClimb(SheetInstance sheet)
+    {
+        if (sheet == null || sheet.Climb == null)
+            return;
+        sheet.Climb = null;
+        GameObject actor = sheet.Actor;
+        Rigidbody body = actor != null ? actor.GetComponent<Rigidbody>() : null;
+        if (body != null && !body.isKinematic)
+            body.velocity = Vector3.zero;
+    }
+
+    /// <summary>`stop grabbing` (Flax `StopGrab`): let go, clear `my Grabbed`, and leave the body's
+    /// gravity alone so it falls. A holder that grabbed nothing is a quiet no-op.</summary>
+    private static void StopGrab(SheetInstance sheet)
+    {
+        if (sheet == null || sheet.Grab == null)
+            return;
+        sheet.Grab = null;
+        if (sheet.Variables != null && sheet.Actor != null)
+            sheet.Variables.SetLocal(sheet.Actor, GrabSpring.Variable, ValueBox.OfText(""));
+    }
+
+    /// <summary>The sheet already holding this body, if any — one crate, one pair of hands.</summary>
+    private SheetInstance HolderOf(Rigidbody body)
+    {
+        if (body == null)
+            return null;
+        for (int s = 0; s < Sheets.Count; s++)
+            if (Sheets[s] != null && Sheets[s].Grab != null && ReferenceEquals(Sheets[s].Grab.Body, body))
+                return Sheets[s];
+        return null;
+    }
+
+    /// <summary>
+    /// Drops every hold this actor takes part in — as the holder, or as the body itself — because a
+    /// warp is one jump a spring cannot follow (Flax `ForgetGrab`).
+    /// </summary>
+    private void ForgetGrab(GameObject subject)
+    {
+        if (subject == null)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Grab == null)
+                continue;
+            if (ReferenceEquals(sheet.Actor, subject) || ReferenceEquals(sheet.Grab.Target, subject))
+                StopGrab(sheet);
+        }
+    }
+
+    /// <summary>
+    /// One tick of every climb (Flax `FlaxActions.Step`'s ladder block): hold the climber on the
+    /// ladder's axis and drive its height at the climb pace, then let go at the end it was travelling
+    /// toward. Flax moves the CharacterController when the climber has one and writes the position
+    /// otherwise; this engine has no CharacterController, so the write is the whole climb.
+    /// </summary>
+    private void TickClimbs(double delta)
+    {
+        if (delta <= 0.0)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet) || sheet.Climb == null)
+                continue;
+            ClimbState climb = sheet.Climb;
+            if (!Present(climb.Ladder))
+            {
+                StopClimb(sheet);
+                continue;
+            }
+            Transform climber = sheet.Actor.transform;
+            double y = Climb.Step(climber.position.y, climb.Bottom, climb.Top, climb.Speed,
+                climb.Direction, delta);
+            Vector3 ladderSpot = climb.Ladder.transform.position;
+            climber.position = new Vector3(ladderSpot.x, (float)y, ladderSpot.z);
+            if (Climb.Finished(y, climb.Bottom, climb.Top, climb.Direction))
+                StopClimb(sheet);
+        }
+    }
+
+    /// <summary>
+    /// One tick of every hold (Flax `StepGrabs`). The hold point is the holder's position plus its
+    /// forward times the grab distance, at the holder's own height; the force is the spring's answer
+    /// on each axis (plus the lift that cancels gravity on Y) times the body's mass, through
+    /// `AddForce(ForceMode.Force)`. The hold ends here when the body is torn past `my GrabBreak` or
+    /// either end of it goes away, and the warning says which, because a crate that silently stopped
+    /// following is the one failure a sheet cannot see.
+    /// </summary>
+    private void TickGrabs(double delta)
+    {
+        if (delta <= 0.0)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet) || sheet.Grab == null)
+                continue;
+            GrabState grab = sheet.Grab;
+            if (!Present(grab.Body) || !Present(grab.Target))
+            {
+                StopGrab(sheet);
+                continue;
+            }
+            Transform holder = sheet.Actor.transform;
+            Vector3 holdPoint = holder.position + holder.forward * (float)grab.Distance;
+            Vector3 bodyPosition = grab.Body.position;
+            Vector3 offset = bodyPosition - holdPoint;
+            if (GrabSpring.IsBroken(offset.x, offset.y, offset.z, grab.Break))
+            {
+                string name = grab.Target != null && grab.Target.name.Length > 0
+                    ? grab.Target.name
+                    : grab.Body.name;
+                if (warnedActions.Add("grabbreak:" + sheet.Actor.name))
+                    Debug.Log("EventRuntime: \"" + sheet.Actor.name + "\" let go of \"" + name +
+                        "\" — it was torn more than " + grab.Break.ToString("0.##") + " m away.");
+                StopGrab(sheet);
+                continue;
+            }
+            Vector3 velocity = grab.Body.velocity;
+            double ax = GrabSpring.Acceleration(bodyPosition.x, velocity.x, holdPoint.x, grab.Strength, grab.Damping);
+            double az = GrabSpring.Acceleration(bodyPosition.z, velocity.z, holdPoint.z, grab.Strength, grab.Damping);
+            double ay = GrabSpring.Acceleration(bodyPosition.y, velocity.y, holdPoint.y, grab.Strength, grab.Damping)
+                      + GrabSpring.GravityCompensation(Physics.gravity.y);
+            grab.Body.AddForce(new Vector3((float)ax, (float)ay, (float)az) * grab.Body.mass, ForceMode.Force);
         }
     }
 
@@ -2035,7 +2186,12 @@ public partial class EventRuntime
                 GameObject target = ResolveActor(context, spec.Thing);
                 GameObject dest = ResolveActor(context, spec.To);
                 if (target != null && dest != null)
+                {
                     target.transform.position = dest.transform.position;
+                    // A warp is one jump no spring can follow, so anything this actor was holding —
+                    // or being held in — is dropped first (Flax `ForgetGrab`).
+                    ForgetGrab(target);
+                }
                 break;
             }
             case ActionVerb.Scale:
@@ -2457,6 +2613,105 @@ public partial class EventRuntime
                 }
                 break;
             }
+            case ActionVerb.Climb:
+            {
+                // `climb <thing>` / `climb down <thing>` (Flax `StartClimb`): take hold of a ladder
+                // and own the body — X/Z pinned to it, Y driven — until `stop climbing` or the end of
+                // the ladder's span. A second `climb` replaces the first, as Flax's table does.
+                if (context.Sheet == null || context.Me == null)
+                {
+                    if (warnedActions.Add("climb:nome"))
+                        Debug.Log("EventRuntime: climb needs to run on an actor's sheet — the global Game sheet has nothing to climb with.");
+                    break;
+                }
+                GameObject ladder = ResolveActor(context, spec.Thing);
+                if (ladder == null)
+                {
+                    if (warnedActions.Add("climb:" + spec.Thing))
+                        Debug.Log("EventRuntime: I couldn't find the ladder \"" + spec.Thing + "\" to climb.");
+                    break;
+                }
+                double climbSpeed = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.HasNumber ? spec.Number : Climb.DefaultSpeed;
+                float ladderY = ladder.transform.position.y;
+                context.Sheet.Climb = new ClimbState
+                {
+                    Ladder = ladder,
+                    Speed = Climb.Pace(climbSpeed),
+                    Direction = spec.Dir == "down" ? -1 : 1,
+                    Bottom = ladderY,
+                    Top = ladderY + Climb.Height(LocalNumber(context, Climb.HeightVariable, 0.0)),
+                };
+                break;
+            }
+            case ActionVerb.StopClimbing:
+                StopClimb(context.Sheet);
+                break;
+            case ActionVerb.Grab:
+            {
+                // `grab <thing>` (Flax `PhysicsGrab.Grab`): hold a dynamic body in front of the acting
+                // actor until `stop grabbing`, until it is torn past `my GrabBreak`, or until one of
+                // the pair leaves the scene. Every refusal warns once and changes nothing.
+                if (context.Sheet == null || context.Me == null)
+                {
+                    if (warnedActions.Add("grab:nome"))
+                        Debug.Log("EventRuntime: grab needs to run on an actor's sheet — the global Game sheet has no body to hold with.");
+                    break;
+                }
+                GameObject held = ResolveActor(context, spec.Thing);
+                if (held == null)
+                {
+                    if (warnedActions.Add("grab:" + spec.Thing))
+                        Debug.Log("EventRuntime: I couldn't find \"" + spec.Thing + "\" to grab.");
+                    break;
+                }
+                if (ReferenceEquals(held, context.Me))
+                {
+                    if (warnedActions.Add("grab:self"))
+                        Debug.Log("EventRuntime: \"" + context.Me.name + "\" can't grab itself.");
+                    break;
+                }
+                Rigidbody body = held.GetComponent<Rigidbody>();
+                if (body == null)
+                {
+                    if (warnedActions.Add("grab:nobody:" + held.name))
+                        Debug.Log("EventRuntime: \"" + held.name + "\" isn't a physics body — grab a crate, not a wall (it needs a Rigidbody).");
+                    break;
+                }
+                if (body.isKinematic)
+                {
+                    if (warnedActions.Add("grab:kinematic:" + held.name))
+                        Debug.Log("EventRuntime: \"" + held.name + "\" is kinematic, so no force moves it — clear Is Kinematic on its Rigidbody to grab it.");
+                    break;
+                }
+                SheetInstance holder = HolderOf(body);
+                if (holder != null && holder.Actor != context.Me)
+                {
+                    string who = holder.Actor != null ? holder.Actor.name : "another actor";
+                    if (warnedActions.Add("grab:taken:" + held.name))
+                        Debug.Log("EventRuntime: \"" + held.name + "\" is already held by \"" + who + "\".");
+                    break;
+                }
+                // One body at a time, the way Flax replaces a hold: the old one is released first.
+                StopGrab(context.Sheet);
+                context.Sheet.Grab = new GrabState
+                {
+                    Target = held,
+                    Body = body,
+                    Distance = GrabSpring.PositiveOr(
+                        LocalNumber(context, GrabSpring.DistanceVariable, 0.0), GrabSpring.DefaultDistance),
+                    Break = GrabSpring.PositiveOr(
+                        LocalNumber(context, GrabSpring.BreakVariable, 0.0), GrabSpring.DefaultBreak),
+                    Strength = GrabSpring.DefaultStrength,
+                    Damping = GrabSpring.DefaultDamping,
+                };
+                WriteMirror(context, GrabSpring.Variable, ValueBox.OfText(held.name));
+                break;
+            }
+            case ActionVerb.StopGrab:
+                StopGrab(context.Sheet);
+                break;
             case ActionVerb.PlayAnimation:
             {
                 GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
