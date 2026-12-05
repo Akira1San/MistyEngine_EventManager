@@ -467,7 +467,7 @@ namespace Game
             }
             if (first.Text == "when")
                 throw new ParseException("events stack one after another — a `when` never sits inside another event", first.Line);
-            if (first.Text == "bind")
+            if (first.Text == "bind" && !(line.Words.Count > 1 && line.Words[1].Type == TokenType.Word && line.Words[1].Text == "player"))
                 throw new ParseException("`bind` makes its own event, so it sits on its own line — like `bind ScoreLabel to Score` — not indented under a `when`", first.Line);
             if (first.Text == "if")
             {

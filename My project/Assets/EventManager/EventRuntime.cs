@@ -255,7 +255,7 @@ public partial class EventRuntime
     public static bool PlayerActionDown(int player, string action)
     {
         KeyCode code;
-        if (KeyNames.TryNormalize(BindingFor(player + " " + action), out code))
+        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code))
             return Input.GetKeyDown(code);
         return false;
     }
@@ -263,7 +263,7 @@ public partial class EventRuntime
     public static bool PlayerActionHeld(int player, string action)
     {
         KeyCode code;
-        if (KeyNames.TryNormalize(BindingFor(player + " " + action), out code))
+        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code))
             return Input.GetKey(code);
         return false;
     }
