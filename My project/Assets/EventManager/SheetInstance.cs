@@ -24,6 +24,8 @@ public class SheetInstance
     public Vector3 AirDrift;
     public float JumpStrength = 5f;
     public float WallJumpStrength = 6f;
+    public bool Crouched;
+    public bool Sprinting;
 }
 
 public class TypingState

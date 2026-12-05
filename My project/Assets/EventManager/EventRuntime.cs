@@ -1377,7 +1377,15 @@ public partial class EventRuntime
                 if (go == null)
                     break;
                 Vector3 dir = DirVector(spec.Dir);
-                go.transform.position += dir * (float)spec.Number * Misty.Time.deltaTime;
+                float stance = 1f;
+                if (go == context.Me && context.Sheet != null)
+                {
+                    if (context.Sheet.Crouched)
+                        stance *= 0.5f;
+                    if (context.Sheet.Sprinting)
+                        stance *= 1.5f;
+                }
+                go.transform.position += dir * (float)spec.Number * stance * Misty.Time.deltaTime;
                 break;
             }
             case ActionVerb.StopMoving:
@@ -1809,6 +1817,56 @@ public partial class EventRuntime
                         body.AddForce(push, ForceMode.Impulse);
                     else
                         other.Actor.transform.position += push;
+                }
+                break;
+            }
+            case ActionVerb.Crouch:
+                context.Sheet.Crouched = true;
+                break;
+            case ActionVerb.Stand:
+                context.Sheet.Crouched = false;
+                break;
+            case ActionVerb.ToggleCrouch:
+                context.Sheet.Crouched = !context.Sheet.Crouched;
+                break;
+            case ActionVerb.Sprint:
+                context.Sheet.Sprinting = true;
+                break;
+            case ActionVerb.Walk:
+                context.Sheet.Sprinting = false;
+                break;
+            case ActionVerb.ToggleSprint:
+                context.Sheet.Sprinting = !context.Sheet.Sprinting;
+                break;
+            case ActionVerb.Push:
+            {
+                if (context.Me == null)
+                    break;
+                const float force = 5f;
+                if (string.IsNullOrEmpty(spec.Thing))
+                {
+                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
+                    Vector3 fwd = context.Me.transform.forward;
+                    if (body != null)
+                        body.AddForce(fwd * force, ForceMode.Impulse);
+                    else
+                        context.Me.transform.position += fwd * force * 0.2f;
+                }
+                else
+                {
+                    GameObject target = ResolveActor(context, spec.Thing);
+                    if (target == null)
+                        break;
+                    Vector3 d = target.transform.position - context.Me.transform.position;
+                    d.y = 0f;
+                    if (d.sqrMagnitude < 0.001f)
+                        break;
+                    Vector3 push = d.normalized * force;
+                    Rigidbody body = target.GetComponent<Rigidbody>();
+                    if (body != null)
+                        body.AddForce(push, ForceMode.Impulse);
+                    else
+                        target.transform.position += push * 0.2f;
                 }
                 break;
             }

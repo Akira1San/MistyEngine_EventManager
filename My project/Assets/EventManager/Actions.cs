@@ -77,6 +77,13 @@ public enum ActionVerb
     WallJumpStrength,
     Bounce,
     Explode,
+    Crouch,
+    Stand,
+    ToggleCrouch,
+    Sprint,
+    Walk,
+    ToggleSprint,
+    Push,
 }
 
 public class ActionSpec
@@ -405,7 +412,15 @@ public static class Actions
                 break;
 
             case "toggle":
-                if (IsWord(words, 1, "light"))
+                if (IsWord(words, 1, "crouch"))
+                {
+                    spec.Verb = ActionVerb.ToggleCrouch;
+                }
+                else if (IsWord(words, 1, "sprint"))
+                {
+                    spec.Verb = ActionVerb.ToggleSprint;
+                }
+                else if (IsWord(words, 1, "light"))
                 {
                     spec.Verb = ActionVerb.ToggleLight;
                 }
@@ -415,6 +430,28 @@ public static class Actions
                     if (words.Count >= 2)
                         spec.Thing = words[1].Text;
                 }
+                break;
+
+            case "crouch":
+                spec.Verb = ActionVerb.Crouch;
+                break;
+
+            case "stand":
+                spec.Verb = ActionVerb.Stand;
+                break;
+
+            case "sprint":
+                spec.Verb = ActionVerb.Sprint;
+                break;
+
+            case "walk":
+                spec.Verb = ActionVerb.Walk;
+                break;
+
+            case "push":
+                spec.Verb = ActionVerb.Push;
+                if (words.Count >= 2)
+                    spec.Thing = Join(words, 1, words.Count);
                 break;
 
             case "enable":

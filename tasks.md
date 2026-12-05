@@ -922,8 +922,18 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`.
 
 #### 27b — Stance, speed & push
-`crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push`.
-- Files: `Actions.cs`, `EventRuntime.cs`.
+
+**Status: DONE** — per-sheet `Crouched`/`Sprinting` flags: `crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push` (self forward, or `push <thing>` shoves a named actor). The `move` action multiplies speed by 0.5 crouched / 1.5 sprinting; `me is crouched` / `me is sprinting` conditions. Verified by compiling every source — 0 errors.
+- [x] `SheetInstance.cs` — `Crouched`/`Sprinting`
+- [x] `Actions.cs` — verbs + parse (extended `toggle`)
+- [x] `EventRuntime.cs` — apply cases; `move` stance multiplier; `push` (Rigidbody impulse / transform)
+- [x] `Conditions.cs` — `Crouched`/`Sprinting`
+- [x] `Parser/WordRegistry.cs` — action rows
+- [x] `StanceTest.events`
+
+**Notes**
+- `push` uses a `Rigidbody` impulse when the target has one, else a transform nudge. Crouch/sprint only affect the sheet's own `move` (not other actors).
+- Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/StanceTest.events`.
 
 #### 27c — Traversal & checkpoints
 `climb <thing>` / `climb down <thing>` / `stop climbing`, `grab <thing>` / `stop grabbing`, `fly to <spot> at <height>`, `lift off` / `land`, `wander` / `still`, `save checkpoint` / `respawn at <thing>`, `Climbing` / `Still` / `Wandering` conditions.

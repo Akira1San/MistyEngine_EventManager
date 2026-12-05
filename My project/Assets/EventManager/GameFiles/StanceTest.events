@@ -1,0 +1,29 @@
+when scene starts
+  print "StanceTest ready (C=crouch V=stand X=toggle-crouch R=sprint T=walk Y=toggle-sprint P=push)"
+
+when C is pressed
+  crouch
+
+when V is pressed
+  stand
+
+when X is pressed
+  toggle crouch
+
+when R is pressed
+  sprint
+
+when T is pressed
+  walk
+
+when Y is pressed
+  toggle sprint
+
+when P is pressed
+  push
+
+when every 1 seconds
+  if me is crouched
+    print "Crouched"
+  if me is sprinting
+    print "Sprinting"
