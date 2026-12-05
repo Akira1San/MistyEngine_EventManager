@@ -411,6 +411,17 @@
           "material": "Assets/Materials/Accent.mat",
           "receive_shadows": true
         },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Bullet"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
         "Transform": {
           "euler_hint": [
             0.0,
@@ -432,17 +443,6 @@
             0.2,
             0.2,
             0.341
-          ]
-        },
-        "Scripts": {
-          "list": [
-            {
-              "enabled": true,
-              "fields": {
-                "EventFile": "Bullet"
-              },
-              "path": "Assets/EventManager/EventSheet.cs"
-            }
           ]
         }
       },
@@ -640,7 +640,7 @@
           "is_static": false,
           "layer": 0,
           "name": "Enemy",
-          "tag": "Enemy"
+          "tag": "enemy"
         },
         "Mesh Filter": {
           "mesh": "Cube"
@@ -24932,7 +24932,7 @@
           "is_static": false,
           "layer": 0,
           "name": "Enemy",
-          "tag": "Enemy"
+          "tag": "enemy"
         },
         "Prefab": {
           "overrides": [
@@ -24947,6 +24947,12 @@
               "kind": "property",
               "object": 0,
               "property": "play_automatically"
+            },
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "tag"
             },
             {
               "component": "Skinned Mesh Renderer",
@@ -25117,7 +25123,7 @@
             0.0
           ],
           "position": [
-            -0.0,
+            0.0,
             0.0,
             0.0
           ],
@@ -25381,6 +25387,17 @@
           "material": "Assets/Materials/Accent.mat",
           "receive_shadows": true
         },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Bullet"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
         "Transform": {
           "euler_hint": [
             0.0,
@@ -25402,17 +25419,6 @@
             0.12,
             0.12,
             0.18
-          ]
-        },
-        "Scripts": {
-          "list": [
-            {
-              "enabled": true,
-              "fields": {
-                "EventFile": "Bullet"
-              },
-              "path": "Assets/EventManager/EventSheet.cs"
-            }
           ]
         }
       },
@@ -25442,6 +25448,17 @@
           "material": "Assets/Materials/Accent.mat",
           "receive_shadows": true
         },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Bullet"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
         "Transform": {
           "euler_hint": [
             0.0,
@@ -25463,17 +25480,6 @@
             0.1,
             0.1,
             0.16
-          ]
-        },
-        "Scripts": {
-          "list": [
-            {
-              "enabled": true,
-              "fields": {
-                "EventFile": "Bullet"
-              },
-              "path": "Assets/EventManager/EventSheet.cs"
-            }
           ]
         }
       },
@@ -25503,6 +25509,17 @@
           "material": "Assets/Materials/Accent.mat",
           "receive_shadows": true
         },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Bullet"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
         "Transform": {
           "euler_hint": [
             0.0,
@@ -25524,17 +25541,6 @@
             0.25,
             0.25,
             0.55
-          ]
-        },
-        "Scripts": {
-          "list": [
-            {
-              "enabled": true,
-              "fields": {
-                "EventFile": "Bullet"
-              },
-              "path": "Assets/EventManager/EventSheet.cs"
-            }
           ]
         }
       },
@@ -25564,6 +25570,17 @@
           "material": "Assets/Materials/Accent.mat",
           "receive_shadows": true
         },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Bullet"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
         "Transform": {
           "euler_hint": [
             0.0,
@@ -25585,17 +25602,6 @@
             0.3,
             0.3,
             0.3
-          ]
-        },
-        "Scripts": {
-          "list": [
-            {
-              "enabled": true,
-              "fields": {
-                "EventFile": "Bullet"
-              },
-              "path": "Assets/EventManager/EventSheet.cs"
-            }
           ]
         }
       },

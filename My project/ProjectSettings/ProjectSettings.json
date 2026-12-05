@@ -393,7 +393,9 @@
     ]
   },
   "tags_and_layers": {
-    "tags": [],
+    "tags": [
+      "enemy"
+    ],
     "layers": [
       "Default",
       "TransparentFX",

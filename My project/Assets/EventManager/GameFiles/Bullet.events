@@ -11,6 +11,6 @@ when every 0.05 seconds
   my TimeLeft is lower than 0
   destroy me
 
-when me touches any Enemy
+when me touches any enemy
   send message "damage" to other
   destroy me

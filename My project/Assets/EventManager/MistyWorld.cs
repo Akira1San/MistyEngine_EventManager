@@ -5,6 +5,7 @@ using Misty;
 public class MistyWorld : IEventWorld
 {
     private static readonly HashSet<string> warnedKeys = new HashSet<string>();
+    private static readonly HashSet<string> warnedTags = new HashSet<string>();
 
     private static GameObject Go(object actor)
     {
@@ -169,14 +170,48 @@ public class MistyWorld : IEventWorld
         return result;
     }
 
+    // Every sheet polls its own `touches any <tag>` trigger once a frame, and a fight holds
+    // dozens of bullets, so the same tag was scanned once per bullet: the engine's
+    // FindGameObjectsWithTag walks the whole scene and allocates a 256-entry buffer per call
+    // (~2 KB each). One scan per tag per frame is enough — the cache below holds the answer
+    // until Time.frameCount moves on. One slot is plenty: a scene uses a tag or two, and a miss
+    // just costs the next find.
+    private static string cachedTag;
+    private static int cachedFrame = -1;
+    private static IReadOnlyList<object> cachedTagged;
+
     public IReadOnlyList<object> ActorsWithTag(string tag)
     {
-        var tagged = GameObject.FindGameObjectsWithTag(tag);
-        var result = new List<object>();
-        foreach (var go in tagged)
-            result.Add(go);
+        int frame = Time.frameCount;
+        if (cachedTagged != null && frame == cachedFrame && string.Equals(tag, cachedTag, StringComparison.Ordinal))
+            return cachedTagged;
+
+        // The tag has to be registered in Project Settings > Tags and Layers: the engine throws
+        // ArgumentException for anything else, and a sheet is polled every frame, so a misspelt
+        // tag used to throw from Update forever. Report it once and match nothing instead.
+        IReadOnlyList<object> result;
+        try
+        {
+            GameObject[] tagged = GameObject.FindGameObjectsWithTag(tag);
+            var actors = new List<object>(tagged.Length);
+            foreach (var go in tagged)
+                actors.Add(go);
+            result = actors;
+        }
+        catch (ArgumentException)
+        {
+            if (warnedTags.Add(tag))
+                Debug.LogWarning("MistyWorld: no tag \"" + tag + "\" in Project Settings > Tags and Layers, " +
+                                 "so `touches any " + tag + "` matches nothing");
+            result = noActors;
+        }
+        cachedTag = tag;
+        cachedFrame = frame;
+        cachedTagged = result;
         return result;
     }
+
+    private static readonly object[] noActors = new object[0];
 
     public bool IsDescendantOf(object child, object root)
     {

@@ -715,15 +715,20 @@ public partial class EventRuntime
                             for (int c = 0; c < candidates.Count; c++)
                             {
                                 object candidate = candidates[c];
+                                if (candidate == null)
+                                    continue;
+                                // Distance first: it is two position reads, while the parent walk
+                                // below costs a native call per rung, and most tagged actors are
+                                // nowhere near this bullet. Same matching as before — only the
+                                // wasted walks are gone.
+                                if (!IsTouch(subject, candidate, trigger))
+                                    continue;
                                 // My own body parts carry the tag too when a prefab tags its
                                 // children, and touching yourself is not a hit.
-                                if (candidate == null || candidate == subject || World.IsDescendantOf(candidate, subject))
+                                if (candidate == subject || World.IsDescendantOf(candidate, subject))
                                     continue;
-                                if (IsTouch(subject, candidate, trigger))
-                                {
-                                    touched = candidate;
-                                    break;
-                                }
+                                touched = candidate;
+                                break;
                             }
                         }
                         else
