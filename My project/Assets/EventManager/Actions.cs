@@ -57,6 +57,10 @@ public enum ActionVerb
     Animate,
     Parent,
     Unparent,
+    Rebind,
+    Bind,
+    SaveBindings,
+    LoadBindings,
 }
 
 public class ActionSpec
@@ -95,6 +99,22 @@ public static class Actions
     private static bool IsStr(List<Token> words, int index)
     {
         return index < words.Count && words[index].Type == TokenType.Str;
+    }
+
+    private static string Join(List<Token> words, int from, int toExclusive)
+    {
+        var parts = new List<string>();
+        for (int i = from; i < toExclusive && i < words.Count; i++)
+            parts.Add(words[i].Text);
+        return string.Join(" ", parts);
+    }
+
+    private static int FindWord(List<Token> words, string text)
+    {
+        for (int i = 0; i < words.Count; i++)
+            if (words[i].Type == TokenType.Word && words[i].Text == text)
+                return i;
+        return -1;
     }
 
     private static string PrintText(List<Token> words, int start)
@@ -365,6 +385,28 @@ public static class Actions
                 }
                 break;
 
+            case "rebind":
+                spec.Verb = ActionVerb.Rebind;
+                spec.Thing = Join(words, 1, words.Count);
+                break;
+
+            case "bind":
+            {
+                int to = FindWord(words, "to");
+                if (to > 0)
+                {
+                    spec.Verb = ActionVerb.Bind;
+                    spec.Thing = Join(words, 1, to);
+                    spec.To = Join(words, to + 1, words.Count);
+                }
+                break;
+            }
+
+            case "save":
+                if (IsWord(words, 1, "bindings"))
+                    spec.Verb = ActionVerb.SaveBindings;
+                break;
+
             case "loop":
                 if (IsWord(words, 1, "music"))
                 {
@@ -387,7 +429,11 @@ public static class Actions
                 break;
 
             case "load":
-                if (IsWord(words, 1, "scene") && IsStr(words, 2))
+                if (IsWord(words, 1, "bindings"))
+                {
+                    spec.Verb = ActionVerb.LoadBindings;
+                }
+                else if (IsWord(words, 1, "scene") && IsStr(words, 2))
                 {
                     spec.Verb = ActionVerb.LoadScene;
                     spec.Thing = words[2].Text;

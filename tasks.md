@@ -1113,8 +1113,20 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `TriggerTypes.cs` (LevelComplete/AllEnemiesDead), `Actions.cs` (enemy type).
 
 ### 46. Input extras
-`when <thing> is clicked` (done — left-click raycast pick), `when <thing> is hovered` (done — enter edge), `when <thing> is right-clicked` / `double-clicked`, `when wheel scroll up/down`, key rebinding (`capturing`, `when bindings change`).
-- Files: `Triggers.cs`, `Conditions.cs`, `EventRuntime.cs`.
+
+**Status: DONE** — `when <thing> is right-clicked` (RMB raycast pick), `when <thing> is double-clicked` (two LMB picks within 0.3s), and key rebinding (`rebind <player> <action>` → `capturing a key` true → `bind <player> <action> to <key>` completes → `when binding changes` edge; `save bindings` / `load bindings` persist via `PlayerPrefs`). `when wheel scrolls up/down` was already done. Verified by compiling every source — 0 errors.
+- [x] `TriggerTypes.cs` — `RightClicked`, `DoubleClicked`, `BindingsChanged`
+- [x] `Triggers.cs` — parse right-clicked / double-clicked / `binding changes`
+- [x] `EventRuntime.cs` — eval (RMB pick, double-click window via `WatchState`, `BindingsChanged` edge on `BindingsVersion`); rebinding state + `Rebind`/`Bind`/`SaveBindings`/`LoadBindings`
+- [x] `Actions.cs` — `Rebind`/`Bind`/`SaveBindings`/`LoadBindings` verbs + parse
+- [x] `Conditions.cs` — `ConditionKind.Capturing` (`capturing a key`)
+- [x] `WordRegistry.cs` — `bind` action row
+- [x] `InputExtrasTest.events` — RMB / double / F=rebind, G=bind
+
+**Notes**
+- Right/double-click use the same `PickActor()` raycast as `Clicked` (LMB = Mouse0, RMB = Mouse1).
+- Rebinding is host-completed: `rebind` starts a capture, the host reads the next key and calls `bind <player> <action> to <key>` (the EventManager can't read which key was pressed). `capturing a key` is the prompt state; `when binding changes` fires on each `bind`.
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`, `Actions.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/InputExtrasTest.events`.
 
 **Added: `if <key> is pressed` condition** (`ConditionKind.KeyPressed`) — a press-edge key check usable inside any `if`/`unless`, so a key can be AND-ed with other conditions (BGE-style sensor AND). Pairs with the existing `if <key> is held` (KeyHeld). Files: `Conditions.cs` (enum/parse/eval via `KeyNames.TryNormalize` + `Input.GetKeyDown`), `Parser/WordRegistry.cs` (`<key> is pressed` condition row).
 - **Caveat:** the edge is true only on the press frame, so it is reliable when the enclosing trigger also fires that frame (e.g. `when E is pressed`); with a slow polling trigger (`when every …`) a quick tap can be missed — use `is held` for polling.

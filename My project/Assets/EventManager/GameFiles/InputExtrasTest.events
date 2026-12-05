@@ -1,0 +1,23 @@
+when scene starts
+  print "InputExtrasTest ready (RMB / double / F=rebind G=bind)"
+
+when me is right-clicked
+  print "Right-clicked!"
+
+when me is double-clicked
+  print "Double-clicked!"
+
+when F is pressed
+  rebind player 1 TestAction
+  print "Capturing TestAction"
+
+when G is pressed
+  bind player 1 TestAction to G
+  print "Bound TestAction to G"
+
+when binding changes
+  print "Bindings changed!"
+  if capturing a key
+    print "still capturing"
+  otherwise
+    print "capture finished"

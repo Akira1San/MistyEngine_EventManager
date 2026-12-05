@@ -152,6 +152,17 @@ public static class TriggerClassifier
             return new TriggerDescriptor { Kind = TriggerKind.Clicked, RequireName = Join(words, 0, 1) };
         }
 
+        if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "right-clicked"))
+            return new TriggerDescriptor { Kind = TriggerKind.RightClicked, RequireName = Join(words, 0, 1) };
+
+        if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "double-clicked"))
+            return new TriggerDescriptor { Kind = TriggerKind.DoubleClicked, RequireName = Join(words, 0, 1) };
+
+        if (baseEnd == 2 && Is(words, 0, "binding") && Is(words, 1, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.BindingsChanged };
+        if (baseEnd == 2 && Is(words, 0, "bindings") && Is(words, 1, "change"))
+            return new TriggerDescriptor { Kind = TriggerKind.BindingsChanged };
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "hovered"))
             return new TriggerDescriptor { Kind = TriggerKind.Hovered, RequireName = Join(words, 0, 1) };
 

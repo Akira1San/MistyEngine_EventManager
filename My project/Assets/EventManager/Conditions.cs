@@ -23,6 +23,7 @@ public enum ConditionKind
     InRange,
     BagHas,
     Hears,
+    Capturing,
 }
 
 public class ConditionNode
@@ -118,6 +119,12 @@ public static class Conditions
                 node.Kind = ConditionKind.Chance;
                 node.Percent = percent;
             }
+            return node;
+        }
+
+        if (words[first].Text == "capturing")
+        {
+            node.Kind = ConditionKind.Capturing;
             return node;
         }
 
@@ -335,6 +342,8 @@ public static class Conditions
                 bool heard = EventRuntime.Heard(node.Thing, context.Me.transform.position, dist);
                 return node.Negated ? !heard : heard;
             }
+            case ConditionKind.Capturing:
+                return EventRuntime.Capturing;
             default:
                 return false;
         }

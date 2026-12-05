@@ -230,6 +230,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "weapon", Example = "weapon \"Shotgun\"", AltShape = "set weapon to \"Pistol\"" },
             new WordEntry { Kind = "action", Word = "reload", Example = "reload" },
             new WordEntry { Kind = "action", Word = "rebind", Example = "rebind player 2 Shoot", AltShape = "rebind player 1 Turn Left — the next key or gamepad button becomes that action" },
+            new WordEntry { Kind = "action", Word = "bind", Example = "bind player 1 Shoot to Space", AltShape = "completes a `rebind player 1 Shoot` capture — the host reads the next key press and calls this with its name; raises `when binding changes`" },
             new WordEntry { Kind = "action", Word = "next", Example = "next level", AltShape = "loads the next scene in the level order" },
             new WordEntry { Kind = "action", Word = "set level to <n>", Example = "set level to 2", AltShape = "records the level without loading it" },
             new WordEntry { Kind = "action", Word = "add 1 to kills <enemyType>", Example = "add 1 to kills Zombie", AltShape = "add 1 to kills my Type" },

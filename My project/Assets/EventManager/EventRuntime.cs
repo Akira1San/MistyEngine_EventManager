@@ -190,6 +190,20 @@ public partial class EventRuntime
         return found;
     }
 
+    private static readonly Dictionary<string, string> keyBindings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private static bool capturing;
+    private static string captureTarget = "";
+    private static int bindingsVersion;
+
+    public static bool Capturing { get { return capturing; } }
+    public static int BindingsVersion { get { return bindingsVersion; } }
+    public static string BindingFor(string target) { return keyBindings.TryGetValue(target ?? "", out string k) ? k : ""; }
+
+    private static string NormalizeBinding(string s)
+    {
+        return (s ?? "").Trim().ToLowerInvariant();
+    }
+
     public EventRuntime(IEventWorld world)
     {
         World = world;
@@ -482,6 +496,30 @@ public partial class EventRuntime
                 case TriggerKind.Clicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName);
                     break;
+                case TriggerKind.RightClicked:
+                    fired = Input.GetKeyDown(KeyCode.Mouse1) && PickMatches(sheet, trigger.RequireName);
+                    break;
+                case TriggerKind.BindingsChanged:
+                {
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && state.LastValue != BindingsVersion;
+                    state.LastValue = BindingsVersion;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.DoubleClicked:
+                {
+                    if (Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName))
+                    {
+                        float now = Misty.Time.time;
+                        WatchState state = sheet.Watch[i];
+                        bool isDouble = state.HasValue && (now - state.LastValue) <= 0.3;
+                        state.LastValue = now;
+                        state.HasValue = true;
+                        fired = isDouble;
+                    }
+                    break;
+                }
                 case TriggerKind.GroundClicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickActor() != null;
                     break;
@@ -1249,6 +1287,46 @@ public partial class EventRuntime
                 else if (warnedActions.Add("audio:" + spec.Thing))
                     Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
                 RecordSound(spec.Thing, target.transform.position);
+                break;
+            }
+            case ActionVerb.Rebind:
+                capturing = true;
+                captureTarget = NormalizeBinding(spec.Thing);
+                break;
+            case ActionVerb.Bind:
+            {
+                string target = NormalizeBinding(spec.Thing);
+                keyBindings[target] = (spec.To ?? "").Trim();
+                if (capturing && string.Equals(captureTarget, target, StringComparison.OrdinalIgnoreCase))
+                    capturing = false;
+                bindingsVersion++;
+                break;
+            }
+            case ActionVerb.SaveBindings:
+            {
+                var sb = new System.Text.StringBuilder();
+                foreach (var kv in keyBindings)
+                {
+                    if (sb.Length > 0)
+                        sb.Append('\n');
+                    sb.Append(kv.Key).Append('=').Append(kv.Value);
+                }
+                PlayerPrefs.SetString("eventmanager.bindings", sb.ToString());
+                PlayerPrefs.Save();
+                break;
+            }
+            case ActionVerb.LoadBindings:
+            {
+                keyBindings.Clear();
+                string raw = PlayerPrefs.GetString("eventmanager.bindings", "");
+                foreach (string line in raw.Split('\n'))
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq > 0)
+                        keyBindings[line.Substring(0, eq)] = line.Substring(eq + 1);
+                }
+                if (keyBindings.Count > 0)
+                    bindingsVersion++;
                 break;
             }
             case ActionVerb.PlayMusic:

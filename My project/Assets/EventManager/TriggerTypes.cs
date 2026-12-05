@@ -23,12 +23,15 @@ public enum TriggerKind
     PathBlocked,
     SoundDone,
     Clicked,
+    RightClicked,
+    DoubleClicked,
     Hovered,
     GroundClicked,
     BagChanges,
     GridSlotClicked,
     DialogueEnds,
     ParticleEnd,
+    BindingsChanged,
 }
 
 public class TriggerDescriptor
