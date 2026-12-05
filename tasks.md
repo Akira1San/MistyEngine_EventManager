@@ -936,8 +936,28 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/StanceTest.events`.
 
 #### 27c — Traversal & checkpoints
-`climb <thing>` / `climb down <thing>` / `stop climbing`, `grab <thing>` / `stop grabbing`, `fly to <spot> at <height>`, `lift off` / `land`, `wander` / `still`, `save checkpoint` / `respawn at <thing>`, `Climbing` / `Still` / `Wandering` conditions.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `MistyWorld.cs`.
+
+Split into four (read the original source first — see the porting-fidelity note in Open notes):
+
+##### 27c-1 — Traversal (climb / grab / fly)
+`climb <thing>` / `climb down <thing>` / `stop climbing` (lock X/Z to the ladder, drive Y at `my ClimbSpeed`, `my LadderHeight`), `grab <thing>` / `stop grabbing` (damped spring, `my GrabDistance`/`my GrabBreak`, `my Grabbed`), `fly to <spot> at <height>`; `Climbing` condition.
+- Source: `Runtime/GrabSpring.cs`, `Bridge/FlaxActions/FlaxActions.Navigation.cs`, `Runtime/AirPath.cs`, `Runtime/Altitude.cs`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`.
+
+##### 27c-2 — Wander / still (TK)
+`wander speed <n> [duration <s>]` (random heading, 0.33–1s legs), `still` (park + face target); `me is wandering` / `me is still`; a real move clears both.
+- Source: `Runtime/Wandering.cs`, `Bridge/FlaxActions/FlaxActions.Movement.cs`, `Task 16 — TK4 Feature Parity.md`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`.
+
+##### 27c-3 — Checkpoint / respawn
+`save checkpoint` (writes `CheckpointX/Y/Z/Yaw` per-actor vars), `respawn at <thing>` (same warp as `teleport`).
+- Source: `Runtime/Checkpoints.cs`, `Bridge/FlaxActions/FlaxActions.Execute.cs`.
+- Files: `Actions.cs`, `EventRuntime.cs`.
+
+##### 27c-4 — Lift off / land (RTS core)
+`lift off` / `land` — raise to `my Altitude` (`LiftHeight`/`LiftOffHeight`, default 200), set `Flying`, raise `when lift off` / `when land`. **The RTS production-pause / build-grid-free parts are deferred** (no Construction/Production/Research in the Misty port).
+- Source: `Runtime/LiftOff.cs`, `Bridge/FlaxActions/FlaxActions.Placement.cs`, `tasks_RTS.md`.
+- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`.
 
 ### 28. Camera verbs (MVP)
 
@@ -1333,6 +1353,14 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Files: `TriggerTypes.cs`, `Conditions.cs`, `Triggers.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`, `GameFiles/PlayerInputTest.events`.
 
 ## Open notes
+
+- **Porting fidelity (read the source first):** these are ports of the Flax EventManager. Before implementing a verb/trigger/condition, read the original source under `C:\Users\plame\Documents\akira\New\EventManager\EventManager\Source\Game\` (esp. `Runtime\*.cs` and `Bridge\FlaxActions\*.cs`) **and** the originating task doc so the semantics match the original, not a guess:
+  - `C:\Users\plame\Documents\akira\New\Tasks_2.md` — general/event tasks
+  - `C:\Users\plame\Documents\akira\New\tasks_RTS.md` — RTS (lift off/land, economy, combat)
+  - `C:\Users\plame\Documents\akira\New\Task_FPS.md` — FPS
+  - `C:\Users\plame\Documents\akira\New\Task 16 — TK4 Feature Parity.md` — TK (top-down action): wander/still, combat
+  - The arcade beat-'em-up (jump, wall jump) has no name/task doc — treat it as its own genre.
+  - Example: `lift off`/`land` are RTS (buildings); `wander`/`still` are TK (top-down action); `jump`/`wall jump` are the arcade beat-'em-up — implement each from its source, not a generic guess.
 
 - Misty C# scripts are compiled into one `Assembly-CSharp.dll` (~0.2 s, recompiled on save). Play won't start while there are compile errors.
 - `namespace Game` classes (parser) compile fine; only MonoBehaviour scripts need file-name == class-name.
