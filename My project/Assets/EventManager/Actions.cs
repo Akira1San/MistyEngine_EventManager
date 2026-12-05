@@ -55,6 +55,8 @@ public enum ActionVerb
     UnloadScene,
     MovePlatform,
     Animate,
+    Parent,
+    Unparent,
 }
 
 public class ActionSpec
@@ -197,6 +199,12 @@ public static class Actions
                 if (IsNumber(words, 1))
                 {
                     spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                }
+                else if (words.Count >= 4 && IsWord(words, 2, "to") && IsNumber(words, 3))
+                {
+                    spec.Thing = words[1].Text;
+                    spec.Number = words[3].Number;
                     spec.HasNumber = true;
                 }
                 break;
@@ -494,6 +502,30 @@ public static class Actions
                 }
                 break;
             }
+
+            case "parent":
+                spec.Verb = ActionVerb.Parent;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                if (IsWord(words, 2, "to") && words.Count >= 4)
+                {
+                    string target = words[3].Text.ToLowerInvariant();
+                    if (target == "itself" || (target == "its" && words.Count >= 5 && IsWord(words, 4, "self")))
+                    {
+                        spec.Verb = ActionVerb.Unparent;
+                    }
+                    else
+                    {
+                        spec.To = words[3].Text;
+                    }
+                }
+                break;
+
+            case "unparent":
+                spec.Verb = ActionVerb.Unparent;
+                if (words.Count >= 2)
+                    spec.Thing = words[1].Text;
+                break;
 
             case "camera":
                 if (IsWord(words, 1, "follows") && words.Count >= 3)

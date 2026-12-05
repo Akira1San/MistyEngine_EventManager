@@ -1074,8 +1074,44 @@ public partial class EventRuntime
             case ActionVerb.Scale:
             {
                 GameObject go = ResolveActor(context, spec.Thing);
-                if (go != null)
-                    go.transform.localScale = Vector3.one * (float)spec.Number;
+                if (go == null)
+                {
+                    if (warnedActions.Add("scale:" + spec.Thing))
+                        Debug.Log("EventRuntime: scale target not found: \"" + spec.Thing + "\"");
+                    break;
+                }
+                if (!spec.HasNumber)
+                {
+                    if (warnedActions.Add("scale-non"))
+                        Debug.Log("EventRuntime: scale needs a number — like \"scale 2\" or \"scale Box to 2\"");
+                    break;
+                }
+                go.transform.localScale = Vector3.one * (float)spec.Number;
+                break;
+            }
+            case ActionVerb.Parent:
+            {
+                GameObject child = ResolveActor(context, spec.Thing);
+                GameObject parent = ResolveActor(context, spec.To);
+                if (child == null || parent == null)
+                {
+                    if (warnedActions.Add("parent:" + spec.Thing + "->" + spec.To))
+                        Debug.Log("EventRuntime: parent target not found: \"" + spec.Thing + "\" to \"" + spec.To + "\"");
+                    break;
+                }
+                child.transform.parent = parent.transform;
+                break;
+            }
+            case ActionVerb.Unparent:
+            {
+                GameObject child = ResolveActor(context, spec.Thing);
+                if (child == null)
+                {
+                    if (warnedActions.Add("unparent:" + spec.Thing))
+                        Debug.Log("EventRuntime: unparent target not found: \"" + spec.Thing + "\"");
+                    break;
+                }
+                child.transform.parent = null;
                 break;
             }
             case ActionVerb.SetTimeScale:

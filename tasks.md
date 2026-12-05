@@ -901,6 +901,12 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 `jump` / `jump strength <n>`, `wall jump` / `wall jump strength <n>`, `climb <thing>` / `climb down <thing>` / `stop climbing`, `grab <thing>` / `stop grabbing`, `crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push`, `parent` / `unparent`, `save checkpoint` / `respawn at <thing>`, `bounce`, `explode`, `fly to <spot> at <height>`, `lift off` / `land`, `wander` / `still`.
 - Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (Airborne/Climbing/Still/Wandering), `MistyWorld.cs`.
 
+**Status: PARTIAL** — `scale` and `parent`/`unparent` are done (rest of the bundle still pending). Verified by compiling every source with `MistyEngine.cs` — 0 errors.
+- [x] `scale <n>` / `set scale to <n>` (own actor) **and** `scale <thing> to <n>` (named thing) → `ActionVerb.Scale` sets `transform.localScale` (warns once if no number / target missing)
+- [x] `parent <thing> to <thing>` / `parent <thing> to me` / `parent <thing> to its self|itself` (→ unparent) / `unparent <thing>` → sets `transform.parent` (`SetParent`, worldPositionStays)
+- [x] `ScaleParentTest.events`
+- [ ] jump/wall jump/climb/grab/crouch/sprint/push/checkpoint/respawn/bounce/explode/fly/lift off/land/wander/still — not started
+
 ### 28. Camera verbs (MVP)
 
 **Status: DONE** — `camera follows <thing> [by <x> <y> <z>]` / `camera looks at <thing>` / `camera at <thing>` / `camera switch <thing>` / `camera free`, `zoom camera by <n>` / `zoom in` / `zoom out`, `pan camera <left|right|forward|backward> [by <n>]`, `shake camera [strength <n>] [for <s> seconds]`. Verified by compiling every source with `MistyEngine.cs` — 0 errors.

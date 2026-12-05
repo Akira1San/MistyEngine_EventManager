@@ -1,0 +1,18 @@
+when scene starts
+  print "ScaleParentTest ready (S scale me 2, T scale Box to 2, P parent Box to me, U unparent Box)"
+
+when S is pressed
+  scale 2
+  print "ScaleParentTest: S -> scale 2 (me)"
+
+when T is pressed
+  scale Box to 2
+  print "ScaleParentTest: T -> scale Box to 2"
+
+when P is pressed
+  parent Box to me
+  print "ScaleParentTest: P -> parent Box to me"
+
+when U is pressed
+  unparent Box
+  print "ScaleParentTest: U -> unparent Box"
