@@ -186,6 +186,25 @@ public static class TriggerClassifier
         // `when me touches <thing>` — the moment this actor comes into contact with anything
         // (Task 38g). Flax keyed this off a physics material; the port has none, so the thing is
         // an actor name and contact is the same 0.5 m the `me is touching` condition uses.
+        // `when me touches wall` — a wall is not an actor, so it gets its own descriptor: Flax
+        // keyed this off a physics material named "wall", and with no materials in the port the
+        // answer comes from the side probes `me is touching wall` and `wall jump` already read.
+        // Checked before the plain thing form below, which would look for an actor called "wall".
+        if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "wall"))
+            return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireWall = true };
+        // `when me touches wall by <d>` — how far from the body's own surface still counts. Without
+        // it the reach is the event runtime's small default, which suits a projectile; a tank or a
+        // swept probe can ask for more.
+        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "wall") &&
+            Is(words, 3, "by") && trigger[4].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Touches,
+                RequireWall = true,
+                Distance = trigger[4].Number,
+                HasDistance = true,
+            };
+
         if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches"))
             return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireName = trigger[2].Text };
         if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 3, "by") &&

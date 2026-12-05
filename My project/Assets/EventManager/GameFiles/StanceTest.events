@@ -19,8 +19,10 @@ when T is pressed
 when Y is pressed
   toggle sprint
 
+# `push` is Flax's projectile/knockback word: a target, a direction in that target's own frame,
+# and an optional strength and duration. The old bare `push` (shove yourself forward) is gone.
 when P is pressed
-  push
+  push Enemy back strength 4 for 0.3 seconds
 
 when every 1 seconds
   if me is crouched

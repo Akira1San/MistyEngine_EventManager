@@ -17,8 +17,14 @@ public interface IEventWorld
     bool IsOnGround(object actor);
 
     /// <summary>True when something solid is within reach of the actor's sides; the heading it
-    /// reports points away from the wall, which is the direction `wall jump` springs along.</summary>
+    /// reports points away from the wall, which is the direction `wall jump` springs along. This is
+    /// the humanoid reach, for `me is touching wall`.</summary>
     bool IsTouchingWall(object actor, out double headingX, out double headingZ);
+
+    /// <summary>True when a wall is within <paramref name="margin"/> of the actor's own surface —
+    /// the size-aware answer `when me touches wall` needs, so a bullet registers contact where it
+    /// visually touches instead of a metre short.</summary>
+    bool IsTouchingWallWithin(object actor, double margin, out double headingX, out double headingZ);
     double Height(object actor);
     object FindActor(string name);
     IReadOnlyList<object> Actors();

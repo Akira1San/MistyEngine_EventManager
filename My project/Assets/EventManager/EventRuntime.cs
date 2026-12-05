@@ -424,6 +424,7 @@ public partial class EventRuntime
         TickCursorArt();
 
         TickCamera();
+        TickPushes(delta);
         TickPlatforms(delta);
         TickAnimations(delta);
         // Scaled like every other event clock, so `set time scale` pauses a reload too.
@@ -539,6 +540,87 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>`push … for <n> seconds`: one entry per shoved target, re-applied every tick so a
+    /// knockback lasts long enough to see (Flax's <c>OngoingPush</c>). The direction is kept as the
+    /// written word and read in the target's frame each tick, so a shove follows the body as it
+    /// turns, exactly as Flax's `DirectionOf(target, dir)` does.</summary>
+    private class OngoingPush
+    {
+        public GameObject Target;
+        public string Dir;
+        public double Strength;
+        public double Remaining;
+    }
+
+    private readonly List<OngoingPush> pushes = new List<OngoingPush>();
+
+    /// <summary>`push` strength when the word gives none — Flax's 5 cm/s, a nudge rather than a
+    /// throw; real sheets pass a number (usually `my knockback`).</summary>
+    private const double PushDefaultStrength = 0.05;
+
+    /// <summary>
+    /// One tick of a push, in the target's own frame (Flax `FlaxActions.Movement.ApplyPush`): a
+    /// dynamic body takes an impulse, anything else is stepped along by speed × dt so a `for`
+    /// duration keeps moving it.
+    /// </summary>
+    private static void ApplyPush(GameObject target, string direction, double strength, double deltaTime)
+    {
+        if (target == null)
+            return;
+        Vector3 dir = PushDirection(target, direction);
+        if (dir.sqrMagnitude < 1e-8f)
+            return;
+        Rigidbody body = target.GetComponent<Rigidbody>();
+        if (body != null)
+            body.AddForce(dir * (float)strength, ForceMode.Impulse);
+        else
+            target.transform.position += dir * (float)(strength * deltaTime);
+    }
+
+    /// <summary>An authored direction read against the target's own facing — `push other back`
+    /// shoves the victim behind itself, not away from the pusher.</summary>
+    private static Vector3 PushDirection(GameObject target, string direction)
+    {
+        Transform t = target.transform;
+        switch (string.IsNullOrEmpty(direction) ? "" : direction.ToLowerInvariant())
+        {
+            case "forward":
+                return t.forward;
+            case "back":
+            case "backward":
+                return -t.forward;
+            case "left":
+                return -t.right;
+            case "right":
+                return t.right;
+            case "up":
+                return Vector3.up;
+            case "down":
+                return Vector3.down;
+            default:
+                return Vector3.zero;
+        }
+    }
+
+    private void TickPushes(double delta)
+    {
+        if (pushes.Count == 0)
+            return;
+        for (int i = pushes.Count - 1; i >= 0; i--)
+        {
+            OngoingPush push = pushes[i];
+            if (push.Target == null)
+            {
+                pushes.RemoveAt(i);
+                continue;
+            }
+            ApplyPush(push.Target, push.Dir, push.Strength, delta);
+            push.Remaining -= delta;
+            if (push.Remaining <= 0.0)
+                pushes.RemoveAt(i);
+        }
+    }
+
     private void DrainPushes(SheetInstance sheet)
     {
         int pending = sheet.PushQueue.Count;
@@ -599,6 +681,11 @@ public partial class EventRuntime
     /// qualifier nor `my blast` gives one (Flax <c>DefaultJumps</c> / 150 cm).</summary>
     private const int DefaultJumps = 1;
     private const double DefaultBlast = 1.5;
+
+    /// <summary>Default gap at which `when me touches wall` counts as contact (m): just outside the
+    /// body, so a projectile registers the wall where it visually meets it. Authored `by &lt;d&gt;`
+    /// overrides it.</summary>
+    private const double WallContactMargin = 0.15;
 
     /// <summary>How far ahead `bounce` looks for the surface (m) and how far clear of it the
     /// projectile steps, so the next tick is not still touching it — Flax's 120 cm and 8 cm.</summary>
@@ -800,16 +887,28 @@ public partial class EventRuntime
                 }
                 case TriggerKind.Touches:
                 {
-                    // `when me touches <thing>` / `when me touches any <tag>` — the moment of
-                    // contact, fired once per touch (Task 38g). Contact is the same distance
-                    // `me is touching` uses. A tag matches every actor carrying it, and the one
-                    // actually touched rides along as `other`, so the event does not have to
-                    // spell out which enemy it hit.
+                    // `when me touches <thing>` / `when me touches any <tag>` / `when me touches
+                    // wall` — the moment of contact, fired once per touch (Task 38g, Task 27a).
+                    // Contact is the same distance `me is touching` uses. A tag matches every
+                    // actor carrying it, and the one actually touched rides along as `other`, so
+                    // the event does not have to spell out which enemy it hit.
                     object subject = ResolveTriggerSubject(trigger, context);
                     object touched = null;
+                    bool wallTouched = false;
                     if (subject != null)
                     {
-                        if (!string.IsNullOrEmpty(trigger.RequireTag))
+                        if (trigger.RequireWall)
+                        {
+                            // The same four side probes, but measured from this body's own
+                            // surface rather than the humanoid capsule, so a bullet bounces where
+                            // it visually touches the wall instead of a metre short. `by <d>`
+                            // asks for more room; a wall is not an actor, so nothing rides along
+                            // as `other`.
+                            double headingX, headingZ;
+                            double margin = trigger.HasDistance ? trigger.Distance : WallContactMargin;
+                            wallTouched = World.IsTouchingWallWithin(subject, margin, out headingX, out headingZ);
+                        }
+                        else if (!string.IsNullOrEmpty(trigger.RequireTag))
                         {
                             IReadOnlyList<object> candidates = World.ActorsWithTag(trigger.RequireTag);
                             for (int c = 0; c < candidates.Count; c++)
@@ -839,7 +938,7 @@ public partial class EventRuntime
                         }
                     }
                     WatchState state = sheet.Watch[i];
-                    bool touching = touched != null;
+                    bool touching = touched != null || wallTouched;
                     bool wasTouching = state.HasValue && state.LastValue > 0;
                     fired = touching && !wasTouching;
                     state.LastValue = touching ? 1 : 0;
@@ -2166,33 +2265,34 @@ public partial class EventRuntime
                 break;
             case ActionVerb.Push:
             {
-                if (context.Me == null)
+                // `push <thing> <direction> [strength <value>] [for <s> seconds]` — the direction is
+                // the target's, the strength defaults to Flax's nudge, and `for` keeps the shove
+                // going so a knockback is visible instead of a single frame.
+                GameObject target = ResolveActor(context, spec.Thing);
+                if (target == null)
+                {
+                    if (warnedActions.Add("push:" + spec.Thing))
+                        Debug.Log("EventRuntime: I couldn't find \"" + spec.Thing + "\" to push.");
                     break;
-                const float force = 5f;
-                if (string.IsNullOrEmpty(spec.Thing))
-                {
-                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
-                    Vector3 fwd = context.Me.transform.forward;
-                    if (body != null)
-                        body.AddForce(fwd * force, ForceMode.Impulse);
-                    else
-                        context.Me.transform.position += fwd * force * 0.2f;
                 }
-                else
+                double strength = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.HasNumber ? spec.Number : PushDefaultStrength;
+                ApplyPush(target, spec.Dir, strength, Misty.Time.deltaTime);
+                if (spec.Duration > 0.0)
                 {
-                    GameObject target = ResolveActor(context, spec.Thing);
-                    if (target == null)
-                        break;
-                    Vector3 d = target.transform.position - context.Me.transform.position;
-                    d.y = 0f;
-                    if (d.sqrMagnitude < 0.001f)
-                        break;
-                    Vector3 push = d.normalized * force;
-                    Rigidbody body = target.GetComponent<Rigidbody>();
-                    if (body != null)
-                        body.AddForce(push, ForceMode.Impulse);
-                    else
-                        target.transform.position += push * 0.2f;
+                    // A second push on the same body replaces the first, so re-triggering a hit
+                    // cannot stack two shoves.
+                    for (int i = pushes.Count - 1; i >= 0; i--)
+                        if (ReferenceEquals(pushes[i].Target, target))
+                            pushes.RemoveAt(i);
+                    pushes.Add(new OngoingPush
+                    {
+                        Target = target,
+                        Dir = spec.Dir,
+                        Strength = strength,
+                        Remaining = spec.Duration,
+                    });
                 }
                 break;
             }

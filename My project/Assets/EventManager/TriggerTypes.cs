@@ -53,6 +53,11 @@ public class TriggerDescriptor
     /// <summary>For <c>when me touches any &lt;tag&gt;</c>: the tag that matches, so contact does
     /// not depend on one hardcoded actor name (Task 38g).</summary>
     public string RequireTag = "";
+
+    /// <summary>For <c>when me touches wall</c>: contact with geometry rather than an actor — the
+    /// angle a projectile bounces off or bursts on. Read from the same side probes the
+    /// <c>me is touching wall</c> condition and <c>wall jump</c> use, so the three agree.</summary>
+    public bool RequireWall;
     public double Seconds;
     public string WatchOwner = "";
     public string WatchName = "";

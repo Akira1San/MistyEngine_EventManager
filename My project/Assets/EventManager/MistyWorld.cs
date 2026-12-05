@@ -167,14 +167,62 @@ public class MistyWorld : IEventWorld
     /// axes at chest height, ignoring its own colliders. The heading reported is the opposite of
     /// the probe that found the wall — the way to spring away from it — so a wall jump cannot push
     /// the actor into the surface it is touching.
+    ///
+    /// This is the humanoid answer — Flax's 50 cm capsule plus a 60 cm reach — and it is what the
+    /// condition and `wall jump` mean by "touching a wall". <see cref="IsTouchingWallWithin"/> is
+    /// the size-aware variant a projectile's `when me touches wall` trigger uses instead.
     /// </summary>
     public bool IsTouchingWall(object actor, out double headingX, out double headingZ)
     {
-        headingX = 0.0;
-        headingZ = 0.0;
         var go = Go(actor);
         if (go == null)
+        {
+            headingX = 0.0;
+            headingZ = 0.0;
             return false;
+        }
+        // Start just outside the assumed capsule and stop WallReach from the axis — the same
+        // measurement Flax makes from its CharacterController radius.
+        return ProbeSides(go, WallRadius + WallSkin, WallReach - WallRadius - WallSkin,
+            double.MaxValue, out headingX, out headingZ);
+    }
+
+    /// <summary>
+    /// `when me touches wall` for a body of any size: a wall counts when it is within
+    /// <paramref name="margin"/> metres of the actor's **own surface**, measured from whatever its
+    /// colliders reach out to, rather than from a fixed capsule radius. A bullet is a few
+    /// centimetres wide, so the humanoid reach would have it bounce a metre short of the wall;
+    /// this gives it contact where it visually touches. An actor with no collider of its own
+    /// (nothing to measure) falls back to the humanoid probe.
+    /// </summary>
+    public bool IsTouchingWallWithin(object actor, double margin, out double headingX, out double headingZ)
+    {
+        var go = Go(actor);
+        if (go == null)
+        {
+            headingX = 0.0;
+            headingZ = 0.0;
+            return false;
+        }
+        // From the centre, stepped past the actor's own colliders: whatever the body reaches out to
+        // is its surface, so the gap is measured from there and a wide crate reads the same way a
+        // pellet does.
+        return ProbeSides(go, 0f, WallReach, Math.Max(0.0, margin), out headingX, out headingZ);
+    }
+
+    /// <summary>
+    /// Shared four-side scan. <paramref name="startOffset"/> is how far from the actor's axis each
+    /// ray begins (0 = the centre, stepped past the actor's own colliders), <paramref name="travel"/>
+    /// is how far it may run, and <paramref name="surfaceGap"/> is the largest gap allowed between
+    /// the actor's own body and the wall it found — a wall farther than that from the body is not
+    /// "touching" it. <see cref="double.MaxValue"/> means "any wall the ray reaches", which is the
+    /// humanoid measurement.
+    /// </summary>
+    private bool ProbeSides(GameObject go, float startOffset, float travel, double surfaceGap,
+        out double headingX, out double headingZ)
+    {
+        headingX = 0.0;
+        headingZ = 0.0;
         Vector3 origin = go.transform.position + new Vector3(0f, 0.5f, 0f);
         Vector3 forward = go.transform.forward;
         Vector3 right = go.transform.right;
@@ -186,11 +234,6 @@ public class MistyWorld : IEventWorld
             new Vector3(-right.x, 0f, -right.z),
         };
         double best = double.MaxValue;
-        // The probes start just outside the actor's body, not at its centre: a ray cast from the
-        // middle of the actor hits its own collider on the first step, and every side would report
-        // no wall however close one is. The reach still ends WallReach from the axis (Flax starts
-        // its probes on the CharacterController's radius in the same way).
-        float length = WallReach - WallRadius - WallSkin;
         for (int i = 0; i < sides.Length; i++)
         {
             Vector3 dir = sides[i];
@@ -198,29 +241,11 @@ public class MistyWorld : IEventWorld
             if (dirLength < 1e-4f)
                 continue;
             dir = dir / dirLength;
-            float travelled = WallRadius + WallSkin;
-            float left = length;
-            Vector3 start = origin + dir * travelled;
-            float wallDistance = float.MaxValue;
-            // A body wider than the assumed half-width is stepped through rather than mistaken for
-            // the wall, which keeps the probe working for a scaled-up actor.
-            for (int attempt = 0; attempt < 3 && left > 0f; attempt++)
-            {
-                if (!Physics.Raycast(start, dir, out RaycastHit hit, left))
-                    break;
-                Transform hitTransform = hit.transform;
-                if (hitTransform != null &&
-                    (hitTransform.gameObject == go || IsDescendantOf(hitTransform.gameObject, go)))
-                {
-                    float step = hit.distance + WallSkin;
-                    start += dir * step;
-                    travelled += step;
-                    left -= step;
-                    continue;
-                }
-                wallDistance = travelled + hit.distance;
-                break;
-            }
+            if (!ScanSide(go, origin, dir, startOffset, travel,
+                    out double wallDistance, out double bodyExtent))
+                continue;
+            if (wallDistance - bodyExtent > surfaceGap)
+                continue;
             if (wallDistance >= best)
                 continue;
             best = wallDistance;
@@ -228,6 +253,42 @@ public class MistyWorld : IEventWorld
             headingZ = -dir.z;
         }
         return best < double.MaxValue;
+    }
+
+    /// <summary>
+    /// One side: walk outward from <paramref name="startOffset"/>, stepping past the actor's own
+    /// colliders (recording how far the body reached) until something else is hit or the budget
+    /// runs out. Distances are measured from the actor's axis, not from the ray start.
+    /// </summary>
+    private bool ScanSide(GameObject go, Vector3 origin, Vector3 dir, float startOffset, float travel,
+        out double wallDistance, out double bodyExtent)
+    {
+        wallDistance = 0.0;
+        bodyExtent = 0.0;
+        float travelled = Math.Max(0f, startOffset);
+        float left = travel;
+        Vector3 start = origin + dir * travelled;
+        // A body wider than the assumed half-width is stepped through rather than mistaken for the
+        // wall, which keeps the probe working for a scaled-up actor.
+        for (int attempt = 0; attempt < 3 && left > 0f; attempt++)
+        {
+            if (!Physics.Raycast(start, dir, out RaycastHit hit, left))
+                return false;
+            Transform hitTransform = hit.transform;
+            if (hitTransform != null &&
+                (hitTransform.gameObject == go || IsDescendantOf(hitTransform.gameObject, go)))
+            {
+                bodyExtent = travelled + hit.distance;
+                float step = hit.distance + WallSkin;
+                start += dir * step;
+                travelled += step;
+                left -= step;
+                continue;
+            }
+            wallDistance = travelled + hit.distance;
+            return true;
+        }
+        return false;
     }
 
     public double Height(object actor)
@@ -386,6 +447,13 @@ public class NullEventWorld : IEventWorld
     }
 
     public bool IsTouchingWall(object actor, out double headingX, out double headingZ)
+    {
+        headingX = 0.0;
+        headingZ = 0.0;
+        return false;
+    }
+
+    public bool IsTouchingWallWithin(object actor, double margin, out double headingX, out double headingZ)
     {
         headingX = 0.0;
         headingZ = 0.0;

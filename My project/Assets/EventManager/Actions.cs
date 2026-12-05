@@ -131,21 +131,21 @@ public static class Actions
     /// `move … speed` takes. A number is kept as written; anything else is read at run time, so
     /// `jump strength my JumpPower` follows the variable and not the value it had at load.
     /// </summary>
-    private static void ReadAmount(List<Token> words, int index, ActionSpec spec)
+    private static int ReadAmount(List<Token> words, int index, ActionSpec spec)
     {
         if (index >= words.Count)
-            return;
+            return 0;
         Token token = words[index];
         if (token.Type == TokenType.Number)
         {
             spec.Number = token.Number;
             spec.HasNumber = true;
-            return;
+            return 1;
         }
         if (string.Equals(token.Text, "my", StringComparison.OrdinalIgnoreCase) && index + 1 < words.Count)
         {
             spec.AmountNode = new VariableValue { Owner = "my", Name = words[index + 1].Text };
-            return;
+            return 2;
         }
         if (token.Text.EndsWith("'s", StringComparison.Ordinal) && index + 1 < words.Count)
         {
@@ -154,9 +154,29 @@ public static class Actions
                 Owner = token.Text.Substring(0, token.Text.Length - 2),
                 Name = words[index + 1].Text,
             };
-            return;
+            return 2;
         }
         spec.AmountNode = new VariableValue { Name = token.Text };
+        return 1;
+    }
+
+    /// <summary>The directions a word like `push` accepts, in the target's own frame (Flax's
+    /// <c>IsDirection</c>).</summary>
+    private static bool IsDirection(string text)
+    {
+        switch (text)
+        {
+            case "forward":
+            case "back":
+            case "backward":
+            case "left":
+            case "right":
+            case "up":
+            case "down":
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static string Join(List<Token> words, int from, int toExclusive)
@@ -506,10 +526,34 @@ public static class Actions
                 break;
 
             case "push":
+            {
+                // `push <thing> <direction> [strength <value>] [for <s> seconds]` (Flax ActionWords
+                // `push`). The direction is read in the *target's* frame at apply time, and `for`
+                // keeps shoving so a knockback lasts long enough to see. The old parse swallowed
+                // the whole tail as the target name, so every Flax-shaped line silently missed.
+                if (words.Count < 3 || words[1].Type != TokenType.Word || words[2].Type != TokenType.Word ||
+                    !IsDirection(words[2].Text))
+                {
+                    spec.Verb = ActionVerb.Unknown;
+                    spec.Leftover = Join(words, 0, words.Count);
+                    return spec;
+                }
                 spec.Verb = ActionVerb.Push;
-                if (words.Count >= 2)
-                    spec.Thing = Join(words, 1, words.Count);
+                spec.Thing = words[1].Text;
+                spec.Dir = words[2].Text;
+                int pushIndex = 3;
+                if (IsWord(words, pushIndex, "strength"))
+                    pushIndex += 1 + ReadAmount(words, pushIndex + 1, spec);
+                if (IsWord(words, pushIndex, "for") && pushIndex + 2 < words.Count &&
+                    words[pushIndex + 1].Type == TokenType.Number && IsWord(words, pushIndex + 2, "seconds"))
+                {
+                    spec.Duration = words[pushIndex + 1].Number;
+                    pushIndex += 3;
+                }
+                // Parse seeds Leftover with the verb, so a clean parse has to clear it.
+                spec.Leftover = pushIndex < words.Count ? Join(words, pushIndex, words.Count) : "";
                 break;
+            }
 
             case "enable":
                 if (IsWord(words, 1, "light"))

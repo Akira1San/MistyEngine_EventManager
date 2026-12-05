@@ -923,12 +923,12 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - `bounce` and `explode` are **projectile** verbs, as in Flax: `bounce` mirrors the heading off the surface a short ray finds (reusing `BulletMath.Reflect`) and steps 8 cm clear; `explode` spawns the `Explosion` actor, emits the `explosion` sound, sends a `damage` message from the projectile to every sheet inside the radius (qualifier → `my blast` → 1.5), skips other projectiles, then destroys itself.
 - `wall jump` is refused on the ground and refused with no wall within about a metre, then springs **away** from the probed wall at 2.2 m/s — the first pass had the gate inverted and pushed along the facing direction.
 - `me is airborne` is `a take-off in flight || nothing underfoot`, so walking off a ledge reads airborne and `me is on ground` is exactly its negation (the old pair could both be true on a jump's first frames).
-- Wiring left for a later task: `Bullet.events` does not call `bounce`/`explode` yet, so `my Bounce` / `my Explosive` weapons do not use them.
-- Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `IEventWorld.cs`, `MistyWorld.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`.
+- `when me touches wall` is a trigger of its own (`TriggerDescriptor.RequireWall`), because Flax keyed it off a physics material the port does not have. It reads the same four side probes as `me is touching wall` / `wall jump` but measured from the **body's own surface** (0.15 m clearance, or `by <d>`), so a bullet bounces where it visually touches the wall; the condition and `wall jump` keep the humanoid 50 cm + 60 cm reach. `Bullet.events` keeps a wall branch on it (`my Bounce` ricochets, `my Explosive` bursts, anything else stops there) and an enemy branch that sends its damage and bursts when explosive.
+- Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `IEventWorld.cs`, `MistyWorld.cs`, `TriggerTypes.cs`, `Triggers.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`, `GameFiles/Bullet.events`.
 
 #### 27b — Stance, speed & push
 
-**Status: DONE** — per-sheet `Crouched`/`Sprinting` flags: `crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push` (self forward, or `push <thing>` shoves a named actor). The `move` action multiplies speed by 0.5 crouched / 1.5 sprinting; `me is crouched` / `me is sprinting` conditions. Verified by compiling every source — 0 errors.
+**Status: PARTIAL** — `push` is now Flax's (`push <thing> <direction> [strength <value>] [for <s> seconds]`, direction in the target's frame, impulse or stepped move per body kind, repeated for the duration); `crouch` / `stand` / `toggle crouch` and `sprint` / `walk` / `toggle sprint` are still per-sheet flags with hardcoded multipliers (0.5 / 1.5) instead of Flax's stance capsule + sink + `my Stance` mirror and `my SprintSpeed` + `my Stamina` economy. `me is crouched` / `me is sprinting` are Misty extensions; Flax reads `my Stance is \"crouch\"` / `my Sprinting is 1`, which are not mirrored yet. Verified by compiling every source.
 - [x] `SheetInstance.cs` — `Crouched`/`Sprinting`
 - [x] `Actions.cs` — verbs + parse (extended `toggle`)
 - [x] `EventRuntime.cs` — apply cases; `move` stance multiplier; `push` (Rigidbody impulse / transform)
@@ -937,7 +937,9 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - [x] `StanceTest.events`
 
 **Notes**
-- `push` uses a `Rigidbody` impulse when the target has one, else a transform nudge. Crouch/sprint only affect the sheet's own `move` (not other actors).
+- `push` resolves its direction against the **target's** facing (`back` = behind the victim), takes `my knockback`-style values, and keeps shoving for a `for <s> seconds`. A missing target warns once instead of silently doing nothing.
+- Crouch/sprint only affect the sheet's own `move` (not other actors), as Flax does.
+- Outstanding for 27b: `my SprintSpeed` (Flax default 2, min 1) and the `my Stamina` drain/refill with exhaustion, the `my Stance` / `my Sprinting` mirrors, and the crouch sink. Duplicate registry rows for crouch/stand/sprint/walk still need deleting.
 - Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/StanceTest.events`.
 
 #### 27c — Traversal & checkpoints

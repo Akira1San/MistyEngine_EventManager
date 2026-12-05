@@ -11,12 +11,20 @@ when every 0.05 seconds
   my TimeLeft is lower than 0
   destroy me
 
+# --- walls: bounce back off them, burst on them, or just stop (Flax TK_Bullet) ---
+when me touches wall
+  if my Bounce is true
+    bounce
+  otherwise
+    if my Explosive is true
+      explode
+    otherwise
+      destroy me
+
+# --- enemies: an explosive round bursts, everything else deals its damage and dies ---
 when me touches any enemy
   if my Explosive is true
     explode
   otherwise
     send message "damage" to other
-    if my Bounce is true
-      bounce
-    otherwise
-      destroy me
+    destroy me

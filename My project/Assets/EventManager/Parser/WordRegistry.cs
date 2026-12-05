@@ -22,6 +22,7 @@ namespace Game
             new WordEntry { Kind = "trigger", Word = "when wheel scrolls down", Example = "when wheel scrolls down" },
             new WordEntry { Kind = "trigger", Word = "when other touches me", Example = "when other touches me" },
             new WordEntry { Kind = "trigger", Word = "when me touches <thing>", Example = "when me touches Water" },
+            new WordEntry { Kind = "trigger", Word = "when me touches wall", Example = "when me touches wall", AltShape = "contact with geometry instead of an actor — the wall branch a projectile bounces or bursts on · the same four side probes `me is touching wall` and `wall jump` read, but measured from the body's own surface, so a small body registers contact where it visually touches (0.15 m of clearance; `by 0.4` asks for more, and the humanoid probe is not used) · a wall is not an actor, so `other` stays empty, and it fires once per touch like every `touches` trigger" },
             new WordEntry { Kind = "trigger", Word = "when me overlaps <thing>", Example = "when me overlaps Enemy" },
             new WordEntry { Kind = "trigger", Word = "when me is near <thing>", Example = "when me is near Player", AltShape = "when me is near <thing> by <dist> — the distance may be a number, `my Reach` (the actor's own variable, read live) or `Range` (a global), so one block follows the weapon it equipped" },
             new WordEntry { Kind = "trigger", Word = "when game starts", Example = "when game starts" },
@@ -271,7 +272,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "teleport", Example = "teleport me to SpawnPoint" },
             new WordEntry { Kind = "action", Word = "save", Example = "save checkpoint", AltShape = "writes this actor's own `CheckpointX` / `CheckpointY` / `CheckpointZ` / `CheckpointYaw` per-actor variables, so a Task 30 save file carries the checkpoint and a new game simply has none · `save stats` still checkpoints every global" },
             new WordEntry { Kind = "action", Word = "respawn", Example = "respawn at Checkpoint2", AltShape = "the same warp as `teleport` — cancels moves and pushes, clears fall speed, the jump flags and any climb, stops a dynamic body — and leaves health, state and animation to the sheet" },
-            new WordEntry { Kind = "action", Word = "push", Example = "push other up strength 10" },
+            new WordEntry { Kind = "action", Word = "push", Example = "push other up strength 10", AltShape = "push <thing> <forward|back|backward|left|right|up|down> [strength <n|my X>] [for <s> seconds] · the direction is read in the **target's** own frame, so `back` shoves the victim behind itself · a Rigidbody takes an impulse, anything else is stepped along at that speed, and `for` keeps shoving until it runs out (a second push on the same body replaces the first) · strength defaults to a nudge, and the form Flax uses is `push other back strength my knockback for 0.2 seconds`" },
             new WordEntry { Kind = "action", Word = "push", Example = "push other back strength 100 for 0.2 seconds" },
             // Cursors (Task 48 Part E). The art is scene content: an actor called `Cursor_<Name>`
             // with an Image control, or child Image actors for an animated strip.
@@ -295,7 +296,6 @@ namespace Game
             new WordEntry { Kind = "action", Word = "stand", Example = "stand", AltShape = "leave the crouch" },
             new WordEntry { Kind = "action", Word = "sprint", Example = "sprint", AltShape = "walk / toggle sprint — sprint multiplies move speed by 1.5" },
             new WordEntry { Kind = "action", Word = "walk", Example = "walk", AltShape = "stop sprinting" },
-            new WordEntry { Kind = "action", Word = "push", Example = "push", AltShape = "push <thing> — shove a named thing away (or yourself forward)" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Coin at SpawnPoint" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Bullet at me offset 30" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn prefab \"Hero\" at SpawnPoint" },
