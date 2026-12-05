@@ -905,7 +905,29 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - [x] `scale <n>` / `set scale to <n>` (own actor) **and** `scale <thing> to <n>` (named thing) → `ActionVerb.Scale` sets `transform.localScale` (warns once if no number / target missing)
 - [x] `parent <thing> to <thing>` / `parent <thing> to me` / `parent <thing> to its self|itself` (→ unparent) / `unparent <thing>` → sets `transform.parent` (`SetParent`, worldPositionStays)
 - [x] `ScaleParentTest.events`
-- [ ] jump/wall jump/climb/grab/crouch/sprint/push/checkpoint/respawn/bounce/explode/fly/lift off/land/wander/still — not started
+- [ ] The rest is split into three (the engine has no CharacterController/NavMesh, so each verb is a transform-based approximation):
+
+#### 27a — Jump, bounce & explode (air)
+
+**Status: DONE** — uses the `Rigidbody` when the actor has one (`velocity.y` jump, `AddForce` impulse explode, airborne = `|velocity.y| > 0.05`), with a transform-arc fallback for actors without a body. `jump` / `jump strength <n>`, `wall jump` / `wall jump strength <n>` (jump + facing push), `bounce` (small hop), `explode` (push nearby actors away), `me is airborne` condition. Verified by compiling every source — 0 errors.
+- [x] `SheetInstance.cs` — air state fields (fallback arc)
+- [x] `Actions.cs` — `Jump`/`JumpStrength`/`WallJump`/`WallJumpStrength`/`Bounce`/`Explode` verbs + parse
+- [x] `EventRuntime.cs` — apply cases (Rigidbody) + `TickAir` (airborne via vertical speed / arc fallback)
+- [x] `Conditions.cs` — `Airborne` (`me is airborne`)
+- [x] `Parser/WordRegistry.cs` — action rows
+- [x] `JumpTest.events`
+
+**Notes**
+- Actors with a `Rigidbody` use real physics; the arc (returns to jump-start height) is only the no-body fallback. `explode` shoves other rigidbodies within 3 units with an impulse.
+- Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`.
+
+#### 27b — Stance, speed & push
+`crouch` / `stand` / `toggle crouch`, `sprint` / `walk` / `toggle sprint`, `push`.
+- Files: `Actions.cs`, `EventRuntime.cs`.
+
+#### 27c — Traversal & checkpoints
+`climb <thing>` / `climb down <thing>` / `stop climbing`, `grab <thing>` / `stop grabbing`, `fly to <spot> at <height>`, `lift off` / `land`, `wander` / `still`, `save checkpoint` / `respawn at <thing>`, `Climbing` / `Still` / `Wandering` conditions.
+- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `MistyWorld.cs`.
 
 ### 28. Camera verbs (MVP)
 
@@ -1305,5 +1327,5 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Misty C# scripts are compiled into one `Assembly-CSharp.dll` (~0.2 s, recompiled on save). Play won't start while there are compile errors.
 - `namespace Game` classes (parser) compile fine; only MonoBehaviour scripts need file-name == class-name.
 - C# is *not* sandboxed like Misty Lua, so `System.IO.File.ReadAllText` for `.events` files works; `FileSystemWatcher` / polling works too.
-- v0.5.0 C# API still lacks CharacterController / Navigation / SpriteRenderer — our MVP uses transform/Rigidbody-free movement, which is fine.
+- v0.5.0 C# API **does** have physics: `Rigidbody` (+ `Rigidbody2D`), `Collider`/`BoxCollider`/`SphereCollider`/`CapsuleCollider` (+ 2D), `NavMeshAgent`, and static `Physics`/`Physics2D` (`Raycast`, `gravity`). There is **no `CharacterController` class** (use `Rigidbody` + `CapsuleCollider`) and **no `SpriteRenderer`** (use `MeshRenderer`). Movement verbs use the `Rigidbody` when the actor has one, else a transform fallback.
 - **Unit convention:** the Flax source uses centimetres; Misty's guides use metres. Author `.events` speed values for Misty (Flax cm ÷ 100), e.g. `move forward speed 400` ≈ `move forward speed 4`. Review teleport distances, `near ... by N` thresholds, and gravity accordingly. Document the conversion in `README.md`.

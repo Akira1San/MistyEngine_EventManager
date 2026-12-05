@@ -336,6 +336,9 @@ public partial class EventRuntime
         for (int s = 0; s < snapshot.Count; s++)
             TickTyping(snapshot[s]);
 
+        for (int s = 0; s < snapshot.Count; s++)
+            TickAir(snapshot[s]);
+
         Runner.Tick(this);
         PollChoiceKeys();
         TickCursorArt();
@@ -492,6 +495,31 @@ public partial class EventRuntime
                 vol = Mathf.Max(0f, vol - musicDuckAmount);
         }
         currentMusic.volume = vol;
+    }
+
+    private void TickAir(SheetInstance sheet)
+    {
+        if (!sheet.Airborne || sheet.Actor == null)
+            return;
+        Rigidbody body = sheet.Actor.GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            sheet.Airborne = Mathf.Abs(body.velocity.y) > 0.05f;
+            return;
+        }
+        float dt = Misty.Time.deltaTime;
+        sheet.AirVelocity -= 10f * dt;
+        Vector3 p = sheet.Actor.transform.position;
+        p.y += sheet.AirVelocity * dt;
+        p += sheet.AirDrift * dt;
+        if (sheet.AirVelocity < 0f && p.y <= sheet.AirGroundY)
+        {
+            p.y = sheet.AirGroundY;
+            sheet.Airborne = false;
+            sheet.AirVelocity = 0f;
+            sheet.AirDrift = Vector3.zero;
+        }
+        sheet.Actor.transform.position = p;
     }
 
     private void PollTriggers(SheetInstance sheet)
@@ -1698,6 +1726,92 @@ public partial class EventRuntime
                 else
                     masterVolume = spec.HasNumber ? (float)spec.Number : 1f;
                 break;
+            case ActionVerb.Jump:
+                if (context.Me != null && !context.Sheet.Airborne)
+                {
+                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
+                    if (body != null)
+                    {
+                        Vector3 v = body.velocity;
+                        body.velocity = new Vector3(v.x, context.Sheet.JumpStrength, v.z);
+                    }
+                    else
+                    {
+                        context.Sheet.AirVelocity = context.Sheet.JumpStrength;
+                        context.Sheet.AirGroundY = context.Me.transform.position.y;
+                        context.Sheet.AirDrift = Vector3.zero;
+                    }
+                    context.Sheet.Airborne = true;
+                }
+                break;
+            case ActionVerb.JumpStrength:
+                context.Sheet.JumpStrength = spec.HasNumber ? (float)spec.Number : 5f;
+                break;
+            case ActionVerb.WallJump:
+                if (context.Me != null && !context.Sheet.Airborne)
+                {
+                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
+                    Vector3 push = context.Me.transform.forward * 3f;
+                    if (body != null)
+                    {
+                        Vector3 v = body.velocity;
+                        body.velocity = new Vector3(v.x + push.x, context.Sheet.WallJumpStrength, v.z + push.z);
+                    }
+                    else
+                    {
+                        context.Sheet.AirVelocity = context.Sheet.WallJumpStrength;
+                        context.Sheet.AirGroundY = context.Me.transform.position.y;
+                        context.Sheet.AirDrift = push;
+                    }
+                    context.Sheet.Airborne = true;
+                }
+                break;
+            case ActionVerb.WallJumpStrength:
+                context.Sheet.WallJumpStrength = spec.HasNumber ? (float)spec.Number : 6f;
+                break;
+            case ActionVerb.Bounce:
+                if (context.Me != null && !context.Sheet.Airborne)
+                {
+                    Rigidbody body = context.Me.GetComponent<Rigidbody>();
+                    if (body != null)
+                    {
+                        Vector3 v = body.velocity;
+                        body.velocity = new Vector3(v.x, 4f, v.z);
+                    }
+                    else
+                    {
+                        context.Sheet.AirVelocity = 4f;
+                        context.Sheet.AirGroundY = context.Me.transform.position.y;
+                        context.Sheet.AirDrift = Vector3.zero;
+                    }
+                    context.Sheet.Airborne = true;
+                }
+                break;
+            case ActionVerb.Explode:
+            {
+                if (context.Me == null)
+                    break;
+                Vector3 center = context.Me.transform.position;
+                const float radius = 3f;
+                const float force = 5f;
+                for (int s = 0; s < Sheets.Count; s++)
+                {
+                    SheetInstance other = Sheets[s];
+                    if (other == null || other == context.Sheet || other.Actor == null || !Alive(other))
+                        continue;
+                    Vector3 d = other.Actor.transform.position - center;
+                    float dist = d.magnitude;
+                    if (dist > radius || dist < 0.001f)
+                        continue;
+                    Vector3 push = d / dist * force * (1f - dist / radius);
+                    Rigidbody body = other.Actor.GetComponent<Rigidbody>();
+                    if (body != null)
+                        body.AddForce(push, ForceMode.Impulse);
+                    else
+                        other.Actor.transform.position += push;
+                }
+                break;
+            }
             case ActionVerb.PlayAnimation:
             {
                 GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);

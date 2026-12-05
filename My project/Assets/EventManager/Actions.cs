@@ -71,6 +71,12 @@ public enum ActionVerb
     FadeMusic,
     DuckMusic,
     SetVolume,
+    Jump,
+    JumpStrength,
+    WallJump,
+    WallJumpStrength,
+    Bounce,
+    Explode,
 }
 
 public class ActionSpec
@@ -195,6 +201,39 @@ public static class Actions
                     spec.HasNumber = true;
                     spec.Duration = words[5].Number;
                 }
+                break;
+
+            case "jump":
+                if (IsWord(words, 1, "strength") && IsNumber(words, 2))
+                {
+                    spec.Verb = ActionVerb.JumpStrength;
+                    spec.Number = words[2].Number;
+                    spec.HasNumber = true;
+                }
+                else
+                    spec.Verb = ActionVerb.Jump;
+                break;
+
+            case "wall":
+                if (IsWord(words, 1, "jump"))
+                {
+                    if (IsWord(words, 2, "strength") && IsNumber(words, 3))
+                    {
+                        spec.Verb = ActionVerb.WallJumpStrength;
+                        spec.Number = words[3].Number;
+                        spec.HasNumber = true;
+                    }
+                    else
+                        spec.Verb = ActionVerb.WallJump;
+                }
+                break;
+
+            case "bounce":
+                spec.Verb = ActionVerb.Bounce;
+                break;
+
+            case "explode":
+                spec.Verb = ActionVerb.Explode;
                 break;
 
             case "turn":

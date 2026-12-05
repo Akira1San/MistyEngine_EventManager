@@ -18,6 +18,12 @@ public class SheetInstance
     public WatchState[] Watch;
     public double AnchorTime;
     public string CurrentState = "";
+    public bool Airborne;
+    public float AirVelocity;
+    public float AirGroundY;
+    public Vector3 AirDrift;
+    public float JumpStrength = 5f;
+    public float WallJumpStrength = 6f;
 }
 
 public class TypingState

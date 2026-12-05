@@ -27,6 +27,7 @@ public enum ConditionKind
     PlayerNear,
     PlayerPressed,
     PlayerHeld,
+    Airborne,
 }
 
 public class ConditionNode
@@ -191,6 +192,12 @@ public static class Conditions
         if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "moving")
         {
             node.Kind = ConditionKind.Moving;
+            return node;
+        }
+
+        if (toExclusive - first == 3 && words[first].Text == "me" && words[first + 1].Text == "is" && words[first + 2].Text == "airborne")
+        {
+            node.Kind = ConditionKind.Airborne;
             return node;
         }
 
@@ -393,6 +400,8 @@ public static class Conditions
                 return EventRuntime.PlayerActionDown(node.PlayerId, node.Thing);
             case ConditionKind.PlayerHeld:
                 return EventRuntime.PlayerActionHeld(node.PlayerId, node.Thing);
+            case ConditionKind.Airborne:
+                return context.Sheet != null && context.Sheet.Airborne;
             default:
                 return false;
         }
