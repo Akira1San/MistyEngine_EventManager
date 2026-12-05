@@ -1575,9 +1575,14 @@ public partial class EventRuntime
                 ConditionNode condition = Conditions.Parse(line.Words);
                 if (condition.Kind == ConditionKind.Unknown && line.Words.Count > 1)
                 {
-                    string word = line.Words[1].Text;
-                    if (warnedConditions.Add(word))
-                        Debug.Log("EventRuntime: condition not supported yet: " + word);
+                    // The whole condition, not just its second word: the word that failed is often
+                    // further in (`me is climbing` fails on "climbing"), and "is" says nothing
+                    // about what was meant.
+                    string text = "";
+                    for (int w = 0; w < line.Words.Count; w++)
+                        text += (w == 0 ? "" : " ") + line.Words[w].Text;
+                    if (warnedConditions.Add(text))
+                        Debug.Log("EventRuntime: condition not supported yet: \"" + text + "\"");
                 }
                 bool result = Conditions.Evaluate(condition, context);
                 if (line.Words.Count > 0 && line.Words[0].Text == "unless")

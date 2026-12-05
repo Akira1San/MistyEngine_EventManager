@@ -104,7 +104,13 @@ public static class Conditions
 
     public static ConditionNode Parse(List<Token> words)
     {
-        return ParseRange(words, 1, words.Count);
+        // A condition line carries its mark only sometimes: `if <condition>` and `unless
+        // <condition>` put one first, but a bare condition line (`weapon is Pistol`, `all players
+        // dead`) starts at its own first word. Dropping index 0 unconditionally ate the variable
+        // name of every bare line, so those conditions compared an empty name and were quietly
+        // false — and it would have hidden the `me is <state>` words below.
+        int first = words.Count > 0 && (words[0].Text == "if" || words[0].Text == "unless") ? 1 : 0;
+        return ParseRange(words, first, words.Count);
     }
 
     public static ConditionNode Parse(List<Token> words, int from, int toExclusive)
@@ -356,6 +362,15 @@ public static class Conditions
             node.Kind = op == "near" ? ConditionKind.Near : op == "above" ? ConditionKind.Above : ConditionKind.Touching;
             return node;
         }
+        // `<me|my> is <value>` with no variable name between them — `me is climbing`, `me is
+        // wandering` — is not a comparison of anything. `me` names the actor, so the target name
+        // comes out empty and the gate would quietly read false forever, with nothing in the log.
+        // Refuse it as unknown instead, so the loader's "not supported yet" warning names the line.
+        // Everything that does read `<me> is <state>` (moving, airborne, crouched, sprinting, on
+        // ground, touching wall) has already returned above.
+        if (string.IsNullOrEmpty(node.Target.Name))
+            return new ConditionNode();
+
         if (valueIndex < toExclusive && words[valueIndex].Text == "not")
         {
             node.Kind = ConditionKind.NotEqual;

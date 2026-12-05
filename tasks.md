@@ -863,7 +863,7 @@ Priority order (1–6 done; 7 RTS remains):
 - Files: `MistyWorld.cs` (order state), `Triggers.cs`/`TriggerTypes.cs` (OrderComplete/QueuedOrderStart), `Actions.cs`/`EventRuntime.cs` (attack/attack-move/stop).
 - Acceptance: `OrderTest.events` — issue move, `when order completes` prints.
 
-**13.7d — Production / Research** (buildings; `place` / `train`; production queue; `when construction completes`; `when <building> finishes training <unit>` / `finishes researching <name>`; `starts producing` / `starts researching`; `production queue is empty`; `lift off` / `land`; `me is airborne`).
+**13.7d — Production / Research** (buildings; `place` / `train`; production queue; `when construction completes`; `when <building> finishes training <unit>` / `finishes researching <name>`; `starts producing` / `starts researching`; `production queue is empty`; `lift off` / `land`; `fly to <spot> at <height>`; `me is airborne`).
 - Scope: building construction progress, train/research queues with timers, and the production triggers. Largest sub-task.
 - Files: `MistyWorld.cs` (buildings/queues), `Triggers.cs`/`TriggerTypes.cs`, `Actions.cs`/`EventRuntime.cs`.
 - Acceptance: `ProdTest.events` — `place Barracks`, `when construction completes` prints; `train Marine`, `when Barracks finishes training Marine` prints.
@@ -947,13 +947,21 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 
 Split into four (read the original source first — see the porting-fidelity note in Open notes):
 
-##### 27c-1 — Traversal (climb / grab / fly)
-`climb <thing>` / `climb down <thing>` / `stop climbing` (lock X/Z to the ladder, drive Y at `my ClimbSpeed`, `my LadderHeight`), `grab <thing>` / `stop grabbing` (damped spring, `my GrabDistance`/`my GrabBreak`, `my Grabbed`), `fly to <spot> at <height>`; `Climbing` condition.
-- Source: `Runtime/GrabSpring.cs`, `Bridge/FlaxActions/FlaxActions.Navigation.cs`, `Runtime/AirPath.cs`, `Runtime/Altitude.cs`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`.
+##### 27c-1 — Traversal (climb / grab)
+
+**Status: NOT STARTED** — nothing of this exists: `ActionVerb` has no `Climb`/`StopClimbing`/`Grab`/`StopGrab`, there is no `Climbing` condition, `SheetInstance` has no climb or grab state, and `climb Ladder` / `climb down Ladder speed 120` / `stop climbing` / `grab Crate` / `stop grabbing` all parse to `Unknown` (checked headlessly; `git log -S` finds no earlier pass either). No shipped sheet uses any of the words, so nothing is broken in play today. The three lying-facing defects are fixed already: the registry's phantom `climb` / `fly` action rows and the `me is climbing` / `me is wandering` / `me is still` condition rows are deleted (nothing is documented that does not parse, and `grab` gets its rows along with its code); an unknown `<me|my> is <word>` condition now parses as `Unknown`, so the loader warns with the whole condition instead of comparing an empty variable name — `me is climbing` fails loudly until this task lands; and `Conditions.Parse` now skips a leading `if` / `unless` only when there is one, so bare condition lines (`weapon is Pistol`, `all players dead`) stop losing their first word (that fix already brought `WeaponTest.events`'s `weapon is Pistol` line back to life).
+
+`climb <thing>` / `climb down <thing>` / `stop climbing` (`Jump.cs` `StartClimb`/`StopClimb`/`LadderHeight`, the climb tick in `Step.cs`, `PhysicsMovement.ClimbStep`/`ClimbFinished`): take hold of a ladder actor, cancel any pending move, and own the body — every tick snap X/Z to the ladder's own position and drive Y at the climb speed, clamped to the ladder's span. Reaching the end it was travelling toward ends the climb (as does a ladder or climber that goes away), so a sheet steps off the top with `move forward`. Speed is a magnitude: `speed 120` or `speed my ClimbSpeed`, default 150 cm/s when it reads under 1; `climb down` only reverses the direction. Height = `my LadderHeight` (cm) > tallest collider under the ladder > 400 cm, and the span runs from the ladder actor's own Y upward (ladder props are pivoted at the base). `stop climbing` clears the state, zeroes a dynamic body's velocity so the climb speed cannot carry into the fall, and is a quiet no-op for an actor not on a ladder. `me is climbing` reads that same state.
+
+`grab <thing>` / `stop grabbing` (`PhysicsGrab.cs`, `GrabSpring.cs`): hold a dynamic body `my GrabDistance` (default 120 cm) in front of the acting actor at the holder's own height, with a damped spring that answers gravity so the crate neither sags nor floats. Per axis: `(hold − body) × strength − velocity × damping`, clamped to 4000 cm/s² (strength 100, damping 20, negative counts as none), times the body's mass through `AddForce(ForceMode.Force)`, plus gravity compensation on Y; the body is woken each tick. Past `my GrabBreak` (200 cm) the hold ends itself with one warning naming the body, so a crate jammed behind a wall lets go instead of dragging the holder through it. Refusals, each a warn-once that changes nothing: no such actor, the holder itself, not a physics body, a kinematic one (a spring cannot move it), a body some other actor already holds. One body per holder — grabbing again releases the old one first — and `my Grabbed` mirrors the held actor's name, `""` when free, so the gate is `my Grabbed is not ""` and needs no condition word. `teleport` / `respawn` / the holder's death drops the hold.
+- Source: `Bridge/FlaxActions/FlaxActions.Jump.cs` (start/stop climb, ladder height), `Bridge/FlaxActions/FlaxActions.Step.cs` (the climb tick), `Runtime/PhysicsMovement.cs` (`ClimbStep`, `ClimbFinished`, `DefaultClimbSpeed` 150, `DefaultLadderHeight` 400), `Bridge/PhysicsGrab.cs` (`Grab`/`StopGrab`/`StepGrabs`/`ForgetGrab`/`MirrorGrabbed`), `Runtime/GrabSpring.cs`.
+- Fidelity limits: Flax drives the climber's `CharacterController` when it has one and writes the position otherwise — Misty has no CharacterController, so the write branch is the whole climb. Flax measures the ladder from its tallest collider; Misty's colliders carry no size, so a ladder without `my LadderHeight` gets the 4 m default (document it, as with the stance capsule). `grab` ports whole: Misty's `Rigidbody` has `mass`/`isKinematic`/`useGravity`/`velocity`/`position`/`AddForce(ForceMode.Force)` and `Physics.gravity` exists.
+- Files: `SheetInstance.cs` (climb/grab state), `Actions.cs` (verbs + parse), `EventRuntime.cs` (the climb and grab ticks), `Conditions.cs` + `IEventWorld.cs`/`MistyWorld.cs` (`Climbing`), `Parser/WordRegistry.cs`, `GameFiles/ClimbGrabTest.events`.
+- Split: (a) `climb` / `stop climbing` / `me is climbing`, with pure `ClimbStep`/`ClimbFinished` checked by a headless harness; (b) `grab` / `stop grabbing`, `GrabSpring` ported verbatim (it carries no engine types) plus the `my Grabbed` mirror.
 
 ##### 27c-2 — Wander / still (TK)
 `wander speed <n> [duration <s>]` (random heading, 0.33–1s legs), `still` (park + face target); `me is wandering` / `me is still`; a real move clears both.
+- Registry: the `me is wandering` / `me is still` condition rows are deleted until the words exist (they now parse as `Unknown` and warn); the `wander` / `still` action rows are still ahead of the code and go with this pass.
 - Source: `Runtime/Wandering.cs`, `Bridge/FlaxActions/FlaxActions.Movement.cs`, `Task 16 — TK4 Feature Parity.md`.
 - Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`.
 
@@ -962,10 +970,13 @@ Split into four (read the original source first — see the porting-fidelity not
 - Source: `Runtime/Checkpoints.cs`, `Bridge/FlaxActions/FlaxActions.Execute.cs`.
 - Files: `Actions.cs`, `EventRuntime.cs`.
 
-##### 27c-4 — Lift off / land (RTS core)
+##### 27c-4 — Lift off / land / fly (RTS core)
 `lift off` / `land` — raise to `my Altitude` (`LiftHeight`/`LiftOffHeight`, default 200), set `Flying`, raise `when lift off` / `when land`. **The RTS production-pause / build-grid-free parts are deferred** (no Construction/Production/Research in the Misty port).
-- Source: `Runtime/LiftOff.cs`, `Bridge/FlaxActions/FlaxActions.Placement.cs`, `tasks_RTS.md`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`.
+
+`fly to <spot|there> at <height>` belongs here rather than with traversal: it is the air-pathing half of `tasks_RTS.md` "Part A — Altitude" / "Part B — Air pathing" (`Altitude.cs` + `AirPath.cs`), and it means nothing without `my Altitude`. It writes the altitude, captures the ground under the unit *before* changing its height, then flies one straight XZ waypoint — no NavMesh route, no terrain gate, and a flyer never raises `when path blocked`. `at 0` puts the unit down where it stands, so one word both lands and moves; `there` is the last clicked position. A per-tick `StepAltitude` pins every flyer's Y to ground + altitude (and settles it on that captured ground once the sheet writes 0), an air-vs-air chase climbs to its target's altitude, and a flying unit's `direction.Y` is flattened so `goto` slides it along its plane. Flax's speed for the hop is a hardcoded 5 cm/s, which reads as a placeholder — choose a real speed (default or `my FlySpeed`) instead of copying it.
+- Status: NOT STARTED — `lift off`, `land` and `fly to LZ at 120` all parse to `Unknown`. The `fly` registry row is already deleted (with `climb`); the `lift` / `land` rows still describe behaviour no code has and go with this pass.
+- Source: `Runtime/LiftOff.cs`, `Bridge/FlaxActions/FlaxActions.Placement.cs` (lift/land), `Runtime/Altitude.cs`, `Runtime/AirPath.cs`, `Bridge/FlaxActions/FlaxActions.Navigation.cs` (`FlyTo`, `StepAltitude`, `RememberDirectMove`, `ChaseAltitude`), `tasks_RTS.md` (Part A — Altitude, Part B — Air pathing).
+- Files: `Actions.cs`, `EventRuntime.cs`, `Triggers.cs`/`TriggerTypes.cs`, `Conditions.cs`, `Parser/WordRegistry.cs`, `GameFiles/FlyTest.events`.
 
 ### 28. Camera verbs (MVP)
 
