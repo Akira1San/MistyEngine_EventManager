@@ -89,6 +89,10 @@ public enum ActionVerb
     StopGrab,
     Wander,
     Still,
+    /// <summary>`select me` / `select all Marine` / `select units near me by 5` (13.7a).</summary>
+    Select,
+    /// <summary>`deselect me` / `deselect all` (13.7a).</summary>
+    Deselect,
 }
 
 public class ActionSpec
@@ -118,6 +122,12 @@ public class ActionSpec
     public bool Facing;
     /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
     public bool Again;
+    /// <summary>`select all &lt;name&gt;` / `deselect all` — the whole-selection form (Flax
+    /// <c>ActionSpec.All</c>).</summary>
+    public bool All;
+    /// <summary>`select units near me by &lt;n&gt;` — a radius select instead of one actor (Flax
+    /// <c>ActionSpec.Near</c>).</summary>
+    public bool Near;
     public string Leftover = "";
     public string Easing = "linear";
 }
@@ -345,6 +355,47 @@ public static class Actions
                         spec.AmountNode = new VariableValue { Name = words[3].Text };
                 }
                 break;
+
+            case "select":
+            {
+                // `select me` / `select Marine` / `select all Marine` / `select units near me by 5`
+                // (13.7a, Flax ActionWords SelectAction): the plain form adds one actor, the other
+                // two replace the selection.
+                spec.Verb = ActionVerb.Select;
+                if (IsWord(words, 1, "all") && words.Count >= 3)
+                {
+                    spec.All = true;
+                    spec.Thing = words[2].Text;
+                    break;
+                }
+                if (IsWord(words, 1, "units") && IsWord(words, 2, "near") && words.Count >= 4)
+                {
+                    spec.Near = true;
+                    spec.Thing = words[3].Text;
+                    spec.Number = 5;
+                    spec.HasNumber = true;
+                    if (IsWord(words, 4, "by") && IsNumber(words, 5))
+                        spec.Number = words[5].Number;
+                    break;
+                }
+                if (words.Count >= 2 && words[1].Type == TokenType.Word)
+                    spec.Thing = words[1].Text;
+                break;
+            }
+
+            case "deselect":
+            {
+                // `deselect me` / `deselect all` (13.7a).
+                spec.Verb = ActionVerb.Deselect;
+                if (IsWord(words, 1, "all"))
+                {
+                    spec.All = true;
+                    break;
+                }
+                if (words.Count >= 2 && words[1].Type == TokenType.Word)
+                    spec.Thing = words[1].Text;
+                break;
+            }
 
             case "climb":
             {

@@ -522,6 +522,18 @@ public static class KeyNames
         { "left arrow", KeyCode.LeftArrow },
         { "right", KeyCode.RightArrow },
         { "right arrow", KeyCode.RightArrow },
+        // The number row as Flax names it ("D1"), which is how control groups are written:
+        // `when control group 1 is pressed` and `set my control group to 1` both land here.
+        { "d0", KeyCode.Alpha0 },
+        { "d1", KeyCode.Alpha1 },
+        { "d2", KeyCode.Alpha2 },
+        { "d3", KeyCode.Alpha3 },
+        { "d4", KeyCode.Alpha4 },
+        { "d5", KeyCode.Alpha5 },
+        { "d6", KeyCode.Alpha6 },
+        { "d7", KeyCode.Alpha7 },
+        { "d8", KeyCode.Alpha8 },
+        { "d9", KeyCode.Alpha9 },
         { "mouse 0", KeyCode.Mouse0 },
         { "mouse 1", KeyCode.Mouse1 },
         { "mouse 2", KeyCode.Mouse2 },

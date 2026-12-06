@@ -1,0 +1,36 @@
+# SelectTest.events — 13.7a acceptance sheet (selection, control groups).
+# Put an EventSheet (EventFile = SelectTest) on two unit actors (Marine, Marine 2) and on the scene's
+# controller (Game). Every line below is headless-testable except the clicks and the drag.
+
+# --- one unit's own sheet -------------------------------------------------------------
+when scene starts
+  set my Selectable to 1
+
+when T is pressed
+  select me
+
+when me is selected
+  print "selected"
+  set my control group to 1
+
+when me is deselected
+  print "deselected"
+
+# --- the controller's sheet -----------------------------------------------------------
+when selection changes
+  print "selection changed"
+
+when every 0.5 seconds
+  if selection count is 2
+    print "two selected"
+
+when control group 1 is pressed
+  print "group 1 pressed"
+  if my control group 1 is assigned
+    set my HasGroup to 1
+
+when X is pressed
+  select all Marine
+
+when C is pressed
+  deselect all

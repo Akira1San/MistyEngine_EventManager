@@ -43,6 +43,12 @@ public enum ConditionKind
     TargetIs,
     /// <summary>`me can attack other` / `me can attack air` — the matchup table.</summary>
     CanAttack,
+    /// <summary>`me is selected` / `&lt;thing&gt; is selected` / `... is not selected` (13.7a).</summary>
+    Selected,
+    /// <summary>`selection count is &lt;n&gt;` — how many actors are selected.</summary>
+    SelectionCountIs,
+    /// <summary>`my control group &lt;n&gt; is assigned` — the group holds at least one actor.</summary>
+    ControlGroupAssigned,
 }
 
 public class ConditionNode
@@ -58,6 +64,8 @@ public class ConditionNode
     public double Distance;
     public bool HasDistance;
     public int PlayerId;
+    /// <summary>The control group number a selection condition asks about (13.7a).</summary>
+    public int Group = -1;
     public bool Negated;
 }
 
@@ -182,6 +190,55 @@ public static class Conditions
         {
             node.Kind = ConditionKind.Capturing;
             return node;
+        }
+
+        // ---- RTS selection (13.7a) ----
+        // `selection count is 2` — before the generic comparison, or "selection" would be read as
+        // a variable name and the line would quietly compare nothing.
+        if (toExclusive - first >= 4 && words[first].Text == "selection" &&
+            words[first + 1].Text == "count" && words[first + 2].Text == "is")
+        {
+            node.Kind = ConditionKind.SelectionCountIs;
+            node.Right = ReadValue(words, first + 3, toExclusive);
+            return node;
+        }
+
+        // `my control group 1 is assigned` — the group has at least one actor in it.
+        if (toExclusive - first == 6 && words[first].Text == "my" && words[first + 1].Text == "control" &&
+            words[first + 2].Text == "group" && words[first + 3].Type == TokenType.Number &&
+            words[first + 4].Text == "is" && words[first + 5].Text == "assigned")
+        {
+            node.Kind = ConditionKind.ControlGroupAssigned;
+            node.Group = (int)words[first + 3].Number;
+            return node;
+        }
+
+        // `me is selected` / `Marine 2 is selected` / `me is not selected`. Any subject works
+        // because `me` is an actor like any other here; the negation is carried on the node.
+        if (toExclusive - first >= 3)
+        {
+            int selectIs = -1;
+            for (int i = first + 1; i < toExclusive - 1; i++)
+            {
+                if (words[i].Text == "is")
+                {
+                    selectIs = i;
+                    break;
+                }
+            }
+            if (selectIs > first)
+            {
+                bool negated = words[selectIs + 1].Text == "not";
+                int edgeIndex = negated ? selectIs + 2 : selectIs + 1;
+                if (edgeIndex == toExclusive - 1 &&
+                    (words[edgeIndex].Text == "selected" || words[edgeIndex].Text == "deselected"))
+                {
+                    node.Kind = ConditionKind.Selected;
+                    node.Subject = Join(words, first, selectIs);
+                    node.Negated = negated || words[edgeIndex].Text == "deselected";
+                    return node;
+                }
+            }
         }
 
         // ---- weapons & ammo (Task 38b) ----
@@ -627,6 +684,22 @@ public static class Conditions
                 bool same = AirTargeting.IsType(context, AirTargeting.TargetOf(context), node.Thing);
                 return node.Negated ? !same : same;
             }
+            case ConditionKind.Selected:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                bool selectedHere = context.Runtime != null && context.Runtime.Selection.IsSelected(subject);
+                return node.Negated ? !selectedHere : selectedHere;
+            }
+            case ConditionKind.SelectionCountIs:
+            {
+                if (context.Runtime == null)
+                    return false;
+                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                return context.Runtime.Selection.Count == (int)wanted;
+            }
+            case ConditionKind.ControlGroupAssigned:
+                return context.Runtime != null &&
+                       context.Runtime.Selection.IsControlGroupAssigned(node.Group);
             case ConditionKind.CanAttack:
             {
                 string type = AirTargeting.Canonical(node.Thing);

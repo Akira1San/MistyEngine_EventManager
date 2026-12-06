@@ -101,6 +101,33 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "me") && Is(words, 1, "appears"))
             return new TriggerDescriptor { Kind = TriggerKind.Appears };
 
+        // ---- RTS selection (13.7a) ----
+        // `when selection changes` — checked before the generic `<var> changes` shape below, or
+        // "selection" would be watched as a variable that nothing ever writes.
+        if (baseEnd == 2 && Is(words, 0, "selection") && Is(words, 1, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.SelectionChanged };
+
+        // `when control group 1 is pressed` / `... is held` — the 1-0 keys. Pressed is the enter
+        // edge the selection set raises; held is polled through the same key name.
+        if (baseEnd == 5 && Is(words, 0, "control") && Is(words, 1, "group") &&
+            trigger[2].Type == TokenType.Number && Is(words, 3, "is"))
+        {
+            string edge = words[4];
+            if (edge == "pressed")
+                return new TriggerDescriptor { Kind = TriggerKind.ControlGroupPressed, RequireName = trigger[2].Text };
+            if (edge == "held")
+                return new TriggerDescriptor { Kind = TriggerKind.ControlGroupHeld, RequireName = trigger[2].Text };
+        }
+
+        // `when me is selected` / `when Marine 2 is selected` and the deselected pair. `me`/`my`
+        // mean this sheet's own actor, anything else names an actor.
+        if (baseEnd == 3 && Is(words, 1, "is") && (Is(words, 2, "selected") || Is(words, 2, "deselected")))
+            return new TriggerDescriptor
+            {
+                Kind = Is(words, 2, "selected") ? TriggerKind.Selected : TriggerKind.Deselected,
+                RequireName = words[0],
+            };
+
         // `when me arrives at Waypoint` / `... at nearest player` / `... at there` — what a
         // patrol loop waits on after its `goto` (Flax's `Arrives`).
         if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "arrives") && Is(words, 2, "at"))

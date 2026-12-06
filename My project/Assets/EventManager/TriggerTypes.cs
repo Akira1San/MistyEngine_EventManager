@@ -51,6 +51,18 @@ public enum TriggerKind
     /// distance + line-of-sight test <see cref="Sees"/> watches, so a chase can leave on lost
     /// sight. Appended last so no saved enum value moves.</summary>
     StopsSeeing,
+    /// <summary>`when me is selected` / `when &lt;thing&gt; is selected` (13.7a) — raised by the
+    /// selection set, carrying the actor as `other`. Appended last so no saved enum value moves.</summary>
+    Selected,
+    /// <summary>`when &lt;thing&gt; is deselected` — the falling edge of the same edge.</summary>
+    Deselected,
+    /// <summary>`when selection changes` — one per select, deselect, clear or replace, not one per
+    /// actor, so a HUD line redraws once.</summary>
+    SelectionChanged,
+    /// <summary>`when control group &lt;n&gt; is pressed` — the enter edge of key 1-0.</summary>
+    ControlGroupPressed,
+    /// <summary>`when control group &lt;n&gt; is held` — the polled form of the same key.</summary>
+    ControlGroupHeld,
 }
 
 public class TriggerDescriptor

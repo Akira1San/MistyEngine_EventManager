@@ -395,6 +395,9 @@ public partial class EventRuntime
     public void Remove(SheetInstance sheet)
     {
         Sheets.Remove(sheet);
+        // A removed actor must not stay selected or inside a control group, or a group recall
+        // would order a body that no longer exists.
+        ForgetSelection(sheet?.Actor);
     }
 
     public void Tick(double time)
@@ -441,6 +444,9 @@ public partial class EventRuntime
         Runner.Tick(this);
         PollChoiceKeys();
         TickCursorArt();
+        // The RTS selection reads keys 1-0 (and, in 13.7a part B, the mouse) before the pushes are
+        // drained, so a control group recall reaches `when selection changes` this same tick.
+        TickSelection(delta);
 
         TickCamera();
         TickPushes(delta);
@@ -1303,6 +1309,13 @@ public partial class EventRuntime
                 case TriggerKind.KeyHeld:
                     fired = World.IsKeyHeld(trigger.Key);
                     break;
+                case TriggerKind.ControlGroupHeld:
+                {
+                    int group;
+                    fired = int.TryParse(trigger.RequireName, out group) &&
+                            World.IsKeyHeld(global::Selection.KeyForGroup(group));
+                    break;
+                }
                 case TriggerKind.EverySeconds:
                     if (Time - sheet.LastFire[i] >= trigger.Seconds)
                     {
@@ -1890,6 +1903,28 @@ public partial class EventRuntime
                 break;
             case TriggerKind.BagChanges:
                 break;
+            case TriggerKind.Selected:
+            case TriggerKind.Deselected:
+            {
+                // `when me is selected` names this sheet's own actor; anything else names an actor.
+                bool mine = string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(trigger.RequireName, "my", System.StringComparison.OrdinalIgnoreCase);
+                if (mine)
+                {
+                    var otherActor = signal.Other as GameObject;
+                    if (otherActor == null || otherActor != sheet.Actor)
+                        return false;
+                }
+                else if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            }
+            case TriggerKind.SelectionChanged:
+                break;
+            case TriggerKind.ControlGroupPressed:
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             default:
                 return false;
         }
@@ -2409,6 +2444,11 @@ public partial class EventRuntime
             ExecuteReload(context, reload);
             return false;
         }
+        if (statement is SetControlGroupNode controlGroup)
+        {
+            ExecuteSetControlGroup(context, controlGroup);
+            return false;
+        }
         if (statement is RawActionNode raw)
         {
             ActionSpec spec = Actions.Parse(raw.Words);
@@ -2462,6 +2502,12 @@ public partial class EventRuntime
             case ActionVerb.StopMoving:
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
                 ClearWander(context.Sheet);
+                break;
+            case ActionVerb.Select:
+                ExecuteSelect(context, spec);
+                break;
+            case ActionVerb.Deselect:
+                ExecuteDeselect(context, spec);
                 break;
             case ActionVerb.Turn:
             {
