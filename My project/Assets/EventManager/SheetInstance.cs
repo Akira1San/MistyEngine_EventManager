@@ -55,11 +55,16 @@ public class SheetInstance
     /// (Flax <c>Wanderer.legs</c>, kept on the sheet instead of a table).</summary>
     public WanderLeg Wander;
 
-    /// <summary>`still` — parked, facing <see cref="StillTarget"/> when there is one.</summary>
+    /// <summary>`still` — parked, facing <see cref="FaceTarget"/> when there is one.</summary>
     public bool Still;
 
-    /// <summary>What a still actor keeps facing: the nearest Player when `still` ran, else null.</summary>
-    public GameObject StillTarget;
+    /// <summary>
+    /// What the actor keeps turning toward, every tick, without moving (Flax's ongoing move with
+    /// `FaceTarget`): `face &lt;thing&gt;` sets it to that actor, `still` sets it to the nearest
+    /// Player, and a real move or a `look at` clears it. A second `face` replaces the first — the
+    /// tracker is one slot, not a queue, so a later `face` is not undone by an earlier `still`.
+    /// </summary>
+    public GameObject FaceTarget;
 }
 
 /// <summary>

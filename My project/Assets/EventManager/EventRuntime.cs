@@ -942,7 +942,7 @@ public partial class EventRuntime
             return;
         sheet.Wander = null;
         sheet.Still = false;
-        sheet.StillTarget = null;
+        sheet.FaceTarget = null;
     }
 
     /// <summary>
@@ -1061,9 +1061,17 @@ public partial class EventRuntime
                 FaceHeading(actor, heading);
                 continue;
             }
-            if (sheet.Still && Present(sheet.StillTarget))
+            // The face tracker is its own thing, the way Flax's ongoing face move is: it runs while
+            // the actor stands (after `still`) and after `face <thing>`, whether or not it is still,
+            // and whichever word wrote it last owns it.
+            if (sheet.FaceTarget != null)
             {
-                Vector3 d = sheet.StillTarget.transform.position - actor.transform.position;
+                if (!Present(sheet.FaceTarget))
+                {
+                    sheet.FaceTarget = null; // the actor it was turning toward left the scene
+                    continue;
+                }
+                Vector3 d = sheet.FaceTarget.transform.position - actor.transform.position;
                 d.y = 0f;
                 if (d.sqrMagnitude > 1e-6f)
                     FaceHeading(actor, d.normalized);
@@ -1242,7 +1250,8 @@ public partial class EventRuntime
         }
         sheet.Airborne = true;
         // A jump owns the body's motion until it lands, so a wander leg would be walking it
-        // sideways mid-air — drop it (Flax clears the wanderer on a launch).
+        // sideways mid-air — drop it. Flax does not clear a wander on take-off; this is the same
+        // rule its moves follow (a real move ends the leg), applied to a launch as well.
         ClearWander(sheet);
     }
 
@@ -2268,17 +2277,26 @@ public partial class EventRuntime
             case ActionVerb.LookAt:
             case ActionVerb.Face:
             {
+                // `look at <thing>` is a one-shot rotation snap; `face <thing>` is the continuous
+                // tracker Flax keeps as an ongoing move with `FaceTarget` — the body turns toward
+                // the actor every tick, so a `face` replaces whatever `still` was aiming at instead
+                // of being overwritten by it. Both flatten the heading, as Flax does: an unflattened
+                // LookAt pitches the model over when the target stands at nearly the same height.
                 GameObject me = context.Me;
                 if (me == null)
                     break;
+                bool track = spec.Verb == ActionVerb.Face;
+                GameObject lookTarget = null;
                 Vector3 target;
                 if (string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase))
                 {
+                    // A clicked point is not something to keep turning toward, so `face there` is a
+                    // single snap too.
                     target = World.GroundPoint();
                 }
                 else
                 {
-                    GameObject lookTarget = ResolveActor(context, spec.Thing);
+                    lookTarget = ResolveActor(context, spec.Thing);
                     if (lookTarget == null)
                     {
                         if (warnedActions.Add("lookat:" + spec.Thing))
@@ -2287,7 +2305,15 @@ public partial class EventRuntime
                     }
                     target = lookTarget.transform.position;
                 }
-                me.transform.LookAt(target);
+                // The tracker is one slot, not a queue: the word that ran last owns it. A one-shot
+                // snap ends it rather than letting an older `face` or `still` turn the body back on
+                // the next tick.
+                if (context.Sheet != null)
+                    context.Sheet.FaceTarget = track && lookTarget != null ? lookTarget : null;
+                Vector3 heading = target - me.transform.position;
+                heading.y = 0f;
+                if (heading.sqrMagnitude > 1e-6f)
+                    FaceHeading(me, heading);
                 break;
             }
             case ActionVerb.Goto:
@@ -2884,7 +2910,7 @@ public partial class EventRuntime
                 // A wander is a real move, so it ends `still` — and it drops any `goto` still in
                 // progress, or the agent would keep walking to the old destination under the wander.
                 context.Sheet.Still = false;
-                context.Sheet.StillTarget = null;
+                context.Sheet.FaceTarget = null;
                 StopAgent(me, false);
                 break;
             }
@@ -2901,7 +2927,7 @@ public partial class EventRuntime
                 }
                 context.Sheet.Wander = null;
                 context.Sheet.Still = true;
-                context.Sheet.StillTarget = NearestPlayer(me);
+                context.Sheet.FaceTarget = NearestPlayer(me);
                 StopAgent(me, true);
                 break;
             }

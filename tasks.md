@@ -988,6 +988,7 @@ Split into four (read the original source first — see the porting-fidelity not
 - Flax's default pace is 5 cm/s, which is 0.05 m/s here — a shuffle, so a sheet that wants a real one writes a speed (`wander speed 0.5` is the old 50 cm/s guard).
 - Legs are timed in seconds, as in Flax after the guard complaint: a frame-counted leg read as a body standing still at editor frame rates.
 - The wall probe is a flat ray one step plus 2 cm ahead (Flax's `WanderProbe`); a blocked leg rolls a new heading, and the body only turns when the new heading is walkable, so a body pinned to a wall cannot spin in place.
+- `face <thing>` is the continuous tracker Flax keeps as an ongoing `FaceTarget` move — one slot, so `face Other` replaces the nearest Player a `still` picked and a later `still` replaces a `face`. `look at` stays the one-shot snap and ends the tracker; `face there` snaps once, since a clicked point is not something to keep turning toward.
 - `wander` and `still` reset any path the NavMeshAgent was already following before they take over, and a `climb`, `grab` or `jump` drops the wander leg — two orders never share the body.
 - Flax also steers a wanderer back onto the NavMesh when it drifts off (`WanderNavMeshLeash`, 50 cm). That is not ported: Misty's `goto` already falls back to a straight line when there is no baked mesh, and a wander is straight-line by design.
 - Unverified in Play: that the shuffle reads as wandering rather than twitching, and that the facing turn looks right. The leg timing and headings are checked; the transform wiring is not.
