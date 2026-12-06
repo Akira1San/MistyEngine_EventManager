@@ -1,0 +1,163 @@
+# ---------------- EnemyTypes.events (Task 16 Part D / 13.7f: typed enemy data) ----------------
+# Typed enemy definitions, data-driven. `enemy type "Zombie"` copies a type's stats onto the
+# enemy's own variables (my Speed, my SightDistance, my Health, my Weapon, my Hostile,
+# my ExplosionDeath, my Level, my Type), so an enemy sheet never hard-codes them — which is what
+# lets a sheet drive its states from data: `chase` walks at my Speed, `suspicious` checks
+# my SightDistance, `dead` reads my Health, and my Hostile is the flag the right-click rule and
+# `when all enemies dead` read.
+#
+# HOW IT LOADS: EventManager reads this file by name when it loads events (and on hot reload), so a
+# type is complete before any actor's `when me appears` runs. Attaching it to a scene actor is
+# optional; the `when game starts` block below keeps it valid as a normal event file.
+#
+# UNITS: Flax authored this table in centimetres (a Zombie at 60 cm/s, sight 200 cm). This port
+# works in metres, so every speed and sight distance here is Flax's number divided by 100 — the
+# project's rule. Sight radii therefore read small next to a metres-scale scene; retune them HERE,
+# not in code, and every `enemy type` picks the new number up on the next load.
+
+when game starts
+  set ZombieSpeed to 0.6
+  set ZombieSightDistance to 2
+  set ZombieHealth to 50
+  set ZombieWeapon to "Claws"
+  set ZombieHostile to true
+  set ZombieExplosionDeath to false
+  set ZombieLevel to 1
+
+  set TurretSpeed to 0
+  set TurretSightDistance to 0.15
+  set TurretHealth to 100
+  set TurretWeapon to "Cannon"
+  set TurretHostile to true
+  set TurretExplosionDeath to true
+  set TurretLevel to 4
+
+  # ---- the rest of TK4's cast ---------------------------------------------------------------
+  # Every type is seven rows of data — speed (m/s), sight (m), health, weapon, hostile,
+  # explosion-death and level. Nothing about them lives in code. The weapon names are
+  # WeaponData.events' weapons, so a type's `spawn Bullet` fires that weapon's bullet; a type with
+  # no weapon (the Civilian) simply never shoots.
+
+  # Pistolboy — the ordinary TK4 gunner: a pistol, average legs, not much health.
+  set PistolboySpeed to 0.7
+  set PistolboySightDistance to 2.5
+  set PistolboyHealth to 45
+  set PistolboyWeapon to "Pistol"
+  set PistolboyHostile to true
+  set PistolboyExplosionDeath to false
+  set PistolboyLevel to 3
+
+  # ShotgunManiac — rushes in and lets the spread do the work: short sight, more health.
+  set ShotgunManiacSpeed to 0.8
+  set ShotgunManiacSightDistance to 1.8
+  set ShotgunManiacHealth to 55
+  set ShotgunManiacWeapon to "Shotgun"
+  set ShotgunManiacHostile to true
+  set ShotgunManiacExplosionDeath to false
+  set ShotgunManiacLevel to 4
+
+  # UziRebel — fast and light, sprays on the move.
+  set UziRebelSpeed to 0.9
+  set UziRebelSightDistance to 2.2
+  set UziRebelHealth to 40
+  set UziRebelWeapon to "Uzi"
+  set UziRebelHostile to true
+  set UziRebelExplosionDeath to false
+  set UziRebelLevel to 5
+
+  # Commando — the soldier of the bunch: quickest, furthest sight, hardest to drop.
+  set CommandoSpeed to 1
+  set CommandoSightDistance to 3
+  set CommandoHealth to 90
+  set CommandoWeapon to "Uzi"
+  set CommandoHostile to true
+  set CommandoExplosionDeath to false
+  set CommandoLevel to 8
+
+  # BazookaBoy — slow, spots you from far away, and the rocket in his hands goes off with him.
+  set BazookaBoySpeed to 0.45
+  set BazookaBoySightDistance to 3.2
+  set BazookaBoyHealth to 70
+  set BazookaBoyWeapon to "Rocket"
+  set BazookaBoyHostile to true
+  set BazookaBoyExplosionDeath to true
+  set BazookaBoyLevel to 7
+
+  # Civilian — non-hostile, unarmed bystander. They run when shot (Civilian.events).
+  set CivilianSpeed to 0.7
+  set CivilianSightDistance to 1.5
+  set CivilianHealth to 30
+  set CivilianWeapon to ""
+  set CivilianHostile to false
+  set CivilianExplosionDeath to false
+  set CivilianLevel to 1
+
+  # Punisher — the heavy: slowest of the walkers, twice a zombie's health, tough on purpose.
+  set PunisherSpeed to 0.55
+  set PunisherSightDistance to 2.6
+  set PunisherHealth to 120
+  set PunisherWeapon to "Shotgun"
+  set PunisherHostile to true
+  set PunisherExplosionDeath to true
+  set PunisherLevel to 10
+
+  # Flamer — short sight, short-range flames, volatile when killed.
+  set FlamerSpeed to 0.65
+  set FlamerSightDistance to 1.7
+  set FlamerHealth to 80
+  set FlamerWeapon to "Flamer"
+  set FlamerHostile to true
+  set FlamerExplosionDeath to true
+  set FlamerLevel to 6
+
+  # Punk — weak and short-sighted, dangerous only up close.
+  set PunkSpeed to 0.85
+  set PunkSightDistance to 1.5
+  set PunkHealth to 35
+  set PunkWeapon to "Pistol"
+  set PunkHostile to true
+  set PunkExplosionDeath to false
+  set PunkLevel to 2
+
+  # ---- arcade lane types (Flax Task 7 G4 phase 2) -------------------------------------------
+  # The lane templates are named after their type, so one shared sheet reads the type from the
+  # actor (`enemy type my name`) and every `kills <Type>` counter stays separate.
+
+  # Knife — fast and fragile: closes the gap quickly, drops in three hits.
+  set KnifeSpeed to 1.1
+  set KnifeSightDistance to 2
+  set KnifeHealth to 30
+  set KnifeWeapon to ""
+  set KnifeHostile to true
+  set KnifeExplosionDeath to false
+  set KnifeLevel to 1
+
+  # Brute — slow and heavy: walks the lane at a stump's pace, takes twelve hits.
+  set BruteSpeed to 0.4
+  set BruteSightDistance to 1.5
+  set BruteHealth to 120
+  set BruteWeapon to ""
+  set BruteHostile to true
+  set BruteExplosionDeath to false
+  set BruteLevel to 2
+
+  # GrenadeGay — lobs grenades from a distance; the bandolier goes up with him.
+  set GrenadeGaySpeed to 0.6
+  set GrenadeGaySightDistance to 2.4
+  set GrenadeGayHealth to 55
+  set GrenadeGayWeapon to "Grenade"
+  set GrenadeGayHostile to true
+  set GrenadeGayExplosionDeath to true
+  set GrenadeGayLevel to 5
+
+  # ---- the boss (Flax Task 21 Part D) --------------------------------------------------------
+  # Boss — heavy, far-sighted and slow, with 300 hit points so the two phase gates in Boss.events
+  # (200 and 100) sit a third apart. ExplosionDeath is false on purpose: the boss's sheet always
+  # spawns its own Explosion, so the flag would only be a second, unread copy of that decision.
+  set BossSpeed to 0.7
+  set BossSightDistance to 4
+  set BossHealth to 300
+  set BossWeapon to ""
+  set BossHostile to true
+  set BossExplosionDeath to false
+  set BossLevel to 15

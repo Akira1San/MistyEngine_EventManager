@@ -25,7 +25,8 @@ namespace Game
         public const string ImageVariable = "cursor image";
     }
     public static class AttackTypes { public const string Variable = "attack type"; }
-    public static class UnitTypes { public const string Variable = "unit type"; }
+    // `UnitTypes` is a real class now (13.7f / 57c): the parser reads `my unit type` through it,
+    // and the matchup table names the three types through the same file.
     public static class ChoiceManager { public const string PickedVariable = "picked choice"; }
     public static class HealthManager
     {

@@ -37,6 +37,12 @@ public enum ConditionKind
     WeaponIs,
     AmmoIs,
     Reloading,
+    /// <summary>`me is land` / `me is air` / `me is sea` — the actor's own unit type.</summary>
+    UnitIs,
+    /// <summary>`target is air` / `target is ground` — the type of the actor this one engages.</summary>
+    TargetIs,
+    /// <summary>`me can attack other` / `me can attack air` — the matchup table.</summary>
+    CanAttack,
 }
 
 public class ConditionNode
@@ -279,6 +285,34 @@ public static class Conditions
             return node;
         }
 
+        // `me can attack other` / `me can attack air` / `me can attack ground` — the matchup table
+        // (Flax AirTargeting.CanAttackType + Matchups.CanAttackBetween). A type word asks about a
+        // type; anything else (`other`, `target`, an actor name) asks about that actor's type.
+        if (toExclusive - first >= 4 && words[first].Text == "me" &&
+            words[first + 1].Text == "can" && words[first + 2].Text == "attack")
+        {
+            node.Kind = ConditionKind.CanAttack;
+            node.Thing = Join(words, first + 3, toExclusive);
+            return node;
+        }
+
+        // `target is air` / `target is ground` — the unit this one is engaging (Flax
+        // AirTargeting.IsType). Sits before the generic `is` comparison so `target` is never read
+        // as a variable name.
+        if (toExclusive - first >= 3 && words[first].Text == "target" && words[first + 1].Text == "is")
+        {
+            bool targetNegated = words[first + 2].Text == "not";
+            string written = Join(words, first + (targetNegated ? 3 : 2), toExclusive);
+            string type = AirTargeting.Canonical(written);
+            if (type != null)
+            {
+                node.Kind = ConditionKind.TargetIs;
+                node.Thing = type;
+                node.Negated = targetNegated;
+                return node;
+            }
+        }
+
         // `me is <state>` and its negation `me is not <state>` — the words that read the actor's own
         // body instead of a variable. One table answers both, so the negated form cannot drift from
         // the positive one; the negation is carried on the node and applied when it is read.
@@ -291,6 +325,16 @@ public static class Conditions
             if (state != ConditionKind.Unknown)
             {
                 node.Kind = state;
+                node.Negated = negated;
+                return node;
+            }
+            // `me is land` / `me is air` / `me is sea` — the RTS unit type (Flax UnitTypes.Is), read
+            // from `my unit type` and defaulting to land.
+            string unitType = UnitTypes.Canonical(Join(words, negated ? first + 3 : first + 2, toExclusive));
+            if (unitType != null)
+            {
+                node.Kind = ConditionKind.UnitIs;
+                node.Thing = unitType;
                 node.Negated = negated;
                 return node;
             }
@@ -565,6 +609,31 @@ public static class Conditions
                 bool reloading = context.Runtime != null && context.Runtime.Timers != null &&
                                  context.Runtime.Timers.Remaining(context.Me, Game.Cooldowns.ReloadTimer) > 0;
                 return node.Negated ? !reloading : reloading;
+            }
+            case ConditionKind.UnitIs:
+            {
+                bool same = UnitTypes.Is(context, node.Thing);
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.TargetIs:
+            {
+                bool same = AirTargeting.IsType(context, AirTargeting.TargetOf(context), node.Thing);
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.CanAttack:
+            {
+                string type = AirTargeting.Canonical(node.Thing);
+                bool can;
+                if (type != null)
+                    can = AirTargeting.CanAttackType(context, type);
+                else
+                {
+                    object target = node.Thing == AirTargeting.Pronoun
+                        ? AirTargeting.TargetOf(context)
+                        : ResolveSubject(node.Thing, context);
+                    can = Matchups.CanAttackTarget(context, target);
+                }
+                return node.Negated ? !can : can;
             }
             default:
                 return false;

@@ -1,0 +1,26 @@
+# ---------------- Matchups.events (Task 23 Part B: which unit type can hit which) ----------------
+# One global per pair, named <Attacker>CanAttack<Defender>: `set LandCanAttackAir to true` lets
+# ground units shoot at aircraft. `me can attack other` / `me can attack air` ask this table.
+#
+# The values below are the engine's built-in defaults written out, so this file is the place to
+# retune the table. A live global of the same name written by any sheet still wins over both the
+# file and the defaults.
+#
+# SETUP (optional): nothing attaches this file. EventManager reads it by name once per load, and
+# again on hot reload, so the table is settled before the first shot.
+
+when game starts
+  # ---- ground units: fight ground and sea, never the sky ----
+  set LandCanAttackLand to true
+  set LandCanAttackSea to true
+  set LandCanAttackAir to false
+
+  # ---- sea units: fight sea and land, never the sky ----
+  set SeaCanAttackSea to true
+  set SeaCanAttackLand to true
+  set SeaCanAttackAir to false
+
+  # ---- air units: fight everything, including other aircraft ----
+  set AirCanAttackAir to true
+  set AirCanAttackLand to true
+  set AirCanAttackSea to true

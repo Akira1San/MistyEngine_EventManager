@@ -156,6 +156,9 @@ public partial class EventRuntime
     private readonly HashSet<string> warnedActions = new HashSet<string>();
     private readonly HashSet<string> warnedTriggers = new HashSet<string>();
     private readonly HashSet<string> warnedConditions = new HashSet<string>();
+    /// <summary>One warning per unknown `enemy type` name, so a sheet that names a type nothing
+    /// defines says so once instead of every time it appears.</summary>
+    private readonly HashSet<string> warnedEnemyTypes = new HashSet<string>();
     private bool sessionStarted;
     private AudioSource currentMusic;
     private float musicVolume = 1f;
@@ -2707,7 +2710,14 @@ public partial class EventRuntime
                 string typeName = (string.IsNullOrEmpty(spec.Thing) || spec.Thing == "my")
                     ? (context.Me != null ? context.Me.name : "")
                     : spec.Thing;
-                context.Write(new VariableValue { Owner = "my", Name = "Type" }, ValueBox.OfText(typeName));
+                // The type copies its stats onto the actor (`my Speed`, `my Health`, `my Hostile` …)
+                // and writes canonical `my Type` (Flax EnemyTypes.Apply). An unknown type writes
+                // nothing, as in Flax, and says which names do exist.
+                if (!EnemyTypes.Apply(context, typeName) && warnedEnemyTypes.Add(typeName))
+                {
+                    Debug.Log("EventRuntime: no enemy type \"" + typeName +
+                              "\" — known types: " + EnemyTypes.KnownTypeNames() + " (nothing was written)");
+                }
                 break;
             }
             case ActionVerb.NextLevel:

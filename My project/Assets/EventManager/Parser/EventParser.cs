@@ -494,6 +494,16 @@ namespace Game
                 line.IsCondition = true;
                 return;
             }
+            // `me can attack air` / `me can attack other` is a condition with no condition mark in
+            // it (13.7f): `can` is not a mark anywhere else, so name the shape here instead of
+            // letting the line fall through to the action words.
+            if (first.Text == "me" && line.Words.Count >= 4 &&
+                line.Words[1].Type == TokenType.Word && line.Words[1].Text == "can" &&
+                line.Words[2].Type == TokenType.Word && line.Words[2].Text == "attack")
+            {
+                line.IsCondition = true;
+                return;
+            }
             // Weapon words (Task 16 Part C). `reload` is an action, and `weapon <name>` sets the
             // current weapon — while `weapon is Pistol` is the condition of the same shape, so
             // the check happens here, before the action-verb branch below.

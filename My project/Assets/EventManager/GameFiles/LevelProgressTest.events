@@ -1,6 +1,6 @@
 when scene starts
-  enemy type "Enemy"
-  print "LevelProgressTest ready (type=Enemy)"
+  enemy type "Zombie"
+  print "LevelProgressTest ready (type=Zombie)"
 
 when all enemies dead
   print "All enemies dead!"

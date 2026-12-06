@@ -23,6 +23,13 @@ using Game;
 /// <c>Assets/EventManager/GameFiles</c> is found by walking up from the working directory.
 ///
 /// Exit code 0 means every line is readable; 1 means at least one is not (or a file did not parse).
+/// A `when state is <name>` / `state <name>` gate naming a state the sheet never sets counts as a
+/// finding too: the state starts empty and only `set state` writes it, so the event can never run
+/// (Task 57b). So does `enemy type "<name>"` naming a type `EnemyTypes` does not define: the runtime
+/// writes nothing for an unknown type, so `my Type` stays unset and `when all enemies dead` (and
+/// `my type is <name>`) misread the actor. The table is read from the folder's own
+/// `EnemyTypes.events`, so a folder without that file knows only the built-in Zombie and Turret;
+/// `enemy type my name` is the actor's own name and is not checked here.
 /// </summary>
 public static class Program
 {
@@ -55,6 +62,12 @@ public static class Program
         int sheets = 0;
         int actions = 0;
         int conditions = 0;
+        int states = 0;
+        int types = 0;
+
+        // `enemy type` is validated against the table, so the table has to exist before the first
+        // sheet is walked — and the file that fills it is one of the sheets being walked.
+        EnemyTypes.LoadData(LoadEnemyTypes(gameFiles));
 
         foreach (string path in Directory.GetFiles(gameFiles, "*.events").OrderBy(p => p, StringComparer.Ordinal))
         {
@@ -70,8 +83,22 @@ public static class Program
                 continue;
             }
             sheets++;
+            foreach (StateCheck.Finding unset in StateCheck.Unset(program))
+            {
+                states++;
+                findings.Add(new Finding
+                {
+                    File = name,
+                    Line = unset.Line,
+                    Kind = "state",
+                    Text = unset.State,
+                    Why = string.IsNullOrEmpty(unset.Closest)
+                        ? "gated on but never set"
+                        : "gated on but never set (did you mean \"" + unset.Closest + "\"?)",
+                });
+            }
             foreach (EventNode ev in program.Events)
-                Walk(name, ev.Body, findings, ref actions, ref conditions);
+                Walk(name, ev.Body, findings, ref actions, ref conditions, ref types);
         }
 
         foreach (Finding finding in findings)
@@ -84,12 +111,13 @@ public static class Program
         }
 
         Console.WriteLine(sheets + " sheets, " + actions + " action lines, " + conditions + " conditions, " +
-                          findings.Count + " unreadable");
+                          states + " unset states, " + types + " unknown enemy types, " +
+                          (findings.Count - states - types) + " unreadable");
         return findings.Count == 0 ? 0 : 1;
     }
 
     private static void Walk(string file, List<BodyLineNode> body, List<Finding> findings,
-        ref int actions, ref int conditions)
+        ref int actions, ref int conditions, ref int types)
     {
         if (body == null)
             return;
@@ -123,9 +151,76 @@ public static class Program
                         Why = "Unknown",
                     });
 
+                if (spec.Verb == ActionVerb.EnemyType)
+                    CheckEnemyType(file, line.Line, spec.Thing, findings, ref types);
             }
-            Walk(file, line.Body, findings, ref actions, ref conditions);
+            Walk(file, line.Body, findings, ref actions, ref conditions, ref types);
         }
+    }
+
+    /// <summary>
+    /// Reads the folder's `EnemyTypes.events`, or null when it has none. A parse error there is not
+    /// swallowed: the sheet loop parses the same file and reports it, and until then only the
+    /// built-in types are known — which is exactly what the runtime would have.
+    /// </summary>
+    private static ProgramFile LoadEnemyTypes(string folder)
+    {
+        foreach (string path in Directory.GetFiles(folder, "*.events"))
+        {
+            if (!string.Equals(Path.GetFileName(path), "EnemyTypes.events", StringComparison.OrdinalIgnoreCase))
+                continue;
+            try
+            {
+                return new EventParser().Parse(File.ReadAllText(path));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// One `enemy type` name against the table: the canonical name, or a clone's name that starts
+    /// with a known type (`Pistolboy 2`), which is what the runtime resolves. Anything else is a
+    /// finding, with the nearest known type when it is within two edits.
+    /// </summary>
+    private static void CheckEnemyType(string file, int line, string name, List<Finding> findings,
+        ref int types)
+    {
+        if (string.IsNullOrEmpty(name) || string.Equals(name, "my", StringComparison.OrdinalIgnoreCase))
+            return;
+        if (EnemyTypes.CanonicalFor(null, name) != null || EnemyTypes.TypeForActorName(null, name) != null)
+            return;
+        types++;
+        string closest = ClosestType(name);
+        findings.Add(new Finding
+        {
+            File = file,
+            Line = line,
+            Kind = "enemy type",
+            Text = name,
+            Why = closest.Length == 0
+                ? "not defined by EnemyTypes — the actor's `my Type` stays unset"
+                : "not defined by EnemyTypes (did you mean \"" + closest + "\"?)",
+        });
+    }
+
+    private static string ClosestType(string name)
+    {
+        string best = "";
+        int bestDistance = int.MaxValue;
+        foreach (string known in EnemyTypes.AllTypeNames())
+        {
+            int distance = WordDistance.Between(name, known);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = known;
+            }
+        }
+        return bestDistance <= 2 ? best : "";
     }
 
     private static string Join(List<Token> words)

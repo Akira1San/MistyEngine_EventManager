@@ -144,6 +144,7 @@ public class EventManager : MonoBehaviour
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[name] = program;
                 stamps[name] = File.GetLastWriteTime(path);
+                WarnUnsetStates(name, program);
             }
             catch (Exception e)
             {
@@ -154,6 +155,10 @@ public class EventManager : MonoBehaviour
         // numbers before any actor's `me appears` runs (Task 38b).
         ProgramFile weaponData;
         WeaponData.LoadData(programs.TryGetValue("WeaponData", out weaponData) ? weaponData : null);
+        // Typed enemy stats and the attack matchups are data for the same reason: they have to
+        // exist before any actor's `me appears` runs (13.7f).
+        EnemyTypes.LoadData(programs.TryGetValue("EnemyTypes", out ProgramFile enemyTypes) ? enemyTypes : null);
+        Matchups.LoadData(programs.TryGetValue("Matchups", out ProgramFile matchups) ? matchups : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -187,8 +192,13 @@ public class EventManager : MonoBehaviour
             {
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[key] = program;
+                WarnUnsetStates(key, program);
                 if (string.Equals(key, "WeaponData", StringComparison.OrdinalIgnoreCase))
                     WeaponData.LoadData(program);
+                else if (string.Equals(key, "EnemyTypes", StringComparison.OrdinalIgnoreCase))
+                    EnemyTypes.LoadData(program);
+                else if (string.Equals(key, "Matchups", StringComparison.OrdinalIgnoreCase))
+                    Matchups.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))
@@ -200,6 +210,27 @@ public class EventManager : MonoBehaviour
             {
                 Debug.LogError("EventManager: " + ErrorLocation(key, e) + " " + e.Message);
             }
+        }
+    }
+
+    /// <summary>
+    /// A `when state is &lt;name&gt;` or a `state &lt;name&gt;` gate naming a state the sheet never
+    /// sets can never fire, because `CurrentState` starts empty and only `set state` writes it
+    /// (Task 57b). One warning per unknown state, at load and again when a hot reload replaces
+    /// the program.
+    /// </summary>
+    private static void WarnUnsetStates(string name, ProgramFile program)
+    {
+        List<StateCheck.Finding> findings = StateCheck.Unset(program);
+        for (int i = 0; i < findings.Count; i++)
+        {
+            StateCheck.Finding finding = findings[i];
+            string hint = string.IsNullOrEmpty(finding.Closest)
+                ? ""
+                : " (did you mean \"" + finding.Closest + "\"?)";
+            Debug.LogWarning("EventManager: " + name + ":" + finding.Line + " the state \"" + finding.State +
+                             "\" is gated on but this sheet never sets it" + hint +
+                             " — a state starts empty, so that event can never run");
         }
     }
 
