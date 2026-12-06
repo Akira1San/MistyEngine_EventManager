@@ -43,6 +43,10 @@ public enum TriggerKind
     PlayerPressed,
     ReloadComplete,
     Touches,
+    /// <summary>`when me arrives at &lt;thing&gt;` — the arrival edge of a walk (Flax
+    /// <c>TriggerKind.Arrives</c>), so a patrol sheet can say `goto random Waypoint` and answer
+    /// the moment it gets there. Appended last so no saved enum value moves.</summary>
+    ArrivesAt,
 }
 
 public class TriggerDescriptor

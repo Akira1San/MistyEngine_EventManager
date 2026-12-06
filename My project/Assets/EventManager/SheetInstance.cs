@@ -65,6 +65,36 @@ public class SheetInstance
     /// tracker is one slot, not a queue, so a later `face` is not undone by an earlier `still`.
     /// </summary>
     public GameObject FaceTarget;
+
+    /// <summary>`goto … facing forward`: the body keeps turning onto the heading it walks until the
+    /// walk ends (Flax's ongoing move with <c>FaceForward</c>).</summary>
+    public bool WalkFacing;
+
+    /// <summary>The actor the last `goto &lt;thing&gt;` walked to, or null — the target `when me
+    /// arrives at &lt;thing&gt;` measures against, so a bare waypoint the engine cannot enumerate
+    /// still reports its arrival.</summary>
+    public GameObject WalkTarget;
+
+    /// <summary>
+    /// True when the current `goto` was accepted by a NavMeshAgent, so the agent finishing its walk
+    /// counts as arrival even when a collider parked the body short of the waypoint. Spent once the
+    /// arrival is reported, so leaving and re-entering the radius does not fire it again.
+    /// </summary>
+    public bool WalkUsesAgent;
+
+    /// <summary>The clicked point the last `goto there` walked to — what `when me arrives at there`
+    /// reads, since a point is not an actor to measure against.</summary>
+    public Vector3 ArrivalPoint;
+    public bool ArrivalPointSet;
+
+    /// <summary>True once this sheet has already answered the current `goto there` arrival, so the
+    /// event fires on the edge and not every tick the body stands there.</summary>
+    public bool ArrivedAtPoint;
+
+    /// <summary>One contact set per `when me arrives at <thing>` trigger: the actors already
+    /// arrived at, so standing inside the slack fires once and leaving it re-arms (Flax's
+    /// per-event contact set).</summary>
+    public HashSet<object>[] ArrivalContacts;
 }
 
 /// <summary>

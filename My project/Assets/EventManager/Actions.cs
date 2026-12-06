@@ -113,6 +113,9 @@ public class ActionSpec
     /// <c>SpawnOffset</c> / <c>HasSpawnOffset</c>).</summary>
     public bool HasSpawnOffset;
     public double SpawnOffset;
+    /// <summary>`goto … facing forward` — the body turns onto its walk heading (Flax
+    /// <c>OngoingMove.FaceForward</c>).</summary>
+    public bool Facing;
     /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
     public bool Again;
     public string Leftover = "";
@@ -184,7 +187,7 @@ public static class Actions
         {
             if (IsWord(words, index, "at"))
             {
-                string spot = ReadSpawnTarget(words, index + 1, out int spotUsed);
+                string spot = ReadQualifiedThing(words, index + 1, out int spotUsed);
                 if (spot != null)
                 {
                     spec.To = spot;
@@ -205,9 +208,10 @@ public static class Actions
         }
     }
 
-    /// <summary>The spot after a spawn's <c>at</c> (Flax's <c>TargetAt</c>): `nearest` and
-    /// `random` qualify the next word, so the target reads as one name.</summary>
-    private static string ReadSpawnTarget(List<Token> words, int index, out int used)
+    /// <summary>The word after `at` or after `goto` (Flax's <c>ThingAt</c>): `nearest` and
+    /// `random` qualify the next word, so `nearest player` and `random Waypoint` each read as one
+    /// name instead of an actor called "nearest" or "random".</summary>
+    private static string ReadQualifiedThing(List<Token> words, int index, out int used)
     {
         used = 0;
         if (index >= words.Count || words[index].Type != TokenType.Word)
@@ -522,25 +526,45 @@ public static class Actions
                 break;
 
             case "goto":
+            {
+                // `goto <thing>` reads the thing first (a `nearest`/`random` qualifier belongs to
+                // it), then `speed`, `by` and `facing forward` in any order — Flax's one loop, so
+                // `goto Enemy by 70 facing forward speed 40` reads the same as the plainer order.
                 spec.Verb = ActionVerb.Goto;
-                if (words.Count >= 2)
-                    spec.Thing = words[1].Text;
-                for (int i = 2; i < words.Count; i++)
+                if (words.Count < 2)
+                    break;
+                string thing = ReadQualifiedThing(words, 1, out int thingUsed);
+                spec.Thing = thing;
+                int index = 1 + thingUsed;
+                while (index < words.Count)
                 {
-                    if (IsWord(words, i, "by") && IsNumber(words, i + 1))
+                    if (IsWord(words, index, "by") && IsNumber(words, index + 1))
                     {
-                        spec.StopDistance = words[i + 1].Number;
+                        spec.StopDistance = words[index + 1].Number;
                         spec.HasStop = true;
-                        i++;
+                        index += 2;
+                        continue;
                     }
-                    else if (IsWord(words, i, "speed") && IsNumber(words, i + 1))
+                    if (IsWord(words, index, "speed"))
                     {
-                        spec.Number = words[i + 1].Number;
-                        spec.HasNumber = true;
-                        i++;
+                        // A literal is kept as written; `speed my Speed` is read when the walk runs.
+                        int speedUsed = ReadAmount(words, index + 1, spec);
+                        if (speedUsed > 0)
+                        {
+                            index += 1 + speedUsed;
+                            continue;
+                        }
                     }
+                    if (IsWord(words, index, "facing") && IsWord(words, index + 1, "forward"))
+                    {
+                        spec.Facing = true;
+                        index += 2;
+                        continue;
+                    }
+                    index++;
                 }
                 break;
+            }
 
             case "teleport":
                 spec.Verb = ActionVerb.Teleport;

@@ -439,6 +439,7 @@ public partial class EventRuntime
         TickClimbs(delta);
         TickGrabs(delta);
         TickWander(delta);
+        TickWalkFacing();
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
@@ -455,6 +456,7 @@ public partial class EventRuntime
         sheet.LastFire = new double[count];
         sheet.Watch = new WatchState[count];
         sheet.ReloadSeen = new int[count];
+        sheet.ArrivalContacts = new HashSet<object>[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -462,6 +464,7 @@ public partial class EventRuntime
             sheet.Triggers.Add(trigger);
             sheet.LastFire[i] = sheet.AnchorTime;
             sheet.Watch[i] = new WatchState();
+            sheet.ArrivalContacts[i] = new HashSet<object>();
             WarnUnknownTrigger(sheet.Program.Events[i].Trigger, trigger);
         }
         WireSlotButtons(sheet);
@@ -507,6 +510,7 @@ public partial class EventRuntime
         sheet.LastFire = new double[count];
         sheet.Watch = new WatchState[count];
         sheet.ReloadSeen = new int[count];
+        sheet.ArrivalContacts = new HashSet<object>[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -514,6 +518,7 @@ public partial class EventRuntime
             sheet.Triggers.Add(trigger);
             sheet.LastFire[i] = Time;
             sheet.Watch[i] = new WatchState();
+            sheet.ArrivalContacts[i] = new HashSet<object>();
             WarnUnknownTrigger(program.Events[i].Trigger, trigger);
         }
         WireSlotButtons(sheet);
@@ -943,6 +948,9 @@ public partial class EventRuntime
         sheet.Wander = null;
         sheet.Still = false;
         sheet.FaceTarget = null;
+        sheet.WalkFacing = false;
+        sheet.WalkTarget = null;
+        sheet.WalkUsesAgent = false;
     }
 
     /// <summary>
@@ -1076,6 +1084,37 @@ public partial class EventRuntime
                 if (d.sqrMagnitude > 1e-6f)
                     FaceHeading(actor, d.normalized);
             }
+        }
+    }
+
+    /// <summary>
+    /// `goto … facing forward`: one tick of turning the body onto the heading its agent is walking,
+    /// the way Flax turns a move onto its own delta. The walk ends when the agent arrives, and the
+    /// wander/face trackers own the body again from then on.
+    /// </summary>
+    private void TickWalkFacing()
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet) || !sheet.WalkFacing)
+                continue;
+            NavMeshAgent agent = sheet.Actor.GetComponent<NavMeshAgent>();
+            if (agent == null)
+            {
+                sheet.WalkFacing = false;
+                continue;
+            }
+            Vector3 velocity = agent.velocity;
+            velocity.y = 0f;
+            if (velocity.sqrMagnitude > 0.0004f)
+            {
+                FaceHeading(sheet.Actor, velocity);
+                continue;
+            }
+            // Standing still with nowhere left to walk: the leg is over, so stop owning the body.
+            if (AgentFinishedWalk(sheet.Actor))
+                sheet.WalkFacing = false;
         }
     }
 
@@ -1412,6 +1451,9 @@ public partial class EventRuntime
                 case TriggerKind.PathBlocked:
                     fired = World.PathBlocked(context.Me);
                     break;
+                case TriggerKind.ArrivesAt:
+                    fired = PollArrival(sheet, i, trigger, out firedOther);
+                    break;
                 case TriggerKind.SoundDone:
                 {
                     GameObject go = GameObject.Find(trigger.RequireName);
@@ -1656,6 +1698,134 @@ public partial class EventRuntime
         if (slider == null)
             return double.NaN;
         return slider.value;
+    }
+
+    /// <summary>How near counts as arrived, in metres — Flax's <c>ArrivalSlack</c> (50 cm).</summary>
+    private const double ArrivalSlack = 0.5;
+
+    /// <summary>
+    /// `when me arrives at &lt;thing&gt;` / `… at there`: the entering edge of arriving at the thing
+    /// walked to, re-armed after leaving it (Flax's <c>PollArrival</c>). Arrival is standing within
+    /// <see cref="ArrivalSlack"/> **or** the NavMeshAgent finishing the walk it was given — a
+    /// waypoint's collider parks the body short of its pivot, and raw distance alone would leave
+    /// that patrol waiting forever. `there` reads the point the last `goto there` walked to, since
+    /// a clicked spot is not an actor to measure against. The matched actor rides along as `other`.
+    /// </summary>
+    private bool PollArrival(SheetInstance sheet, int index, TriggerDescriptor trigger, out object other)
+    {
+        other = null;
+        if (sheet == null || sheet.Actor == null || string.IsNullOrEmpty(trigger.RequireName))
+            return false;
+        if (string.Equals(trigger.RequireName, "there", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!sheet.ArrivalPointSet || sheet.ArrivedAtPoint)
+                return false;
+            Vector3 at = sheet.Actor.transform.position;
+            Vector3 point = sheet.ArrivalPoint;
+            double dx = at.x - point.x;
+            double dz = at.z - point.z;
+            // A collider can park the body short of the clicked point too, so the agent finishing
+            // the walk it was given counts the same as standing within the slack.
+            bool reached = Math.Sqrt(dx * dx + dz * dz) <= ArrivalSlack ||
+                           (sheet.WalkUsesAgent && AgentFinishedWalk(sheet.Actor));
+            if (!reached)
+                return false;
+            sheet.ArrivedAtPoint = true;
+            sheet.WalkUsesAgent = false;
+            return true;
+        }
+        HashSet<object> contacts = ArrivalContactsOf(sheet, index);
+        var arriving = new List<object>();
+        // The actor this sheet actually walked to comes first: a bare waypoint carries no
+        // MonoBehaviour, so `World.Actors()` cannot list it, and the walk knows where it went.
+        // Standing within the slack is an arrival, and so is the agent finishing the walk it was
+        // given — a waypoint with a collider stops the body short of its pivot, which raw distance
+        // alone would never accept and the patrol would stall.
+        if (sheet.WalkTarget != null && ArrivalMatches(trigger.RequireName, sheet.WalkTarget) &&
+            (World.Distance2D(sheet.Actor, sheet.WalkTarget) <= ArrivalSlack ||
+             (sheet.WalkUsesAgent && AgentFinishedWalk(sheet.Actor))))
+            arriving.Add(sheet.WalkTarget);
+        foreach (object candidate in World.Actors())
+        {
+            if (candidate == null || ReferenceEquals(candidate, sheet.Actor))
+                continue;
+            if (!ArrivalMatches(trigger.RequireName, candidate))
+                continue;
+            if (World.Distance2D(sheet.Actor, candidate) <= ArrivalSlack)
+                arriving.Add(candidate);
+        }
+        contacts.RemoveWhere(known => !arriving.Contains(known));
+        for (int i = 0; i < arriving.Count; i++)
+        {
+            if (contacts.Contains(arriving[i]))
+                continue; // already arrived and still there — no refire
+            contacts.Add(arriving[i]);
+            other = arriving[i];
+            // The walk's own arrival is spent once reported; the contact set re-arms by distance.
+            if (ReferenceEquals(arriving[i], sheet.WalkTarget))
+                sheet.WalkUsesAgent = false;
+            return true;
+        }
+        return false;
+    }
+
+    private static HashSet<object> ArrivalContactsOf(SheetInstance sheet, int index)
+    {
+        int count = sheet.Triggers.Count;
+        if (sheet.ArrivalContacts == null || sheet.ArrivalContacts.Length < count)
+            sheet.ArrivalContacts = new HashSet<object>[count];
+        if (sheet.ArrivalContacts[index] == null)
+            sheet.ArrivalContacts[index] = new HashSet<object>();
+        return sheet.ArrivalContacts[index];
+    }
+
+    /// <summary>
+    /// True once the actor's NavMeshAgent has finished the walk it was given: the path has
+    /// resolved and nothing is left to travel beyond the agent's own stopping distance. This is
+    /// what lets `when me arrives at &lt;thing&gt;` fire when a collider (or a `by &lt;n&gt;`
+    /// stand-off) parked the body short of the waypoint's pivot, where raw distance never would.
+    /// </summary>
+    private static bool AgentFinishedWalk(GameObject actor)
+    {
+        NavMeshAgent agent = actor != null ? actor.GetComponent<NavMeshAgent>() : null;
+        if (agent == null)
+            return false;
+        // A route the mesh refutes never walked anywhere, so it is `when path blocked`, not arrival.
+        if (agent.pathStatus == NavMeshPathStatus.PathInvalid)
+            return false;
+        if (agent.pathPending)
+            return false;
+        if (!agent.hasPath)
+            return true;
+        return agent.remainingDistance <= Math.Max(agent.stoppingDistance, 0.05f);
+    }
+
+    /// <summary>The names `when me arrives at …` matches: the actor's own name, or any actor
+    /// tagged Player for `nearest player` / `player` (Flax's <c>NameMatches</c>).</summary>
+    private bool ArrivalMatches(string name, object candidate)
+    {
+        if (string.Equals(name, "nearest player", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(name, "player", StringComparison.OrdinalIgnoreCase))
+            return World.HasTag(candidate, "Player");
+        return string.Equals(name, World.NameOf(candidate), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Drops the arrival contact for a target the body already stands on, so a new `goto` to the
+    /// same waypoint fires `when me arrives at …` again (Flax's <c>ClearArrivalContact</c>).
+    /// </summary>
+    private static void ClearArrivalContact(SheetInstance sheet, GameObject target)
+    {
+        if (sheet == null || target == null || sheet.Actor == null || sheet.ArrivalContacts == null)
+            return;
+        Vector3 a = sheet.Actor.transform.position;
+        Vector3 b = target.transform.position;
+        double dx = a.x - b.x;
+        double dz = a.z - b.z;
+        if (Math.Sqrt(dx * dx + dz * dz) > ArrivalSlack)
+            return;
+        for (int i = 0; i < sheet.ArrivalContacts.Length; i++)
+            sheet.ArrivalContacts[i]?.Remove(target);
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
@@ -2322,13 +2492,17 @@ public partial class EventRuntime
                 if (me == null)
                     break;
                 Vector3 target;
-                if (string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase))
+                GameObject dest = null;
+                bool walkThere = string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase);
+                if (walkThere)
                 {
                     target = World.GroundPoint();
                 }
                 else
                 {
-                    GameObject dest = ResolveActor(context, spec.Thing);
+                    // `goto random Waypoint` picks one of the actors with that name and `goto
+                    // nearest player` the closest Player — Flax's ThingAt + ResolveThing.
+                    dest = ResolveThing(context, spec.Thing);
                     if (dest == null)
                     {
                         if (warnedActions.Add("goto:" + spec.Thing))
@@ -2337,7 +2511,10 @@ public partial class EventRuntime
                     }
                     target = dest.transform.position;
                 }
-                double speed = spec.HasNumber ? spec.Number : context.Read(new VariableValue { Owner = "my", Name = "Speed" }).AsNumber();
+                double speed = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.HasNumber ? spec.Number
+                    : context.Read(new VariableValue { Owner = "my", Name = "Speed" }).AsNumber();
                 if (speed <= 0)
                     speed = 1.0;
                 double stop = spec.HasStop ? spec.StopDistance : 0.0;
@@ -2345,7 +2522,33 @@ public partial class EventRuntime
                 // walk is issued so an agent re-enabled below can take the order.
                 ClearWander(context.Sheet);
                 StopAgent(me, false);
-                if (!World.SetDestination(me, target, speed, stop))
+                SheetInstance walkSheet = context.Sheet;
+                if (walkSheet != null)
+                {
+                    // This walk owns the arrival edge: `when me arrives at there` follows the new
+                    // clicked point, and a waypoint the body already stands on is re-armed so
+                    // `goto random Waypoint` can arrive there again (Flax's `Remember`).
+                    walkSheet.WalkFacing = spec.Facing;
+                    walkSheet.WalkTarget = walkThere ? null : dest;
+                    if (walkThere)
+                    {
+                        walkSheet.ArrivalPoint = target;
+                        walkSheet.ArrivalPointSet = true;
+                        walkSheet.ArrivedAtPoint = false;
+                    }
+                    else
+                        ClearArrivalContact(walkSheet, dest);
+                }
+                if (spec.Facing)
+                {
+                    Vector3 heading = target - me.transform.position;
+                    heading.y = 0f;
+                    FaceHeading(me, heading);
+                }
+                bool walked = World.SetDestination(me, target, speed, stop);
+                if (walkSheet != null)
+                    walkSheet.WalkUsesAgent = walked;
+                if (!walked)
                 {
                     if (warnedActions.Add("goto-noagent"))
                         Debug.Log("EventRuntime: goto needs a NavMeshAgent + baked nav mesh on \"" + me.name + "\" — falling back to a straight-line step");
@@ -2911,6 +3114,7 @@ public partial class EventRuntime
                 // progress, or the agent would keep walking to the old destination under the wander.
                 context.Sheet.Still = false;
                 context.Sheet.FaceTarget = null;
+                context.Sheet.WalkFacing = false;
                 StopAgent(me, false);
                 break;
             }
@@ -2927,6 +3131,7 @@ public partial class EventRuntime
                 }
                 context.Sheet.Wander = null;
                 context.Sheet.Still = true;
+                context.Sheet.WalkFacing = false;
                 context.Sheet.FaceTarget = NearestPlayer(me);
                 StopAgent(me, true);
                 break;
@@ -3819,6 +4024,73 @@ public partial class EventRuntime
     public SheetInstance SheetForActor(GameObject actor)
     {
         return actor != null ? SheetFor(actor) : null;
+    }
+
+    /// <summary>
+    /// Names a target the way Flax's <c>ResolveThing</c> does: `nearest &lt;thing&gt;` and
+    /// `random &lt;thing&gt;` pick among the actors carrying that name (a level stages several
+    /// `Waypoint`s), and `nearest player` is the closest actor tagged Player. Anything else is an
+    /// ordinary actor name.
+    /// </summary>
+    private static GameObject ResolveThing(EventContext context, string name)
+    {
+        if (string.IsNullOrEmpty(name))
+            return null;
+        if (name.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase))
+        {
+            string thing = name.Substring("nearest ".Length);
+            if (string.Equals(thing, "player", StringComparison.OrdinalIgnoreCase))
+                return context.Runtime.NearestPlayer(context.Me);
+            GameObject best = null;
+            double bestDistance = double.MaxValue;
+            foreach (object candidate in context.Runtime.World.Actors())
+            {
+                GameObject go = candidate as GameObject;
+                if (go == null || go == context.Me || !NameIs(go, thing))
+                    continue;
+                double distance = context.Runtime.World.Distance2D(context.Me, go);
+                if (distance >= bestDistance)
+                    continue;
+                bestDistance = distance;
+                best = go;
+            }
+            // A single named actor the engine cannot enumerate (a bare waypoint has no
+            // MonoBehaviour) is still reachable by name, so `nearest Waypoint` degrades to it.
+            if (best == null)
+                best = context.Runtime.World.FindActor(thing) as GameObject;
+            if (best == null && context.Runtime.warnedActions.Add("noname:" + name))
+                Debug.Log("EventRuntime: no \"" + thing + "\" in the scene to pick the nearest of");
+            return best;
+        }
+        if (name.StartsWith("random ", StringComparison.OrdinalIgnoreCase))
+        {
+            string thing = name.Substring("random ".Length);
+            var matches = new List<GameObject>();
+            foreach (object candidate in context.Runtime.World.Actors())
+            {
+                GameObject go = candidate as GameObject;
+                if (go != null && NameIs(go, thing))
+                    matches.Add(go);
+            }
+            if (matches.Count == 0)
+            {
+                // Only one of that name is reachable (the engine finds actors by name), so it is
+                // the pick instead of a warning.
+                GameObject only = context.Runtime.World.FindActor(thing) as GameObject;
+                if (only != null)
+                    return only;
+                if (context.Runtime.warnedActions.Add("noname:" + name))
+                    Debug.Log("EventRuntime: no \"" + thing + "\" in the scene to pick a random one of");
+                return null;
+            }
+            return matches[Misty.Random.Range(0, matches.Count)];
+        }
+        return ResolveActor(context, name);
+    }
+
+    private static bool NameIs(GameObject go, string name)
+    {
+        return string.Equals(go.name, name, StringComparison.OrdinalIgnoreCase);
     }
 
     private static GameObject ResolveActor(EventContext context, string name)

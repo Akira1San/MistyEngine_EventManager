@@ -101,6 +101,11 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "me") && Is(words, 1, "appears"))
             return new TriggerDescriptor { Kind = TriggerKind.Appears };
 
+        // `when me arrives at Waypoint` / `... at nearest player` / `... at there` — what a
+        // patrol loop waits on after its `goto` (Flax's `Arrives`).
+        if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "arrives") && Is(words, 2, "at"))
+            return new TriggerDescriptor { Kind = TriggerKind.ArrivesAt, RequireName = Join(words, 3, baseEnd) };
+
         if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "hears") && trigger[2].Type == TokenType.Str &&
             Is(words, 3, "by") && trigger[4].Type == TokenType.Number)
             return new TriggerDescriptor { Kind = TriggerKind.MeHears, RequireName = trigger[2].Text, Distance = trigger[4].Number, HasDistance = true };
