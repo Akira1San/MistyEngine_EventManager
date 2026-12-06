@@ -61,12 +61,188 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// One tick of the key side of the selection: keys 1-0 recall or (with Shift) assign a control
-    /// group. The click and drag polls join this in 13.7a part B.
+    /// One tick of the selection's own input: keys 1-0 recall or (with Shift) assign a control
+    /// group, and the mouse picks, adds and drags (13.7a part B).
     /// </summary>
     private void TickSelection(double delta)
     {
         Selection.PollControlGroupKeys(World);
+        TickSelectionMouse();
+    }
+
+    private bool selectionPressed;
+    private bool selectionDragging;
+    /// <summary>Where the button went down, in the marquee's own space (top-left origin).</summary>
+    private double selectionPressX;
+    private double selectionPressY;
+
+    /// <summary>
+    /// The mouse half of click and drag selection: a press records the point, a press that travels
+    /// past <see cref="BoxSelect.DragThreshold"/> becomes a marquee, and the release resolves it as
+    /// a drag (box) or as a plain click. Shift is the add/remove modifier in both cases, and a plain
+    /// click on bare ground clears the selection.
+    /// </summary>
+    private void TickSelectionMouse()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+        Vector3 mouse = Input.mousePosition;
+        // Input.mousePosition is pixels from the bottom-left; the marquee math is top-left.
+        double x = mouse.x;
+        double y = cam.pixelHeight - mouse.y;
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            selectionPressed = true;
+            selectionDragging = false;
+            selectionPressX = x;
+            selectionPressY = y;
+        }
+        if (selectionPressed && Input.GetMouseButton(0) &&
+            BoxSelect.IsDrag(selectionPressX, selectionPressY, x, y))
+            selectionDragging = true;
+        if (!selectionPressed || !Input.GetMouseButtonUp(0))
+            return;
+
+        selectionPressed = false;
+        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        if (selectionDragging)
+        {
+            selectionDragging = false;
+            ApplyBoxSelect(cam, BoxScreenRect.FromCorners(selectionPressX, selectionPressY, x, y), shift);
+            return;
+        }
+        ApplyClickSelect(cam, shift);
+    }
+
+    /// <summary>
+    /// One click: what is under the pointer, whether its sheet allows being selected, and then the
+    /// plain/Shift decision <see cref="ClickSelect.Resolve"/> makes. Clicking an actor with no sheet
+    /// (the ground, a prop) is the same answer as clicking nothing, so a plain click clears.
+    /// </summary>
+    private void ApplyClickSelect(Camera cam, bool shift)
+    {
+        GameObject picked = null;
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+        if (Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
+            picked = hit.collider.gameObject;
+
+        GameObject actor = picked != null ? SheetActorOf(picked) : null;
+        SheetInstance sheet = actor != null ? SheetForActor(actor) : null;
+        bool hasSheet = sheet != null;
+        bool selectable = ClickSelect.IsSelectable(sheet != null ? sheet.Variables : null, actor, hasSheet);
+        bool selected = actor != null && Selection.IsSelected(actor);
+
+        switch (ClickSelect.Resolve(hasSheet, selectable, selected, shift))
+        {
+            case ClickSelectMode.Replace:
+                Selection.ReplaceSelection(new object[] { actor });
+                break;
+            case ClickSelectMode.Add:
+                Selection.Select(actor);
+                break;
+            case ClickSelectMode.Remove:
+                Selection.Deselect(actor);
+                break;
+            default:
+                if (ClickSelect.ClearsOnGround(shift))
+                    Selection.Clear();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// A released marquee: every live sheet's actor is projected, filtered (selectable, in front of
+    /// the camera, inside the viewport) and handed to <see cref="BoxSelect.Resolve"/> with the
+    /// current selection kept under Shift. No fog or teams yet, so everything is friendly — 13.7e
+    /// and 13.7g own those two filters.
+    /// </summary>
+    private void ApplyBoxSelect(Camera cam, BoxScreenRect marquee, bool shift)
+    {
+        var candidates = new List<BoxSelectCandidate>();
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
+            GameObject actor = sheet.Actor;
+            if (!ClickSelect.IsSelectable(sheet.Variables, actor, true))
+                continue;
+
+            Vector3 screen = cam.WorldToScreenPoint(actor.transform.position);
+            if (screen.z < 0f)
+                continue;
+            double x = screen.x;
+            double y = cam.pixelHeight - screen.y;
+            if (x < 0.0 || y < 0.0 || x > cam.pixelWidth || y > cam.pixelHeight)
+                continue;
+
+            var candidate = new BoxSelectCandidate
+            {
+                Actor = actor,
+                X = x,
+                Y = y,
+                Selectable = true,
+                OnScreen = true,
+                Friendly = true,
+                Building = IsBuildingActor(sheet),
+            };
+            if (candidate.Building)
+                AddBuildingBounds(cam, actor, candidate);
+            candidates.Add(candidate);
+        }
+
+        List<object> keep = shift ? new List<object>(Selection.Selected) : null;
+        Selection.ReplaceSelection(BoxSelect.Resolve(marquee, candidates, keep));
+    }
+
+    /// <summary>
+    /// Projects the eight corners of the actor's own scale box, which is the closest the engine has
+    /// to Flax's actor bounds (its colliders carry no size, and a renderer exposes no bounds), so a
+    /// barracks is boxed by the shape it is rather than as a point at its feet.
+    /// </summary>
+    private static void AddBuildingBounds(Camera cam, GameObject actor, BoxSelectCandidate candidate)
+    {
+        Vector3 centre = actor.transform.position;
+        Vector3 half = actor.transform.localScale * 0.5f;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            Vector3 point = centre + new Vector3(
+                (corner & 1) == 0 ? -half.x : half.x,
+                (corner & 2) == 0 ? -half.y : half.y,
+                (corner & 4) == 0 ? -half.z : half.z);
+            Vector3 screen = cam.WorldToScreenPoint(point);
+            candidate.AddCorner(screen.x, cam.pixelHeight - screen.y);
+        }
+    }
+
+    /// <summary>
+    /// The nearest ancestor of a picked collider that has an event sheet, or null. A model is often
+    /// a child of the actor that carries the sheet, so the pick walks up rather than demanding the
+    /// sheet sit on the collider's own object.
+    /// </summary>
+    private GameObject SheetActorOf(GameObject picked)
+    {
+        Transform t = picked.transform;
+        while (t != null)
+        {
+            GameObject candidate = t.gameObject;
+            if (SheetForActor(candidate) != null)
+                return candidate;
+            t = t.parent;
+        }
+        return null;
+    }
+
+    /// <summary>A building is whatever its sheet marked with <c>my Building</c> (the flag 13.7d's
+    /// construction sets and 13.7c-4's right click reads).</summary>
+    private static bool IsBuildingActor(SheetInstance sheet)
+    {
+        if (sheet == null || sheet.Actor == null)
+            return false;
+        return ClickSelect.IsSelectableFlag(sheet.Variables, sheet.Actor, "Building");
     }
 
     /// <summary>

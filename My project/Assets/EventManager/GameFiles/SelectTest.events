@@ -1,6 +1,8 @@
-# SelectTest.events — 13.7a acceptance sheet (selection, control groups).
+# SelectTest.events — 13.7a acceptance sheet (selection, control groups, click and drag).
 # Put an EventSheet (EventFile = SelectTest) on two unit actors (Marine, Marine 2) and on the scene's
-# controller (Game). Every line below is headless-testable except the clicks and the drag.
+# controller (Game). Every line below is headless-testable except the mouse: a left click selects the
+# unit under the pointer (Shift adds/removes, a plain click on the ground clears), and dragging a
+# rectangle selects every selectable on-screen unit inside it — the drag needs no sheet line.
 
 # --- one unit's own sheet -------------------------------------------------------------
 when scene starts
@@ -15,6 +17,9 @@ when me is selected
 
 when me is deselected
   print "deselected"
+
+when me is right-clicked
+  print "right clicked"
 
 # --- the controller's sheet -----------------------------------------------------------
 when selection changes
