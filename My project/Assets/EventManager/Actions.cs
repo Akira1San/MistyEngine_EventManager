@@ -108,6 +108,11 @@ public class ActionSpec
     public float OffsetZ;
     public bool Random;
     public ValueNode AmountNode;
+    /// <summary>`spawn … offset &lt;n&gt;` — the written value, kept beside
+    /// <see cref="AmountNode"/> so a literal and a `my Reach` land in the same place (Flax's
+    /// <c>SpawnOffset</c> / <c>HasSpawnOffset</c>).</summary>
+    public bool HasSpawnOffset;
+    public double SpawnOffset;
     /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
     public bool Again;
     public string Leftover = "";
@@ -164,6 +169,100 @@ public static class Actions
         }
         spec.AmountNode = new VariableValue { Name = token.Text };
         return 1;
+    }
+
+    /// <summary>
+    /// Reads what follows a spawn's thing: `at &lt;spot&gt;` and `offset &lt;value&gt;`, in either
+    /// order and on the plain, `prefab` and `scene` forms alike. Flax's <c>TargetAt</c> keeps a
+    /// `nearest`/`random` qualifier with the word after it, so `spawn Gib at nearest player`
+    /// targets the closest player instead of an actor literally called "nearest".
+    /// </summary>
+    private static void ReadSpawnQualifiers(List<Token> words, int from, ActionSpec spec)
+    {
+        int index = from;
+        while (index < words.Count)
+        {
+            if (IsWord(words, index, "at"))
+            {
+                string spot = ReadSpawnTarget(words, index + 1, out int spotUsed);
+                if (spot != null)
+                {
+                    spec.To = spot;
+                    index += 1 + spotUsed;
+                    continue;
+                }
+            }
+            if (IsWord(words, index, "offset"))
+            {
+                int offsetUsed = ReadSpawnOffset(words, index + 1, spec);
+                if (offsetUsed > 0)
+                {
+                    index += 1 + offsetUsed;
+                    continue;
+                }
+            }
+            index++;
+        }
+    }
+
+    /// <summary>The spot after a spawn's <c>at</c> (Flax's <c>TargetAt</c>): `nearest` and
+    /// `random` qualify the next word, so the target reads as one name.</summary>
+    private static string ReadSpawnTarget(List<Token> words, int index, out int used)
+    {
+        used = 0;
+        if (index >= words.Count || words[index].Type != TokenType.Word)
+            return null;
+        string name = words[index].Text;
+        used = 1;
+        if ((name == "nearest" || name == "random") && index + 1 < words.Count &&
+            words[index + 1].Type == TokenType.Word)
+        {
+            used = 2;
+            return name + " " + words[index + 1].Text;
+        }
+        return name;
+    }
+
+    /// <summary>
+    /// Reads the value after `offset` (Flax's <c>ValueNodeAt</c>): a literal is kept as written,
+    /// and `my Reach` / `other's Reach` / a bare name is evaluated when the line runs, so a
+    /// shotgun's spread follows the pack's own reach instead of one frozen number.
+    /// </summary>
+    private static int ReadSpawnOffset(List<Token> words, int index, ActionSpec spec)
+    {
+        if (index >= words.Count)
+            return 0;
+        Token token = words[index];
+        if (token.Type == TokenType.Number)
+        {
+            spec.SpawnOffset = token.Number;
+            spec.HasSpawnOffset = true;
+            spec.AmountNode = new NumberValue { Value = token.Number };
+            return 1;
+        }
+        if (string.Equals(token.Text, "my", StringComparison.OrdinalIgnoreCase) && index + 1 < words.Count)
+        {
+            spec.HasSpawnOffset = true;
+            spec.AmountNode = new VariableValue { Owner = "my", Name = words[index + 1].Text };
+            return 2;
+        }
+        if (token.Text.EndsWith("'s", StringComparison.Ordinal) && index + 1 < words.Count)
+        {
+            spec.HasSpawnOffset = true;
+            spec.AmountNode = new VariableValue
+            {
+                Owner = token.Text.Substring(0, token.Text.Length - 2),
+                Name = words[index + 1].Text,
+            };
+            return 2;
+        }
+        if (token.Type == TokenType.Word)
+        {
+            spec.HasSpawnOffset = true;
+            spec.AmountNode = new VariableValue { Name = token.Text };
+            return 1;
+        }
+        return 0;
     }
 
     /// <summary>The directions a word like `push` accepts, in the target's own frame (Flax's
@@ -472,27 +571,21 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.SpawnScene;
                     spec.Thing = words[2].Text;
-                    if (IsWord(words, 3, "at") && words.Count >= 5)
-                        spec.To = words[4].Text;
+                    ReadSpawnQualifiers(words, 3, spec);
                 }
                 else if (IsWord(words, 1, "prefab") && IsStr(words, 2))
                 {
                     spec.Thing = words[2].Text;
-                    if (IsWord(words, 3, "at") && words.Count >= 5)
-                        spec.To = words[4].Text;
+                    ReadSpawnQualifiers(words, 3, spec);
                 }
                 else
                 {
                     if (words.Count >= 2)
                         spec.Thing = words[1].Text;
-                    if (IsWord(words, 2, "at") && words.Count >= 4)
-                        spec.To = words[3].Text;
                     // `spawn Bullet at me offset 0.6` — slide the clone along the spot's forward
                     // axis, in metres (Task 38b; the offset is what keeps a shot out of the
                     // shooter's own collider).
-                    int offsetIndex = FindWord(words, "offset");
-                    if (offsetIndex > 1 && IsNumber(words, offsetIndex + 1))
-                        spec.AmountNode = new NumberValue { Value = words[offsetIndex + 1].Number };
+                    ReadSpawnQualifiers(words, 2, spec);
                 }
                 break;
 

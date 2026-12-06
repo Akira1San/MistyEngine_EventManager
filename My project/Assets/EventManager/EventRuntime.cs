@@ -3124,7 +3124,14 @@ public partial class EventRuntime
             case ActionVerb.SpawnScene:
             case ActionVerb.AddScene:
                 if (!string.IsNullOrEmpty(spec.Thing))
+                {
+                    // A loaded scene keeps its authored layout: Misty's SceneManager hands back no
+                    // scene object, so there is nothing here to slide along a forward axis.
+                    if (spec.HasSpawnOffset && spec.AmountNode == null && spec.SpawnOffset != 0 &&
+                        warnedActions.Add("spawnscene-offset:" + spec.Thing))
+                        Debug.Log("EventRuntime: `spawn scene` loads a scene where it was authored — an `offset` has no single body to move, so it is ignored");
                     SceneManager.LoadScene(spec.Thing, LoadSceneMode.Additive);
+                }
                 else if (warnedActions.Add("spawnscene-noname"))
                     Debug.Log("EventRuntime: spawn/add scene needs a name — like \"add scene \\\"HUD\\\"\"");
                 break;
@@ -3666,9 +3673,11 @@ public partial class EventRuntime
                 Debug.Log("EventRuntime: spawn template not found: \"" + templateName + "\" — a template is a scene object with that name, placed away from the action");
             return;
         }
+        // A literal and a `my Reach` both arrive here: the parser writes the number straight into
+        // `SpawnOffset` and keeps a value node beside it for anything read at run time.
         double offset = spec.AmountNode != null
             ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
-            : 0;
+            : spec.HasSpawnOffset ? spec.SpawnOffset : 0;
         // `Multiplier` pellets per shot, fanned across `Spread` degrees around the aim.
         int pellets = weapon == null ? 1 : Math.Max(1, (int)Math.Round(weapon.Multiplier));
         double[] yaws = BulletMath.SpreadAngles(weapon == null ? 0 : weapon.Spread, pellets);
@@ -3818,6 +3827,11 @@ public partial class EventRuntime
             return context.Me;
         if (name == "other")
             return context.Other as GameObject;
+        // `spawn Gib at nearest player` — the parser keeps the qualifier with its word, so the
+        // spot resolves to the closest actor tagged Player instead of an actor called "nearest".
+        if (name.StartsWith("nearest ", System.StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(name.Substring("nearest ".Length), "player", System.StringComparison.OrdinalIgnoreCase))
+            return context.Runtime.NearestPlayer(context.Me);
         return context.Runtime.World.FindActor(name) as GameObject;
     }
 
