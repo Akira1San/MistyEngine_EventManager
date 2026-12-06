@@ -848,40 +848,143 @@ Priority order (1–6 done; 7 RTS remains):
 
 ### 13.7 RTS sub-tasks (v2)
 
-**13.7a — Selection** (`select me` / `select <unit>` / `select all <unit>` / `select units near me by <n>`; `when <thing> is selected` / `is deselected`; `when selection changes`; `when control group <n> is pressed` (1–0, Ctrl+1–0 assign); condition `me is selected`; `set my Selectable to 0`).
-- Scope: a per-player selection set on `MistyWorld` (list of GameObjects), left-click/box-select, control groups, and the selection triggers/condition. `Selectable` is a sheet variable.
-- Files: `MistyWorld.cs` (selection state), `Triggers.cs`/`TriggerTypes.cs` (Selected/Deselected/SelectionChanges/ControlGroup), `Conditions.cs` (Selected), `Actions.cs`/`EventRuntime.cs` (select).
-- Acceptance: `SelectTest.events` — select a unit, `when me is selected` prints; `1` recalls the group.
+**13.7a — Selection** (`select me` / `select <unit>` / `select all <unit>` / `select units near me by <n>` / `deselect …`; `when <thing> is selected` / `is deselected`; `when selection changes`; `when control group <n> is pressed` / `is held`; `me is selected`; `set my Selectable to 0`).
+
+**Status: NOT STARTED.** The runtime has no selection at all. One piece is already half-wired: `set my control group to <n>` parses to `SetControlGroupNode` (`Parser/Ast.cs`, `Parser/EventParser.cs`) and nothing executes it, so the line is a silent no-op. Everything else the feature needs is available (`Input.GetMouseButtonDown` / `mousePosition`, `Camera.ScreenPointToRay` / `WorldToScreenPoint`, `Physics.Raycast` — `MistyWorld.GroundPoint` is already a click ray). Registry rows that describe behaviour no code has: every `select` / `deselect` row, `when <thing> is selected` / `deselected`, `when selection changes`, `when control group <n> is pressed` / `held`, `me is selected`, `selection count is <n>`, `my selected kind is <kind>`, `selection is all <kind>`, `my control group <n> is assigned`, `my selected unit` / `building` / `kind` / `count`, and the `selected units <order>` dispatch (13.7c-4).
+
+Split into three, in this order:
+- **The set** (pure, `Runtime/Selection.cs`): the selected list in selection order, `Select` / `Deselect` / `Clear` / `ReplaceSelection` / `Forget`, ten control groups with assign / recall / add / remove / clear / assigned, `PollControlGroupKeys` over keys 1–0 with Shift assigning, and the `OnActorSelected` / `OnActorDeselected` / `OnSelectionChanged` callbacks the triggers read. Files: new `Selection.cs`, `IEventWorld.cs` / `MistyWorld.cs`, `TriggerTypes.cs` / `Triggers.cs` (`Selected`, `Deselected`, `SelectionChanged`, `ControlGroupPressed`), `EventRuntime.cs` (execute the already-parsed `SetControlGroupNode`), `Conditions.cs` (`Selected` and the selection conditions), `Parser/EventParser.cs` (the `my selected …` values).
+- **Click and box** (`Runtime/ClickSelect.cs`, `Runtime/BoxSelect.cs`): `my Selectable` (0 opts a sheet out; `my Building` reads the same flag), plain click replaces, Shift toggles, a ground click clears, and the drag rectangle that selects every friendly on-screen candidate whose projected box it covers. Files: new `ClickSelect.cs` / `BoxSelect.cs`, `EventRuntime.cs` (the per-frame poll). Fidelity limit: Flax's `SelectionBoxes.cs` paints the boxes as Flax `Image` controls and `Selection.OnActorSelected` turns selection rings on — Misty has no canvas and no ring art, so the hit test ports and the drawing does not; a scene that wants boxes adds its own UI later.
+- **Scope** (pure, `Runtime/SelectionInfo.cs`): `selected units …` / `selected buildings …` / `selected …`, plus `my selected unit` / `building` / `kind` / `count`, `selection is all units|buildings|<kind>` — first unit, first building, the all-of-a-kind tests, and the kind name normalized out of an `.events` name.
+- Acceptance: `SelectTest.events` — `select me`, `when me is selected` prints, a box drag selects two, `set my control group to 1` then `1` recalls it.
+- Source: `Runtime/Selection.cs`, `Runtime/ClickSelect.cs`, `Runtime/BoxSelect.cs`, `Runtime/SelectionBoxes.cs`, `Runtime/SelectionInfo.cs`, `Runtime/ActionWords.cs` (`SelectAction`, `DeselectAction`), `Bridge/FlaxActions/FlaxActions.Selection.cs` (`ExecuteSelect`, `ExecuteDeselect`, `ExecuteOnSelection`).
 
 **13.7b — Resources** (`Resources.events` → `set Resources to "Minerals, Gas, …"`; resource globals; `when resources change`; `when Minerals becomes <n>`; `can afford <building>` / `enough <res> for <thing>`; `<Building>Cost`; `add <n> to <res>`).
-- Scope: a resource-name registry (data-driven, read before other sheets), canonical globals, change/becomes triggers, and the afford/cost conditions. No code changes needed for `add`/`set` (already globals).
-- Files: `EventManager.cs` (load `Resources.events` first), `Triggers.cs`/`TriggerTypes.cs` (ResourcesChange), `Conditions.cs` (Afford).
-- Acceptance: `ResourceTest.events` — `add 100 to Minerals`, `when resources change` prints, `enough Minerals for Barracks`.
 
-**13.7c — Orders** (`move` / `attack` / `attack-move` / `stop` orders; `when order completes`; `when queued order starts`; `my current order`; order queue).
-- Scope: a per-unit order queue (issue/promote/complete), `my current order` variable, and the order triggers. Builds on `goto`/`move`.
-- Files: `MistyWorld.cs` (order state), `Triggers.cs`/`TriggerTypes.cs` (OrderComplete/QueuedOrderStart), `Actions.cs`/`EventRuntime.cs` (attack/attack-move/stop).
-- Acceptance: `OrderTest.events` — issue move, `when order completes` prints.
+**Status: NOT STARTED,** with two of the listed words already spelling something else. `when Minerals becomes <n>` needs no resource code at all — the generic `when <var> becomes <value>` trigger already fires it, because a resource is an ordinary global; the row is a spelling, not a feature. `add <n> to Minerals` likewise works because `add` writes any global. The rows that lie: `when resources change`, `when ResourcesChange`, `can afford <building>`, `enough <res> for <thing>`, `<Building>Cost`, and the supply words (`when Supply becomes <n>`, `when Supply Used becomes <n>`).
 
-**13.7d — Production / Research** (buildings; `place` / `train`; production queue; `when construction completes`; `when <building> finishes training <unit>` / `finishes researching <name>`; `starts producing` / `starts researching`; `production queue is empty`; `lift off` / `land`; `fly to <spot> at <height>`; `me is airborne`).
-- Scope: building construction progress, train/research queues with timers, and the production triggers. Largest sub-task.
-- Files: `MistyWorld.cs` (buildings/queues), `Triggers.cs`/`TriggerTypes.cs`, `Actions.cs`/`EventRuntime.cs`.
-- Acceptance: `ProdTest.events` — `place Barracks`, `when construction completes` prints; `train Marine`, `when Barracks finishes training Marine` prints.
+Scope, from `Runtime/ResourceManager.cs` (which is 456 lines, not the registry table the task used to imply):
+- The data file `Resources.events`: `Resources` (the ordered list), `ResourceAliases`, `SupplyUsedResource`, `SupplyCapResource`, `SupplyCapFallbackResource`, `DefaultCostResource`. Canonical names plus aliases, so `Supply`, `Supply Used` and `SupplyUsed` are one slot.
+- Read through the globals the sheets already write (`Read` / `ReadNumber` / `TryReadAt`), `Snapshot` for the change trigger, `CostsOf` over `<Name>Cost` per resource (a building can cost two resources), `CanAfford`, `SupplyCap` / supply used, and the per-player banks (`BankName` / `BankValue` / `WriteBank`) that 13.7d's train and research charge.
+- `when resources change` raises once per tick in which a declared resource moved; the `<res> becomes <n>` forms stay on the generic variable trigger and only need their registry rows rewritten to say so.
+- Files: new `ResourceManager.cs`; `EventManager.cs` (load `Resources.events` with the data files — it already special-cases `WeaponData` by name); `TriggerTypes.cs` / `Triggers.cs`; `Conditions.cs` (`CanAfford`, `enough <res> for <thing>`); `EventRuntime.cs`; `Parser/WordRegistry.cs`; `GameFiles/ResourceTest.events`.
+- Acceptance: `ResourceTest.events` — `add 100 to Minerals`, `when resources change` prints once, `enough Minerals for Barracks`, `can afford Barracks` follows the cost globals.
 
-**13.7e — Fog of war** (visibility per player; `me sees` already exists; fog blocks enemy visibility).
-- Scope: a per-player visibility grid/overlay; gates selection/attack on visible enemies. Depends on 13.7a/13.7c.
-- Files: `MistyWorld.cs`, `Conditions.cs`.
-- Acceptance: `FogTest.events` — an enemy outside sight is not selectable/attackable.
+**13.7c — Orders** (queue, order verbs, right-click defaults, rally points).
 
-**13.7f — Combat / deathmatch** (`when all enemies dead`; `enemy type "<name>"` stats; `when player <n> dies` / `kills player <m>`; `Player<n> Score`; `my Health`/`"damage"`).
-- Scope: enemy-type stat application, death/score tracking, `when all enemies dead`. Partially covered by `me is near`/`sees`/`in range`.
-- Files: `Actions.cs`/`EventRuntime.cs` (enemy type), `Triggers.cs`/`TriggerTypes.cs` (AllEnemiesDead/PlayerDies/PlayerKills).
-- Acceptance: `CombatTest.events` — kill all enemies, `when all enemies dead` prints.
+**Status: NOT STARTED** — nothing of the order layer is in the repo. Registry rows that describe behaviour no code has (all of them warn once and change nothing today): `attack`, `attack-move`, `gather`, `repair`, `hold`, `stop`, `add order to queue`, `clear orders`, `set rally point to <target>`, `selected units <order>`, `my current order is <order>`, `my order target is <target>`, `my order queue is <n>`, `when order completes`, `when <order> order completes`, `when queued order starts`. Already in place and to be built on, not rebuilt: `goto <thing> [by <n>] [speed …]` / `move` (straight line or NavMesh route; `IEventWorld.SetDestination(actor, target, speed, stopDistance)` already takes the stop distance an attack approach needs), `when path blocked` + `World.PathBlocked`, `me is in range of <target>` reading `my attack range`, and the `wander` / `still` / `face` state from 27c-2 that every order has to clear.
+
+Split into five; each ships its own sheet. Re-read the Flax file named against every part before writing it.
+
+##### 13.7c-1 — The queue (`Runtime/OrderManager.cs`, pure)
+Flax's `Runtime/OrderManager.cs` holds no engine types, so it ports almost verbatim as `My project/Assets/EventManager/OrderManager.cs` and can be driven from a headless harness before a single verb exists.
+- [ ] `UnitOrderKind` — `None`, `Move`, `AttackMove`, `Attack`, `Gather`, `Repair`, `Build`, `Hold`, `Stop` (`Build` stays unused until 13.7d).
+- [ ] `UnitOrder` — `Kind`, canonical `Name` (`move`, `attack-move`, `attack`, `gather`, `repair`), `Target` actor, `TargetName` (or `there`), `HasPositionTarget`, plus the captured clicked point (`HasPoint` / `PointX/Y/Z`, `SetPoint`). Capturing the point is what lets a queued or selection-wide order keep the spot it was given instead of reading the last click when it finally starts.
+- [ ] `UnitOrderQueue` — `Items` (FIFO, `[0]` is current), `IdleOrder` (`""` / `"stop"` / `"hold"`), and the rally fields (`RallyTarget`, `RallyTargetName`, `RallyHasPoint`, `RallyX/Y/Z`). One queue per unit object, in a `Dictionary<object, UnitOrderQueue>`.
+- [ ] `StartOrder` (replace everything, raise `OrderStarts`), `AddOrder` (append; starts the unit when the queue was empty), `Complete` (drop `[0]`, raise `OrderCompletes` for the finished order then `OrderStarts` for the promoted one), `Stop` (`IdleOrder = "stop"`), `Hold` (`"hold"`), `Clear` (silent), `ReportPathBlocked` (`PathBlocked` push carrying the order's name and target), `Destroyed` / `Reset`.
+- [ ] Read-backs: `CurrentOrderName` (`idle` / `stop` / `hold` / the order's name), `OrderTargetName`, `CurrentOrderOf`, `OrderCount`, `OrderNames`, `HasOrders`, `IsHolding`.
+- [ ] `Publish` mirrors `current order`, `order target` and `order queue` as per-actor variables whenever the queue changes, so the sheet reads one source of truth and `my current order is attack-move` needs no condition word of its own.
+- [ ] Pace and reach, in metres: `MoveSpeedOf` (`my Speed`, then `my MoveSpeed`, else 1.0 — Flax's 100 cm/s), `DeclaredAttackRange` (`my attack range`, then `my AttackRange`), `DefaultRangeFor(attackType)`, `AttackRangeOf`, `StopDistanceFor` (declared range → ranged default → 0 = walk into contact), `ApproachPoint` (a point one range short of the target on the straight line, never past it), constants `DefaultAttackRange` 0.5, `DefaultInteractionRange` 0.6, `DefaultRangedAttackRange` 3.
+- Source: `Runtime/OrderManager.cs` (`UnitOrderKind`, `UnitOrder`, `UnitOrderQueue`, `OrderManager`).
+- Fidelity limits: Flax's `AttackRangeOf` falls back to the unit's attack type (`melee` 0.5 / `ranged` 3). Misty has no attack-type table yet — `Conditions.InRange` hard-codes `my attack range` else 0.5 — so either port the type read with this part or keep the melee default and say so; do not leave the ranged default unreachable while the registry claims it.
+- Files: `OrderManager.cs` (new), `EventRuntime.cs` (`Orders` field), `TriggerTypes.cs` (the push signals it raises).
+- Acceptance: a headless harness over the queue (issue / append / promote / stop / hold / clear / path blocked / the published mirrors), like `Wanderer.cs` got in 27c-2.
+
+##### 13.7c-2 — The authored verbs (`attack`, `attack-move`, `gather`, `repair`, `stop`, `hold position`, `add order to queue`, `clear orders`)
+Port `Bridge/FlaxActions/FlaxActions.Orders.cs` verb by verb. Every one of them needs the acting unit's own sheet and warns once (no body to move) otherwise.
+- [ ] `attack-move to <target|there>` — resolve the target, start the order, walk it at `MoveSpeedOf`; arrival completes the order and the sheet's `me is in range of …` decides when to swing.
+- [ ] `attack <target|there>` — close to `StopDistanceFor` and stop there; a target already inside that range is not walked into. Flax gates the pair through `AirTargeting.Refusal`; that table does not exist here yet, so either port the matchup gate with 13.7f or leave the warning hook in place and note it.
+- [ ] `gather <node>` — warn when the actor is not tagged as a resource node (`my ResourceNode` / `my NodeAmount`), then walk to `DefaultInteractionRange` of it. The mining stays authored, on the node's own sheet.
+- [ ] `repair <target>` — warn when the ally is not damaged (`my Health` below `my MaxHealth`, read through whatever spelling the sheet used), then walk to `DefaultInteractionRange`. The healing stays on the sheet's own `me is near …` block.
+- [ ] `stop` — halt the walk, drop current and queued orders, `IdleOrder = "stop"`.
+- [ ] `hold position` — halt, `still` (Flax `Wander.SetStill`), `IdleOrder = "hold"`. This is the one order verb that parks the body rather than moving it, and the reason `still` exists.
+- [ ] `add order to queue` — append a copy of the current order behind it; a quiet warn-once when there is nothing to copy.
+- [ ] `clear orders` — halt and drop both lists without writing an idle order.
+- [ ] Target resolution shared by all of them: an actor by name, or `there` from the last clicked ground point (which warns once when nothing has been clicked).
+- [ ] Wander tie — Flax calls `Wander.Clear` in `attack-move`, `attack`, `gather`, `repair`, `stop`, `clear orders` and in every right-click order, because an order owns the body. Call `ClearWander(sheet)` in the same places here; `hold position` writes the still/face state instead. A `goto` an order issues must also reset the agent first, exactly as 27c-2's path-reset fix does.
+- Source: `Bridge/FlaxActions/FlaxActions.Orders.cs` (`StartAttackMove`, `StartAttack`, `StartGather`, `StartRepair`, `StopOrder`, `HoldPosition`, `AddOrderToQueue`, `ClearOrders`, `TryResolveOrderTarget`, `BeginOrderMove`).
+- Files: `Actions.cs` (verbs + parse), `EventRuntime.cs` (apply + the order walk), `Parser/WordRegistry.cs` (rewrite the rows from the code that then exists), `GameFiles/OrderTest.events`.
+- Acceptance: `OrderTest.events` — `attack-move to Enemy` then `when order completes` prints; `hold position` then `me is still`; a second order replaces a wander.
+
+##### 13.7c-3 — Order conditions and triggers
+- [ ] `when order completes`, `when <order> order completes` (named kind), `when queued order starts` — new `TriggerKind` members (`OrderCompletes`, `OrderStarts`) fed by the pushes `OrderManager` already raises, with the order's name carried as the signal's `Name` so the `<order>` form filters on it. `when path blocked` already exists and needs only to keep reading the current order.
+- [ ] `my current order is <order>`, `my order target is <target>`, `my order queue is <n>` — these parse today as plain variable comparisons against unset locals, so either make the published mirrors do the work (nothing to write beyond the registry row) or give them a real condition kind; do not ship two paths that can disagree.
+- [ ] Rewrite the six registry rows so each says what the code does, including that `stop` and `hold` read back as the current order and that a completed queue reads `idle`.
+- Source: `Runtime/OrderManager.cs` (`Raise`, `Publish`), `Runtime/Triggers.cs` (the order trigger rows).
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`.
+- Acceptance: `OrderTest.events` gains the named form (`when attack-move order completes`) and a queued pair (`add order to queue`, `when queued order starts`).
+
+##### 13.7c-4 — Right-click default orders and formations (`Runtime/RightClickOrders.cs`, `Runtime/Formations.cs`)
+The StarCraft right click, as a table rather than rules scattered through the runtime. **Depends on 13.7a** (a selection to order) and, for the team test only, on `my Player`; without a selection it is a no-op.
+- [ ] `RightClickTarget` (`Nothing`, `Ground`, `Enemy`, `Friendly`, `OwnBuilding`, `ResourceNode`) and `Classify(hasActor, hasPoint, isBuilding, samePlayer, isResourceNode, hostile, hidden)`.
+- [ ] `RightClickRules.Table` — enemy → attack, ground → move, resource node → gather, damaged friendly → repair, own building → rally point, nothing → no order; plus the `Resolve` overrides (a standing building takes a rally point, a lifted one takes the unit rules, a healthy ally is sent back to no order).
+- [ ] The enemy test in two halves: same player where a player is authored, else the declared `my Hostile` (`enemy type` writes it, `when all enemies dead` reads it), so a scene with no player data still attacks its enemy sheets.
+- [ ] `IssueDefaultOrder` over the whole selection: one classification per click, one order per actor (so a drag-selected group all move), shift appends to each queue instead of replacing, and a refused pair warns once for the click rather than once per unit.
+- [ ] `Formations` — per-unit slots around a group destination (`Formations.Slot(kind, index, count, spacing, dx, dz, out ox, out oz)`), read from `my Formation` / `my FormationSpacing`. A single selected unit, or an actor target, keeps the point unchanged.
+- [ ] `BeginOrderMove` as the one walk path: actor target snaps to it (or to the approach point at `stopDistance`), a position target uses the order's captured point, a group ground order spreads over the formation, and the walk goes through `World.SetDestination` with a `PathBlocked` report instead of walking through walls.
+- [ ] Flax's fog and flying branches do not port yet: `HiddenFromPlayer` needs 13.7e, and the flyer branch (`AirPath.IsFlying`, `ChaseAltitude`, `DirectRoute`) needs 27c-4. Leave both out with a comment naming the task rather than porting a stub.
+- Source: `Runtime/RightClickOrders.cs`, `Runtime/Formations.cs`, `Bridge/FlaxActions/FlaxActions.Orders.cs` (`IssueDefaultOrder`, `UnitOrderKindOf`, `SamePlayerAs`, `HiddenFromPlayer`, `FormationSlot`, `BeginOrderMove`).
+- Files: `RightClickOrders.cs` (new), `Formations.cs` (new), `EventRuntime.cs` (the click hook), `MistyWorld.cs` (the ray/actor hit), `Parser/EventParser.cs` (`selected units <order>` dispatch), `Parser/WordRegistry.cs`, `GameFiles/OrderTest.events`.
+- Acceptance: `OrderTest.events` — select two units, right-click ground: both walk, spread over slots; right-click an enemy: both attack; shift-click appends.
+
+##### 13.7c-5 — Rally points
+- [ ] `set rally point to <target|there>` on a building: store the target name and, for `there`, the clicked point captured at set time.
+- [ ] Read-backs used by 13.7d: `HasRallyPoint`, `RallyPointOf`, `RallyTargetNameOf`, `RallyHasPointOf`, `RallyPointPositionOf`.
+- [ ] The walking half — a newly trained unit taking the rally order — belongs to 13.7d; this part only stores and reads it. Note that 13.7d cannot be accepted without this.
+- Source: `Bridge/FlaxActions/FlaxActions.Orders.cs` (`SetRallyPoint`), `Runtime/OrderManager.cs` (`SetRallyPoint`, `Rally*`).
+- Files: `Actions.cs`, `Parser/EventParser.cs`, `Parser/WordRegistry.cs`, `OrderManager.cs`.
+- Acceptance: `set rally point to there` then `my order target is there` reads it back (the trained-unit walk waits for 13.7d).
+
+**13.7d — Production / Research** (buildings; `place` / `train` / `research`; construction progress; production and research queues; the production triggers).
+
+**Status: NOT STARTED,** but three statements already parse to nodes nothing executes, so they are silent no-ops today: `set build progress to <n>` and `add <n> to build progress` (`SetBuildProgressNode`, `AddBuildProgressNode`) and `set build time [of <building>] to <n> seconds` (`SetBuildTimeNode`) in `Parser/Ast.cs` / `Parser/EventParser.cs`. Wiring those existing nodes is part of this task, not new grammar. Two items in the old task text belong elsewhere: `lift off` / `land` / `fly to … at …` are 27c-4 (this task only takes the production-pause half it exposes), and `me is airborne` already exists from the jump work.
+
+Split into three:
+- **Construction** (`Runtime/ConstructionManager.cs`): `place <X> at <point|Mouse> on grid [by <n>]`, cloning an authored template (`Misty.Object.Instantiate` is already how `spawn` works), the grid (`BuildGridSize`, 64 cm cells) with a per-cell footprint reserved so two buildings cannot overlap, the `my Building` marker (`Building` / `building`), progress 0–100 with completion at 100, `set`/`add` build progress, `when construction completes`, `cancel build`.
+- **Production** (`Runtime/ProductionManager.cs`): a per-building training queue, `train <unit> at <building>` charging the cost up front, `cancel training <unit>`, a 5 s default build time (`ProductionBuildTime`) and queue cap 5 (`ProductionQueueCap`), the queue paused while the building is lifted (27c-4), the read-outs `my train time`, `my queue count`, `my train left`, `my queue cap`, `set build time`, and the triggers `TrainingStarted` / `TrainingFinished` / `ProductionQueueEmpty` (`when <building> starts producing`, `when <building> finishes training <unit>`, `when production queue is empty`).
+- **Research** (`Runtime/ResearchManager.cs`): `Upgrades.events` rows (name, time, cost, `Requires` building), per-player level globals (`Player2 Stim Pack`, owner only), `research "<name>" at <building>`, `cancel research` refunding what was paid scaled by `ResearchRefund`, and the triggers `ResearchStarted` / `ResearchFinished` / `ResearchQueueEmpty` (`when <building> starts|finishes researching "<name>"`, `when research starts` / `finishes`, `when research queue is empty`).
+- Files: new `ConstructionManager.cs`, `ProductionManager.cs`, `ResearchManager.cs` (and `UnitTypes.cs` if 13.7f has not added it by then); `Actions.cs` (place / train / cancel / research verbs); `EventRuntime.cs` (execute the three parsed nodes, tick the queues); `TriggerTypes.cs` / `Triggers.cs`; `Conditions.cs`; `EventManager.cs` (load `Upgrades.events`); `Parser/WordRegistry.cs`; `GameFiles/ProdTest.events`.
+- Source: `Runtime/ConstructionManager.cs` (330 lines), `Runtime/ProductionManager.cs` (369), `Runtime/ResearchManager.cs` (715), `Runtime/UnitTypes.cs`, `Runtime/LiftOff.cs` (pause/resume only), `Bridge/FlaxActions/FlaxActions.Placement.cs` (`Place`, `CancelBuild`, `Train`, `CancelTraining`, `ResearchUpgrade`, `CancelResearchUpgrade`).
+- Limitation: Flax plays a construction animation on the placed clone (`PlayConstructionAnimation`); Misty has no runtime clip API at load, so the animation stays a sheet concern.
+- Acceptance: `ProdTest.events` — `place Barracks on grid`, `when construction completes` prints; `train Marine at Barracks`, `when Barracks finishes training Marine` prints; `research "Stim Pack" at Barracks`, the per-player level global moves.
+
+**13.7e — Fog of war** (per-player visibility grid; `me is hidden` / `me is visible to enemy`; reveal/hide area; `set visibility to <radius>`).
+
+**Status: NOT STARTED.** `me sees` is not fog: it is `World.CanSee`, a raycast line of sight behind `when me sees` / `when me stops seeing`, and it stays that way. Registry rows that describe fog but have no code: `me is hidden`, `reveal area around me by 200`, `hide area around me by <radius>`, `set visibility to <radius>`, `when area becomes revealed` / `hidden`, `when <unit> enters fog`.
+
+Scope, from `Runtime/FogOfWarManager.cs` (416 lines): a per-player grid of `FogState` (`Unseen`, `Explored`, `Visible`) at 64 cm cells, the `FogOfWar` global that turns it off, `my Player` (0 local, 1 enemy), `my VisionRadius`, `my Footprint` (building rectangles), per-actor `SetActor` / `RemoveActor` / `Prune` driven from the runtime's tick, `RevealArea` / `HideArea` / `RevealAround` / `HideAround`, and the queries `IsVisibleTo` / `IsVisibleToEnemy` / `IsHidden` / `StateAt` / `IsExplored`.
+- **The visible half is a render toggle.** Flax swaps draw modes and blends fog through `Bridge/FlaxActions/FlaxActions.Core.cs` (`SetFogVisibility`, `HideFogDrawModes`). Misty's only switch is `Renderer.enabled` over every renderer under an actor, so hiding is all-or-nothing: `Explored` survives in the grid but cannot be drawn as remembered terrain, and there is no blend — a scene that needs that has to tint a per-instance `Renderer.material` itself.
+- **Where it gates:** the right-click classification (13.7c-4's `HiddenFromPlayer`), the `aim` unit pick, and the `me is hidden` / `me is visible to enemy` conditions. It does **not** gate `me sees`, which stays a ray.
+- Files: new `FogOfWarManager.cs`; `IEventWorld.cs` / `MistyWorld.cs` (actor → renderers, the `my Player` read); `EventRuntime.cs` (tick + reveal/hide actions + `set visibility`); `Conditions.cs`; `TriggerTypes.cs` / `Triggers.cs` (`EntersFog`, area revealed/hidden); `Actions.cs`; `Parser/WordRegistry.cs`; `GameFiles/FogTest.events`.
+- Source: `Runtime/FogOfWarManager.cs`, `Runtime/SightDebug.cs`, `Bridge/FlaxActions/FlaxActions.Core.cs`. Flax's `Runtime/Minimap.cs` is out of scope.
+- Acceptance: `FogTest.events` — an enemy under `my Player` 1 is inert until a `my Player` 0 unit's `my VisionRadius` reaches it, then right-click attacks it; `me is hidden` flips with it.
+
+**13.7f — Combat / deathmatch** (`enemy type "<name>"` stats, `Player<n> Score`, health clamping, unit types and the matchup table).
+
+**Status: PARTIAL — the trigger half is done, the data half is not.** Already in the repo, and not to be re-planned: `when all enemies dead` (counts other sheets whose `my Type` matches the listener's and fires once on the transition to none), `when player <n> joins` / `dies` / `score changes` / `kills player <m>`, `all players dead`, the `player 1 joins` / `player 2 dies` / `player 1 kills player 2` actions (they keep a per-player `Score`), `enemy type "<name>"` / `enemy type my name` (writes `my Type`), and `add 1 to kills <type>` with `kills <type> is <n>` / `kills total`.
+
+Still missing, and what is left of this sub-task:
+- [ ] `Runtime/EnemyTypes.cs` — the `EnemyTypes.events` stat table (`Type`, `Speed`, `SightDistance`, `Health`, `Weapon`, `Hostile`, `ExplosionDeath`, `Level`), the built-in TK4 defaults, `TypeForActorName`, canonical names. Today `enemy type "Zombie"` writes the name and nothing reads a table, so a Zombie has only what its own sheet sets and never gets `my Hostile` — which is exactly the flag 13.7c-4's declared-enemy test and 13.7c-2's `attack` want.
+- [ ] `Runtime/Players.cs` — `Player1 Score` / `Player2 Kills` / `Player2 Lives` as one variable each, `ActorName(n)`, `VariableName(n, field)`, and the `PlayerWatch` edges the player triggers poll. `Players.TryReadVariableName` is a stub in `Parser/SystemStubs.cs` returning false, so those two words never join into one global and `PlayerState.Score` is incremented into nowhere.
+- [ ] Health clamping — the `set Health to <n>` registry row promises a clamp to `my MaxHealth`; no code clamps today, health is whatever the sheet writes. Either port the clamp or fix the row.
+- [ ] Unit types and matchups — `Runtime/UnitTypes.cs` (`my unit type`: land / air / sea, canonical spellings, the terrain gate `land`/`sea` need) and `Runtime/Matchups.cs` (`<Attacker>CanAttack<Defender>` globals, `Matchups.events`, `me can attack other`, `me can attack air`, `target is air`), plus `Runtime/AirTargeting.cs` (`CanAttackType`, `Refusal`). All of those rows are registry-only today (`ConditionKind` has no `CanAttack`), and 13.7c-2's `attack` gate waits on this.
+- Files: new `EnemyTypes.cs`, `Players.cs`, `UnitTypes.cs`, `Matchups.cs`, `AirTargeting.cs`; `Conditions.cs`; `EventRuntime.cs` (`enemy type` applying stats, player counters); `EventManager.cs` (load `EnemyTypes.events`, `Matchups.events`); `Parser/SystemStubs.cs` (drop the `HealthManager` / `Players` / `UnitTypes` / `AttackTypes` stubs the real files replace); `Parser/WordRegistry.cs`; `GameFiles/CombatTest.events`.
+- Source: `Runtime/EnemyTypes.cs`, `Runtime/Players.cs`, `Runtime/UnitTypes.cs`, `Runtime/Matchups.cs`, `Runtime/AirTargeting.cs`, `Runtime/HealthManager.cs`, `Runtime/CombatHit.cs`.
+- Acceptance: `CombatTest.events` — `enemy type "Zombie"` gives the actor `my Health`/`my Speed`/`my Hostile` from the data file; killing the last one fires `when all enemies dead` (already true today); `me can attack air` refuses a ground unit.
 
 **13.7g — Local two-player** (`when player <n> joins`; `player <n> is near me by <dist>`; `send message "…" to player <n>` / `to all players` / `to nearest player`; `spawn … at player <n>`).
-- Scope: `Player<n>` actor lookup, per-player message routing, and the join/near-player triggers. No networking.
-- Files: `Triggers.cs`/`TriggerTypes.cs` (PlayerJoins/PlayerNear), `Actions.cs`/`EventRuntime.cs` (send to player).
-- Acceptance: `TwoPlayerTest.events` — `when player 2 joins` prints; `send message "die" to player 2`.
+
+**Status: PARTIAL — the words exist and half of them work.** Working today: `when player <n> joins`, the `player <n> is near me by <dist>` condition (`ConditionKind.PlayerNear`), `player 1 joins` / `player 2 dies` / `player 1 kills player 2`, `when all players dead`, and `send message "…" to all players`.
+
+Broken, and what this sub-task is now:
+- **No player has a body.** `PlayerState.Actor` is never assigned anywhere (nothing writes the field), so `PlayerActor(id)` is always null: `player 2 is near me` can never be true, and `send message "…" to player 2` / `to nearest player` resolve to an empty target and go out as a broadcast instead of reaching one player. Bind each player to its scene actor (`Player1`, `Player2`) or to the sheet that wrote `player <n> joins`, and write that actor into `PlayerState.Actor`.
+- **`spawn … at player 2` cannot work.** The spawn parser stores a single word after `at` (`words[3]`), so the target reads as `player`, not the player's actor; the registry row `spawn Gib at player 2` is wrong until the parser consumes the number and the runtime resolves it.
+- **Per-player counters do not read back.** `Player1 Score` / `Player2 Kills` need `Runtime/Players.cs` (see 13.7f); `Players.TryReadVariableName` is a stub returning false.
+- [ ] `Runtime/MessagePattern.cs` — the message-text patterns and the per-target routing (`to player <n>` / `to all players` / `to nearest player` by distance), so a single-player send and a broadcast differ.
+- [ ] `Runtime/Players.cs` — `MaxPlayers` 2, `Fields` (`Score`, `Lives`, `Kills`), `ActorName`, `VariableName`, `TryReadReference`, `IsPlayerActorName`, `IsNearestReference`, `IsAllReference`, `PlayerWatch`.
+- Files: new `Players.cs`, `MessagePattern.cs`; `EventRuntime.cs` (`PlayerState.Actor`, `ResolveMessageTarget` routing, spawn target); `Parser/EventParser.cs` (`spawn … at player <n>`); `Parser/SystemStubs.cs` (drop the `Players` stub); `Conditions.cs` unchanged — `PlayerNear` is already wired; `Parser/WordRegistry.cs`; `GameFiles/TwoPlayerTest.events`.
+- Source: `Runtime/Players.cs` (166 lines), `Runtime/MessagePattern.cs`, `Bridge/FlaxActions` (`send message` routing).
+- Acceptance: `TwoPlayerTest.events` — `player 2 joins` then `when player 2 joins` prints; `send message "die" to player 2` reaches only that player's sheet (and `to all players` reaches both); `spawn Gib at player 2` lands on their actor.
 
 ### 14. Definition of Done (milestone)
 
@@ -1463,6 +1566,64 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - Do **not** fork state: `EventVariables` stays the single store, and the per-sheet store rule (a bullet's stamped variables live in the clone's own sheet) must survive the move.
 - Do **not** re-introduce a second `IEventWorld`; the core keeps one interface and `MistyWorld`/`FakeWorld`/`NullEventWorld` are its three implementations.
 - `Parser/` is out of scope — it must not gain a single engine reference.
+
+### 57. Enemy states — vocabulary and the three gaps
+
+**Status: PARTIAL — 57a is DONE; 57b and 57c are not started.** Task 16 already wired `set state <name>`, `when state is <name>` and the `state <name>` gate; none of that changes here. This section settles the *names* a hostile sheet uses, what each one is entered from and gated on with the words that exist today, and the three things that stop the states from closing the loop. It is written to be authored against once the enemy scene and its own `.events` file exist — a new scene and a new sheet, leaving `StateTest.events` and `Test.scene` alone.
+
+**What a state is, and is not.** `set state <name>` takes one word, writes `SheetInstance.CurrentState` and raises `StateIs` (`Parser/EventParser.cs:2080-2090`, `EventRuntime.cs:2292-2296`); `when state is <name>` fires on that edge, and any `when` line can carry `state <name>` as a gate (`Parser/EventParser.cs:219-236`, checked at `EventRuntime.cs:2009`, matched case-insensitively). There is no enum, no declared list and no validation, so these names are a convention every sheet has to spell the same way, and a misspelling is invisible (gap 57b). A name is one word: `attack` works, `attack-move` cannot. State is **per sheet** — only a `set state` in that sheet's own program writes it, and it starts as `""`. `still` / `wander` are actions, not states (`me is still` / `me is wandering`, `WordRegistry.cs:129-130`, `209-210`), so they are used *inside* a state rather than replacing it.
+
+**The vocabulary** (canonical, lowercase; each is set by the sheet and gates its ticks):
+
+- `idle` — no target, guard stance. Set on `when scene starts` and whenever a search fails; pair it with `still` so the body parks. `GameFiles/Enemy.events` shows the bare alternative (`face Player` + `move forward` every 0.5 s) that a state machine replaces.
+- `patrol` — walking a route with no target. `goto nearest Waypoint` / `goto random Waypoint` re-issued from a tick, with the arrival edge (`when me arrives at <thing>`, just ported) picking the next leg.
+- `suspicious` — heard or half-saw something, not identified yet. Entered from `when me hears "<sound>" by <dist>`; a short `wait` then back to `patrol`, or `alert` when the sight gate passes. There is no `Suspicious`/`Alert` state in code today — only the hearing trigger (`GameFiles/HearingTest.events`).
+- `alert` — target known, not committed: turn, bark, warn allies. Entered from `suspicious` on `when me sees Player by <dist>` (line of sight via `World.CanSee`); `alert` → `chase` on a distance gate.
+- `chase` — closing the gap. Ticked with `goto nearest player speed my Speed` (or `goto nearest <thing>`); `when me is near Player by <n>` → `attack`. `goto` is a one-shot order, so a chase is a re-issue on a tick, and leaving `chase` on lost sight needs 57a.
+- `attack` — in range and striking. `when every <rate> seconds state attack` with `if me is in range of Player` → anim + `damage Player by my damage` (or `spawn Bullet`). Leaves on `when my Health is lower than <n>` → `flee`, or when `me is in range of` stops reading true → `chase`. The order-level `attack` / `attack-move` verbs are 13.7c-2 and not ported; this is the authored per-tick version.
+- `flank` — repositioning: circle to another approach, back off to `my attack range`, or take cover. Only point-based today: `goto random AttackPoint` / `goto nearest AttackPoint`, then `still`. No `strafe` / `orbit` / cover word exists, so the circling and the cover pick are new design, not a Flax port (see 57c).
+- `flee` — low health or outnumbered. `when my Health is lower than <n>` → `flee`; tick `goto nearest Waypoint` (or `goto there`); call for help with `send message "help" ...` for whichever sheet listens. Recovery has no upward edge trigger, so re-enter `patrol`/`idle` on `when my Health becomes <n>`.
+- `staggered` — interrupted. `when message "damage" arrives` (captures `my DamageTaken`) → `staggered`, `still`, hurt anim; leave after `wait` or `when every <n> seconds state staggered`. No stun/knockdown word exists, so a knockdown is `still` + an animation; `push other back strength my knockback` is what throws the body.
+- `dead` — `when my Health becomes 0` (a once-per-unit edge, `WordRegistry.cs:56`) → `dead`, `still`, death anim, then `destroy me` after a `wait`. An actor that tracks `my hp` instead of `Health` (as `GameFiles/Enemy.events` does) needs its own edge: `when my hp is lower than 1`.
+
+**Notes**
+- None of the ten needs a runtime change — they are strings. The work is the three gaps below plus the sheet that uses them.
+- The two reasons a state can look broken without an error: the gate names a state nothing sets (57b), or the state's own exit condition never fires (the missing lost-sight edge, 57a).
+
+#### 57a — The lost-sight edge
+
+**Status: DONE** — verified headlessly (9/9 classification checks; `SheetSweep` still `48 sheets, 267 action lines, 37 conditions, 0 unreadable`); the falling edge itself needs the new scene and a Play run.
+
+`WordRegistry.cs:42` already documented `when me stops seeing <thing> [by <dist>]` with no code behind it: `TriggerKind` had no member and the classifier only looked for the word `sees` (`Triggers.cs`), which `seeing` does not match, so the line fell through to `ValidateTrigger` and failed the sheet at load. The state it needs was already computed — `EventRuntime.cs:1322-1339` keeps the sight test in `sheet.Watch` and fired the rising edge only.
+
+- [x] `TriggerKind.StopsSeeing` appended after `ArrivesAt` (no saved enum value moves).
+- [x] Classifier branch ahead of the `Sees` branch (which keys on the exact word `sees`), for base `stops seeing <thing>`, optional `by <n>`, subject taken from the words before it — the same shape as `Sees`.
+- [x] Eval folded into the existing `Sees` case: one `sheet.Watch[i]` slot holds the sight flag, `Sees` fires on the rising edge and `StopsSeeing` on the falling one (`fired = !sees && wasSees`), so a sight that was never true cannot have just been lost and the first tick never fires the loss.
+- [x] Registry row kept — but its `AltShape` has to stay a **shape** (`when me stops seeing <thing> by <dist>`), not prose: `ValidateTrigger` matches against shapes built from every trigger row (`Parser/EventParser.cs:63-95`, throw at `:207`), so prose in a trigger's `AltShape` silently drops that variant. That is the one thing this part turned up that the plan did not expect.
+- Files: `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs` (the registry row is unchanged).
+- Behaviour pinned by a throwaway harness: bare `stops seeing <thing>` and `by <n>` both classify to `StopsSeeing` with the right name and radius, an `and …` clause still splits into `ExtraConditions`, `Sees` is unchanged, and `stops seeing` with no name stays a load error. A trailing `by` with no number is ignored and keeps the 8 m default, the same way `sees` / `near` treat it.
+- Acceptance (not run — needs the new scene): a guard chases on `when me sees Player by 8`, goes `suspicious` on `when me stops seeing Player`, and a wall between them flips it once while a target that never left does not fire it.
+
+#### 57b — Warn when a sheet gates on a state it never sets
+
+`SheetInstance.CurrentState` starts empty and only a `set state` in the same sheet's program writes it, so `when state is <name>` or a `state <name>` modifier for a name the sheet never sets can never fire — and today that is completely silent. The check is static and pure: walk the parsed program once.
+
+- [ ] Collect every name the sheet writes — `SetStateNode` statements, including the lines nested inside `if` / `otherwise` / `wait` bodies.
+- [ ] Collect every name it references — `TriggerKind.StateIs` trigger names and `EventNode.RequiredState` modifiers.
+- [ ] Warn once per referenced-but-never-written name through the load-time warning channel the parser already has (`OnWarning`), naming the sheet, the state and the closest written name.
+- [ ] Count the warnings in `Tools/SheetSweep` so a bad sheet exits 1 instead of passing.
+- Files: new `Parser/StateCheck.cs` (engine-free, over `EventNode`s), `EventSheet.cs` (call after parse, before the first tick), `Tools/SheetSweep/Program.cs`.
+- Acceptance: a sheet with `when state is chse` produces one warning and the sweep fails; every existing sheet (`StateTest.events` included) stays clean.
+
+#### 57c — The unported tables that make states data-driven
+
+Today `enemy type "Zombie"` only writes the name into `my Type` (`EventRuntime.cs:2701-2710`) and `my unit type` is a name declared in `Parser/SystemStubs.cs:28` and read by `me is land` / `me is air` / `me is sea` (default land). Nothing reads Speed, SightDistance, Health, Weapon or Hostile per type, so every state above hardcodes its numbers in its own sheet, and `attack` cannot check that a ground unit may not hit an air one. That is the data half of 13.7f — `EnemyTypes.cs`, `Players.cs`, `UnitTypes.cs`, `Matchups.cs`, `AirTargeting.cs` — already scoped there; this section only records why the states want it.
+
+- Until 13.7f lands, keep the numbers in the sheet and do not let a registry row imply the table exists.
+- `DataTable` (`Parser/DataTable.cs`) is the loader the enemy table is meant to use, so 13.7f adds rows and callers, not a second reader.
+- `flank` has no `strafe` / `orbit` / cover query anywhere in the repo, ported or planned; if the new scene needs circling, that is a new word (out of scope here) rather than a gap in 13.7f.
+
+**Ordering:** 57a done (it gives `chase`/`suspicious` their exit); 57b next (it makes every later state typo visible), then the sheet and scene; 57c waits for 13.7c/13.7f.
 
 ## Open notes
 

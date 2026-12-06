@@ -276,6 +276,45 @@ public static class TriggerClassifier
             return new TriggerDescriptor { Kind = TriggerKind.TextFinishes, RequireName = name };
         }
 
+        // `when me stops seeing Player [by <dist>]` — the falling edge of the same sight test the
+        // `sees` branch below builds. Checked first because `stops seeing` is not the word `sees`;
+        // a trigger that falls through to the end of this method fails the sheet at load.
+        int stopsIndex = -1;
+        for (int i = 1; i < baseEnd - 1; i++)
+        {
+            if (Is(words, i, "stops") && Is(words, i + 1, "seeing"))
+            {
+                stopsIndex = i;
+                break;
+            }
+        }
+        if (stopsIndex >= 1 && stopsIndex + 2 < baseEnd)
+        {
+            string subject = Join(words, 0, stopsIndex);
+            int byIndex = -1;
+            for (int i = stopsIndex + 2; i < baseEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            int thingEnd = byIndex >= 0 ? byIndex : baseEnd;
+            var descriptor = new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsSeeing,
+                RequireName = Join(words, stopsIndex + 2, thingEnd),
+                Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
+            };
+            if (byIndex >= 0 && byIndex + 1 < baseEnd && trigger[byIndex + 1].Type == TokenType.Number)
+            {
+                descriptor.HasDistance = true;
+                descriptor.Distance = trigger[byIndex + 1].Number;
+            }
+            return descriptor;
+        }
+
         int seesIndex = IndexOf(words, "sees");
         if (seesIndex >= 1)
         {

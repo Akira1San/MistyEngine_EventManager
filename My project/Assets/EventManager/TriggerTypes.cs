@@ -47,6 +47,10 @@ public enum TriggerKind
     /// <c>TriggerKind.Arrives</c>), so a patrol sheet can say `goto random Waypoint` and answer
     /// the moment it gets there. Appended last so no saved enum value moves.</summary>
     ArrivesAt,
+    /// <summary>`when me stops seeing &lt;thing&gt; [by &lt;dist&gt;]` — the falling edge of the same
+    /// distance + line-of-sight test <see cref="Sees"/> watches, so a chase can leave on lost
+    /// sight. Appended last so no saved enum value moves.</summary>
+    StopsSeeing,
 }
 
 public class TriggerDescriptor

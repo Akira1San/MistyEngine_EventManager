@@ -1320,6 +1320,7 @@ public partial class EventRuntime
                     break;
                 }
                 case TriggerKind.Sees:
+                case TriggerKind.StopsSeeing:
                 {
                     object subject = ResolveTriggerSubject(trigger, context);
                     object target = World.FindActor(trigger.RequireName);
@@ -1329,7 +1330,10 @@ public partial class EventRuntime
                                 World.CanSee(subject, target);
                     WatchState state = sheet.Watch[i];
                     bool wasSees = state.HasValue && state.LastValue > 0;
-                    fired = sees && !wasSees;
+                    // One watch slot serves both kinds: `Sees` is the rising edge, `StopsSeeing`
+                    // the falling one. A sight that was never true has not just been lost, so the
+                    // first tick (no value yet) never fires the loss.
+                    fired = trigger.Kind == TriggerKind.Sees ? sees && !wasSees : !sees && wasSees;
                     state.LastValue = sees ? 1 : 0;
                     state.HasValue = true;
                     break;
