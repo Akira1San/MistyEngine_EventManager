@@ -379,7 +379,14 @@ public static class Conditions
         if (isIndex < 0)
             return node;
 
-        node.Target = ReadVariable(words, first, isIndex);
+        // `Player1 Score is 3` — a per-player counter is two words naming one variable (13.7f),
+        // so it is joined here; the single-word reader would take `Player1` alone and compare the
+        // actor's name to a number.
+        if (isIndex == first + 2 && words[first].Type == TokenType.Word &&
+            Players.TryReadVariableName(words[first].Text, words[first + 1].Text, out string playerVariable))
+            node.Target = new VariableValue { Line = words[first].Line, Name = playerVariable };
+        else
+            node.Target = ReadVariable(words, first, isIndex);
         int valueIndex = isIndex + 1;
         bool neg = valueIndex < toExclusive && words[valueIndex].Text == "not";
         int opIndex = neg ? valueIndex + 1 : valueIndex;

@@ -326,6 +326,22 @@ public partial class EventRuntime
         return any;
     }
 
+    /// <summary>
+    /// True when a `set`/`add` names the acting unit's own health-family stat, which has to go
+    /// through <see cref="HealthManager"/> instead of a plain write (Task 18 Part G). `my Health`
+    /// and the bare `Health` both mean the unit's own, as the registry documents; `other's Health`
+    /// stays a plain write on the other actor.
+    /// </summary>
+    private static bool IsOwnHealthWrite(VariableValue variable)
+    {
+        variable = EventContext.Normalize(variable);
+        if (variable == null || string.IsNullOrEmpty(variable.Name))
+            return false;
+        if (!string.IsNullOrEmpty(variable.Owner) && variable.Owner != "my" && variable.Owner != "me")
+            return false;
+        return HealthManager.IsStat(variable.Name);
+    }
+
     public static GameObject PlayerActor(int id)
     {
         PlayerState ps;
@@ -2095,6 +2111,14 @@ public partial class EventRuntime
             }
             ValueBox current = context.Read(add.Target);
             double amount = ValueEvaluator.Evaluate(add.Amount, context.Resolve).AsNumber();
+            // Per-unit health (Task 18 Part G): `add 5 to Health` heals inside MaxHealth, and
+            // `add -10 to Health` is the damage path (armor, then shield, then health).
+            if (IsOwnHealthWrite(add.Target))
+            {
+                HealthManager.Add(context.Sheet.Variables, context.Me,
+                    EventContext.Normalize(add.Target).Name, amount);
+                return false;
+            }
             context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
             return false;
         }
@@ -2286,6 +2310,14 @@ public partial class EventRuntime
                 double right = ValueEvaluator.Evaluate(set.Right, context.Resolve).AsNumber();
                 value = ValueBox.OfNumber(ApplyOp(set.Op, left, right));
             }
+            // Per-unit health (Task 18 Part G): `set Health to 200` lands on MaxHealth instead of
+            // storing 200, and `set MaxHealth to 30` pulls the current health down with it.
+            if (IsOwnHealthWrite(set.Target))
+            {
+                HealthManager.Set(context.Sheet.Variables, context.Me,
+                    EventContext.Normalize(set.Target).Name, value.AsNumber());
+                return false;
+            }
             context.Write(set.Target, value);
             return false;
         }
@@ -2293,6 +2325,12 @@ public partial class EventRuntime
         {
             ValueBox current = context.Read(addNode.Target);
             double amount = ValueEvaluator.Evaluate(addNode.Amount, context.Resolve).AsNumber();
+            if (IsOwnHealthWrite(addNode.Target))
+            {
+                HealthManager.Add(context.Sheet.Variables, context.Me,
+                    EventContext.Normalize(addNode.Target).Name, amount);
+                return false;
+            }
             context.Write(addNode.Target, ValueBox.OfNumber(current.AsNumber() + amount));
             return false;
         }
@@ -2760,6 +2798,12 @@ public partial class EventRuntime
                 }
                 killer.KillVersion++;
                 killer.Score++;
+                // `Player1 Score` / `Player1 Kills` read back what this action just counted
+                // (13.7f): the number a sheet reads is the one the counter holds.
+                EventVariables playerVariables = context.Sheet != null ? context.Sheet.Variables : null;
+                Players.Write(playerVariables, killer.Id, "Score", killer.Score);
+                Players.Write(playerVariables, killer.Id, "Kills",
+                    Players.Read(playerVariables, killer.Id, "Kills") + 1);
                 if (AllJoinedPlayersDead())
                     allPlayersDeadVersion++;
                 break;

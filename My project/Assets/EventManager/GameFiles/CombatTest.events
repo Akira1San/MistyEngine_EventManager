@@ -1,0 +1,39 @@
+# ---------------- CombatTest.events (13.7f acceptance) ----------------
+# One sheet that shows the four things 13.7f added, each with a line you can read in the Console:
+#   * `enemy type "Zombie"` copies the type's stats onto this actor (my Speed, my Health,
+#     my Hostile, my Type) out of EnemyTypes.events, not out of this sheet.
+#   * `set Health to 200` clamps to my MaxHealth, which is 60 here, instead of storing 200.
+#   * `me can attack air` asks Matchups.events; a land unit may not hit the sky, so the
+#     `otherwise` branch runs.
+#   * `Player1 Score` / `Player1 Kills` are one variable each, and the counters the player
+#     actions keep read back from them.
+#
+# Attach it to an actor with a `Health` it can write (any actor works) and press play.
+
+when scene starts
+  enemy type "Zombie"
+  print "CombatTest: type " + my Type + ", speed " + my Speed + ", hostile " + my Hostile
+
+  # Clamping: Zombie starts at 50 health; the ceiling is 60, and 200 is asked for.
+  set MaxHealth to 60
+  set Health to 200
+  print "CombatTest: health " + my Health + " of " + MaxHealth + " (asked for 200)"
+
+  # A ground unit cannot reach an aircraft until Matchups.events says it can.
+  set my unit type to "land"
+  if me can attack air
+    print "CombatTest: a land unit can hit air — check Matchups.events"
+  otherwise
+    print "CombatTest: a land unit cannot hit air, as Matchups.events says"
+
+  # Player counters: the action counts a kill, and the same numbers read back as words.
+  player 1 joins
+  player 1 kills player 2
+  print "CombatTest: Player1 Score is " + Player1 Score + ", Player1 Kills is " + Player1 Kills
+
+  # A sheet may also write a counter itself; it reads back the same way.
+  set Player2 Score to 7
+  print "CombatTest: Player2 Score is " + Player2 Score
+
+when all enemies dead
+  print "CombatTest: all enemies dead"

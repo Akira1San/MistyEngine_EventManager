@@ -28,10 +28,8 @@ namespace Game
     // `UnitTypes` is a real class now (13.7f / 57c): the parser reads `my unit type` through it,
     // and the matchup table names the three types through the same file.
     public static class ChoiceManager { public const string PickedVariable = "picked choice"; }
-    public static class HealthManager
-    {
-        public static bool TryStat(string name, out double _) { _ = 0; return false; }
-    }
+    // `HealthManager` (13.7f) and `Players` (13.7f) are real classes now: health writes clamp
+    // through the first, and `Player1 Score` is one variable through the second.
     public static class ResourceManager
     {
         public static string CanonicalOrName(string name) => name;
@@ -46,12 +44,6 @@ namespace Game
     {
         public static bool TryReadStatName(List<Token> words, int index, out string statName, out int statUsed)
         { statName = null; statUsed = 0; return false; }
-    }
-    public static class Players
-    {
-        public static bool TryReadVariableName(string first, string second, out string variable)
-        { variable = null; return false; }
-        public static bool TryReadVariableName(string name, out string variable) { variable = null; return false; }
     }
     public static class PlayerInput
     {
