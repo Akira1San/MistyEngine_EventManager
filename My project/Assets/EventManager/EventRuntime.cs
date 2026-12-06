@@ -439,7 +439,6 @@ public partial class EventRuntime
         TickClimbs(delta);
         TickGrabs(delta);
         TickWander(delta);
-        TickWalkFacing();
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
@@ -948,9 +947,9 @@ public partial class EventRuntime
         sheet.Wander = null;
         sheet.Still = false;
         sheet.FaceTarget = null;
-        sheet.WalkFacing = false;
         sheet.WalkTarget = null;
         sheet.WalkUsesAgent = false;
+        sheet.WalkStarted = false;
     }
 
     /// <summary>
@@ -1084,37 +1083,6 @@ public partial class EventRuntime
                 if (d.sqrMagnitude > 1e-6f)
                     FaceHeading(actor, d.normalized);
             }
-        }
-    }
-
-    /// <summary>
-    /// `goto … facing forward`: one tick of turning the body onto the heading its agent is walking,
-    /// the way Flax turns a move onto its own delta. The walk ends when the agent arrives, and the
-    /// wander/face trackers own the body again from then on.
-    /// </summary>
-    private void TickWalkFacing()
-    {
-        for (int s = 0; s < Sheets.Count; s++)
-        {
-            SheetInstance sheet = Sheets[s];
-            if (!Alive(sheet) || !sheet.WalkFacing)
-                continue;
-            NavMeshAgent agent = sheet.Actor.GetComponent<NavMeshAgent>();
-            if (agent == null)
-            {
-                sheet.WalkFacing = false;
-                continue;
-            }
-            Vector3 velocity = agent.velocity;
-            velocity.y = 0f;
-            if (velocity.sqrMagnitude > 0.0004f)
-            {
-                FaceHeading(sheet.Actor, velocity);
-                continue;
-            }
-            // Standing still with nowhere left to walk: the leg is over, so stop owning the body.
-            if (AgentFinishedWalk(sheet.Actor))
-                sheet.WalkFacing = false;
         }
     }
 
@@ -1716,6 +1684,11 @@ public partial class EventRuntime
         other = null;
         if (sheet == null || sheet.Actor == null || string.IsNullOrEmpty(trigger.RequireName))
             return false;
+        // A walk only counts once the agent has really had a path for it. An agent with no path
+        // also has no distance left, so without this the trigger fired on the very tick the `goto`
+        // was issued — before the body had moved, or when the mesh refused the destination.
+        if (sheet.WalkUsesAgent && !sheet.WalkStarted && AgentHasPath(sheet.Actor))
+            sheet.WalkStarted = true;
         if (string.Equals(trigger.RequireName, "there", StringComparison.OrdinalIgnoreCase))
         {
             if (!sheet.ArrivalPointSet || sheet.ArrivedAtPoint)
@@ -1727,11 +1700,12 @@ public partial class EventRuntime
             // A collider can park the body short of the clicked point too, so the agent finishing
             // the walk it was given counts the same as standing within the slack.
             bool reached = Math.Sqrt(dx * dx + dz * dz) <= ArrivalSlack ||
-                           (sheet.WalkUsesAgent && AgentFinishedWalk(sheet.Actor));
+                           (sheet.WalkUsesAgent && sheet.WalkStarted && AgentFinishedWalk(sheet.Actor));
             if (!reached)
                 return false;
             sheet.ArrivedAtPoint = true;
             sheet.WalkUsesAgent = false;
+            sheet.WalkStarted = false;
             return true;
         }
         HashSet<object> contacts = ArrivalContactsOf(sheet, index);
@@ -1743,7 +1717,7 @@ public partial class EventRuntime
         // alone would never accept and the patrol would stall.
         if (sheet.WalkTarget != null && ArrivalMatches(trigger.RequireName, sheet.WalkTarget) &&
             (World.Distance2D(sheet.Actor, sheet.WalkTarget) <= ArrivalSlack ||
-             (sheet.WalkUsesAgent && AgentFinishedWalk(sheet.Actor))))
+             (sheet.WalkUsesAgent && sheet.WalkStarted && AgentFinishedWalk(sheet.Actor))))
             arriving.Add(sheet.WalkTarget);
         foreach (object candidate in World.Actors())
         {
@@ -1763,7 +1737,10 @@ public partial class EventRuntime
             other = arriving[i];
             // The walk's own arrival is spent once reported; the contact set re-arms by distance.
             if (ReferenceEquals(arriving[i], sheet.WalkTarget))
+            {
                 sheet.WalkUsesAgent = false;
+                sheet.WalkStarted = false;
+            }
             return true;
         }
         return false;
@@ -1785,6 +1762,12 @@ public partial class EventRuntime
     /// what lets `when me arrives at &lt;thing&gt;` fire when a collider (or a `by &lt;n&gt;`
     /// stand-off) parked the body short of the waypoint's pivot, where raw distance never would.
     /// </summary>
+    private static bool AgentHasPath(GameObject actor)
+    {
+        NavMeshAgent agent = actor != null ? actor.GetComponent<NavMeshAgent>() : null;
+        return agent != null && agent.hasPath;
+    }
+
     private static bool AgentFinishedWalk(GameObject actor)
     {
         NavMeshAgent agent = actor != null ? actor.GetComponent<NavMeshAgent>() : null;
@@ -2528,8 +2511,8 @@ public partial class EventRuntime
                     // This walk owns the arrival edge: `when me arrives at there` follows the new
                     // clicked point, and a waypoint the body already stands on is re-armed so
                     // `goto random Waypoint` can arrive there again (Flax's `Remember`).
-                    walkSheet.WalkFacing = spec.Facing;
                     walkSheet.WalkTarget = walkThere ? null : dest;
+                    walkSheet.WalkStarted = false;
                     if (walkThere)
                     {
                         walkSheet.ArrivalPoint = target;
@@ -2539,6 +2522,13 @@ public partial class EventRuntime
                     else
                         ClearArrivalContact(walkSheet, dest);
                 }
+                // `facing forward`: turn onto the heading the walk starts on, now. From here the
+                // body's own NavMeshAgent keeps turning it along the path (its `angularSpeed` and
+                // `desiredVelocity` are exactly that job) — a per-frame snap from this script was
+                // a second writer of the same rotation, so the engine smoothed onto the heading it
+                // was steering for while the script snapped onto the lagging travelled one, and
+                // the two visibly disagreed through every corner. A body without an agent walks
+                // the straight line this verb steps it along, so this one snap is its whole turn.
                 if (spec.Facing)
                 {
                     Vector3 heading = target - me.transform.position;
@@ -3114,7 +3104,6 @@ public partial class EventRuntime
                 // progress, or the agent would keep walking to the old destination under the wander.
                 context.Sheet.Still = false;
                 context.Sheet.FaceTarget = null;
-                context.Sheet.WalkFacing = false;
                 StopAgent(me, false);
                 break;
             }
@@ -3131,7 +3120,6 @@ public partial class EventRuntime
                 }
                 context.Sheet.Wander = null;
                 context.Sheet.Still = true;
-                context.Sheet.WalkFacing = false;
                 context.Sheet.FaceTarget = NearestPlayer(me);
                 StopAgent(me, true);
                 break;

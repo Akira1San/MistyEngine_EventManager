@@ -66,9 +66,6 @@ public class SheetInstance
     /// </summary>
     public GameObject FaceTarget;
 
-    /// <summary>`goto … facing forward`: the body keeps turning onto the heading it walks until the
-    /// walk ends (Flax's ongoing move with <c>FaceForward</c>).</summary>
-    public bool WalkFacing;
 
     /// <summary>The actor the last `goto &lt;thing&gt;` walked to, or null — the target `when me
     /// arrives at &lt;thing&gt;` measures against, so a bare waypoint the engine cannot enumerate
@@ -81,6 +78,13 @@ public class SheetInstance
     /// arrival is reported, so leaving and re-entering the radius does not fire it again.
     /// </summary>
     public bool WalkUsesAgent;
+
+    /// <summary>
+    /// True once the agent has actually had a path for the current `goto`. Without it a walk that
+    /// never started (a destination the mesh refuses, a path not yet resolved) would read as
+    /// "arrived" on its first tick, because an agent with no path also has no distance left.
+    /// </summary>
+    public bool WalkStarted;
 
     /// <summary>The clicked point the last `goto there` walked to — what `when me arrives at there`
     /// reads, since a point is not an actor to measure against.</summary>
