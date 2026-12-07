@@ -418,18 +418,21 @@ namespace Game
         }
 
         /// <summary><c>set rally point to &lt;target&gt;</c> on a production building.</summary>
-        public void SetRallyPoint(object building, object target, string targetName)
+        public void SetRallyPoint(object building, object target, string targetName,
+            EventVariables variables = null)
         {
-            SetRallyPoint(building, target, targetName, false, 0, 0, 0);
+            SetRallyPoint(building, target, targetName, false, 0, 0, 0, variables);
         }
 
         /// <summary>
         /// The right click's rally point: the same state, plus the world point the click landed
         /// on so a unit trained later still walks to the spot the player chose rather than to
-        /// wherever the mouse was last clicked.
+        /// wherever the mouse was last clicked. <paramref name="variables"/> is the building's own
+        /// sheet when the caller has it, so the read-backs are published as locals (13.7c-5); a
+        /// caller without one still stores the same state.
         /// </summary>
         public void SetRallyPoint(object building, object target, string targetName,
-            bool hasPoint, double x, double y, double z)
+            bool hasPoint, double x, double y, double z, EventVariables variables = null)
         {
             if (building == null)
                 return;
@@ -440,6 +443,22 @@ namespace Game
             queue.RallyX = x;
             queue.RallyY = y;
             queue.RallyZ = z;
+            PublishRally(variables, building, queue);
+        }
+
+        /// <summary>
+        /// Mirrors the rally point as locals so a sheet can read it back the way it reads an order:
+        /// <c>my rally target is there</c>, <c>my rally point is 1</c>, and the captured spot's own
+        /// <c>my rally x</c> / <c>my rally z</c>. 13.7d reads the same state through the methods.
+        /// </summary>
+        private static void PublishRally(EventVariables variables, object building, UnitOrderQueue queue)
+        {
+            if (variables == null || queue == null)
+                return;
+            variables.SetLocal(building, "rally target", ValueBox.OfText(queue.RallyTargetName));
+            variables.SetLocal(building, "rally point", ValueBox.OfNumber(queue.RallyHasPoint ? 1 : 0));
+            variables.SetLocal(building, "rally x", ValueBox.OfNumber(queue.RallyX));
+            variables.SetLocal(building, "rally z", ValueBox.OfNumber(queue.RallyZ));
         }
 
         /// <summary>Whether the rally point carries a clicked world position.</summary>

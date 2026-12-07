@@ -205,6 +205,34 @@ public partial class EventRuntime
         Orders.Clear(context.Variables, me);
     }
 
+    /// <summary>
+    /// `set rally point to &lt;target|there&gt;` (13.7c-5) — where a production building's newly
+    /// trained units walk. The target resolves exactly as an order's does (an actor name,
+    /// `nearest …`, or `there`), and `there` captures the ground point at the moment the line runs,
+    /// so a unit trained later walks to that spot instead of to wherever the mouse is then.
+    ///
+    /// Only the state is set here: the walking half — a trained unit taking the order — is 13.7d.
+    /// The verb is not gated on `my Building` (Flax stored it on any actor), but a sheet that never
+    /// declared the flag is told once that a rally point means nothing on it.
+    /// </summary>
+    private void SetRallyPointVerb(EventContext context, ActionSpec spec)
+    {
+        GameObject me = context.Me;
+        if (me == null)
+        {
+            WarnNoOrderBody("set rally point", "to set one on");
+            return;
+        }
+        if (!TryResolveOrderTarget(context, spec.Thing, out GameObject target, out string targetName,
+                out bool isPosition, out Vector3 point))
+            return;
+        if (!IsBuildingActor(me) && warnedActions.Add("rally-notbuilding"))
+            Debug.Log("EventRuntime: `set rally point` belongs on a building \u2014 \"" + me.name +
+                      "\" never wrote `set my Building to 1`, so nothing will walk to it.");
+        Orders.SetRallyPoint(me, target, isPosition ? "there" : targetName,
+            isPosition, point.x, point.y, point.z, context.Sheet != null ? context.Sheet.Variables : null);
+    }
+
     /// <summary>One order object, with the clicked point captured when it was written.</summary>
     private static UnitOrder NewOrder(UnitOrderKind kind, string name, GameObject target, string targetName,
         bool isPosition, Vector3 point)
@@ -466,7 +494,8 @@ public partial class EventRuntime
             {
                 // A standing building does not take the order itself: what comes out of it walks
                 // to the spot, and the clicked point is kept for that walk (13.7d reads it).
-                Orders.SetRallyPoint(me, target, targetName, hasPoint, point.x, point.y, point.z);
+                Orders.SetRallyPoint(me, target, targetName, hasPoint, point.x, point.y, point.z,
+                    sheet.Variables);
                 issued++;
                 continue;
             }

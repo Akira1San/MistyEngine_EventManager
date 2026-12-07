@@ -1,0 +1,25 @@
+# RallyTest.events — 13.7c-5 acceptance sheet for the rally point.
+# Put it on a production building (a Barracks). The sheet declares itself a building, so a right
+# click on it takes a rally point instead of walking into its own base.
+#
+# The walking half belongs to 13.7d: a newly trained unit taking the rally order. This sheet only
+# sets the point and reads it back, which is what 13.7d will read.
+
+when scene starts
+  print "rally: set my Building to 1, then set rally point to there (the spot is captured now)"
+  set my Building to 1
+  set rally point to there
+
+when every 3 seconds
+  if my rally target is there
+    print "rally: my rally target reads back there"
+  if my rally point is 1
+    print "rally: a clicked spot is stored"
+
+# An actor target instead of a spot: the name is kept and the point is not, so a sheet can branch
+# on `my rally point is 0` to know it should walk to the actor rather than to a coordinate.
+
+when every 9 seconds
+  if my rally target is there
+    print "rally: set rally point to Enemy — an actor target replaces the spot"
+    set rally point to Enemy

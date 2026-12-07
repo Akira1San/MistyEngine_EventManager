@@ -2660,6 +2660,9 @@ public partial class EventRuntime
             case ActionVerb.ClearOrders:
                 ClearOrdersVerb(context);
                 break;
+            case ActionVerb.SetRallyPoint:
+                SetRallyPointVerb(context, spec);
+                break;
             case ActionVerb.Turn:
             {
                 GameObject go = ResolveActor(context, spec.Thing);

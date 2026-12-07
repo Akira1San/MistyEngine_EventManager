@@ -112,6 +112,8 @@ public enum ActionVerb
     AddOrderToQueue,
     /// <summary>`clear orders` — silently drop the queue (13.7c-2).</summary>
     ClearOrders,
+    /// <summary>`set rally point to &lt;target|there&gt;` — where a building's new units walk (13.7c-5).</summary>
+    SetRallyPoint,
 }
 
 public class ActionSpec
@@ -1321,6 +1323,15 @@ public static class Actions
                 break;
 
             case "set":
+                if (IsWord(words, 1, "rally") && IsWord(words, 2, "point") && IsWord(words, 3, "to"))
+                {
+                    // `set rally point to <target|there>` (13.7c-5) — the same thing an order
+                    // takes: an actor name, `nearest …`, or `there` for the ground point under
+                    // the pointer when the line runs.
+                    spec.Verb = ActionVerb.SetRallyPoint;
+                    spec.Thing = ReadQualifiedThing(words, 4, out int rallyUsed) ?? "";
+                    break;
+                }
                 if (IsWord(words, 1, "light") && IsWord(words, 2, "intensity") && IsWord(words, 3, "to"))
                 {
                     spec.Verb = ActionVerb.SetLightIntensity;
