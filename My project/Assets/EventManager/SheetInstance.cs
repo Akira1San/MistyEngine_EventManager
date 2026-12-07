@@ -95,6 +95,24 @@ public class SheetInstance
     /// event fires on the edge and not every tick the body stands there.</summary>
     public bool ArrivedAtPoint;
 
+    /// <summary>
+    /// The RTS order whose walk this sheet is currently walking (13.7c-2): the order the
+    /// per-tick poll completes when the body arrives. Null when no order owns a walk.
+    /// </summary>
+    public UnitOrder WalkOrder;
+
+    /// <summary>True while <see cref="WalkOrder"/>'s walk is still owed an arrival, so the order
+    /// completes once. Cleared by `stop`, `hold position` and `clear orders`.</summary>
+    public bool WalkCompletesOrder;
+
+    /// <summary>
+    /// The order this sheet has already begun (or deliberately begun without a walk, like an
+    /// `attack` on a target already in range). The per-tick poll only starts a walk for an order
+    /// that is not this one, so a promoted queue item walks once and an in-range attack is not
+    /// walked into on the next tick.
+    /// </summary>
+    public UnitOrder OrderHandled;
+
     /// <summary>One contact set per `when me arrives at <thing>` trigger: the actors already
     /// arrived at, so standing inside the slack fires once and leaving it re-arms (Flax's
     /// per-event contact set).</summary>

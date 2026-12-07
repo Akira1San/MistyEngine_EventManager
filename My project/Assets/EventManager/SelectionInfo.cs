@@ -184,6 +184,14 @@ public static class SelectionInfo
             case ActionVerb.Still:
             case ActionVerb.Wander:
             case ActionVerb.Teleport:
+            case ActionVerb.Attack:
+            case ActionVerb.AttackMove:
+            case ActionVerb.Gather:
+            case ActionVerb.Repair:
+            case ActionVerb.StopOrder:
+            case ActionVerb.HoldPosition:
+            case ActionVerb.AddOrderToQueue:
+            case ActionVerb.ClearOrders:
                 return true;
         }
         return false;

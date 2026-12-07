@@ -96,6 +96,22 @@ public enum ActionVerb
     /// <summary>`selected units goto there` / `selected buildings stop` / `selected move left speed 2`
     /// — one order run once per selected actor (13.7a part C).</summary>
     Selected,
+    /// <summary>`attack &lt;target|there&gt;` — close to this unit's attack range and stop (13.7c-2).</summary>
+    Attack,
+    /// <summary>`attack-move to &lt;target|there&gt;` — travel toward the thing (13.7c-2).</summary>
+    AttackMove,
+    /// <summary>`gather &lt;node&gt;` — walk a worker beside a resource node (13.7c-2).</summary>
+    Gather,
+    /// <summary>`repair &lt;target&gt;` — walk beside a damaged friendly (13.7c-2).</summary>
+    Repair,
+    /// <summary>`stop` on its own — the RTS cancel that drops the queue (Flax `StopOrder`).</summary>
+    StopOrder,
+    /// <summary>`hold position` — freeze and keep facing (13.7c-2).</summary>
+    HoldPosition,
+    /// <summary>`add order to queue` — append a copy of the current order (13.7c-2).</summary>
+    AddOrderToQueue,
+    /// <summary>`clear orders` — silently drop the queue (13.7c-2).</summary>
+    ClearOrders,
 }
 
 public class ActionSpec
@@ -500,7 +516,81 @@ public static class Actions
                 break;
             }
 
+            case "attack":
+            {
+                // `attack Enemy` / `attack there`, and the two-word `attack move to X` the
+                // hyphen-less spelling produces. `attack to X` is accepted too.
+                int attackIndex = 1;
+                if (IsWord(words, attackIndex, "move"))
+                {
+                    attackIndex++;
+                    spec.Verb = ActionVerb.AttackMove;
+                    if (IsWord(words, attackIndex, "to"))
+                        attackIndex++;
+                }
+                else
+                {
+                    spec.Verb = ActionVerb.Attack;
+                    if (IsWord(words, attackIndex, "to"))
+                        attackIndex++;
+                }
+                if (attackIndex < words.Count)
+                    spec.Thing = Join(words, attackIndex, words.Count);
+                spec.Leftover = attackIndex < words.Count ? Join(words, attackIndex, words.Count) : "";
+                break;
+            }
+
+            case "attack-move":
+            {
+                spec.Verb = ActionVerb.AttackMove;
+                int moveIndex = 1;
+                if (IsWord(words, moveIndex, "to"))
+                    moveIndex++;
+                if (moveIndex < words.Count)
+                    spec.Thing = Join(words, moveIndex, words.Count);
+                spec.Leftover = moveIndex < words.Count ? Join(words, moveIndex, words.Count) : "";
+                break;
+            }
+
+            case "gather":
+            {
+                spec.Verb = ActionVerb.Gather;
+                int gatherIndex = 1;
+                if (IsWord(words, gatherIndex, "from"))
+                    gatherIndex++;
+                if (gatherIndex < words.Count)
+                    spec.Thing = Join(words, gatherIndex, words.Count);
+                spec.Leftover = gatherIndex < words.Count ? Join(words, gatherIndex, words.Count) : "";
+                break;
+            }
+
+            case "repair":
+            {
+                spec.Verb = ActionVerb.Repair;
+                int repairIndex = 1;
+                if (repairIndex < words.Count)
+                    spec.Thing = Join(words, repairIndex, words.Count);
+                spec.Leftover = repairIndex < words.Count ? Join(words, repairIndex, words.Count) : "";
+                break;
+            }
+
+            case "hold":
+                // `hold position` — the RTS park (Flax `HoldPosition`). `hold inventory slot`
+                // never reaches here: the parser keeps that line for the bag (see EventParser).
+                if (IsWord(words, 1, "position"))
+                    spec.Verb = ActionVerb.HoldPosition;
+                break;
+
+            case "clear":
+                // `clear orders` — drop the queue without leaving a stop/hold behind.
+                if (IsWord(words, 1, "orders"))
+                    spec.Verb = ActionVerb.ClearOrders;
+                break;
+
             case "stop":
+                // A bare `stop` is the RTS cancel; the `stop <thing>` forms below are the other
+                // stop words, and only fall through to the order when none of them match.
+                spec.Verb = ActionVerb.StopOrder;
                 if (IsWord(words, 1, "moving"))
                     spec.Verb = ActionVerb.StopMoving;
                 else if (IsWord(words, 1, "climbing"))
@@ -1014,6 +1104,12 @@ public static class Actions
                 break;
 
             case "add":
+                if (IsWord(words, 1, "order"))
+                {
+                    // `add order to queue` — append a copy of the current order (13.7c-2).
+                    spec.Verb = ActionVerb.AddOrderToQueue;
+                    break;
+                }
                 if (IsWord(words, 1, "scene") && IsStr(words, 2))
                 {
                     spec.Verb = ActionVerb.AddScene;

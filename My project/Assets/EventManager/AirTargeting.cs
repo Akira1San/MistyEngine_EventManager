@@ -52,9 +52,13 @@ public static class AirTargeting
     /// </summary>
     private static object OrderTargetOf(EventContext context)
     {
-        // Flax reads `context.Runtime.Orders.CurrentOrderOf(me).Target`; the order queue is
-        // 13.7c-1, so until it lands `target` is the actor the event fired on.
-        return null;
+        // Flax reads `context.Runtime.Orders.CurrentOrderOf(me).Target`: an `attack Enemy` order
+        // makes `target` mean that Enemy, which is what `me is in range of target` asks about.
+        // An order pointing at a clicked position has no actor, and reads as target-less.
+        if (context.Runtime == null || context.Me == null)
+            return null;
+        UnitOrder order = context.Runtime.Orders.CurrentOrderOf(context.Me);
+        return order != null ? order.Target : null;
     }
 
     /// <summary>

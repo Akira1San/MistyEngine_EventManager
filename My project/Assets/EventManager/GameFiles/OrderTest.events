@@ -1,0 +1,51 @@
+# OrderTest.events — 13.7c-2 acceptance sheet for the RTS order verbs.
+# Put it on a unit (a Marine) with an Enemy, a Tank and a MineralField in the scene. The unit
+# walks where it is told and stops at the reach the order asks for; nothing here damages or mines
+# anything, because those stay authored — `me is in range of` and the node's own sheet do them.
+#
+# Every order is a queue: `my current order` reads back `move`, `attack-move`, `attack`, `gather`,
+# `repair`, `stop`, `hold`, or `idle`. The trigger forms for those edges (`when order completes`,
+# `when attack-move order completes`, `when queued order starts`) are 13.7c-3, so this sheet polls
+# the published `my current order` mirror instead.
+
+when scene starts
+  print "orders: start -> attack-move to Enemy"
+  set my Speed to 2
+  set my attack range to 2
+  attack-move to Enemy
+
+when every 4 seconds
+  if my current order is attack-move
+    print "orders: attack-move -> gather MineralField"
+    gather MineralField
+
+when every 6 seconds
+  if my current order is gather
+    print "orders: gather -> repair Tank"
+    repair Tank
+
+when every 8 seconds
+  if my current order is repair
+    print "orders: repair -> hold position (the body parks)"
+    hold position
+
+when every 10 seconds
+  if my current order is hold
+    print "orders: hold -> attack Enemy (walks to my attack range, then holds there)"
+    attack Enemy
+
+when every 12 seconds
+  if me is in range of Enemy
+    print "orders: in range of Enemy — the swing belongs here: damage Enemy by my damage"
+    add order to queue
+    print "orders: the attack is queued once more behind the current one"
+
+when every 15 seconds
+  if my current order is attack
+    print "orders: attack -> clear orders, then stop"
+    clear orders
+    stop
+
+when every 18 seconds
+  if my current order is stop
+    print "orders: stopped — `stop` reads back until a new order arrives"

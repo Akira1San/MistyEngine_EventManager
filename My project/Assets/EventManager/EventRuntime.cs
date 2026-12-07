@@ -518,6 +518,8 @@ public partial class EventRuntime
         TickClimbs(delta);
         TickGrabs(delta);
         TickWander(delta);
+        // The order layer's arrival half (13.7c-2), after the bodies moved this tick.
+        TickOrderWalks(snapshot, delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
@@ -2601,6 +2603,30 @@ public partial class EventRuntime
             case ActionVerb.Selected:
                 ExecuteOnSelection(context, spec);
                 break;
+            case ActionVerb.AttackMove:
+                StartAttackMoveOrder(context, spec);
+                break;
+            case ActionVerb.Attack:
+                StartAttackOrder(context, spec);
+                break;
+            case ActionVerb.Gather:
+                StartGatherOrder(context, spec);
+                break;
+            case ActionVerb.Repair:
+                StartRepairOrder(context, spec);
+                break;
+            case ActionVerb.StopOrder:
+                StopOrderVerb(context);
+                break;
+            case ActionVerb.HoldPosition:
+                HoldPositionOrder(context);
+                break;
+            case ActionVerb.AddOrderToQueue:
+                AddOrderToQueueVerb(context);
+                break;
+            case ActionVerb.ClearOrders:
+                ClearOrdersVerb(context);
+                break;
             case ActionVerb.Turn:
             {
                 GameObject go = ResolveActor(context, spec.Thing);
@@ -2687,6 +2713,9 @@ public partial class EventRuntime
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`), before the
                 // walk is issued so an agent re-enabled below can take the order.
                 ClearWander(context.Sheet);
+                // A hand-issued `goto` replaces whatever order owned this body's walk, so the
+                // order poll must not complete an order the author has already overridden.
+                ClearOrderWalk(context.Sheet);
                 StopAgent(me, false);
                 SheetInstance walkSheet = context.Sheet;
                 if (walkSheet != null)
