@@ -662,8 +662,8 @@
             0.5
           ],
           "anchored_position": [
-            0.0,
-            163.0
+            263.0,
+            125.0
           ],
           "pivot": [
             0.5,
@@ -686,7 +686,7 @@
           "font_size": 16.0,
           "line_spacing": 1.0,
           "raycast_target": true,
-          "text": "New Text",
+          "text": "BAG",
           "wrap": true
         },
         "Transform": {
@@ -726,7 +726,7 @@
           ],
           "is_static": false,
           "layer": 4,
-          "name": "BagList1",
+          "name": "BagListRow1",
           "tag": "Untagged"
         },
         "Rect Transform": {
@@ -803,7 +803,7 @@
           ],
           "is_static": false,
           "layer": 4,
-          "name": "BagList2",
+          "name": "BagListRow2",
           "tag": "Untagged"
         },
         "Rect Transform": {
@@ -909,7 +909,7 @@
           ],
           "is_static": false,
           "layer": 4,
-          "name": "BagGrid1",
+          "name": "BagGridSlot1",
           "tag": "Untagged"
         },
         "Rect Transform": {
@@ -971,7 +971,7 @@
           ],
           "is_static": false,
           "layer": 4,
-          "name": "BagGrid1Label",
+          "name": "BagGridSlot1Label",
           "tag": "Untagged"
         },
         "Rect Transform": {
@@ -1008,7 +1008,7 @@
           "font_size": 14.0,
           "line_spacing": 1.0,
           "raycast_target": true,
-          "text": "BagGrid1",
+          "text": "BagGridSlot1",
           "wrap": true
         },
         "Transform": {
@@ -1077,7 +1077,7 @@
           ],
           "is_static": false,
           "layer": 4,
-          "name": "BagGrid2",
+          "name": "BagGridSlot2",
           "tag": "Untagged"
         },
         "Rect Transform": {
@@ -1139,7 +1139,7 @@
           ],
           "is_static": false,
           "layer": 4,
-          "name": "BagGrid2Label",
+          "name": "BagGridSlot2Label",
           "tag": "Untagged"
         },
         "Rect Transform": {
@@ -1176,7 +1176,7 @@
           "font_size": 14.0,
           "line_spacing": 1.0,
           "raycast_target": true,
-          "text": "BagGrid2",
+          "text": "BagGridSlot2",
           "wrap": true
         },
         "Transform": {
@@ -2364,6 +2364,56 @@
             0.0,
             0.0,
             0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "GameObject",
+          "tag": "Untagged"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "UseTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            3.0,
+            -6.0,
+            5.0
           ],
           "rotation": [
             0.0,

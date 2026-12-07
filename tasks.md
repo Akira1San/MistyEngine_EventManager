@@ -1229,18 +1229,22 @@ Task 32 is three different fidelity tiers, not one feature:
 
 #### 32.0 — Pre-work bug fixes (do these first)
 
+**Status: DONE except the Play-only AddListener gate (2026-12-07).** All source/doc fixes landed; the project compiles against `MistyEngine.cs` with 0 errors and `SheetSweep` is clean (`57 sheets, 323 action lines, 53 conditions, 0 unset states, 0 unknown enemy types, 0 unreadable`). The one item that cannot be checked headlessly is `Button.onClick.AddListener`, which still needs an in-editor Play run before 32c-2/32c-3 rely on it.
+
 Independent UI bugs found during the review. They make the 32 acceptance sheets trustworthy and are needed by 48b anyway.
 
-- [ ] `Inventory.cs:45` — `CountOf` returns 0 for every non-empty name: `!string.IsNullOrEmpty(thing) || !bag.TryGetValue(...)` should be `&&`. This breaks `my bag count of <thing>`, `combine`, and recipes.
-- [ ] `EventRuntime.PaintList` (`:3814`) — `clear list` leaves stale labels because the loop runs over the (now empty) row list; loop over the authored row actors instead and blank/hide the tail. Also align row actor names with Flax: `<List>Row1` or a `Row1` child of `<List>`, not the port's `<List>1`.
-- [ ] `EventRuntime.PaintGrid` (`:3832`) — same naming alignment (`<Grid>Slot1` / child `Slot1`) and blank/hide the tail.
-- [ ] `EventRuntime.WireSlotButtons` (`:475`) — use the same `<Thing>Slot<n>` / child form as the painting, not `Grid + Slot` alone.
-- [ ] `GridSlotClicked` — write `my ClickedSlot` before the body runs (Flax `BindClickedCell`, `EventRuntime.cs:2964`) and refuse a click on an empty slot. The port currently does neither.
-- [ ] `SetText` / `TypeText` (`:4165`, `:4283`) — resolve `GetComponentInChildren<Text>()` as well as `GetComponent<Text>()`, so a Button with a child label works; and write `InputField.text` too (Flax `SetText` handles a TextBox, `FlaxActions.Ui.cs:44`).
-- [ ] `SetControlColor` (`:4251`) — same child fallback for `Image`/`Text`.
-- [ ] `SetTooltipNode` — either implement a runtime-owned tooltip store and correct the registry, or log a specific "no tooltip API in this build" warning and fix the `WordRegistry` row. Do not leave the generic node-name warning.
-- [ ] `WordRegistry.cs` — the UI rows at `:32–39`, `:144–154`, `:383–388`, `:421`, `:434–441` advertise words no code executes. Rewrite each row as the matching task below lands, and correct `show group <tag>` / `focus` / `navigate` / `set tooltip` to say what actually ships.
+- [x] `Inventory.cs:45` — `CountOf` returned 0 for every non-empty name: `!string.IsNullOrEmpty(thing) || !bag.TryGetValue(...)` is now `&&`. Verified with a headless harness (`Sword=2, Potion=1, missing=0`), so `my bag count of <thing>`, `combine`, and recipes read real counts.
+- [x] `EventRuntime.PaintList` (`:4089`) — repaints every authored row and blanks the ones past `rows.Count`, so `clear list` (and a shorter refill) leaves no stale labels. The row lookup is `<List>Row<n>`, then the legacy `<List><n>`, then a `Row<n>` child of `<List>`.
+- [x] `EventRuntime.PaintGrid` (`:4112`) — the slot lookup is `<Grid>Slot<n>`, then the legacy `<Grid><n>`, then a `Slot<n>` child; blanking the tail was already covered by the 64-slot loop.
+- [x] `EventRuntime.WireSlotButtons` (`:553`) — uses the same `FindSlotActor` lookup as painting, falls back to a child `Button`, and refuses an empty slot.
+- [x] `GridSlotClicked` — `RunEvent` (`:2171`) writes `my ClickedSlot` (the slot text) before the body, and the click listener ignores an empty slot (Flax `BindClickedCell` / `CellClickMatches`).
+- [x] `SetText` / `TypeText` (`:4486`, `:4628`) — resolve `GetComponentInChildren<Text>()` as well as `GetComponent<Text>()`, so a Button with a child label works; `SetText` also writes `InputField.text` (Flax `SetText` handles a TextBox, `FlaxActions.Ui.cs:44`).
+- [x] `SetControlColor` (`:4592`) — same child fallback for `Image`/`Text`.
+- [x] `SetTooltipNode` — `RunStatement` now logs a specific "no tooltip or hover API in this Misty build" warning instead of the generic node-name warning, and the `WordRegistry` row says the same.
+- [x] `WordRegistry.cs` — corrected `set tooltip`, `show/hide group`, `focus`/`unfocus`/`navigate`, `my ClickedRow`/`my ClickedSlot`, `clear list`, and the pressed/released/disabled/focused/text/progress/slider rows to say what actually ships. The two `row/slot clicked` trigger rows carried prose in `AltShape`, which is shape data, so the prose was removed and the shapes kept.
 - [ ] Re-test `Button.onClick.AddListener` in Play before 32c-2 depends on it. Task 48c's note (later in this file) records that it did not fire in this build; the generated API has `UiEvent` (`MistyEngine.cs:2735`), so the failure may be stale. If it still fails, 32c-2 must use 3D colliders or be deferred.
+
+**Scene naming change:** `Adventure_test.scene` now names the bag rows/slots Flax-style — `BagList1/2` → `BagListRow1/2`, `BagGrid1/2` → `BagGridSlot1/2` (and their `…Label` children/text). The legacy `<Thing><n>` names still resolve as a fallback, so an old scene keeps working. `my ClickedRow` and the list-row click trigger stay with 32c-3.
 
 #### 32a — Groups, focus & navigation
 
@@ -1287,7 +1291,7 @@ Split by fidelity — do not ship logical focus as if it were engine focus.
   - `ProgressOf` reads `Image.fillAmount` (0–1, already what the port writes);
   - `SliderOf` reads raw `Slider.value` (tolerance 1.0, Flax `Conditions.cs:1058–1066`);
   - `IsButtonDisabled` = `!Button.interactable`; decide what a missing button returns (Flax treats missing as disabled, `FlaxWorld.cs:243`).
-- [ ] `EventRuntime.SetText` — also write `InputField.text` (Flax `SetText`, `FlaxActions.Ui.cs:44–51`).
+- [x] `EventRuntime.SetText` — also write `InputField.text` (Flax `SetText`, `FlaxActions.Ui.cs:44–51`). **Landed in 32.0.**
 - [ ] `TextIs` supports `<thing> is not <value>` (Flax `Conditions.cs:381–387`).
 - [ ] Acceptance: `UiExtrasTest.events` asserts text exact/not, progress at 0.5, slider 50, and a disabled button; all parse without an `Unknown` warning.
 
@@ -1805,6 +1809,28 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 **Ordering:** 57a, 57b and 57c are done (the lost-sight edge, the typo warning, the data tables); next is the sheet, the scene and `GameFiles/EnemyStatesTest.events`, then a Play run of all three.
 
 `flank` still has no `strafe` / `orbit` / cover query anywhere in the repo, ported or planned; if the new scene needs circling, that is a new word rather than a gap in these tables.
+
+### 58. Animator parameters (drive the controller, not just force states)
+
+**Status: NOT STARTED — reviewed 2026-12-07 against `MistyEngine.cs` (`Animator`, lines 1061–1098) and the shipped `.controller` assets.** Today the sheet can only *force* a state (`play anim` → `Animator.Play(state, -1, 0)`); it cannot set or read a controller parameter, so a parameter-driven blend tree or a transition graph is unreachable from `.events`.
+
+**What the C# API actually exposes** (the whole surface — nothing else exists):
+- Read/write **parameter values by name**: `SetFloat/GetFloat`, `SetInteger/GetInteger`, `SetBool/GetBool`, `SetTrigger/ResetTrigger` → native `animatorParam(id, kind, name, …)`.
+- Drive states: `Play`, `CrossFade`, `CrossFadeInFixedTime` → native `animatorPlay(id, op, …)`; `layer -1` searches every layer (a Misty extension, not Unity).
+- **Not exposed:** parameter enumeration, state/transition/node/blend-tree introspection, current-state/clip-length (`GetCurrentAnimatorStateInfo`), `speed`, `Stop`, root motion, layer weights, `enabled` (`Animator : Component`, not `Behaviour`). A legacy `Animation`/`AnimationClip` type does not exist.
+
+**What the controller asset is** — a node graph (JSON under `My project\Assets\anim\*.controller`): `parameters`, `states` (nodes with `motion`/`blend_tree`/`speed`/`speed_parameter`/`loop`/`tag`/`machine`/`position`), `transitions` (edges), `nodes` (`entry`/`any_state`/`exit`/`up`), `default_state`. **But** `bge dragon.controller`, `New Animator Controller.controller` and `suzane animation Controller.controller` all have `"parameters": []` and `"transitions": []`, so nothing can be driven until they are authored.
+
+- [ ] 58a **Parameter verbs.** Parse + execute `set anim float "<name>" to <n>`, `set anim bool "<name>" to on|off`, `set anim integer "<name>" to <n>`, `set anim trigger "<name>"`. New `ActionVerb`(s) + `ActionSpec` fields (name, type, value) in `Actions.cs`; execution calls `Animator.Set*` in `EventRuntime.cs`; registry rows in `Parser/WordRegistry.cs`.
+- [ ] 58b **Parameter read condition.** `<actor> anim "<name>" is <value>` (or a `my anim "<name>"` value read) → `Animator.GetFloat/GetInteger/GetBool`. Guard the read: `Param(...)` throws `Missing("Animator")` when the native call returns 0, so an unknown parameter must be caught and warned, not crash the sheet.
+- [ ] 58c **Discovery/validation (optional).** Parse the actor's `.controller` JSON at load (or a `--sweep` pass in `Tools/SheetSweep`) to enumerate `parameters`/`states` and warn on an unknown name — the runtime itself has no list API.
+- [ ] 58d **Acceptance sheet.** `GameFiles/AnimParamTest.events` driving a real parameter; author at least one controller with a `speed` parameter behind a 1D blend tree (or a parameter transition) so the test proves graph behaviour, not just a call.
+- [ ] 58e **Revisit `set anim speed to <n>`.** It already parses (`Parser/EventParser.cs:1410-1418`, `WordRegistry.cs:353`) but falls through to `"action not supported yet"` (`EventRuntime.cs:3740`). With parameters exposed, decide: map speed to a declared parameter (if the controller authors one), or keep it unsupported with the current warning.
+
+**Notes / limitations**
+- The engine cannot read back state or clip length, so a parameter-driven state machine is fire-and-forget from the sheet's side; there is no `when anim … ends` from engine state (timer + `length <s>` remains the workaround).
+- Prior art: commit `d21c0ff` (reverted in `8bde64b`) added a `CharacterAnimator` that crossfaded Idle/walk/turn from `LateUpdate`; that approach needs no parameters, but a parameter/blend-tree design is the more general route and is what 58 targets.
+- Files (expected): `Actions.cs`, `EventRuntime.cs`, `Parser/EventParser.cs`, `Parser/Ast.cs`, `Parser/WordRegistry.cs`, `keywords.html`, `GameFiles/AnimParamTest.events`, plus the `.controller` asset(s).
 
 ## Open notes
 

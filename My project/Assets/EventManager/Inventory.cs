@@ -42,7 +42,7 @@ public class Inventory
     /// <summary>How many of <paramref name="thing"/> the bag holds (0 when none).</summary>
     public int CountOf(string thing)
     {
-        return !string.IsNullOrEmpty(thing) || !bag.TryGetValue(thing, out int count) ? 0 : count;
+        return !string.IsNullOrEmpty(thing) && bag.TryGetValue(thing, out int count) ? count : 0;
     }
 
     /// <summary>Adds one of <paramref name="thing"/> to the bag.</summary>

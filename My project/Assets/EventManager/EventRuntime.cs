@@ -557,9 +557,10 @@ public partial class EventRuntime
             TriggerDescriptor trigger = sheet.Triggers[i];
             if (trigger.Kind != TriggerKind.GridSlotClicked)
                 continue;
-            string slotName = trigger.Grid + trigger.Slot;
-            GameObject go = World.FindActor(slotName) as GameObject;
+            GameObject go = FindSlotActor(trigger.Grid, trigger.Slot);
             Button button = go != null ? go.GetComponent<Button>() : null;
+            if (button == null && go != null)
+                button = go.GetComponentInChildren<Button>();
             if (button == null)
                 continue;
             int slot = trigger.Slot;
@@ -567,6 +568,11 @@ public partial class EventRuntime
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(delegate
             {
+                // An empty slot answers no click (Flax's CellClickMatches), so the body can trust
+                // `my ClickedSlot` to be a real item.
+                Inventory bag = InventoryOf(sheet.Actor);
+                if (bag == null || string.IsNullOrEmpty(bag.SlotText(slot)))
+                    return;
                 sheet.PushQueue.Enqueue(new PushSignal
                 {
                     Kind = TriggerKind.GridSlotClicked,
@@ -2168,6 +2174,15 @@ public partial class EventRuntime
         if (ev.RequiredState != "" && !string.Equals(ev.RequiredState, sheet.CurrentState, System.StringComparison.OrdinalIgnoreCase))
             return;
         sheet.FiredThisTick[eventIndex] = true;
+        // `my ClickedSlot` is written on the sheet whose block runs, before the body (Flax's
+        // BindClickedCell), so the first line can read the clicked cell.
+        if (signal != null && signal.Kind == TriggerKind.GridSlotClicked &&
+            sheet.Variables != null && sheet.Actor != null)
+        {
+            Inventory bag = InventoryOf(sheet.Actor);
+            string clicked = bag != null ? bag.SlotText(signal.Slot) : "";
+            sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
+        }
         var context = new EventContext
         {
             Me = sheet.Actor,
@@ -2548,6 +2563,14 @@ public partial class EventRuntime
         if (statement is SetControlGroupNode controlGroup)
         {
             ExecuteSetControlGroup(context, controlGroup);
+            return false;
+        }
+        if (statement is SetTooltipNode tooltip)
+        {
+            // No tooltip/hover API exists in this Misty build, so name the gap instead of the
+            // generic "action not supported yet" node warning.
+            if (warnedActions.Add("tooltip"))
+                Debug.Log("EventRuntime: \"set tooltip of " + tooltip.Thing + "\" is not supported in this Misty build — there is no tooltip or hover API");
             return false;
         }
         if (statement is RawActionNode raw)
@@ -4065,13 +4088,18 @@ public partial class EventRuntime
 
     private void PaintList(EventContext context, string listName, List<string> rows)
     {
-        for (int i = 0; i < rows.Count; i++)
+        if (string.IsNullOrEmpty(listName))
+            listName = "List";
+        // Paint every authored row and blank the ones the list no longer fills: `clear list` (or a
+        // shorter refill) must not leave the old labels behind.
+        for (int i = 0; i < MaxCells; i++)
         {
-            string rowName = listName + (i + 1);
-            GameObject go = World.FindActor(rowName) as GameObject;
-            Text label = go != null ? go.GetComponentInChildren<Text>() : null;
+            GameObject go = FindRowActor(listName, i + 1);
+            if (go == null)
+                continue;
+            Text label = go.GetComponentInChildren<Text>();
             if (label != null)
-                label.text = rows[i] ?? "";
+                label.text = i < rows.Count ? (rows[i] ?? "") : "";
         }
     }
 
@@ -4085,14 +4113,55 @@ public partial class EventRuntime
     {
         if (string.IsNullOrEmpty(gridName))
             gridName = "BagGrid";
-        for (int slot = 0; slot < 64; slot++)
+        for (int slot = 0; slot < MaxCells; slot++)
         {
-            string slotName = gridName + (slot + 1);
-            GameObject go = World.FindActor(slotName) as GameObject;
-            Text label = go != null ? go.GetComponentInChildren<Text>() : null;
+            GameObject go = FindSlotActor(gridName, slot + 1);
+            if (go == null)
+                continue;
+            Text label = go.GetComponentInChildren<Text>();
             if (label != null)
                 label.text = bag.SlotText(slot + 1);
         }
+    }
+
+    /// <summary>How many authored rows/slots a runtime list or grid paints (the same cap the grid
+    /// has always used).</summary>
+    private const int MaxCells = 64;
+
+    /// <summary>The actor for row `oneBased` of `listName`: Flax's `&lt;List&gt;Row&lt;n&gt;`, then
+    /// the port's legacy `&lt;List&gt;&lt;n&gt;`, then a `Row&lt;n&gt;` child of an actor named
+    /// `&lt;List&gt;`.</summary>
+    private GameObject FindRowActor(string listName, int oneBased)
+    {
+        GameObject go = World.FindActor(listName + "Row" + oneBased) as GameObject;
+        if (go == null)
+            go = World.FindActor(listName + oneBased) as GameObject;
+        if (go == null)
+            go = FindChildActor(listName, "Row" + oneBased);
+        return go;
+    }
+
+    /// <summary>The actor for slot `oneBased` of `gridName`: `&lt;Grid&gt;Slot&lt;n&gt;`, then the
+    /// port's legacy `&lt;Grid&gt;&lt;n&gt;`, then a `Slot&lt;n&gt;` child of an actor named
+    /// `&lt;Grid&gt;`.</summary>
+    private GameObject FindSlotActor(string gridName, int oneBased)
+    {
+        GameObject go = World.FindActor(gridName + "Slot" + oneBased) as GameObject;
+        if (go == null)
+            go = World.FindActor(gridName + oneBased) as GameObject;
+        if (go == null)
+            go = FindChildActor(gridName, "Slot" + oneBased);
+        return go;
+    }
+
+    /// <summary>A direct child of the actor named `container` with this name, or null.</summary>
+    private GameObject FindChildActor(string container, string childName)
+    {
+        GameObject parent = World.FindActor(container) as GameObject;
+        if (parent == null)
+            return null;
+        Transform child = parent.transform.Find(childName);
+        return child != null ? child.gameObject : null;
     }
 
     /// <summary>
@@ -4423,11 +4492,31 @@ public partial class EventRuntime
             return;
         }
         GameObject go = ResolveActor(context, thing);
-        Text label = go != null ? go.GetComponent<Text>() : null;
+        if (go == null)
+        {
+            if (warnedActions.Add("settext:" + thing))
+                Debug.Log("EventRuntime: \"set text of " + thing + "\" needs an actor with a Text or InputField component (couldn't find one named \"" + thing + "\")");
+            return;
+        }
+        // Flax's SetText handles a TextBox as well as a label, and a Button's label usually lives
+        // on a child, so try the actor then its children, and write InputField.text too.
+        InputField field = go.GetComponent<InputField>();
+        if (field == null)
+            field = go.GetComponentInChildren<InputField>();
+        if (field != null)
+        {
+            if (reveal && !go.activeSelf)
+                go.SetActive(true);
+            field.text = text ?? "";
+            return;
+        }
+        Text label = go.GetComponent<Text>();
+        if (label == null)
+            label = go.GetComponentInChildren<Text>();
         if (label == null)
         {
             if (warnedActions.Add("settext:" + thing))
-                Debug.Log("EventRuntime: \"set text of " + thing + "\" needs an actor with a Text component (couldn't find one named \"" + thing + "\")");
+                Debug.Log("EventRuntime: \"set text of " + thing + "\" needs an actor with a Text or InputField component (couldn't find one named \"" + thing + "\")");
             return;
         }
         SetTextOnLabel(go, text, reveal);
@@ -4517,12 +4606,16 @@ public partial class EventRuntime
         }
         GameObject go = ResolveActor(context, thing);
         Image image = go != null ? go.GetComponent<Image>() : null;
+        if (image == null && go != null)
+            image = go.GetComponentInChildren<Image>();
         if (image != null)
         {
             image.color = parsed;
             return;
         }
         Text text = go != null ? go.GetComponent<Text>() : null;
+        if (text == null && go != null)
+            text = go.GetComponentInChildren<Text>();
         if (text != null)
         {
             text.color = parsed;
@@ -4542,6 +4635,8 @@ public partial class EventRuntime
         }
         GameObject go = ResolveActor(context, target);
         Text label = go != null ? go.GetComponent<Text>() : null;
+        if (label == null && go != null)
+            label = go.GetComponentInChildren<Text>();
         if (label == null)
         {
             if (warnedActions.Add("typetext:" + target))
@@ -4880,6 +4975,8 @@ public partial class EventRuntime
     private static void SetTextOnLabel(GameObject go, string text, bool reveal)
     {
         Text label = go.GetComponent<Text>();
+        if (label == null)
+            label = go.GetComponentInChildren<Text>();
         if (label == null)
             return;
         if (reveal)
