@@ -1,0 +1,8110 @@
+{
+  "objects": [
+    {
+      "components": {
+        "Audio Listener": {
+          "enabled": true
+        },
+        "Camera": {
+          "background": [
+            0.19215687,
+            0.3019608,
+            0.4745098,
+            0.0
+          ],
+          "clear_flags": "Skybox",
+          "depth": 0.0,
+          "enabled": true,
+          "far": 1000.0,
+          "fov": 60.0,
+          "near": 0.3,
+          "ortho_size": 5.0,
+          "orthographic": false,
+          "viewport": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Camera",
+            "Audio Listener"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Main Camera",
+          "tag": "MainCamera"
+        },
+        "Transform": {
+          "euler_hint": [
+            57.999634,
+            131.00073,
+            0.0
+          ],
+          "position": [
+            -18.193085,
+            21.328932,
+            18.644836
+          ],
+          "rotation": [
+            0.20104332,
+            0.79587376,
+            -0.44115677,
+            0.3626944
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Light"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Directional Light",
+          "tag": "Untagged"
+        },
+        "Light": {
+          "color": [
+            1.0,
+            0.957,
+            0.839
+          ],
+          "enabled": true,
+          "intensity": 1.0,
+          "kind": "Directional",
+          "range": 10.0,
+          "shadows": "Soft",
+          "spot_angle": 30.0
+        },
+        "Transform": {
+          "euler_hint": [
+            50.0,
+            -30.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            3.0,
+            0.0
+          ],
+          "rotation": [
+            0.4082179,
+            -0.23456971,
+            0.10938165,
+            0.87542605
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Mesh Collider",
+            "NavMesh Surface"
+          ],
+          "is_static": true,
+          "layer": 0,
+          "name": "ground",
+          "tag": "Untagged"
+        },
+        "Mesh Collider": {
+          "convex": false,
+          "enabled": true,
+          "is_trigger": false,
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Mesh Filter": {
+          "mesh": "Plane"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/brown.mat",
+          "receive_shadows": true
+        },
+        "NavMesh Surface": {
+          "agent_type": 0,
+          "center": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "collect": "All",
+          "default_area": 0,
+          "enabled": true,
+          "layer_mask": 4294967295,
+          "min_region_area": 2.0,
+          "nav_mesh_data": "Assets/Scenes/waypoints and states/NavMesh-ground.navmesh",
+          "override_tile_size": false,
+          "override_voxel_size": false,
+          "size": [
+            10.0,
+            4.0,
+            10.0
+          ],
+          "tile_size": 64,
+          "voxel_size": 0.1667
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -4.0,
+            -0.0,
+            7.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            4.0,
+            4.0,
+            4.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Waypoint",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -15.271983,
+            1.0,
+            18.929184
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/Waypoint.cs"
+            }
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Waypoint",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            4.446439,
+            1.0,
+            18.929184
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/Waypoint.cs"
+            }
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Waypoint",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            4.446439,
+            1.0,
+            -2.773714
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/Waypoint.cs"
+            }
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Waypoint",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -14.303561,
+            1.0,
+            1.7262859
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/Waypoint.cs"
+            }
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Animation": {
+          "clip": null,
+          "clips": [
+            "Assets/chars/dragon/BGE Dragon 2.07_00.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_Body_1.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_claws roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_Cycles_pose.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_dragon eye.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_dragon_fire.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_Flg 2.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_fly bone.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_foot roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_idle Pose.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_kneecap roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_kneecap roll.001.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_krallen.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_lower jaw roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_muzzle roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_neck roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_Run.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_T_R.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_tail roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_tongue roll.anim",
+            "Assets/chars/dragon/BGE Dragon 2.07_walk.anim"
+          ],
+          "enabled": true,
+          "play_automatically": true,
+          "wrap_mode": "Default"
+        },
+        "Animator": {
+          "controller": "Assets/anim/bge dragon.controller",
+          "enabled": true,
+          "keep_state_on_disable": false,
+          "speed": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Animation",
+            "Scripts",
+            "Animator",
+            "Nav Mesh Agent"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "BGE Dragon",
+          "tag": "Untagged"
+        },
+        "Nav Mesh Agent": {
+          "acceleration": 8.0,
+          "angular_speed": 120.0,
+          "auto_braking": true,
+          "base_offset": 0.0,
+          "enabled": true,
+          "height": 2.0,
+          "obstacle_avoidance": "HighQuality",
+          "priority": 50,
+          "radius": 0.5,
+          "speed": 3.5,
+          "stopping_distance": 0.0
+        },
+        "Prefab": {
+          "overrides": [
+            {
+              "component": "Animation",
+              "kind": "property",
+              "object": 0,
+              "property": "clip"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 0,
+              "property": "scale"
+            },
+            {
+              "component": "Animator",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Nav Mesh Agent",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            }
+          ],
+          "path": "Assets/chars/dragon/BGE Dragon 2.07.glb"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "BGE Dragon"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -9.0,
+            0.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "a",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4109986558432568
+        },
+        "Transform": {
+          "euler_hint": [
+            0.3955666,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            1.996279,
+            0.0
+          ],
+          "rotation": [
+            0.0034519632,
+            -0.0,
+            -0.0,
+            0.99999404
+          ],
+          "scale": [
+            0.17156063,
+            0.17156087,
+            0.17156087
+          ]
+        }
+      },
+      "parent": 7
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Skinned Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3457844081287061
+        },
+        "Skinned Mesh Renderer": {
+          "blend_shape_weights": [],
+          "bones": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176
+          ],
+          "bounds_center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "bounds_extents": [
+            88.41672,
+            88.41672,
+            88.41672
+          ],
+          "cast_shadows": true,
+          "enabled": true,
+          "materials": [
+            "Assets/chars/dragon/BGE Dragon 2.07_Game_dragon.001.mat"
+          ],
+          "mesh": "Assets/chars/dragon/BGE Dragon 2.07.glb#0",
+          "receive_shadows": true,
+          "root_bone": 12,
+          "update_when_offscreen": false
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Skinned Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.004",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3490027046801329
+        },
+        "Skinned Mesh Renderer": {
+          "blend_shape_weights": [],
+          "bones": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176
+          ],
+          "bounds_center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "bounds_extents": [
+            76.78381,
+            76.78381,
+            76.78381
+          ],
+          "cast_shadows": true,
+          "enabled": true,
+          "materials": [
+            "Assets/chars/dragon/BGE Dragon 2.07_Game_dragon.mat"
+          ],
+          "mesh": "Assets/chars/dragon/BGE Dragon 2.07.glb#1",
+          "receive_shadows": true,
+          "root_bone": 12,
+          "update_when_offscreen": false
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 9
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Skinned Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.004 (1)",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 311281524372995
+        },
+        "Skinned Mesh Renderer": {
+          "blend_shape_weights": [],
+          "bones": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108,
+            109,
+            110,
+            111,
+            112,
+            113,
+            114,
+            115,
+            116,
+            117,
+            118,
+            119,
+            120,
+            121,
+            122,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176
+          ],
+          "bounds_center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "bounds_extents": [
+            27.596668,
+            27.596668,
+            27.596668
+          ],
+          "cast_shadows": true,
+          "enabled": true,
+          "materials": [
+            "Assets/chars/dragon/BGE Dragon 2.07_EYES.mat"
+          ],
+          "mesh": "Assets/chars/dragon/BGE Dragon 2.07.glb#2",
+          "receive_shadows": true,
+          "root_bone": 12,
+          "update_when_offscreen": false
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 9
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Arm_Cont_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2587698292532703
+        },
+        "Transform": {
+          "euler_hint": [
+            89.99888,
+            69.10874,
+            69.10876
+          ],
+          "position": [
+            -4.4082394,
+            -10.414299,
+            19.733194
+          ],
+          "rotation": [
+            0.7071043,
+            5.799944e-06,
+            7.119467e-06,
+            0.7071092
+          ],
+          "scale": [
+            1.0,
+            0.9999998,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Arm_Cont_L.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1963311529165500
+        },
+        "Transform": {
+          "euler_hint": [
+            89.60444,
+            0.00034866502,
+            0.00034865673
+          ],
+          "position": [
+            -4.408246,
+            -10.414275,
+            26.887989
+          ],
+          "rotation": [
+            0.7046617,
+            1.4904492e-08,
+            1.4801947e-08,
+            0.7095434
+          ],
+          "scale": [
+            0.99999976,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Arm_Cont_L.002",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8282164858010905
+        },
+        "Transform": {
+          "euler_hint": [
+            89.60444,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.02499961,
+            -4.1562686,
+            25.41113
+          ],
+          "rotation": [
+            0.7046617,
+            -1.0969732e-25,
+            -2.2579068e-26,
+            0.7095434
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Arm_Cont_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 670609490789435
+        },
+        "Transform": {
+          "euler_hint": [
+            -89.99974,
+            91.50915,
+            91.50915
+          ],
+          "position": [
+            4.392737,
+            -10.414299,
+            19.73319
+          ],
+          "rotation": [
+            1.5997492e-06,
+            0.7071068,
+            0.7071068,
+            1.5997593e-06
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Arm_Cont_R.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7095996518141025
+        },
+        "Transform": {
+          "euler_hint": [
+            89.60444,
+            0.00059600786,
+            0.0005959937
+          ],
+          "position": [
+            4.3927426,
+            -10.414276,
+            26.887985
+          ],
+          "rotation": [
+            0.7046617,
+            2.5477734e-08,
+            2.5302445e-08,
+            0.7095434
+          ],
+          "scale": [
+            0.99999976,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2924947555837358
+        },
+        "Transform": {
+          "euler_hint": [
+            -19.612593,
+            0.0,
+            179.99979
+          ],
+          "position": [
+            -4.3546963,
+            -5.819201,
+            -3.4950917
+          ],
+          "rotation": [
+            -2.4048794e-07,
+            0.1703178,
+            0.9853892,
+            1.6671655e-06
+          ],
+          "scale": [
+            1.0,
+            0.9999998,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6831106657915921
+        },
+        "Transform": {
+          "euler_hint": [
+            66.264,
+            0.0,
+            -1.5320987
+          ],
+          "position": [
+            1.0908735,
+            5.7549334,
+            1.6215318
+          ],
+          "rotation": [
+            0.5465209,
+            0.00730811,
+            -0.011196377,
+            0.8373388
+          ],
+          "scale": [
+            0.9999999,
+            0.9999999,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 17
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_S_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5712462517053213
+        },
+        "Transform": {
+          "euler_hint": [
+            8.175574,
+            0.22038695,
+            3.8694754
+          ],
+          "position": [
+            -7.623108e-06,
+            0.00022603944,
+            -4.36572e-05
+          ],
+          "rotation": [
+            0.07130884,
+            -0.0004894003,
+            0.033538155,
+            0.9968902
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 18
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_S_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4465422714150019
+        },
+        "Transform": {
+          "euler_hint": [
+            -8.792848,
+            0.35946682,
+            -6.605812
+          ],
+          "position": [
+            -4.7078356e-07,
+            1.189952,
+            8.6644195e-07
+          ],
+          "rotation": [
+            -0.076709285,
+            -0.0012940249,
+            -0.057204783,
+            0.9954103
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 19
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_S_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6650067937057852
+        },
+        "Transform": {
+          "euler_hint": [
+            -2.713495,
+            -0.20227009,
+            2.6834943
+          ],
+          "position": [
+            -1.2945384e-07,
+            1.6295335,
+            -1.6877857e-07
+          ],
+          "rotation": [
+            -0.02371229,
+            -0.0012097341,
+            0.023367383,
+            0.99944496
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 20
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7740711672916014
+        },
+        "Transform": {
+          "euler_hint": [
+            66.57424,
+            -0.00078787573,
+            2.2496016
+          ],
+          "position": [
+            0.11187483,
+            5.7621613,
+            1.7246996
+          ],
+          "rotation": [
+            0.54872906,
+            -0.010779493,
+            0.016413273,
+            0.83576965
+          ],
+          "scale": [
+            0.9999999,
+            0.99999994,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 17
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_M_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1267107116424299
+        },
+        "Transform": {
+          "euler_hint": [
+            3.343817,
+            -0.13150679,
+            1.7696927
+          ],
+          "position": [
+            5.9921003e-05,
+            1.14711e-05,
+            -0.00016278401
+          ],
+          "rotation": [
+            0.029154958,
+            -0.0015975512,
+            0.0154697625,
+            0.9994539
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            0.9999998
+          ]
+        }
+      },
+      "parent": 22
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_M_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7986507229708542
+        },
+        "Transform": {
+          "euler_hint": [
+            -2.5700533,
+            0.18232968,
+            -1.5584521
+          ],
+          "position": [
+            -1.5762635e-07,
+            1.5480106,
+            9.613723e-08
+          ],
+          "rotation": [
+            -0.022445599,
+            0.0012855928,
+            -0.013560525,
+            0.9996553
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 23
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_M_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2498864899246410
+        },
+        "Transform": {
+          "euler_hint": [
+            -3.3487666,
+            0.14355446,
+            -1.4473268
+          ],
+          "position": [
+            -6.2864274e-09,
+            2.021836,
+            -4.1650492e-07
+          ],
+          "rotation": [
+            -0.029232807,
+            0.0008830747,
+            -0.01258797,
+            0.999493
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 24
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8253828977608678
+        },
+        "Transform": {
+          "euler_hint": [
+            66.88295,
+            -0.0030623889,
+            6.417977
+          ],
+          "position": [
+            -0.75899726,
+            5.7803836,
+            1.4688915
+          ],
+          "rotation": [
+            0.5502196,
+            -0.030870968,
+            0.046725605,
+            0.8331399
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 17
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_Z_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4126698716921069
+        },
+        "Transform": {
+          "euler_hint": [
+            4.9001102,
+            -0.5516558,
+            3.1408584
+          ],
+          "position": [
+            3.9752107e-05,
+            -6.957725e-05,
+            -7.850924e-05
+          ],
+          "rotation": [
+            0.042600133,
+            -0.00597942,
+            0.027586078,
+            0.9986934
+          ],
+          "scale": [
+            1.0000002,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 26
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_Z_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5133610153561275
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.006475,
+            0.67706573,
+            -3.5895805
+          ],
+          "position": [
+            -1.1967495e-07,
+            1.4413805,
+            5.8507794e-08
+          ],
+          "rotation": [
+            -0.035123147,
+            0.0048071737,
+            -0.031093758,
+            0.9988876
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 27
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_Z_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3544833564395187
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.3021154,
+            0.4547165,
+            -1.1433667
+          ],
+          "position": [
+            4.8754737e-07,
+            1.9177264,
+            6.550181e-08
+          ],
+          "rotation": [
+            -0.037571624,
+            0.0035906483,
+            -0.009821548,
+            0.9992392
+          ],
+          "scale": [
+            0.99999994,
+            0.99999976,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 28
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_4_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4890431937528133
+        },
+        "Transform": {
+          "euler_hint": [
+            52.33351,
+            -10.848125,
+            19.922571
+          ],
+          "position": [
+            -1.4486766,
+            4.0977736,
+            -0.23736808
+          ],
+          "rotation": [
+            0.41771683,
+            -0.15950109,
+            0.19561563,
+            0.8728154
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 17
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_D_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6231721690441417
+        },
+        "Transform": {
+          "euler_hint": [
+            13.212411,
+            38.43421,
+            15.180719
+          ],
+          "position": [
+            -2.9541552e-05,
+            1.257658e-05,
+            -1.1891127e-05
+          ],
+          "rotation": [
+            0.1508708,
+            0.30974877,
+            0.086366154,
+            0.9347912
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 30
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_D_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8105307730311230
+        },
+        "Transform": {
+          "euler_hint": [
+            -17.937199,
+            -47.56446,
+            -0.37656528
+          ],
+          "position": [
+            -1.1920929e-07,
+            1.1724052,
+            1.7881393e-07
+          ],
+          "rotation": [
+            -0.14134571,
+            -0.39879787,
+            -0.065835714,
+            0.9036854
+          ],
+          "scale": [
+            1.0,
+            0.9999999,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 31
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_D_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5922305334469717
+        },
+        "Transform": {
+          "euler_hint": [
+            -13.905836,
+            2.3400104,
+            -0.3733556
+          ],
+          "position": [
+            -1.3411045e-07,
+            1.2496607,
+            -5.736947e-07
+          ],
+          "rotation": [
+            -0.121093854,
+            0.019874426,
+            -0.00076171674,
+            0.99244183
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 32
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_L.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8366429580134294
+        },
+        "Transform": {
+          "euler_hint": [
+            89.60447,
+            -0.00046297396,
+            -0.00046746773
+          ],
+          "position": [
+            -4.3547087,
+            -5.8610783,
+            -9.559888
+          ],
+          "rotation": [
+            0.7046619,
+            7.911956e-09,
+            -4.7546404e-08,
+            0.7095432
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Leg_Cont_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5797226247277649
+        },
+        "Transform": {
+          "euler_hint": [
+            -1.2059196,
+            179.99739,
+            -179.99998
+          ],
+          "position": [
+            1.1873058e-05,
+            6.06494,
+            -9.0206295e-06
+          ],
+          "rotation": [
+            -0.9999446,
+            -1.9600336e-07,
+            -2.2775093e-05,
+            0.01052344
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 34
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8255355842545240
+        },
+        "Transform": {
+          "euler_hint": [
+            -19.612593,
+            -0.0005896497,
+            -179.9996
+          ],
+          "position": [
+            4.339196,
+            -5.819197,
+            -3.4950912
+          ],
+          "rotation": [
+            4.489536e-06,
+            -0.1703178,
+            -0.9853892,
+            2.4847186e-06
+          ],
+          "scale": [
+            1.0,
+            0.9999998,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8153061754574835
+        },
+        "Transform": {
+          "euler_hint": [
+            7.1505136,
+            85.16505,
+            66.07544
+          ],
+          "position": [
+            -1.0908884,
+            5.754936,
+            1.6215205
+          ],
+          "rotation": [
+            0.40667784,
+            0.5411082,
+            0.3652717,
+            0.6390554
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 36
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_S_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 750261128980986
+        },
+        "Transform": {
+          "euler_hint": [
+            8.17559,
+            -81.73216,
+            -3.8696122
+          ],
+          "position": [
+            4.6965666e-05,
+            7.246435e-05,
+            -5.1959883e-05
+          ],
+          "rotation": [
+            0.07591213,
+            -0.6504366,
+            0.021147184,
+            0.75546175
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 37
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_S_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6174101937334041
+        },
+        "Transform": {
+          "euler_hint": [
+            -8.792773,
+            -0.35956535,
+            6.6057515
+          ],
+          "position": [
+            -3.1595118e-07,
+            1.1899542,
+            -1.5631394e-07
+          ],
+          "rotation": [
+            -0.07670869,
+            0.0012930905,
+            0.05720419,
+            0.9954104
+          ],
+          "scale": [
+            0.99999994,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 38
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_S_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2622773607562857
+        },
+        "Transform": {
+          "euler_hint": [
+            -2.7135272,
+            0.20233308,
+            -2.6834483
+          ],
+          "position": [
+            -2.6868656e-07,
+            1.6295319,
+            -1.1550583e-08
+          ],
+          "rotation": [
+            -0.023712585,
+            0.0012102864,
+            -0.02336697,
+            0.99944496
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 39
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7600149104880005
+        },
+        "Transform": {
+          "euler_hint": [
+            -30.107475,
+            -102.08525,
+            -62.664017
+          ],
+          "position": [
+            -0.111890204,
+            5.7621646,
+            1.7246972
+          ],
+          "rotation": [
+            0.25099435,
+            -0.72633463,
+            -0.4882365,
+            0.41360003
+          ],
+          "scale": [
+            0.99999976,
+            0.9999996,
+            0.99999976
+          ]
+        }
+      },
+      "parent": 36
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_M_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4164595946176223
+        },
+        "Transform": {
+          "euler_hint": [
+            3.3437893,
+            122.290764,
+            -1.7687234
+          ],
+          "position": [
+            -7.437874e-05,
+            -6.582402e-05,
+            -5.4281663e-06
+          ],
+          "rotation": [
+            0.0005658734,
+            0.8755872,
+            -0.03299591,
+            0.48193157
+          ],
+          "scale": [
+            0.9999999,
+            0.9999998,
+            1.0
+          ]
+        }
+      },
+      "parent": 41
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_M_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4337499260723431
+        },
+        "Transform": {
+          "euler_hint": [
+            -2.570097,
+            -0.18016687,
+            1.5572215
+          ],
+          "position": [
+            8.22125e-07,
+            1.5480086,
+            -8.325151e-08
+          ],
+          "rotation": [
+            -0.022445709,
+            -0.0012669609,
+            0.013550212,
+            0.9996555
+          ],
+          "scale": [
+            0.9999999,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 42
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_M_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4143349575341469
+        },
+        "Transform": {
+          "euler_hint": [
+            -3.3488147,
+            -0.1446522,
+            1.4481605
+          ],
+          "position": [
+            5.844049e-08,
+            2.0218332,
+            -5.3467375e-07
+          ],
+          "rotation": [
+            -0.029233353,
+            -0.00089243153,
+            0.012594961,
+            0.9994929
+          ],
+          "scale": [
+            0.9999998,
+            0.9999998,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 43
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 932250105272916
+        },
+        "Transform": {
+          "euler_hint": [
+            -19.907412,
+            105.80246,
+            65.48407
+          ],
+          "position": [
+            0.7589846,
+            5.7803855,
+            1.4688977
+          ],
+          "rotation": [
+            0.33719593,
+            0.7171634,
+            0.4372912,
+            0.4251494
+          ],
+          "scale": [
+            0.99999994,
+            0.9999999,
+            0.9999998
+          ]
+        }
+      },
+      "parent": 36
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_Z_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 582347522354796
+        },
+        "Transform": {
+          "euler_hint": [
+            4.90013,
+            -113.88385,
+            -3.1404607
+          ],
+          "position": [
+            1.0263175e-05,
+            -7.09258e-05,
+            4.9583614e-06
+          ],
+          "rotation": [
+            0.0462555,
+            -0.83639854,
+            0.02088102,
+            0.5457673
+          ],
+          "scale": [
+            1.0,
+            0.9999998,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 45
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_Z_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6426160231351598
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.006432,
+            -0.67791873,
+            3.5894601
+          ],
+          "position": [
+            -5.7742e-08,
+            1.4413785,
+            3.4739423e-07
+          ],
+          "rotation": [
+            -0.035123,
+            -0.0048146583,
+            0.031092444,
+            0.99888766
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 46
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_Z_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2842754271954613
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.3021326,
+            -0.4543719,
+            1.1435082
+          ],
+          "position": [
+            -4.377216e-08,
+            1.917732,
+            4.642734e-07
+          ],
+          "rotation": [
+            -0.037571747,
+            -0.003587595,
+            0.009822895,
+            0.99923927
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 47
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_C_4_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5383611361908741
+        },
+        "Transform": {
+          "euler_hint": [
+            -21.094921,
+            141.15874,
+            51.99289
+          ],
+          "position": [
+            1.4486797,
+            4.0977745,
+            -0.23735464
+          ],
+          "rotation": [
+            0.3516859,
+            0.860036,
+            0.29844567,
+            0.21814053
+          ],
+          "scale": [
+            1.0,
+            0.99999976,
+            1.0
+          ]
+        }
+      },
+      "parent": 36
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_D_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1747320268879889
+        },
+        "Transform": {
+          "euler_hint": [
+            18.369808,
+            -95.04422,
+            8.106848
+          ],
+          "position": [
+            -1.41114e-05,
+            1.2040138e-05,
+            3.2663345e-05
+          ],
+          "rotation": [
+            0.05605778,
+            -0.73387986,
+            0.16455516,
+            0.6566578
+          ],
+          "scale": [
+            1.0000002,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 49
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_D_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3596456530896978
+        },
+        "Transform": {
+          "euler_hint": [
+            1.6876242,
+            72.87626,
+            -17.86399
+          ],
+          "position": [
+            -1.1920929e-07,
+            1.1724088,
+            4.172325e-07
+          ],
+          "rotation": [
+            -0.08050458,
+            0.58852756,
+            -0.13353553,
+            0.7932986
+          ],
+          "scale": [
+            0.9999999,
+            0.9999999,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 50
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_D_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3725948297822792
+        },
+        "Transform": {
+          "euler_hint": [
+            13.830818,
+            76.27291,
+            -1.5095901
+          ],
+          "position": [
+            -3.2410026e-07,
+            1.2496607,
+            1.1920929e-07
+          ],
+          "rotation": [
+            0.086618684,
+            0.61423826,
+            -0.084633276,
+            0.7797729
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 51
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "back_food_R.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 561334346398254
+        },
+        "Transform": {
+          "euler_hint": [
+            89.60442,
+            0.00082240446,
+            0.00082238484
+          ],
+          "position": [
+            4.3392067,
+            -5.8610783,
+            -9.559888
+          ],
+          "rotation": [
+            0.70466167,
+            3.515649e-08,
+            3.4914606e-08,
+            0.70954347
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Leg_Cont_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7271568775077867
+        },
+        "Transform": {
+          "euler_hint": [
+            -1.2059603,
+            179.99739,
+            -179.99998
+          ],
+          "position": [
+            -1.0865267e-05,
+            6.0649395,
+            -9.452181e-06
+          ],
+          "rotation": [
+            -0.9999446,
+            -1.5828205e-07,
+            -2.277867e-05,
+            0.010523796
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 53
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Bone.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4197910347304232
+        },
+        "Transform": {
+          "euler_hint": [
+            0.39553195,
+            180.0,
+            0.0
+          ],
+          "position": [
+            -0.0012439318,
+            26.57797,
+            15.770757
+          ],
+          "rotation": [
+            -7.3305976e-08,
+            0.99999404,
+            -0.0034516605,
+            2.4520532e-09
+          ],
+          "scale": [
+            1.0,
+            1.0000002,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Bone.002",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6482775362665134
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.39560202,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.13472272,
+            19.947128,
+            33.557575
+          ],
+          "rotation": [
+            -0.0034522722,
+            3.0299635e-08,
+            1.3704854e-09,
+            0.99999404
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Bone.004",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 855798260601967
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.3955679,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0077487607,
+            15.212205,
+            31.241959
+          ],
+          "rotation": [
+            -0.0034519744,
+            3.0190822e-28,
+            -9.2946063e-26,
+            0.99999404
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_Target_Kopf.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7007131099208881
+        },
+        "Transform": {
+          "euler_hint": [
+            89.9999,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -1.4482066e-07,
+            5.076223e-06,
+            -2.5053933
+          ],
+          "rotation": [
+            0.70710737,
+            4.6940357e-08,
+            6.198551e-09,
+            0.7071063
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 57
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_Target_Kopf",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1138575628947736
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.068552166,
+            -179.94406,
+            0.0
+          ],
+          "position": [
+            3.2696335e-10,
+            -0.14647727,
+            -0.0010010649
+          ],
+          "rotation": [
+            3.1589153e-07,
+            -0.9999997,
+            -0.00059823075,
+            0.00048811827
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 58
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cont_tail.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 513259151483197
+        },
+        "Transform": {
+          "euler_hint": [
+            -89.99999,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0077510797,
+            -6.6957726,
+            -68.55109
+          ],
+          "rotation": [
+            -0.7071068,
+            2.1817022e-26,
+            -5.1475722e-26,
+            0.7071068
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cont_tail",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 440901961289024
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.313226e-10,
+            -0.011585873,
+            -1.6801529
+          ],
+          "rotation": [
+            -2.3283064e-10,
+            5.172482e-26,
+            -1.009742e-28,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 60
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cont_tail.002",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 437640869113062
+        },
+        "Transform": {
+          "euler_hint": [
+            -89.99999,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0077510797,
+            -9.345385,
+            -68.53281
+          ],
+          "rotation": [
+            -0.7071068,
+            2.1817022e-26,
+            -5.1475722e-26,
+            0.7071068
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Hand_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7745839679961417
+        },
+        "Transform": {
+          "euler_hint": [
+            87.71127,
+            179.99976,
+            179.99974
+          ],
+          "position": [
+            -4.4082394,
+            -10.4143,
+            19.733177
+          ],
+          "rotation": [
+            0.7210878,
+            1.549846e-07,
+            -3.1809986e-08,
+            0.6928437
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1945449221145753
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.055428304,
+            179.99973,
+            -7.5699368
+          ],
+          "position": [
+            -0.9561536,
+            1.8232031,
+            0.28966838
+          ],
+          "rotation": [
+            -0.066012114,
+            0.9978187,
+            0.00048249704,
+            3.421374e-05
+          ],
+          "scale": [
+            0.9999999,
+            0.9999995,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_S_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7225002174971897
+        },
+        "Transform": {
+          "euler_hint": [
+            18.94048,
+            2.6145055,
+            -1.5206914
+          ],
+          "position": [
+            0.012583474,
+            0.0017170794,
+            0.00029804299
+          ],
+          "rotation": [
+            0.16417937,
+            0.024683814,
+            -0.016839242,
+            0.9859779
+          ],
+          "scale": [
+            0.9999999,
+            0.9999998,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 64
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_S_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 82359530940168
+        },
+        "Transform": {
+          "euler_hint": [
+            -16.69247,
+            -2.8843865,
+            2.759871
+          ],
+          "position": [
+            -4.582107e-07,
+            0.9157096,
+            1.0026233e-06
+          ],
+          "rotation": [
+            -0.14566629,
+            -0.021400062,
+            0.02016724,
+            0.9888967
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 65
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_S_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5127178654586471
+        },
+        "Transform": {
+          "euler_hint": [
+            -12.862339,
+            -1.6507586,
+            1.2844132
+          ],
+          "position": [
+            -1.0209624e-07,
+            1.1488678,
+            7.2686817e-09
+          ],
+          "rotation": [
+            -0.11215133,
+            -0.013058224,
+            0.00952329,
+            0.9935597
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 66
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5078472813367506
+        },
+        "Transform": {
+          "euler_hint": [
+            1.424517,
+            -179.9996,
+            0.8731867
+          ],
+          "position": [
+            -0.18596336,
+            1.9042062,
+            0.24403328
+          ],
+          "rotation": [
+            0.007619286,
+            0.9998937,
+            -0.012430602,
+            9.12609e-05
+          ],
+          "scale": [
+            1.0,
+            0.99999964,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_M_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2432017970093649
+        },
+        "Transform": {
+          "euler_hint": [
+            12.342747,
+            -0.19142516,
+            -0.95998317
+          ],
+          "position": [
+            0.012744711,
+            -0.00020236894,
+            -5.4112847e-05
+          ],
+          "rotation": [
+            0.10751262,
+            -0.00076017523,
+            -0.008149199,
+            0.99417007
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 68
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_M_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1090526355309989
+        },
+        "Transform": {
+          "euler_hint": [
+            -9.411146,
+            -0.010438285,
+            1.603481
+          ],
+          "position": [
+            2.6338967e-09,
+            1.1436106,
+            5.694942e-07
+          ],
+          "rotation": [
+            -0.08202869,
+            0.0010571104,
+            0.013937921,
+            0.99653196
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 69
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_M_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8957081345941522
+        },
+        "Transform": {
+          "euler_hint": [
+            -13.002803,
+            0.35452375,
+            -0.24149811
+          ],
+          "position": [
+            1.9429717e-07,
+            1.3875613,
+            1.5115074e-07
+          ],
+          "rotation": [
+            -0.11323321,
+            0.0028352735,
+            -0.0017436019,
+            0.9935629
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0000002
+          ]
+        }
+      },
+      "parent": 70
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5049641166068235
+        },
+        "Transform": {
+          "euler_hint": [
+            0.14030945,
+            179.99997,
+            8.712789
+          ],
+          "position": [
+            0.54734904,
+            1.7379194,
+            0.3029077
+          ],
+          "rotation": [
+            0.07596013,
+            0.9971101,
+            -0.0012208825,
+            9.314619e-05
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_Z_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5675042167934134
+        },
+        "Transform": {
+          "euler_hint": [
+            11.054012,
+            -1.7156814,
+            0.042822648
+          ],
+          "position": [
+            4.1866675e-05,
+            -3.1204894e-05,
+            -1.0698758e-06
+          ],
+          "rotation": [
+            0.09629855,
+            -0.014937969,
+            0.001813906,
+            0.9952388
+          ],
+          "scale": [
+            0.99999994,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 72
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_Z_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2207452494788485
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.105283,
+            0.6450154,
+            0.0814404
+          ],
+          "position": [
+            -4.4330955e-07,
+            1.0773013,
+            -1.0463373e-07
+          ],
+          "rotation": [
+            -0.035813116,
+            0.0056506335,
+            0.0009118445,
+            0.99934214
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 73
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_Z_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2954075514319168
+        },
+        "Transform": {
+          "euler_hint": [
+            -19.383228,
+            3.2038975,
+            -1.5984671
+          ],
+          "position": [
+            2.0861626e-07,
+            1.3788635,
+            5.764814e-07
+          ],
+          "rotation": [
+            -0.16864735,
+            0.025206683,
+            -0.009038618,
+            0.98531264
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 74
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_4_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4786375478143663
+        },
+        "Transform": {
+          "euler_hint": [
+            -3.567183,
+            179.99998,
+            47.58012
+          ],
+          "position": [
+            1.0492405,
+            0.7782871,
+            0.39010605
+          ],
+          "rotation": [
+            -0.40319115,
+            -0.91458637,
+            -0.028479902,
+            0.01255512
+          ],
+          "scale": [
+            0.99999994,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_D_1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2083369362946280
+        },
+        "Transform": {
+          "euler_hint": [
+            14.780054,
+            -16.783974,
+            -2.0660748
+          ],
+          "position": [
+            0.006235473,
+            0.03457559,
+            0.0046203407
+          ],
+          "rotation": [
+            0.12983449,
+            -0.14241476,
+            0.0010810547,
+            0.9812542
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 76
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_D_2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3600200075611012
+        },
+        "Transform": {
+          "euler_hint": [
+            -10.619198,
+            11.892205,
+            -1.1124367
+          ],
+          "position": [
+            -2.875924e-06,
+            0.6215731,
+            9.2773917e-07
+          ],
+          "rotation": [
+            -0.093036525,
+            0.10225003,
+            -2.8266491e-05,
+            0.9903985
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 77
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_D_3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2933322219553716
+        },
+        "Transform": {
+          "euler_hint": [
+            -14.625989,
+            16.66636,
+            -4.4933724
+          ],
+          "position": [
+            -1.3620593e-08,
+            0.63274544,
+            2.9964576e-07
+          ],
+          "rotation": [
+            -0.13148414,
+            0.13870248,
+            -0.020038817,
+            0.98136234
+          ],
+          "scale": [
+            1.0,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 78
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Hand_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4708210033527716
+        },
+        "Transform": {
+          "euler_hint": [
+            87.71127,
+            179.99968,
+            179.99968
+          ],
+          "position": [
+            4.392737,
+            -10.4143,
+            19.733177
+          ],
+          "rotation": [
+            0.7210878,
+            7.328322e-08,
+            7.627068e-08,
+            0.6928437
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 976064723729875
+        },
+        "Transform": {
+          "euler_hint": [
+            7.031709,
+            111.437935,
+            2.8109493
+          ],
+          "position": [
+            0.95615184,
+            1.8232044,
+            0.28966665
+          ],
+          "rotation": [
+            0.05475964,
+            0.8236343,
+            -0.036867168,
+            0.5632661
+          ],
+          "scale": [
+            0.9999999,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 80
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_S_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2467662018808919
+        },
+        "Transform": {
+          "euler_hint": [
+            18.940348,
+            66.12421,
+            1.5207111
+          ],
+          "position": [
+            -0.0042823553,
+            0.0017234348,
+            0.0118300915
+          ],
+          "rotation": [
+            0.14502153,
+            0.53623545,
+            -0.078783326,
+            0.82777625
+          ],
+          "scale": [
+            0.99999994,
+            0.9999998,
+            1.0
+          ]
+        }
+      },
+      "parent": 81
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_S_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8050485020186969
+        },
+        "Transform": {
+          "euler_hint": [
+            -16.69245,
+            2.8843396,
+            -2.7598464
+          ],
+          "position": [
+            2.3841858e-07,
+            0.91570735,
+            7.4363925e-08
+          ],
+          "rotation": [
+            -0.1456661,
+            0.021399695,
+            -0.020167097,
+            0.9888967
+          ],
+          "scale": [
+            0.99999994,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 82
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_S_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8739595168429102
+        },
+        "Transform": {
+          "euler_hint": [
+            -12.862321,
+            1.650692,
+            -1.2844484
+          ],
+          "position": [
+            7.6869037e-07,
+            1.1488621,
+            1.2081e-07
+          ],
+          "rotation": [
+            -0.11215116,
+            0.013057614,
+            -0.009523664,
+            0.9935597
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 83
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 616705742612653
+        },
+        "Transform": {
+          "euler_hint": [
+            -1.4062053,
+            -1.1827278,
+            0.90238947
+          ],
+          "position": [
+            0.18596257,
+            1.9042075,
+            0.24403472
+          ],
+          "rotation": [
+            -0.012351383,
+            -0.01022334,
+            0.007747093,
+            0.9998415
+          ],
+          "scale": [
+            1.0,
+            0.9999998,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 80
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_M_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5155045029421430
+        },
+        "Transform": {
+          "euler_hint": [
+            12.34273,
+            -178.62636,
+            0.96000403
+          ],
+          "position": [
+            0.012667019,
+            -0.00022866204,
+            -0.00020884722
+          ],
+          "rotation": [
+            -0.0070397947,
+            -0.99410933,
+            0.10759083,
+            0.01101647
+          ],
+          "scale": [
+            1.0,
+            1.0000002,
+            1.0
+          ]
+        }
+      },
+      "parent": 85
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_M_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6256461301519152
+        },
+        "Transform": {
+          "euler_hint": [
+            -9.411454,
+            0.010708023,
+            -1.6035156
+          ],
+          "position": [
+            2.8107024e-07,
+            1.1436188,
+            1.2445321e-06
+          ],
+          "rotation": [
+            -0.082031414,
+            -0.0010548271,
+            -0.013938026,
+            0.9965317
+          ],
+          "scale": [
+            0.99999994,
+            0.9999999,
+            0.9999998
+          ]
+        }
+      },
+      "parent": 86
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_M_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7306020059877345
+        },
+        "Transform": {
+          "euler_hint": [
+            -13.002818,
+            -0.35468382,
+            0.24229202
+          ],
+          "position": [
+            5.220063e-07,
+            1.3875624,
+            2.755969e-07
+          ],
+          "rotation": [
+            -0.11323336,
+            -0.0028358763,
+            0.0017503267,
+            0.9935629
+          ],
+          "scale": [
+            0.9999999,
+            0.9999999,
+            0.9999998
+          ]
+        }
+      },
+      "parent": 87
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8289546776115583
+        },
+        "Transform": {
+          "euler_hint": [
+            -7.235583,
+            55.013542,
+            4.868763
+          ],
+          "position": [
+            -0.5473491,
+            1.7379205,
+            0.3029075
+          ],
+          "rotation": [
+            -0.036338583,
+            0.4628943,
+            0.066715404,
+            0.883152
+          ],
+          "scale": [
+            0.9999998,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 80
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_Z_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1408222953110952
+        },
+        "Transform": {
+          "euler_hint": [
+            11.054003,
+            126.40495,
+            -0.04265315
+          ],
+          "position": [
+            2.3901463e-05,
+            -5.6155026e-05,
+            4.0471554e-05
+          ],
+          "rotation": [
+            0.043091785,
+            0.8884716,
+            -0.08613817,
+            0.44871098
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 89
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_Z_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6608701900388743
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.1054306,
+            -0.645439,
+            -0.08141535
+          ],
+          "position": [
+            -2.7008355e-07,
+            1.0773041,
+            7.037879e-07
+          ],
+          "rotation": [
+            -0.0358144,
+            -0.005654321,
+            -0.0009117657,
+            0.9993421
+          ],
+          "scale": [
+            0.99999994,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 90
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_Z_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8892046331614566
+        },
+        "Transform": {
+          "euler_hint": [
+            -19.383345,
+            -3.2037425,
+            1.5984777
+          ],
+          "position": [
+            7.8137964e-07,
+            1.3788658,
+            2.4961628e-07
+          ],
+          "rotation": [
+            -0.16864833,
+            -0.025205316,
+            0.0090389075,
+            0.9853125
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 91
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_food_C_4_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 677751552150287
+        },
+        "Transform": {
+          "euler_hint": [
+            15.826897,
+            -161.78792,
+            -45.59065
+          ],
+          "position": [
+            -1.04924,
+            0.77828795,
+            0.39010358
+          ],
+          "rotation": [
+            0.39900172,
+            -0.89316595,
+            0.06459095,
+            0.19718091
+          ],
+          "scale": [
+            0.99999994,
+            0.99999994,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 80
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_D_1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6172449839923244
+        },
+        "Transform": {
+          "euler_hint": [
+            14.779868,
+            -9.688485,
+            2.0659032
+          ],
+          "position": [
+            -0.007656142,
+            0.034550745,
+            0.0013503432
+          ],
+          "rotation": [
+            0.12663138,
+            -0.08604267,
+            0.02867379,
+            0.98779505
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 93
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_D_2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7061028722453955
+        },
+        "Transform": {
+          "euler_hint": [
+            -10.618984,
+            -11.891957,
+            1.1125121
+          ],
+          "position": [
+            2.1010637e-06,
+            0.6215765,
+            2.4464316e-07
+          ],
+          "rotation": [
+            -0.09303475,
+            -0.10224787,
+            2.9312152e-05,
+            0.9903989
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 94
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "front_D_3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6432188484397908
+        },
+        "Transform": {
+          "euler_hint": [
+            -14.625345,
+            -16.666794,
+            4.4948525
+          ],
+          "position": [
+            -2.7804635e-06,
+            0.6327521,
+            3.6114216e-07
+          ],
+          "rotation": [
+            -0.13148052,
+            -0.13870482,
+            0.020051824,
+            0.9813622
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 95
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Helper_Bone",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6035605490677410
+        },
+        "Transform": {
+          "euler_hint": [
+            -89.99992,
+            -180.0,
+            0.0
+          ],
+          "position": [
+            -4.594204,
+            -9.178769,
+            22.267778
+          ],
+          "rotation": [
+            4.6479354e-07,
+            -0.7071068,
+            -0.7071068,
+            4.6479354e-07
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "pelvic_2",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2743906682345151
+        },
+        "Transform": {
+          "euler_hint": [
+            -77.875374,
+            179.99998,
+            0.0
+          ],
+          "position": [
+            -0.0077513508,
+            4.089719,
+            -4.583925
+          ],
+          "rotation": [
+            1.1512134e-08,
+            0.77782995,
+            0.62847483,
+            2.2788115e-08
+          ],
+          "scale": [
+            0.99999994,
+            0.99999994,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Oberschenkel_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1123243630783627
+        },
+        "Transform": {
+          "euler_hint": [
+            -53.94318,
+            0.0,
+            -7.5975547
+          ],
+          "position": [
+            2.984916,
+            4.1225567,
+            -1.8836147
+          ],
+          "rotation": [
+            -0.45255217,
+            -0.030048488,
+            -0.059046265,
+            0.8892734
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 98
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "lowerleg_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2438561260862529
+        },
+        "Transform": {
+          "euler_hint": [
+            52.213413,
+            9.906542,
+            -167.52669
+          ],
+          "position": [
+            5.364418e-07,
+            10.284324,
+            2.2210907e-07
+          ],
+          "rotation": [
+            -0.02944951,
+            0.44422925,
+            -0.89345545,
+            0.05941755
+          ],
+          "scale": [
+            1.0000001,
+            1.0000004,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 99
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "kneecap_Act_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4301336158104720
+        },
+        "Transform": {
+          "euler_hint": [
+            89.62487,
+            -178.17516,
+            3.860731
+          ],
+          "position": [
+            -0.060126264,
+            -1.1072972,
+            0.7208818
+          ],
+          "rotation": [
+            0.012677005,
+            0.7093033,
+            -0.7046795,
+            0.012447401
+          ],
+          "scale": [
+            1.0000002,
+            0.9999999,
+            1.0000002
+          ]
+        }
+      },
+      "parent": 100
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "lowerleg_muscle_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 621289959088780
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.20787719,
+            0.0,
+            177.99779
+          ],
+          "position": [
+            0.03531255,
+            10.965546,
+            0.87981236
+          ],
+          "rotation": [
+            -3.0962132e-05,
+            0.0018138055,
+            0.99984574,
+            0.01747172
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0000004
+          ]
+        }
+      },
+      "parent": 100
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Oberschenkel_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 289974125931251
+        },
+        "Transform": {
+          "euler_hint": [
+            -42.3612,
+            58.445503,
+            -37.85494
+          ],
+          "position": [
+            -2.984916,
+            4.122556,
+            -1.8836143
+          ],
+          "rotation": [
+            -0.445937,
+            0.32832983,
+            -0.0971084,
+            0.82698834
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 98
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "lowerleg_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7473230761648841
+        },
+        "Transform": {
+          "euler_hint": [
+            52.212624,
+            -49.34774,
+            167.52348
+          ],
+          "position": [
+            -1.66893e-06,
+            10.284326,
+            7.1525574e-07
+          ],
+          "rotation": [
+            0.32919383,
+            0.43822822,
+            -0.8311215,
+            0.09393908
+          ],
+          "scale": [
+            0.99999994,
+            0.9999996,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 103
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "kneecap_Act_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1203136882066797
+        },
+        "Transform": {
+          "euler_hint": [
+            85.04895,
+            96.35901,
+            -85.658745
+          ],
+          "position": [
+            0.06010155,
+            -1.10721,
+            0.7208917
+          ],
+          "rotation": [
+            -0.04284657,
+            0.7091852,
+            -0.70348966,
+            0.01797082
+          ],
+          "scale": [
+            1.0000002,
+            0.9999998,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 104
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "lowerleg_muscle_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7226335195261976
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.20783971,
+            -0.0024016832,
+            -177.99776
+          ],
+          "position": [
+            -0.035343755,
+            10.965539,
+            0.8798132
+          ],
+          "rotation": [
+            -1.0734125e-05,
+            -0.0018138321,
+            -0.99984574,
+            0.017471833
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 104
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "pelvic_1",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5018704709142650
+        },
+        "Transform": {
+          "euler_hint": [
+            -27.57858,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -3.5869974e-10,
+            6.550325,
+            -8.0504964e-07
+          ],
+          "rotation": [
+            -0.23835194,
+            -6.8753934e-08,
+            3.111049e-08,
+            0.9711789
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 98
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "paunch",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6833049834207653
+        },
+        "Transform": {
+          "euler_hint": [
+            6.657761,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -1.7649882e-11,
+            5.523564,
+            1.5482661e-06
+          ],
+          "rotation": [
+            0.058067244,
+            1.3622748e-07,
+            -3.053182e-09,
+            0.9983127
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 107
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "breast",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4518116766620968
+        },
+        "Transform": {
+          "euler_hint": [
+            7.4697623,
+            0.0,
+            0.0
+          ],
+          "position": [
+            7.8284756e-10,
+            6.1164756,
+            -1.1914366e-06
+          ],
+          "rotation": [
+            0.06513982,
+            -6.9697286e-08,
+            9.1849034e-10,
+            0.99787617
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 108
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ACT_neck_4",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1411866240995247
+        },
+        "Transform": {
+          "euler_hint": [
+            -47.492813,
+            179.99237,
+            0.004736724
+          ],
+          "position": [
+            3.4487613e-10,
+            5.422639,
+            -1.1925246e-06
+          ],
+          "rotation": [
+            1.1089023e-05,
+            0.9153368,
+            0.40268928,
+            4.415224e-05
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 109
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ACT_neck_3",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5195537728284887
+        },
+        "Transform": {
+          "euler_hint": [
+            -44.82028,
+            -0.0035193649,
+            0.0023313272
+          ],
+          "position": [
+            1.5133992e-09,
+            2.959921,
+            1.1688616e-06
+          ],
+          "rotation": [
+            -0.38123402,
+            -2.0636739e-05,
+            7.0996552e-06,
+            0.9244786
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 110
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ACT_neck_2",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7013849323934829
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.5285438,
+            -0.002166059,
+            -0.0003113967
+          ],
+          "position": [
+            -2.3283064e-10,
+            3.6727917,
+            -7.5888e-07
+          ],
+          "rotation": [
+            -0.004612398,
+            -1.8914765e-05,
+            -2.8046054e-06,
+            0.9999894
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 111
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ACT_neck_1",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5458630274876888
+        },
+        "Transform": {
+          "euler_hint": [
+            54.80154,
+            0.0,
+            -0.0004468203
+          ],
+          "position": [
+            2.3283064e-10,
+            4.093478,
+            -3.1368245e-06
+          ],
+          "rotation": [
+            0.46021172,
+            1.8009516e-06,
+            -3.4651396e-06,
+            0.8878092
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 112
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "head",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5789244489974845
+        },
+        "Transform": {
+          "euler_hint": [
+            25.993292,
+            -0.00050005695,
+            -0.00055338483
+          ],
+          "position": [
+            9.313226e-10,
+            3.4698253,
+            2.9623116e-06
+          ],
+          "rotation": [
+            0.22489402,
+            -3.1659763e-06,
+            -3.7240886e-06,
+            0.97438323
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 113
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_head",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 385437278057440
+        },
+        "Transform": {
+          "euler_hint": [
+            14.148498,
+            0.0027120076,
+            0.0003718684
+          ],
+          "position": [
+            2.3283064e-10,
+            2.4800775,
+            3.7267907e-06
+          ],
+          "rotation": [
+            0.123155475,
+            2.3086908e-05,
+            3.057722e-07,
+            0.9923874
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 114
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ACT_neck_skin",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6114738938835946
+        },
+        "Transform": {
+          "euler_hint": [
+            0.02903676,
+            179.99788,
+            -179.99992
+          ],
+          "position": [
+            0.1558871,
+            -0.38906527,
+            2.713453
+          ],
+          "rotation": [
+            1.0,
+            -5.390596e-07,
+            1.8483268e-05,
+            0.00025339358
+          ],
+          "scale": [
+            1.0000001,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augen_Control",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2090705459130035
+        },
+        "Transform": {
+          "euler_hint": [
+            3.378695,
+            -170.30438,
+            0.57697076
+          ],
+          "position": [
+            0.012778418,
+            6.549263,
+            -0.3908655
+          ],
+          "rotation": [
+            -0.0025234714,
+            -0.99598956,
+            0.029799892,
+            0.084323525
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_Target_Auge_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1241681789072094
+        },
+        "Transform": {
+          "euler_hint": [
+            3.3975084,
+            170.33401,
+            0.0074752267
+          ],
+          "position": [
+            1.375233,
+            -3.2135582,
+            0.2630493
+          ],
+          "rotation": [
+            0.0025625709,
+            0.9960064,
+            -0.029533615,
+            0.08421651
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 117
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_Target_Auge_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8830036415536884
+        },
+        "Transform": {
+          "euler_hint": [
+            3.3974845,
+            170.33401,
+            0.0074308855
+          ],
+          "position": [
+            -1.3595864,
+            -3.2137198,
+            -0.20336004
+          ],
+          "rotation": [
+            0.0025621685,
+            0.9960064,
+            -0.029533444,
+            0.08421651
+          ],
+          "scale": [
+            1.0,
+            1.0000004,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 117
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augenbraue_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2624841142085494
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.016955167,
+            0.023216574,
+            -27.404232
+          ],
+          "position": [
+            -0.9937248,
+            0.5785887,
+            -0.5061692
+          ],
+          "rotation": [
+            -0.00019174216,
+            0.00016178854,
+            -0.236874,
+            0.9715404
+          ],
+          "scale": [
+            1.0000001,
+            0.9999999,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augenbraue_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 106691271731245
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.017359424,
+            -0.026554955,
+            27.40459
+          ],
+          "position": [
+            0.99375445,
+            0.57859075,
+            -0.5060985
+          ],
+          "rotation": [
+            -0.000202071,
+            -0.00018925601,
+            0.23687702,
+            0.9715396
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augenlid_oben_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2891788109166015
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.011761179,
+            0.020608881,
+            -37.39948
+          ],
+          "position": [
+            -1.008502,
+            0.5718358,
+            -0.4255228
+          ],
+          "rotation": [
+            -0.00015487801,
+            0.00013744675,
+            -0.32060865,
+            0.94721174
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augenlid_oben_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2218322198265266
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.012671516,
+            -0.022894114,
+            37.399654
+          ],
+          "position": [
+            1.0085092,
+            0.5718382,
+            -0.4254514
+          ],
+          "rotation": [
+            -0.00016879679,
+            -0.00015378921,
+            0.3206101,
+            0.94721127
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augenlid_unten_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5753586761024564
+        },
+        "Transform": {
+          "euler_hint": [
+            0.028170807,
+            -179.99825,
+            37.537994
+          ],
+          "position": [
+            -0.95134544,
+            0.5787901,
+            -0.1295078
+          ],
+          "rotation": [
+            0.3217534,
+            0.9468235,
+            -0.00023764165,
+            6.4745225e-05
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Augenlid_unten_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5501603951102249
+        },
+        "Transform": {
+          "euler_hint": [
+            0.033881716,
+            -179.99817,
+            -37.53812
+          ],
+          "position": [
+            0.9513497,
+            0.57879275,
+            -0.12944053
+          ],
+          "rotation": [
+            0.32175446,
+            -0.9468231,
+            0.00027481947,
+            0.00011023415
+          ],
+          "scale": [
+            1.0,
+            1.0000002,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Bone",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2519044338638429
+        },
+        "Transform": {
+          "euler_hint": [
+            6.2642255,
+            -0.0014857621,
+            0.0
+          ],
+          "position": [
+            -0.0024492973,
+            0.015951937,
+            0.97408384
+          ],
+          "rotation": [
+            0.05463846,
+            -1.2976726e-05,
+            1.2634988e-06,
+            0.99850625
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cont_tongue",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4034701477920334
+        },
+        "Transform": {
+          "euler_hint": [
+            -3.9686432,
+            -0.00020503545,
+            0.0
+          ],
+          "position": [
+            0.000117628835,
+            2.55518,
+            -0.43406624
+          ],
+          "rotation": [
+            -0.034626022,
+            -1.7883626e-06,
+            -6.668002e-08,
+            0.9994004
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 126
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "lower_lip",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4860398584363246
+        },
+        "Transform": {
+          "euler_hint": [
+            3.6630268,
+            -179.9998,
+            0.0
+          ],
+          "position": [
+            0.0024125949,
+            -0.038020555,
+            -0.27788123
+          ],
+          "rotation": [
+            -2.6924434e-07,
+            -0.9994892,
+            0.031960495,
+            1.6243886e-06
+          ],
+          "scale": [
+            1.0000001,
+            0.99999994,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 126
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tongue_2",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2634646999127125
+        },
+        "Transform": {
+          "euler_hint": [
+            -4.157012,
+            -0.0011261692,
+            0.0
+          ],
+          "position": [
+            3.8610306e-06,
+            -0.017594438,
+            -0.25358912
+          ],
+          "rotation": [
+            -0.03626882,
+            -9.792595e-06,
+            4.321765e-07,
+            0.9993421
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 126
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tongue_1",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2751465993248231
+        },
+        "Transform": {
+          "euler_hint": [
+            0.22494851,
+            0.0,
+            -0.001970738
+          ],
+          "position": [
+            4.656613e-10,
+            0.70315397,
+            8.1464066e-07
+          ],
+          "rotation": [
+            0.0019630447,
+            -8.057998e-07,
+            -1.7196251e-05,
+            0.9999981
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 129
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ik_tongue",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6100504535175338
+        },
+        "Transform": {
+          "euler_hint": [
+            -0.02189892,
+            0.0,
+            -0.0012903885
+          ],
+          "position": [
+            2.3283064e-10,
+            0.64331126,
+            5.93053e-07
+          ],
+          "rotation": [
+            -0.00019110413,
+            -4.1532584e-07,
+            -1.1260843e-05,
+            1.0
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 130
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Bone.003",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8445852045290844
+        },
+        "Transform": {
+          "euler_hint": [
+            -86.17622,
+            179.8947,
+            -179.89218
+          ],
+          "position": [
+            0.00015611458,
+            3.3451543,
+            -0.3985179
+          ],
+          "rotation": [
+            -0.73030394,
+            5.9401787e-05,
+            -2.8333829e-05,
+            0.6831224
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Nase_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6251530617987827
+        },
+        "Transform": {
+          "euler_hint": [
+            -86.72852,
+            84.11964,
+            41.86872
+          ],
+          "position": [
+            -0.32684007,
+            0.00037215464,
+            -0.00033389658
+          ],
+          "rotation": [
+            -0.3021262,
+            0.63702154,
+            0.6224721,
+            0.33978215
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            0.9999998
+          ]
+        }
+      },
+      "parent": 132
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Nase_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4151316133257780
+        },
+        "Transform": {
+          "euler_hint": [
+            -80.751915,
+            -51.142136,
+            -74.71721
+          ],
+          "position": [
+            0.32653773,
+            0.00031874745,
+            -0.00024997332
+          ],
+          "rotation": [
+            -0.26494294,
+            -0.6159476,
+            -0.6392379,
+            0.37654853
+          ],
+          "scale": [
+            1.0000001,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 132
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "cheek_muscle_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 386552485219652
+        },
+        "Transform": {
+          "euler_hint": [
+            0.029172923,
+            179.99799,
+            179.99986
+          ],
+          "position": [
+            -1.2630295,
+            2.2229056,
+            0.67028475
+          ],
+          "rotation": [
+            1.0,
+            1.191474e-06,
+            1.7528657e-05,
+            0.00025458186
+          ],
+          "scale": [
+            1.0000001,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "cheek_muscle_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6346917683512197
+        },
+        "Transform": {
+          "euler_hint": [
+            0.029159907,
+            179.99797,
+            179.99995
+          ],
+          "position": [
+            1.2629745,
+            2.22291,
+            0.6703773
+          ],
+          "rotation": [
+            1.0,
+            3.2584956e-07,
+            1.754065e-05,
+            0.00025446824
+          ],
+          "scale": [
+            1.0000001,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_Auge_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6571149836742811
+        },
+        "Transform": {
+          "euler_hint": [
+            2.1434233,
+            0.0059007844,
+            0.0
+          ],
+          "position": [
+            -0.72709805,
+            0.5064226,
+            -0.33596766
+          ],
+          "rotation": [
+            0.018703807,
+            5.1471303e-05,
+            -2.2839365e-07,
+            0.9998251
+          ],
+          "scale": [
+            1.0000001,
+            0.99999994,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Auge_Lens_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4087175281178961
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.027608776,
+            0.0
+          ],
+          "position": [
+            3.92925e-06,
+            0.20001021,
+            -2.6993803e-07
+          ],
+          "rotation": [
+            5.683819e-09,
+            0.00024093203,
+            -2.8237543e-09,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 137
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "IK_Auge_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6081149476439815
+        },
+        "Transform": {
+          "euler_hint": [
+            2.1456735,
+            3.3925662,
+            0.029103927
+          ],
+          "position": [
+            0.72227615,
+            0.50642616,
+            -0.33591503
+          ],
+          "rotation": [
+            0.018722752,
+            0.02959146,
+            -0.0003004162,
+            0.99938667
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Auge_Lens_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1647995104013039
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            -3.4265203,
+            0.09846413
+          ],
+          "position": [
+            0.004494518,
+            0.2000199,
+            0.00026846305
+          ],
+          "rotation": [
+            -2.5541976e-05,
+            -0.029897565,
+            0.00085888186,
+            0.9995526
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 139
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "mouth_Cont",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8840916737288365
+        },
+        "Transform": {
+          "euler_hint": [
+            -3.6080868,
+            -26.547493,
+            1.3183382
+          ],
+          "position": [
+            -0.008839171,
+            3.8050196,
+            1.3119636
+          ],
+          "rotation": [
+            -0.033278372,
+            -0.22912231,
+            0.003963771,
+            0.9728205
+          ],
+          "scale": [
+            1.0000001,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "lips_Cont",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7591906912501064
+        },
+        "Transform": {
+          "euler_hint": [
+            -89.41877,
+            -21.489141,
+            47.980385
+          ],
+          "position": [
+            0.37634322,
+            0.8825454,
+            0.75037885
+          ],
+          "rotation": [
+            -0.68533957,
+            0.15996934,
+            0.1640564,
+            0.69123447
+          ],
+          "scale": [
+            1.0000004,
+            1.0000001,
+            1.0000002
+          ]
+        }
+      },
+      "parent": 141
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "upper_lip",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4547210135244787
+        },
+        "Transform": {
+          "euler_hint": [
+            -5.0428267,
+            179.98581,
+            -0.0008136266
+          ],
+          "position": [
+            -0.00010708941,
+            0.029470691,
+            0.99350184
+          ],
+          "rotation": [
+            -1.2537043e-05,
+            0.99903184,
+            0.04399276,
+            0.00012393303
+          ],
+          "scale": [
+            1.0000001,
+            0.99999976,
+            1.0
+          ]
+        }
+      },
+      "parent": 115
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "paunch.002",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1344029911765814
+        },
+        "Transform": {
+          "euler_hint": [
+            89.90526,
+            -179.99889,
+            0.0010994127
+          ],
+          "position": [
+            2.2113902e-09,
+            3.0943568,
+            1.5992781
+          ],
+          "rotation": [
+            8.465804e-09,
+            -0.7076912,
+            0.7065219,
+            3.093416e-08
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 109
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "upper_arm_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4105762605457943
+        },
+        "Transform": {
+          "euler_hint": [
+            83.53137,
+            -0.0014692603,
+            -176.76042
+          ],
+          "position": [
+            3.480751,
+            3.3233342,
+            -1.7982711
+          ],
+          "rotation": [
+            0.018837707,
+            0.6658195,
+            -0.74557674,
+            0.02109207
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 109
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ik_underarm_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4012373957753416
+        },
+        "Transform": {
+          "euler_hint": [
+            46.11092,
+            -176.62535,
+            -0.08741425
+          ],
+          "position": [
+            -2.9802322e-07,
+            6.449841,
+            2.4803185e-06
+          ],
+          "rotation": [
+            0.01223294,
+            -0.9197182,
+            0.3914314,
+            0.027391804
+          ],
+          "scale": [
+            1.0,
+            0.99999994,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 145
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "upper_arm_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8914972043706031
+        },
+        "Transform": {
+          "euler_hint": [
+            81.178,
+            -39.9058,
+            137.17278
+          ],
+          "position": [
+            -3.4807916,
+            3.3233266,
+            -1.7982738
+          ],
+          "rotation": [
+            -0.017968953,
+            -0.6639683,
+            0.7455982,
+            0.053912703
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 109
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ik_underarm_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1072049294802715
+        },
+        "Transform": {
+          "euler_hint": [
+            42.705044,
+            -161.75116,
+            19.36966
+          ],
+          "position": [
+            -2.9802322e-08,
+            6.4498405,
+            -1.1324883e-06
+          ],
+          "rotation": [
+            -0.09778181,
+            -0.91618043,
+            0.3792206,
+            0.08511088
+          ],
+          "scale": [
+            1.0,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 147
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w_C_L.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3141655174712232
+        },
+        "Transform": {
+          "euler_hint": [
+            -87.73239,
+            38.135418,
+            139.39238
+          ],
+          "position": [
+            3.686482,
+            1.8100322,
+            9.108412
+          ],
+          "rotation": [
+            -0.0063758497,
+            0.6959875,
+            0.71762013,
+            0.024127068
+          ],
+          "scale": [
+            1.0000001,
+            1.0000001,
+            1.0000002
+          ]
+        }
+      },
+      "parent": 109
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w_C_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 417577317769594
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0005102998,
+            1.4014181,
+            1.4111036
+          ],
+          "position": [
+            0.25643116,
+            -5.890816,
+            -0.006333139
+          ],
+          "rotation": [
+            0.00015504373,
+            0.012228394,
+            0.012312916,
+            0.99984944
+          ],
+          "scale": [
+            1.0000001,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 149
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w1_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3548772774291774
+        },
+        "Transform": {
+          "euler_hint": [
+            -23.356647,
+            39.91282,
+            82.483376
+          ],
+          "position": [
+            0.5839899,
+            -0.59834033,
+            -0.08473673
+          ],
+          "rotation": [
+            0.077278316,
+            0.3767547,
+            0.6587723,
+            0.64660895
+          ],
+          "scale": [
+            0.99999994,
+            0.99999994,
+            1.0
+          ]
+        }
+      },
+      "parent": 150
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w2_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3678275867639773
+        },
+        "Transform": {
+          "euler_hint": [
+            -14.8332405,
+            -25.421782,
+            20.614365
+          ],
+          "position": [
+            -2.1457672e-06,
+            20.725752,
+            -4.7683716e-07
+          ],
+          "rotation": [
+            -0.16292767,
+            -0.1921395,
+            0.14513628,
+            0.95680326
+          ],
+          "scale": [
+            0.99999994,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 151
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w3_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4868602930301842
+        },
+        "Transform": {
+          "euler_hint": [
+            38.89043,
+            -162.35301,
+            4.896074
+          ],
+          "position": [
+            4.7683716e-07,
+            17.003717,
+            5.9455633e-06
+          ],
+          "rotation": [
+            0.011217768,
+            -0.93313164,
+            0.33484352,
+            0.13045835
+          ],
+          "scale": [
+            0.9999999,
+            1.0,
+            0.9999998
+          ]
+        }
+      },
+      "parent": 152
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w3_L.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 1623075589312495
+        },
+        "Transform": {
+          "euler_hint": [
+            15.556344,
+            -95.30551,
+            -71.58508
+          ],
+          "position": [
+            4.7683716e-07,
+            44.035988,
+            4.142523e-06
+          ],
+          "rotation": [
+            0.5022222,
+            -0.5406593,
+            -0.30921018,
+            0.59987456
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 153
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w4_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3255668079287508
+        },
+        "Transform": {
+          "euler_hint": [
+            -21.140886,
+            -3.7452593,
+            92.39196
+          ],
+          "position": [
+            0.88130385,
+            0.29295784,
+            -0.22768722
+          ],
+          "rotation": [
+            -0.15009487,
+            0.11008769,
+            0.704936,
+            0.68441033
+          ],
+          "scale": [
+            1.0000002,
+            0.99999994,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 150
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w5_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5248202172819797
+        },
+        "Transform": {
+          "euler_hint": [
+            26.74444,
+            -0.21990015,
+            0.411906
+          ],
+          "position": [
+            6.61239e-07,
+            13.399732,
+            -1.847744e-06
+          ],
+          "rotation": [
+            0.2312676,
+            -0.002698283,
+            0.003940903,
+            0.97287846
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 155
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w6_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5620153390340670
+        },
+        "Transform": {
+          "euler_hint": [
+            41.27102,
+            141.71045,
+            -23.942955
+          ],
+          "position": [
+            -1.937151e-06,
+            16.830523,
+            -1.4305115e-06
+          ],
+          "rotation": [
+            -0.07031545,
+            0.88882864,
+            -0.38935116,
+            0.23118189
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 156
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w7_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4727838680130169
+        },
+        "Transform": {
+          "euler_hint": [
+            23.736605,
+            -58.027206,
+            114.19262
+          ],
+          "position": [
+            0.44702065,
+            1.1881485,
+            -1.1636358
+          ],
+          "rotation": [
+            -0.3008069,
+            -0.40884483,
+            0.77271235,
+            0.3811518
+          ],
+          "scale": [
+            1.0000002,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 150
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w8_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5173705249693762
+        },
+        "Transform": {
+          "euler_hint": [
+            80.1893,
+            -116.64349,
+            -151.99268
+          ],
+          "position": [
+            -1.0728836e-06,
+            6.658572,
+            0.0
+          ],
+          "rotation": [
+            0.7135041,
+            0.17063817,
+            -0.25715974,
+            0.62901783
+          ],
+          "scale": [
+            0.99999964,
+            0.99999976,
+            0.99999976
+          ]
+        }
+      },
+      "parent": 158
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w9_L",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2210402407923954
+        },
+        "Transform": {
+          "euler_hint": [
+            54.59519,
+            -10.1932955,
+            167.15208
+          ],
+          "position": [
+            -8.34465e-07,
+            7.009514,
+            4.7683716e-07
+          ],
+          "rotation": [
+            -0.02733858,
+            -0.46276343,
+            0.8841239,
+            0.058545947
+          ],
+          "scale": [
+            0.99999994,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 159
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w_C_R.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6133296091876155
+        },
+        "Transform": {
+          "euler_hint": [
+            -85.98679,
+            -62.143112,
+            -115.41702
+          ],
+          "position": [
+            -3.6994877,
+            1.810017,
+            9.108757
+          ],
+          "rotation": [
+            0.0070855115,
+            -0.69541264,
+            -0.7176134,
+            0.03717701
+          ],
+          "scale": [
+            0.9999999,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 109
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w_C_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6718348617680235
+        },
+        "Transform": {
+          "euler_hint": [
+            0.05346289,
+            -1.4020483,
+            -1.4101315
+          ],
+          "position": [
+            -0.25599736,
+            -5.8903637,
+            -0.015945949
+          ],
+          "rotation": [
+            0.0006170366,
+            -0.012228207,
+            -0.012298778,
+            0.99984944
+          ],
+          "scale": [
+            1.0,
+            0.9999999,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 161
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w1_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4836112206864181
+        },
+        "Transform": {
+          "euler_hint": [
+            -23.3481,
+            -42.060116,
+            -82.48621
+          ],
+          "position": [
+            -0.5804002,
+            -0.59834564,
+            -0.10658013
+          ],
+          "rotation": [
+            0.08967304,
+            -0.38876134,
+            -0.65721405,
+            0.6394475
+          ],
+          "scale": [
+            1.0,
+            0.9999999,
+            1.0
+          ]
+        }
+      },
+      "parent": 162
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w2_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7300484280691914
+        },
+        "Transform": {
+          "euler_hint": [
+            -14.8277235,
+            25.428009,
+            -20.616182
+          ],
+          "position": [
+            -2.3841858e-07,
+            20.725676,
+            4.7683716e-07
+          ],
+          "rotation": [
+            -0.16289303,
+            0.19219859,
+            -0.14515401,
+            0.9567946
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 163
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w3_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8759048266884664
+        },
+        "Transform": {
+          "euler_hint": [
+            38.889423,
+            162.32265,
+            -4.9051375
+          ],
+          "position": [
+            -3.33786e-06,
+            17.00376,
+            2.965331e-06
+          ],
+          "rotation": [
+            0.011231298,
+            0.93310076,
+            -0.3348427,
+            0.13067994
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 164
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w3_R.001",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7112248369153415
+        },
+        "Transform": {
+          "euler_hint": [
+            15.556373,
+            95.31662,
+            71.58501
+          ],
+          "position": [
+            -3.0994415e-06,
+            44.036118,
+            -1.4901161e-07
+          ],
+          "rotation": [
+            0.5022519,
+            0.5407176,
+            0.309161,
+            0.59982246
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 165
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w4_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2712551137039232
+        },
+        "Transform": {
+          "euler_hint": [
+            -21.137367,
+            1.5969375,
+            -92.39557
+          ],
+          "position": [
+            -0.87214416,
+            0.29296157,
+            -0.26058343
+          ],
+          "rotation": [
+            -0.13682865,
+            -0.122881144,
+            -0.7076518,
+            0.6822075
+          ],
+          "scale": [
+            1.0,
+            0.9999998,
+            0.9999999
+          ]
+        }
+      },
+      "parent": 162
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w5_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7137619964667966
+        },
+        "Transform": {
+          "euler_hint": [
+            26.745619,
+            0.21833408,
+            -0.40809974
+          ],
+          "position": [
+            -4.8428774e-07,
+            13.399741,
+            -2.1457672e-06
+          ],
+          "rotation": [
+            0.23127776,
+            0.0026773363,
+            -0.003905438,
+            0.97287625
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 167
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w6_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3253477183510978
+        },
+        "Transform": {
+          "euler_hint": [
+            41.281986,
+            -141.74411,
+            23.920868
+          ],
+          "position": [
+            1.4454126e-06,
+            16.83052,
+            2.861023e-06
+          ],
+          "rotation": [
+            -0.070223145,
+            -0.88888496,
+            0.38936648,
+            0.2309675
+          ],
+          "scale": [
+            1.0,
+            0.99999964,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 168
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w7_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 4956723835245553
+        },
+        "Transform": {
+          "euler_hint": [
+            23.847422,
+            55.82331,
+            -114.214615
+          ],
+          "position": [
+            -0.403078,
+            1.187351,
+            -1.1795819
+          ],
+          "rotation": [
+            -0.28543538,
+            0.4020357,
+            -0.7785217,
+            0.38832706
+          ],
+          "scale": [
+            1.0000002,
+            1.0000001,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 162
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w8_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 7904434491858246
+        },
+        "Transform": {
+          "euler_hint": [
+            80.190475,
+            116.53366,
+            152.00418
+          ],
+          "position": [
+            1.4305115e-06,
+            6.658567,
+            1.5497208e-06
+          ],
+          "rotation": [
+            0.7132356,
+            -0.17131795,
+            0.25790164,
+            0.6288338
+          ],
+          "scale": [
+            0.9999997,
+            0.99999994,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 170
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "w9_R",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6397284398850688
+        },
+        "Transform": {
+          "euler_hint": [
+            54.597393,
+            10.1791725,
+            -167.16536
+          ],
+          "position": [
+            -3.5762787e-07,
+            7.009535,
+            -9.536743e-07
+          ],
+          "rotation": [
+            -0.027280577,
+            0.46276984,
+            -0.8841255,
+            0.058498032
+          ],
+          "scale": [
+            0.99999976,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 171
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tail_1",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5466649813472799
+        },
+        "Transform": {
+          "euler_hint": [
+            6.0844035,
+            0.0,
+            179.99998
+          ],
+          "position": [
+            -3.5895908e-10,
+            -3.8981354e-05,
+            -1.1861711e-05
+          ],
+          "rotation": [
+            -7.985736e-09,
+            -0.0530715,
+            0.99859077,
+            2.931315e-08
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            0.99999994
+          ]
+        }
+      },
+      "parent": 98
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tail_2",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 2736180154711912
+        },
+        "Transform": {
+          "euler_hint": [
+            -2.1106634,
+            0.0,
+            0.0
+          ],
+          "position": [
+            7.2157036e-10,
+            11.590052,
+            -1.4310527e-06
+          ],
+          "rotation": [
+            -0.018417973,
+            -3.4110496e-08,
+            2.348498e-08,
+            0.9998304
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 173
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tail_3",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 3175519131389371
+        },
+        "Transform": {
+          "euler_hint": [
+            12.624403,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -7.105312e-10,
+            17.930792,
+            -1.430535e-06
+          ],
+          "rotation": [
+            0.109945975,
+            -1.9318824e-09,
+            3.72423e-08,
+            0.9939376
+          ],
+          "scale": [
+            1.0000001,
+            1.0,
+            1.0000001
+          ]
+        }
+      },
+      "parent": 174
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "ik_ACT_tail_5",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 6330791627609018
+        },
+        "Transform": {
+          "euler_hint": [
+            8.460416,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -1.6280666e-10,
+            21.027662,
+            7.15224e-07
+          ],
+          "rotation": [
+            0.073764004,
+            3.2405376e-09,
+            -4.109653e-08,
+            0.9972757
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 175
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Game",
+          "tag": "Untagged"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/EventManager.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    }
+  ],
+  "version": 1,
+  "asset_guids": {
+    "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
+    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/EventManager/Waypoint.cs": "3b7c1e5a94d24f0d8a6c2f10b5e93d47",
+    "Assets/Materials/brown.mat": "90582ca43da0216282fec4dc74f46be7",
+    "Assets/Scenes/waypoints and states/NavMesh-ground.navmesh": "64f9149e23757892190256de16c04103",
+    "Assets/anim/bge dragon.controller": "ca7b203fd800e24e63e0180ae21008d5",
+    "Assets/chars/dragon/BGE Dragon 2.07.glb": "1a16edc0a28e76a79f4a50b80ccc3feb",
+    "Assets/chars/dragon/BGE Dragon 2.07_00.anim": "03564387c2cd2eff98291cedb278c708",
+    "Assets/chars/dragon/BGE Dragon 2.07_Body_1.anim": "cfee592b3b3a5b3855b10c73bb557e87",
+    "Assets/chars/dragon/BGE Dragon 2.07_Cycles_pose.anim": "dca544ab85e60c4f6fb50d5e31b16c2e",
+    "Assets/chars/dragon/BGE Dragon 2.07_EYES.mat": "c3590de78ffd14d62a781414e448a9df",
+    "Assets/chars/dragon/BGE Dragon 2.07_Flg 2.anim": "db3788df282260bb0cbe67431ef853b2",
+    "Assets/chars/dragon/BGE Dragon 2.07_Game_dragon.001.mat": "2b9b1c9b1e86ae7429171e1e20f0205c",
+    "Assets/chars/dragon/BGE Dragon 2.07_Game_dragon.mat": "f2ec46073eb22722887562a9add81f87",
+    "Assets/chars/dragon/BGE Dragon 2.07_Run.anim": "79f3d8db020aaf309b0c4328cf19ec05",
+    "Assets/chars/dragon/BGE Dragon 2.07_T_R.anim": "f98f16d6c7354d55ed088ea0251ee5aa",
+    "Assets/chars/dragon/BGE Dragon 2.07_claws roll.anim": "2336ba4e059e2d23ee7702f55a50be1c",
+    "Assets/chars/dragon/BGE Dragon 2.07_dragon eye.anim": "1a61308b9dc39dfc5020d83d4c77cdf8",
+    "Assets/chars/dragon/BGE Dragon 2.07_dragon_fire.anim": "2800a5d7b13c1df3ff46fad30c87433b",
+    "Assets/chars/dragon/BGE Dragon 2.07_fly bone.anim": "bf9bc4175acbefea6d60297b532d15cb",
+    "Assets/chars/dragon/BGE Dragon 2.07_foot roll.anim": "cd9e7c188c1e263b693ebf5eb2f3c8f4",
+    "Assets/chars/dragon/BGE Dragon 2.07_idle Pose.anim": "f8ccb92261f9f86080aa373618dce26a",
+    "Assets/chars/dragon/BGE Dragon 2.07_kneecap roll.001.anim": "323f793e1b5fafe006a93413d43681bb",
+    "Assets/chars/dragon/BGE Dragon 2.07_kneecap roll.anim": "e223536dfffe7dbb586738a1fb9e5a45",
+    "Assets/chars/dragon/BGE Dragon 2.07_krallen.anim": "98b50d74edf0efa685fbce238d103f6c",
+    "Assets/chars/dragon/BGE Dragon 2.07_lower jaw roll.anim": "51144b3bdbd582bde22675a3b1ddec39",
+    "Assets/chars/dragon/BGE Dragon 2.07_muzzle roll.anim": "e451d1fef471a021ee3efbce645b0f7a",
+    "Assets/chars/dragon/BGE Dragon 2.07_neck roll.anim": "25f3eb28f244eaca0af22526821ea68c",
+    "Assets/chars/dragon/BGE Dragon 2.07_tail roll.anim": "751fb300c43c12b453f350d97c2d14cf",
+    "Assets/chars/dragon/BGE Dragon 2.07_tongue roll.anim": "41ef7ab39b3e7b233c56ddcef952323c",
+    "Assets/chars/dragon/BGE Dragon 2.07_walk.anim": "b81674fde721dd584b1c02cae3189b43"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "parameters": [],
+  "states": [
+    {
+      "name": "Idle",
+      "motion": "Assets/chars/dragon/BGE Dragon 2.07_idle Pose.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        -185.83331,
+        72.98959
+      ]
+    },
+    {
+      "name": "walk",
+      "motion": "Assets/chars/dragon/BGE Dragon 2.07_walk.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        36.999557,
+        80.340775
+      ]
+    }
+  ],
+  "default_state": "Idle",
+  "transitions": [],
+  "nodes": {
+    "entry": [
+      -45.333313,
+      0.000030517578
+    ],
+    "any_state": [
+      -250.0,
+      -80.0
+    ],
+    "exit": [
+      350.0,
+      0.0
+    ],
+    "up": [
+      350.0,
+      -80.0
+    ]
+  },
+  "asset_guids": {
+    "Assets/chars/dragon/BGE Dragon 2.07_idle Pose.anim": "f8ccb92261f9f86080aa373618dce26a",
+    "Assets/chars/dragon/BGE Dragon 2.07_walk.anim": "b81674fde721dd584b1c02cae3189b43"
+  }
+}

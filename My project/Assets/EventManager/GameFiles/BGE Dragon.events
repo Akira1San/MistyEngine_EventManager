@@ -1,22 +1,27 @@
-# BGE Dragon.events — waypoint patrol (first task)
-# The 4 empty waypoints must all be named "Waypoint" (single word) so `goto random Waypoint` can pick any.
-# `play anim "<state>"` plays a state in Assets/anim/bge dragon.controller — enable Loop Time on idle/walk.
+# BGE Dragon.events — waypoint patrol (first task) with debug prints
+# Scene needs: an EventManager (the "Game" object) or no sheet ticks at all, the 4 waypoints
+# named exactly "Waypoint" with the Waypoint.cs marker script on each (`random` lists actors by
+# their MonoBehaviour, so a bare Transform-only object is invisible and the dragon would keep
+# walking to one corner), and a baked nav mesh. Only the DRAGON needs a NavMeshAgent.
 
 when scene starts
+  print "dragon: scene starts -> idle"
   set state idle
 
-# idle at a waypoint, then set off
 when state is idle
-  play anim "idle"
+  print "dragon: idle -> play Idle, wait 1s"
+  play anim "Idle"
   wait 1 seconds
+  print "dragon: wait done -> walk"
   set state walk
 
-# walk to a random waypoint
 when state is walk
+  print "dragon: walk -> goto random Waypoint speed 40"
   goto random Waypoint speed 40
+  print "dragon: goto issued (expect NO 'goto target not found' in console)"
   play anim "walk"
   set state arriving
 
-# reached it — back to idle
 when me arrives at Waypoint
+  print "dragon: arrived -> idle"
   set state idle
