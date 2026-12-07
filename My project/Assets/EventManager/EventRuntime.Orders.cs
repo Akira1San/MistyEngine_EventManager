@@ -51,13 +51,16 @@ public partial class EventRuntime
             return;
         }
         UnitOrder order = NewOrder(UnitOrderKind.Attack, "attack", target, targetName, isPosition, point);
-        ClearWander(context.Sheet);
-        Orders.StartOrder(context.Variables, this, me, order);
+        BeginNewOrder(context, me, order);
         double range = OrderManager.StopDistanceFor(context);
         // Already inside the reach: no walk at all, but the order is still current and still
         // "handled", so the per-tick queue poll does not start one behind our back.
         if (range > 0 && target != null && World.Distance2D(me, target) <= range)
         {
+            // The previous order's walk is halted as well as forgotten: the unit is already where
+            // this order wants it, so nothing should carry it on toward a destination nobody asked
+            // for any more.
+            StopAgent(me, false);
             if (context.Sheet != null)
                 context.Sheet.OrderHandled = order;
             return;
@@ -104,9 +107,22 @@ public partial class EventRuntime
             warnedActions.Add(name + ":" + targetName))
             Debug.Log("EventRuntime: " + string.Format(warning, targetName));
         UnitOrder order = NewOrder(kind, name, target, targetName, isPosition, point);
-        ClearWander(context.Sheet);
-        Orders.StartOrder(context.Variables, this, me, order);
+        BeginNewOrder(context, me, order);
         BeginOrderMove(context, order, OrderManager.MoveSpeedOf(context.Variables, me));
+    }
+
+    /// <summary>
+    /// A new order takes the body over: the wander and still modes end, and the walk the previous
+    /// order owned is forgotten *before* the queue is replaced — otherwise the per-tick poll would
+    /// still hold that walk's arrival, and could complete this order the moment the unit reached the
+    /// previous destination. Forgetting it also clears `OrderHandled`, which is what makes the poll
+    /// start this order's walk on the next tick.
+    /// </summary>
+    private void BeginNewOrder(EventContext context, GameObject me, UnitOrder order)
+    {
+        ClearWander(context.Sheet);
+        ClearOrderWalk(context.Sheet);
+        Orders.StartOrder(context.Variables, this, me, order);
     }
 
     /// <summary>
@@ -303,6 +319,9 @@ public partial class EventRuntime
         if (me == null || order == null)
             return;
         SheetInstance sheet = context.Sheet;
+        // Whatever walk this body was on belonged to an order that is no longer current (or to the
+        // order the poll just promoted past), so its arrival edge must not survive this one.
+        ClearOrderWalk(sheet);
         double stopDistance = OrderStopDistance(context, order);
         GameObject targetActor = order.Target as GameObject;
         Vector3 destination;
@@ -363,13 +382,8 @@ public partial class EventRuntime
 
     private static void ClearOrderWalk(SheetInstance sheet)
     {
-        if (sheet == null)
-            return;
-        sheet.WalkOrder = null;
-        sheet.WalkCompletesOrder = false;
-        sheet.WalkTarget = null;
-        sheet.ArrivalPointSet = false;
-        sheet.OrderHandled = null;
+        if (sheet != null)
+            sheet.ForgetOrderWalk();
     }
 
     /// <summary>

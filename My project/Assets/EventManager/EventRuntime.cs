@@ -2713,9 +2713,15 @@ public partial class EventRuntime
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`), before the
                 // walk is issued so an agent re-enabled below can take the order.
                 ClearWander(context.Sheet);
-                // A hand-issued `goto` replaces whatever order owned this body's walk, so the
-                // order poll must not complete an order the author has already overridden.
+                // A hand-issued `goto` takes the body over from the order queue: the sheet's own
+                // script is driving this unit now, so a current order — and anything queued behind
+                // it — is dropped rather than reissued next tick, which would walk the body back to
+                // the order's destination and complete it on arrival. The order verbs are what keep
+                // an order alive while moving; a sheet that wants the queue to survive a walk uses
+                // `attack-move`/`gather`/`repair` instead of `goto`.
                 ClearOrderWalk(context.Sheet);
+                if (Orders.HasOrders(me))
+                    Orders.Clear(context.Variables, me);
                 StopAgent(me, false);
                 SheetInstance walkSheet = context.Sheet;
                 if (walkSheet != null)

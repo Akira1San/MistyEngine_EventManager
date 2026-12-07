@@ -113,6 +113,22 @@ public class SheetInstance
     /// </summary>
     public UnitOrder OrderHandled;
 
+    /// <summary>
+    /// Forgets the walk an order owned, so nothing can complete an order against a destination it
+    /// never walked to: a new order starts by forgetting its predecessor's walk, a hand-issued
+    /// `goto` takes the body over the same way, and `stop` / `hold position` / `clear orders` call it
+    /// because the order that owned the walk is about to disappear. Clears <see cref="OrderHandled"/>,
+    /// which is what lets the per-tick poll walk the next order.
+    /// </summary>
+    public void ForgetOrderWalk()
+    {
+        WalkOrder = null;
+        WalkCompletesOrder = false;
+        WalkTarget = null;
+        ArrivalPointSet = false;
+        OrderHandled = null;
+    }
+
     /// <summary>One contact set per `when me arrives at <thing>` trigger: the actors already
     /// arrived at, so standing inside the slack fires once and leaving it re-arms (Flax's
     /// per-event contact set).</summary>
