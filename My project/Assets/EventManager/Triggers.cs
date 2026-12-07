@@ -310,6 +310,20 @@ public static class TriggerClassifier
                 return new TriggerDescriptor { Kind = TriggerKind.AnimHits, RequireName = animName, Marker = trigger[3].Text };
         }
 
+        // ---- The order queue's edges (13.7c-3) ----
+        // `when order completes` answers every order; `when attack-move order completes` names one,
+        // because the push `OrderManager` raises carries the order's canonical name. `when queued
+        // order starts` is the promoted edge: the order that becomes current when the one before it
+        // completes. Checked before the generic `<var> changes` / `becomes` shapes below, or `order`
+        // would be watched as a variable nothing ever writes.
+        if (baseEnd == 2 && Is(words, 0, "order") && Is(words, 1, "completes"))
+            return new TriggerDescriptor { Kind = TriggerKind.OrderCompletes };
+        if (baseEnd == 3 && Is(words, 1, "order") && Is(words, 2, "completes") &&
+            !string.Equals(words[0], "queued", System.StringComparison.OrdinalIgnoreCase))
+            return new TriggerDescriptor { Kind = TriggerKind.OrderCompletes, RequireName = Join(words, 0, 1) };
+        if (baseEnd == 3 && Is(words, 0, "queued") && Is(words, 1, "order") && Is(words, 2, "starts"))
+            return new TriggerDescriptor { Kind = TriggerKind.OrderStarts };
+
         if (baseEnd == 2 && Is(words, 0, "path") && Is(words, 1, "blocked"))
             return new TriggerDescriptor { Kind = TriggerKind.PathBlocked };
 

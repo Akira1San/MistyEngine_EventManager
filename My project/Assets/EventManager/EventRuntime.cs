@@ -2016,6 +2016,16 @@ public partial class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.OrderStarts:
+            case TriggerKind.OrderCompletes:
+                // `when order completes` names no order and answers every one; `when attack-move
+                // order completes` filters on the canonical name the push carries. `when queued
+                // order starts` names none either, so it answers a promoted order and a freshly
+                // issued one alike.
+                if (!string.IsNullOrEmpty(trigger.RequireName) &&
+                    !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             default:
                 return false;
         }

@@ -4,9 +4,9 @@
 # anything, because those stay authored — `me is in range of` and the node's own sheet do them.
 #
 # Every order is a queue: `my current order` reads back `move`, `attack-move`, `attack`, `gather`,
-# `repair`, `stop`, `hold`, or `idle`. The trigger forms for those edges (`when order completes`,
-# `when attack-move order completes`, `when queued order starts`) are 13.7c-3, so this sheet polls
-# the published `my current order` mirror instead.
+# `repair`, `stop`, `hold`, or `idle`. Both ways of watching that queue are on this sheet: the timed
+# blocks poll the published `my current order` mirror to drive the walk from order to order, and the
+# three edge triggers at the end answer the pushes the queue raises.
 
 when scene starts
   print "orders: start -> attack-move to Enemy"
@@ -49,3 +49,16 @@ when every 15 seconds
 when every 18 seconds
   if my current order is stop
     print "orders: stopped — `stop` reads back until a new order arrives"
+
+# The queue's edges, from the pushes `OrderManager` raises (13.7c-3). The `attack-move to Enemy` in
+# `when scene starts` is the one that reaches its target, so the named form answers it; the repeat
+# `add order to queue` appends is what the queued-starts edge answers when it becomes current.
+
+when order completes
+  print "orders: an order completed and was dropped — the queue holds one fewer"
+
+when attack-move order completes
+  print "orders: the attack-move completed — the named form answers only this order"
+
+when queued order starts
+  print "orders: an order became current, whether it was issued, promoted or repeated"
