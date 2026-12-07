@@ -39,3 +39,13 @@ when X is pressed
 
 when C is pressed
   deselect all
+
+when R is pressed
+  selected units goto there
+
+when every 0.5 seconds
+  if selection is all Marine
+    set my AllMarines to 1
+  if my selected kind is Marine
+    set my SelectedKind to "Marine"
+  set my SelectedCount to my selected count

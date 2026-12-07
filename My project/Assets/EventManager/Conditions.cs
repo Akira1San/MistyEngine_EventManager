@@ -49,6 +49,11 @@ public enum ConditionKind
     SelectionCountIs,
     /// <summary>`my control group &lt;n&gt; is assigned` — the group holds at least one actor.</summary>
     ControlGroupAssigned,
+    /// <summary>`selection is all units` / `... all buildings` / `... all Marine` — the card test.</summary>
+    SelectionShape,
+    /// <summary>`my selected kind is Marine` / `my selected unit is Marine` / `my selected
+    /// building is Barracks` — the written kind compared to the selection's (13.7a part C).</summary>
+    SelectionKindIs,
 }
 
 public class ConditionNode
@@ -211,6 +216,51 @@ public static class Conditions
             node.Kind = ConditionKind.ControlGroupAssigned;
             node.Group = (int)words[first + 3].Number;
             return node;
+        }
+
+        // `selection is all units` / `... all buildings` / `... all Marine` — the shape the command
+        // card branches on (13.7a part C).
+        if (toExclusive - first >= 4 && words[first].Text == "selection" &&
+            words[first + 1].Text == "is" && words[first + 2].Text == "all")
+        {
+            node.Kind = ConditionKind.SelectionShape;
+            node.Thing = Join(words, first + 3, toExclusive);
+            return node;
+        }
+
+        // `my selected count is 2` / `my selected kind is Marine` / `my selected unit is Marine` /
+        // `my selected building is Barracks` (13.7a part C). The two-word name `selected count` is
+        // joined here, and a written kind stays a written word — exactly how `weapon is Pistol`
+        // reads — so `Marine` is never looked up as a global.
+        if (toExclusive - first >= 5 && words[first].Text == "my" && words[first + 1].Text == "selected" &&
+            words[first + 3].Text == "is")
+        {
+            string what = words[first + 2].Text;
+            bool negated = words[first + 4].Text == "not";
+            int valueAt = negated ? first + 5 : first + 4;
+            if (valueAt < toExclusive)
+            {
+                if (what == "count")
+                {
+                    node.Target = new VariableValue
+                    {
+                        Line = words[first].Line,
+                        Owner = "my",
+                        Name = "selected count",
+                    };
+                    node.Kind = negated ? ConditionKind.NotEqual : ConditionKind.Equal;
+                    node.Right = ReadValue(words, valueAt, toExclusive);
+                    return node;
+                }
+                if (what == "kind" || what == "unit" || what == "building")
+                {
+                    node.Kind = ConditionKind.SelectionKindIs;
+                    node.Subject = what;
+                    node.Thing = Join(words, valueAt, toExclusive);
+                    node.Negated = negated;
+                    return node;
+                }
+            }
         }
 
         // `me is selected` / `Marine 2 is selected` / `me is not selected`. Any subject works
@@ -700,6 +750,32 @@ public static class Conditions
             case ConditionKind.ControlGroupAssigned:
                 return context.Runtime != null &&
                        context.Runtime.Selection.IsControlGroupAssigned(node.Group);
+            case ConditionKind.SelectionShape:
+            {
+                if (context.Runtime == null)
+                    return false;
+                IReadOnlyList<object> selected = context.Runtime.Selection.Selected;
+                bool all;
+                if (string.Equals(node.Thing, "units", System.StringComparison.OrdinalIgnoreCase))
+                    all = SelectionInfo.AllUnits(selected, context.Runtime.IsBuildingActor);
+                else if (string.Equals(node.Thing, "buildings", System.StringComparison.OrdinalIgnoreCase))
+                    all = SelectionInfo.AllBuildings(selected, context.Runtime.IsBuildingActor);
+                else
+                    all = SelectionInfo.AllKind(selected, context.Runtime.KindOfActor, node.Thing);
+                return node.Negated ? !all : all;
+            }
+            case ConditionKind.SelectionKindIs:
+            {
+                if (context.Runtime == null)
+                    return false;
+                IReadOnlyList<object> selected = context.Runtime.Selection.Selected;
+                object first = node.Subject == "building"
+                    ? SelectionInfo.FirstBuilding(selected, context.Runtime.IsBuildingActor)
+                    : SelectionInfo.FirstUnit(selected, context.Runtime.IsBuildingActor);
+                string kind = first != null ? context.Runtime.KindOfActor(first) : "";
+                bool same = SelectionInfo.SameKind(kind, node.Thing);
+                return node.Negated ? !same : same;
+            }
             case ConditionKind.CanAttack:
             {
                 string type = AirTargeting.Canonical(node.Thing);

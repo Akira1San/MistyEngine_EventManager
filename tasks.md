@@ -850,7 +850,15 @@ Priority order (1–6 done; 7 RTS remains):
 
 **13.7a — Selection** (`select me` / `select <unit>` / `select all <unit>` / `select units near me by <n>` / `deselect …`; `when <thing> is selected` / `is deselected`; `when selection changes`; `when control group <n> is pressed` / `is held`; `me is selected`; `set my Selectable to 0`).
 
-**Status: NOT STARTED.** The runtime has no selection at all. One piece is already half-wired: `set my control group to <n>` parses to `SetControlGroupNode` (`Parser/Ast.cs`, `Parser/EventParser.cs`) and nothing executes it, so the line is a silent no-op. Everything else the feature needs is available (`Input.GetMouseButtonDown` / `mousePosition`, `Camera.ScreenPointToRay` / `WorldToScreenPoint`, `Physics.Raycast` — `MistyWorld.GroundPoint` is already a click ray). Registry rows that describe behaviour no code has: every `select` / `deselect` row, `when <thing> is selected` / `deselected`, `when selection changes`, `when control group <n> is pressed` / `held`, `me is selected`, `selection count is <n>`, `my selected kind is <kind>`, `selection is all <kind>`, `my control group <n> is assigned`, `my selected unit` / `building` / `kind` / `count`, and the `selected units <order>` dispatch (13.7c-4).
+**Status: DONE (verified headlessly; the click and drag layer has not been run in Play).** `Selection.cs` is the set (Flax `Runtime/Selection.cs`), `ClickSelect.cs` / `BoxSelect.cs` are the click and drag decision halves (Flax `Runtime/ClickSelect.cs` / `Runtime/BoxSelect.cs`), `SelectionInfo.cs` is the scope helper (Flax `Runtime/SelectionInfo.cs`), and `EventRuntime.Selection.cs` is the bridge: the 1-0 key poll, the click ray, the marquee projection, the `select` / `deselect` verbs, `set my control group to <n>` (which parsed and did nothing before) and the `selected …` dispatch. The language is wired: `when <thing> is selected` / `deselected`, `when selection changes`, `when control group <n> is pressed` / `held`, `me is selected`, `selection count is <n>`, `my selected kind` / `unit` / `building` as values and as `is <kind>` tests, `selection is all units|buildings|<kind>`, `my control group <n> is assigned`, and `selected units|buildings|<order>` for the verbs that exist (goto, move, stop moving, face, look at, still, wander, teleport — 13.7c/d's order verbs join that table as they land).
+
+Notes from the port:
+- Flax's `GlobalHost` exclusion is dropped (Misty has no controller actor), and `set my control group to <n>` reads the live selection instead of asking a global host: a non-empty selection becomes the group, an empty one means the acting actor alone.
+- Keys 1-0 are `D1`…`D0` in the key table (`KeyNames` gained the D-digit spellings) and a bare digit works too. Shift + number assigns; a bare number recalls.
+- Buildings are boxed by the eight corners of their own `localScale` box — Misty's colliders and renderers expose no bounds — and `my Building` is what marks one.
+- No drawing: Flax paints selection boxes as UI images and turns ring prefabs on. Misty has no canvas and no ring art, so `Selection.OnActorSelected` / `OnActorDeselected` are the hook a scene's own UI binds to.
+- The marquee's `Friendly` filter is always true until fog (13.7e) and teams (13.7g) exist.
+- Verified: 136 checks in the compile harness (set, groups, words, click table, marquee math, scope/shape) and `SheetSweep` over 52 sheets (286 action lines, 40 conditions, 0 unreadable), plus `GameFiles/SelectTest.events`.
 
 Split into three, in this order:
 - **The set** (pure, `Runtime/Selection.cs`): the selected list in selection order, `Select` / `Deselect` / `Clear` / `ReplaceSelection` / `Forget`, ten control groups with assign / recall / add / remove / clear / assigned, `PollControlGroupKeys` over keys 1–0 with Shift assigning, and the `OnActorSelected` / `OnActorDeselected` / `OnSelectionChanged` callbacks the triggers read. Files: new `Selection.cs`, `IEventWorld.cs` / `MistyWorld.cs`, `TriggerTypes.cs` / `Triggers.cs` (`Selected`, `Deselected`, `SelectionChanged`, `ControlGroupPressed`), `EventRuntime.cs` (execute the already-parsed `SetControlGroupNode`), `Conditions.cs` (`Selected` and the selection conditions), `Parser/EventParser.cs` (the `my selected …` values).
@@ -1184,19 +1192,152 @@ Split into four (read the original source first — see the porting-fidelity not
 
 ### 32. UI extras (beyond text/button/slider)
 
-Split into three (the original bundled visibility/focus, value conditions and widget triggers; only `GridSlotClicked` exists today):
+**Status: NOT STARTED — reviewed 2026-12-06 against the Flax source and the generated Misty 0.5.0 API.**
+
+Task 32 is three different fidelity tiers, not one feature:
+- **Faithful / feasible** — 32b widget value conditions, 32a-1 groups (with a member registry), 32c-1 text changes (polled).
+- **Approximate** — 32a-2 focus and 32a-3 navigate (runtime-owned logical focus; Misty has no engine focus API), 32c-2 button press/release (only `Button.onClick`; no pointer state), 32c-4 submit (`InputField.onEndEdit` also fires on blur).
+- **Blocked by the Misty preview API** — real keyboard focus for `focus`/`navigate`, UI hit-testing/hover, a button `IsPressed` state, and tooltips. Do not pretend these work.
+
+**Review findings — the current parser silently misparses several Task 32 words.** Fix the parse ordering in the same pass; do not leave these as "unsupported":
+- `show group bag` / `hide group bag` hit the generic `show`/`hide` action and become `Show`/`Hide` of an actor named `group` (`Actions.cs:676`, `EventRuntime.cs:3251`) → silent no-op.
+- `<thing> is pressed` is parsed as a **key** press (`Conditions.cs:273`) → `RestartButton is pressed` never fires and never warns.
+- `text of <thing> is <value>`, `progress of <thing> is <value>`, `slider <thing> is <value>`, `<thing> is focused`, `<thing> is released`, `<thing> is disabled` all fall into the generic `<var> is <value>` comparison (`Conditions.cs:370–448`) and read a variable named `text` / `progress` / `slider` / `<thing>` → silent false.
+- `when <thing> is pressed` / `is released` become `KeyPressed`/`KeyReleased` with the button name as the key (`Triggers.cs:134–143`) → `KeyNames.TryNormalize` skips them silently (`EventRuntime.cs:1982`).
+- `when <thing> text changes` becomes `VarChanges` on a variable named `<thing>` (`Triggers.cs:383`) → never fires.
+- `when <thing> is focused` / `loses focus` / `submits`, and `when row <n> of list <thing> is clicked`, are `Unknown`.
+- `set tooltip of <thing> to <value>` parses to `SetTooltipNode` (`Parser/Ast.cs:205`) but no runtime case handles it → falls through to "action not supported yet".
+
+**Task text correction:** Flax has no `when button <n> …`; the shipped trigger shapes are `when <thing> is pressed` / `is released` (`WordRegistry.cs:36–37`, `Triggers.cs:608`). Use the Flax shape.
+
+#### 32.0 — Pre-work bug fixes (do these first)
+
+Independent UI bugs found during the review. They make the 32 acceptance sheets trustworthy and are needed by 48b anyway.
+
+- [ ] `Inventory.cs:45` — `CountOf` returns 0 for every non-empty name: `!string.IsNullOrEmpty(thing) || !bag.TryGetValue(...)` should be `&&`. This breaks `my bag count of <thing>`, `combine`, and recipes.
+- [ ] `EventRuntime.PaintList` (`:3814`) — `clear list` leaves stale labels because the loop runs over the (now empty) row list; loop over the authored row actors instead and blank/hide the tail. Also align row actor names with Flax: `<List>Row1` or a `Row1` child of `<List>`, not the port's `<List>1`.
+- [ ] `EventRuntime.PaintGrid` (`:3832`) — same naming alignment (`<Grid>Slot1` / child `Slot1`) and blank/hide the tail.
+- [ ] `EventRuntime.WireSlotButtons` (`:475`) — use the same `<Thing>Slot<n>` / child form as the painting, not `Grid + Slot` alone.
+- [ ] `GridSlotClicked` — write `my ClickedSlot` before the body runs (Flax `BindClickedCell`, `EventRuntime.cs:2964`) and refuse a click on an empty slot. The port currently does neither.
+- [ ] `SetText` / `TypeText` (`:4165`, `:4283`) — resolve `GetComponentInChildren<Text>()` as well as `GetComponent<Text>()`, so a Button with a child label works; and write `InputField.text` too (Flax `SetText` handles a TextBox, `FlaxActions.Ui.cs:44`).
+- [ ] `SetControlColor` (`:4251`) — same child fallback for `Image`/`Text`.
+- [ ] `SetTooltipNode` — either implement a runtime-owned tooltip store and correct the registry, or log a specific "no tooltip API in this build" warning and fix the `WordRegistry` row. Do not leave the generic node-name warning.
+- [ ] `WordRegistry.cs` — the UI rows at `:32–39`, `:144–154`, `:383–388`, `:421`, `:434–441` advertise words no code executes. Rewrite each row as the matching task below lands, and correct `show group <tag>` / `focus` / `navigate` / `set tooltip` to say what actually ships.
+- [ ] Re-test `Button.onClick.AddListener` in Play before 32c-2 depends on it. Task 48c's note (later in this file) records that it did not fire in this build; the generated API has `UiEvent` (`MistyEngine.cs:2735`), so the failure may be stale. If it still fails, 32c-2 must use 3D colliders or be deferred.
 
 #### 32a — Groups, focus & navigation
-`show group "<tag>"` / `hide group "<tag>"` (panels by tag), `focus <thing>` / `unfocus`, `navigate <dir>`, `<thing> is focused` condition, `when <thing> is focused` / `when <thing> loses focus`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (Focused), `TriggerTypes.cs`.
 
-#### 32b — Widget value conditions
-`text of <thing> is <value>`, `progress of <thing> is <value>`, `slider <thing> is <value>`.
-- Files: `Conditions.cs` (TextIs/ProgressIs/SliderIs), `EventRuntime.cs`.
+Split by fidelity — do not ship logical focus as if it were engine focus.
+
+##### 32a-1 — Groups (faithful, one authoring caveat)
+
+- [ ] `Actions.cs` — `ActionVerb.ShowGroup`/`HideGroup`; parse `show group <tag>` / `hide group <tag>` **before** the generic `show`/`hide` cases (`Actions.cs:663–689`). The tag is a bare word (Flax `show group bag`), not quoted.
+- [ ] `EventRuntime.cs` — `SetGroupVisible(tag, on)` over a runtime `Dictionary<string, List<GameObject>>`:
+  - seed from `World.ActorsWithTag(tag)` while the group is still active;
+  - **retain** members across `hide group` (the engine's `FindGameObjectsWithTag` is active-only, so a hidden panel cannot be found again);
+  - `SetActive(on)` on each member (children follow);
+  - on `show`, walk the revealed subtree (`Transform.childCount`/`GetChild` + `GetComponent<EventSheet>()`) and `EventManager.Register` each sheet found — an inactive-at-start panel never ran `Awake`;
+  - warn once when the tag matches nothing (Flax warns).
+- [ ] Caveat to document: a panel authored **inactive at scene start** cannot be discovered by the engine; author panels active and hide them with `hide group` on `when scene starts`, or add a small registration component later.
+- [ ] Decide whether hidden actors' sheets keep ticking. Today `Alive` only checks `Actor != null` (`EventRuntime.cs:502`), so a hidden panel still runs timers/keys; Flax's world queries skip inactive actors. Pick one and document it (recommended: skip trigger polling for `!activeInHierarchy`).
+- [ ] Acceptance: panel active at start → `hide group bag` hides it; `show group bag` restores it; a missing tag logs once; a sheet inside the panel registers on reveal.
+
+##### 32a-2 — Focus (logical model only)
+
+- [ ] `Actions.cs` — `ActionVerb.Focus`/`Unfocus`; parse `focus <thing>` / `unfocus <thing>`.
+- [ ] `TriggerTypes.cs` — `TriggerKind.Focused`, `TriggerKind.LostFocus`.
+- [ ] `Conditions.cs` — `ConditionKind.Focused`; parse `<thing> is focused` **before** the generic `is` comparison and the key forms.
+- [ ] `Triggers.cs` — `when <thing> is focused` / `when <thing> loses focus` **before** the generic key shape (`Triggers.cs:134`) and the `changes` watcher.
+- [ ] `EventRuntime.cs` — `string FocusedUi`; `focus` sets it (broadcast a `Focused` push), `unfocus` clears it (broadcast `LostFocus`); `Matches` filters by name / `me`.
+- [ ] If `InputField.onValueChanged` fires in Play, treat a value change as the user focusing that field and mirror it; otherwise focus state is purely authored.
+- [ ] **Limit:** Misty has no `Control.IsFocused` / `Select()` / `ActivateInputField()` (`MistyEngine.cs:1729–1740`), so `focus` does **not** move real keyboard focus or start typing. Document this in the task and the porting doc.
+- [ ] Acceptance: `focus NameBox` → `NameBox is focused`; `when NameBox is focused` fires once; `unfocus` fires the loss edge.
+
+##### 32a-3 — Navigate (approximate)
+
+- [ ] `FocusNavigation` — port Flax's pure `FocusCandidate` / `First` / `Choose` / `Gap` (`Runtime/FocusNavigation.cs:19–166`) into a new `FocusNavigation.cs` in the port; it is engine-free and testable.
+- [ ] `Actions.cs` — `ActionVerb.Navigate`, parse `navigate up/down/left/right`.
+- [ ] Candidate source: a registry of focusable controls (Button / Slider / InputField / Toggle). Prefer an explicit authoring hook — a tag (e.g. `Focusable`) or a tiny `UiFocusable : MonoBehaviour` that registers in `Awake` — because `FindObjectsOfType` only returns scripts and is active-only.
+- [ ] Geometry: centers from `Camera.WorldToScreenPoint(transform.position)`; Misty exposes no control size/rect, so use point centers and document that a straight row/column is preferred but overlap cannot be detected.
+- [ ] Acceptance: three stacked Buttons → `navigate down` moves the logical focus in order; nothing focusable logs one warning (Flax `FlaxActions.Execute.cs:216`).
+
+#### 32b — Widget value conditions (implement first)
+
+- [ ] `Conditions.cs` — `ConditionKind.TextIs`, `ProgressIs`, `SliderIs` (+ `ButtonDisabled` while here; Flax has `<thing> is pressed/released/disabled`, `Conditions.cs:1019–1037`).
+- [ ] Parse **before** the generic key/`is` branches (`Conditions.cs:265–278`, `370–448`), or these shapes keep comparing variables named `text` / `progress` / `slider`.
+- [ ] `IEventWorld.cs` / `MistyWorld.cs` / `NullEventWorld` — `TextOf`, `ProgressOf`, `SliderOf`, `IsButtonDisabled` (Flax `EventWorld.cs:69–77`):
+  - `TextOf` reads `InputField.text`; optionally fall back to a `Text` on the same actor (port convenience, document it);
+  - `ProgressOf` reads `Image.fillAmount` (0–1, already what the port writes);
+  - `SliderOf` reads raw `Slider.value` (tolerance 1.0, Flax `Conditions.cs:1058–1066`);
+  - `IsButtonDisabled` = `!Button.interactable`; decide what a missing button returns (Flax treats missing as disabled, `FlaxWorld.cs:243`).
+- [ ] `EventRuntime.SetText` — also write `InputField.text` (Flax `SetText`, `FlaxActions.Ui.cs:44–51`).
+- [ ] `TextIs` supports `<thing> is not <value>` (Flax `Conditions.cs:381–387`).
+- [ ] Acceptance: `UiExtrasTest.events` asserts text exact/not, progress at 0.5, slider 50, and a disabled button; all parse without an `Unknown` warning.
 
 #### 32c — Button, list & text-input triggers
-`when button <n> is pressed` / `released`, `when row <n> of list <thing> is clicked` (grid slot already done), `when <thing> text changes` / `when <thing> submits`.
-- Files: `Triggers.cs`, `TriggerTypes.cs` (ButtonPressed/ButtonReleased/RowClicked/TextChanges/Submitted), `EventRuntime.cs`.
+
+Split into four; 32c-1 is safe, the rest depend on UI listeners or approximations.
+
+##### 32c-1 — Text changes (safe; polling)
+
+- [ ] `TriggerTypes.cs` — `TriggerKind.TextChanged`.
+- [ ] `Triggers.cs` — `when <thing> text changes` **before** the generic `changes` watcher (`Triggers.cs:383`).
+- [ ] `EventRuntime.cs` — poll `InputField.text` once per tick against a per-actor last-value dictionary (Flax `EventsManager.UpdateTextControls`, `EventsManager.cs:1956–1978`); fire on a change. Do not depend on `onValueChanged` here.
+- [ ] Acceptance: typing into a field fires once per edit; `set text of` on a Text does **not** fire it (it is a user-input word).
+
+##### 32c-2 — Button pressed / released (test-dependent)
+
+- [ ] Correct the shape to Flax's `when <thing> is pressed` / `is released`; do **not** add a numeric `button <n>` form.
+- [ ] `TriggerTypes.cs` — `TriggerKind.ButtonPressed`, `TriggerKind.ButtonReleased`.
+- [ ] `Triggers.cs` — parse both **before** the generic key shape, using the same "not a key name" test Flax uses (`Triggers.cs:605–617`).
+- [ ] `EventRuntime.cs` — wire `Button.onClick` for every button named by a sheet. On click: raise `ButtonPressed`; then raise `ButtonReleased` on the same frame or latch it to the next mouse-up. This approximates Flax's press/release because Misty's `Button` exposes no `IsPressed` (`MistyEngine.cs:1692–1699`).
+- [ ] Also route `when <thing> is clicked` through the same UI `onClick`; today `Clicked` is a 3D raycast only (`EventRuntime.cs:1470`, `1635`), so a UI Button answers neither `clicked` nor `pressed`.
+- [ ] **Gate:** re-test `AddListener` first (32.0). If it still fails, limit this to buttons with 3D colliders or mark the subtask blocked.
+- [ ] Acceptance (only if listeners fire): `RestartButton is pressed` fires once per click; `is released` fires once; a disabled button stays silent.
+
+##### 32c-3 — Row / slot clicks (generalize `GridSlotClicked`)
+
+- [ ] Replace the one-off `GridSlotClicked` shape with Flax's `ClickedCell { None, List, Grid }` + `CellIndex` metadata on the descriptor (or add matching `RowClicked`/`ListRowClicked` kinds; Flax uses `Clicked` + `Cell`, `Triggers.cs:732–755`).
+- [ ] `Triggers.cs` — parse `when row <n> of list <thing> is clicked` and `when slot <n> of grid <thing> is clicked` before the generic `is clicked` / `changes` shapes.
+- [ ] `EventRuntime.Matches` — match the clicked actor against `<Thing>Row<n>` / `<Thing>Slot<n>` (and a `Row<n>`/`Slot<n>` child of `<Thing>`), walking up from the clicked actor so a child `Icon`/`Text` counts (Flax `EventRuntime.cs:2937–2957`).
+- [ ] Refuse a click on a blank row/slot by reading the runtime model (Flax `CellClickMatches`, `EventRuntime.cs:2901–2913`); write `my ClickedRow` / `my ClickedSlot` before the body runs.
+- [ ] `PaintList` / `PaintGrid` / `WireSlotButtons` — one naming scheme, Flax's (`<Thing>Row1`, `<Thing>Slot1`, or child `Row1`/`Slot1`).
+- [ ] Rows/slots must be clickable: add a `Button` to each authored row/slot and wire it, or require a collider for the 3D pick. `PaintList` currently writes `Text` only (`EventRuntime.cs:3814`), so list rows have nothing to click.
+- [ ] Acceptance: a two-row list and a grid; clicking a non-empty row fires once and `my ClickedRow` matches; an empty slot never fires; `my ClickedSlot` matches.
+
+##### 32c-4 — Submit (partial)
+
+- [ ] `TriggerTypes.cs` — `TriggerKind.Submitted`.
+- [ ] `Triggers.cs` — `when <thing> submits` before the generic shapes.
+- [ ] `EventRuntime.cs` — `InputField.onEndEdit` if listeners fire; gate on `Input.GetKeyDown(Return)` to exclude a plain blur if the event timing allows. If listeners do not fire, use `Input.GetKeyDown(Return)` plus the last field that emitted a change as a documented heuristic.
+- [ ] Document that `onEndEdit` also fires on focus loss (`MistyEngine.cs:1739`) and there is no `IsFocused` to tell them apart.
+- [ ] Acceptance: Enter in a focused field fires once; a blur alone either does not fire (if gated) or is documented.
+
+#### Deferred / blocked (do not implement as if faithful)
+
+- [ ] `set tooltip of <thing> to <value>` — no tooltip API; keep the warning and correct the registry row unless a runtime tooltip panel is designed.
+- [ ] Real keyboard focus for `focus`/`navigate` — blocked on `InputField` exposing focus/select/activate.
+- [ ] UI hover (`when <thing> is hovered`) — currently a 3D raycast (`EventRuntime.cs:1586`); no UI hover API.
+- [ ] `when button <n> …` — not a Flax shape; do not add it.
+
+**Files**
+- `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`, `Triggers.cs`, `IEventWorld.cs`, `MistyWorld.cs`, `Parser/WordRegistry.cs`
+- new `FocusNavigation.cs`, optional `UiGroups.cs` / `UiFocusable.cs`
+- `Inventory.cs` (32.0 bug fixes)
+- `GameFiles/UiExtrasTest.events` (acceptance sheet)
+
+**Order**
+1. 32.0 bug fixes (Inventory, painting/naming, ClickedSlot, child component lookup, tooltip warning, registry corrections).
+2. 32b (cheap, isolates parser-preemption).
+3. 32a-1 groups.
+4. 32c-1 text changes.
+5. 32a-2/32a-3 focus/navigate (logical, documented).
+6. 32c-2/32c-3/32c-4 (listener-dependent; re-test first).
+
+**Acceptance (in-editor Play)**
+- `UiExtrasTest.events` exercises every shipped shape; `Tools/SheetSweep` reports 0 unknown actions/conditions.
+- `Button.onClick.AddListener`, `InputField.onValueChanged` and `InputField.onEndEdit` are explicitly verified in Play. If only `onClick` works, record which 32c parts shipped and which were deferred.
+- No Task 32 word falls through to a silent generic parse or the generic "action not supported yet: <Node>" warning.
 
 ### 33. Tween
 
@@ -1451,6 +1592,7 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - [x] `TriggerTypes.cs` / `Triggers.cs` — `BagChanges`, `GridSlotClicked` (+ `Slot`/`Grid` fields); classify `when my bag changes`, `when slot <n> of grid <thing> is clicked`
 - [x] `EventParser.cs` — register `when my bag changes`, `when slot <n> of grid <thing> is clicked` shapes
 - [x] `BagTest.events` + `ManagerProbe` logs `my bag` + `my hasSword`
+- **Follow-up (Task 32.0):** this pass left UI debt that Task 32 must clear. `Inventory.CountOf` always reads 0 (the `||` bug at `Inventory.cs:45`); `GridSlotClicked` never writes `my ClickedSlot` and accepts a click on an empty slot; the painted actors are named `<Grid>1` / `<List>1` rather than Flax's `<Grid>Slot1` / `<List>Row1`; and `clear list` leaves stale labels. Task 32.0 and 32c-3 fix these and generalize the one-off `GridSlotClicked` to Flax's `ClickedCell` model.
 
 - Files: new `Inventory.cs`, `Actions.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
 

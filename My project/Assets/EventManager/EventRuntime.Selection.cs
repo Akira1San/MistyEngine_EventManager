@@ -187,7 +187,7 @@ public partial class EventRuntime
                 Selectable = true,
                 OnScreen = true,
                 Friendly = true,
-                Building = IsBuildingActor(sheet),
+                Building = IsBuildingSheet(sheet),
             };
             if (candidate.Building)
                 AddBuildingBounds(cam, actor, candidate);
@@ -238,11 +238,79 @@ public partial class EventRuntime
 
     /// <summary>A building is whatever its sheet marked with <c>my Building</c> (the flag 13.7d's
     /// construction sets and 13.7c-4's right click reads).</summary>
-    private static bool IsBuildingActor(SheetInstance sheet)
+    private static bool IsBuildingSheet(SheetInstance sheet)
     {
         if (sheet == null || sheet.Actor == null)
             return false;
         return ClickSelect.IsSelectableFlag(sheet.Variables, sheet.Actor, "Building");
+    }
+
+    /// <summary>The same test for a selected actor, which is the shape <see cref="SelectionInfo"/>
+    /// and the selection conditions ask for.</summary>
+    public bool IsBuildingActor(object actor)
+    {
+        GameObject go = actor as GameObject;
+        return go != null && IsBuildingSheet(SheetForActor(go));
+    }
+
+    /// <summary>
+    /// An actor's kind for <c>selection is all Marine</c> and <c>my selected kind</c>: the
+    /// <c>.events</c> file that drives it, without its extension, so every Marine instance answers
+    /// Marine however it is named in the scene.
+    /// </summary>
+    public string KindOfActor(object actor)
+    {
+        GameObject go = actor as GameObject;
+        SheetInstance sheet = go != null ? SheetForActor(go) : null;
+        return sheet != null ? SelectionInfo.NormalizeKind(sheet.Source) : "";
+    }
+
+    /// <summary>
+    /// <c>selected units goto there</c> / <c>selected buildings stop</c> / <c>selected face Player</c>
+    /// (13.7a part C): the order is parsed once, the actors are taken from the live selection in
+    /// selection order, and each one runs it as if the line were on its own sheet — so `me`, its
+    /// own variables and its own warnings all behave exactly as they do there. 
+    /// </summary>
+    private void ExecuteOnSelection(EventContext context, ActionSpec spec)
+    {
+        if (spec.OrderWords == null || spec.OrderWords.Count == 0)
+        {
+            if (warnedActions.Add("selected:none"))
+                Debug.Log("EventRuntime: `selected` needs an order after it — `selected units goto there`.");
+            return;
+        }
+        ActionSpec order = Actions.Parse(spec.OrderWords);
+        if (order.Verb == ActionVerb.Unknown || !SelectionInfo.AllowsOrderScope(order.Verb))
+        {
+            if (warnedActions.Add("selected:" + order.Leftover))
+                Debug.Log("EventRuntime: `selected " + order.Leftover + "` is not an order this port runs.");
+            return;
+        }
+
+        List<object> targets = SelectionInfo.ForScope(Selection.Selected, spec.Scope, IsBuildingActor);
+        if (targets.Count == 0)
+        {
+            if (warnedActions.Add("selected:empty" + spec.Scope))
+                Debug.Log("EventRuntime: `selected " + (spec.Scope == SelectionOrderScope.Units
+                    ? "units" : spec.Scope == SelectionOrderScope.Buildings ? "buildings" : "")
+                    + "` needs something selected — nothing was ordered.");
+            return;
+        }
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            GameObject actor = targets[i] as GameObject;
+            if (actor == null)
+                continue;
+            var perActor = new EventContext
+            {
+                Me = actor,
+                Other = context.Other,
+                Runtime = this,
+                Sheet = SheetForActor(actor) ?? context.Sheet,
+            };
+            Execute(perActor, order);
+        }
     }
 
     /// <summary>

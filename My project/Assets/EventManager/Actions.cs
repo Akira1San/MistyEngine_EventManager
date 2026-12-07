@@ -93,6 +93,9 @@ public enum ActionVerb
     Select,
     /// <summary>`deselect me` / `deselect all` (13.7a).</summary>
     Deselect,
+    /// <summary>`selected units goto there` / `selected buildings stop` / `selected move left speed 2`
+    /// — one order run once per selected actor (13.7a part C).</summary>
+    Selected,
 }
 
 public class ActionSpec
@@ -128,6 +131,10 @@ public class ActionSpec
     /// <summary>`select units near me by &lt;n&gt;` — a radius select instead of one actor (Flax
     /// <c>ActionSpec.Near</c>).</summary>
     public bool Near;
+    /// <summary>`selected units …` — which part of the selection the order runs on (13.7a part C).</summary>
+    public SelectionOrderScope Scope = SelectionOrderScope.All;
+    /// <summary>The order words after a <c>selected</c> prefix, parsed once and run per actor.</summary>
+    public List<Token> OrderWords;
     public string Leftover = "";
     public string Easing = "linear";
 }
@@ -394,6 +401,24 @@ public static class Actions
                 }
                 if (words.Count >= 2 && words[1].Type == TokenType.Word)
                     spec.Thing = words[1].Text;
+                break;
+            }
+
+            case "selected":
+            {
+                // `selected units goto there` / `selected buildings stop` / `selected face Player` —
+                // the scoped form, whose order words are parsed when it runs so the dispatcher can
+                // hand the same spec to every selected actor (13.7a part C).
+                spec.Verb = ActionVerb.Selected;
+                int orderIndex = 1;
+                if (orderIndex < words.Count && SelectionInfo.TryScopeWord(words[orderIndex].Text, out SelectionOrderScope scope))
+                {
+                    spec.Scope = scope;
+                    orderIndex++;
+                }
+                spec.OrderWords = new List<Token>();
+                for (int i = orderIndex; i < words.Count; i++)
+                    spec.OrderWords.Add(words[i]);
                 break;
             }
 

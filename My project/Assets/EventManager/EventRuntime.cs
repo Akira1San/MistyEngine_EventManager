@@ -90,6 +90,32 @@ public class EventContext
 
     public ValueBox ReadMy(string name)
     {
+        // `my selected unit` / `building` / `kind` / `count` — the selection as a readable value
+        // (13.7a part C), so a HUD line shows it without a condition of its own. The names are the
+        // runtime's, so a sheet that wants its own `selected kind` local should pick another word.
+        const string selectedPrefix = "selected ";
+        if (Runtime != null && name != null &&
+            name.StartsWith(selectedPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            string what = name.Substring(selectedPrefix.Length).Trim().ToLowerInvariant();
+            IReadOnlyList<object> picked = Runtime.Selection.Selected;
+            if (what == "count")
+                return ValueBox.OfNumber(picked.Count);
+            object actor;
+            if (what == "unit")
+                actor = SelectionInfo.FirstUnit(picked, Runtime.IsBuildingActor);
+            else if (what == "building")
+                actor = SelectionInfo.FirstBuilding(picked, Runtime.IsBuildingActor);
+            else if (what == "kind")
+                actor = picked.Count > 0 ? picked[0] : null;
+            else
+                return ValueBox.OfText("");
+            if (actor == null)
+                return ValueBox.OfText("");
+            return ValueBox.OfText(what == "kind"
+                ? Runtime.KindOfActor(actor)
+                : Runtime.World.NameOf(actor));
+        }
         if (name == "bag")
         {
             Inventory bag = Runtime.InventoryOf(Me);
@@ -2508,6 +2534,9 @@ public partial class EventRuntime
                 break;
             case ActionVerb.Deselect:
                 ExecuteDeselect(context, spec);
+                break;
+            case ActionVerb.Selected:
+                ExecuteOnSelection(context, spec);
                 break;
             case ActionVerb.Turn:
             {
