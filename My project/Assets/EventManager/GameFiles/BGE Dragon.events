@@ -1,0 +1,22 @@
+# BGE Dragon.events — waypoint patrol (first task)
+# The 4 empty waypoints must all be named "Waypoint" (single word) so `goto random Waypoint` can pick any.
+# `play anim "<state>"` plays a state in Assets/anim/bge dragon.controller — enable Loop Time on idle/walk.
+
+when scene starts
+  set state idle
+
+# idle at a waypoint, then set off
+when state is idle
+  play anim "idle"
+  wait 1 seconds
+  set state walk
+
+# walk to a random waypoint
+when state is walk
+  goto random Waypoint speed 40
+  play anim "walk"
+  set state arriving
+
+# reached it — back to idle
+when me arrives at Waypoint
+  set state idle

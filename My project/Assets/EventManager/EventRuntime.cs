@@ -478,6 +478,7 @@ public partial class EventRuntime
         TickPushes(delta);
         TickPlatforms(delta);
         TickAnimations(delta);
+        TickAnimPlays(snapshot, delta);
         // Scaled like every other event clock, so `set time scale` pauses a reload too.
         cooldowns.Tick(delta);
 
@@ -1522,6 +1523,18 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.AnimStarts:
+                    // Raised as a push when the clip is played (see PlayAnimation); nothing to poll.
+                    break;
+                case TriggerKind.AnimEnds:
+                    fired = PollAnimEnd(sheet, i, trigger);
+                    break;
+                case TriggerKind.AnimReaches:
+                    fired = PollAnimReaches(sheet, i, trigger);
+                    break;
+                case TriggerKind.AnimHits:
+                    fired = PollAnimHits(sheet, i, trigger);
+                    break;
                 case TriggerKind.Clicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName);
                     break;
@@ -1948,6 +1961,10 @@ public partial class EventRuntime
             case TriggerKind.SelectionChanged:
                 break;
             case TriggerKind.ControlGroupPressed:
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.AnimStarts:
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
@@ -3271,6 +3288,31 @@ public partial class EventRuntime
                 {
                     animator.Play(spec.Thing, -1, 0f);
                     Debug.Log("EventRuntime: play anim \"" + spec.Thing + "\" on " + target.name);
+                    // Follow the play so `when anim "<name>" ends` / `reaches <n>%` / `hits` can
+                    // answer it, and raise the `starts` edge. A new play of the same name replaces
+                    // the old one, so the triggers track the latest clip (Flax's per-actor poll).
+                    SheetInstance playSheet = context.Sheet;
+                    if (playSheet != null)
+                    {
+                        for (int p = playSheet.AnimPlays.Count - 1; p >= 0; p--)
+                        {
+                            if (string.Equals(playSheet.AnimPlays[p].Name, spec.Thing, System.StringComparison.OrdinalIgnoreCase))
+                                playSheet.AnimPlays.RemoveAt(p);
+                        }
+                        playSheet.AnimPlays.Add(new AnimPlayState
+                        {
+                            Name = spec.Thing,
+                            // Misty's Animator cannot report a clip's length, so the sheet's
+                            // `length <s>` qualifier is the only source (0 = unknown).
+                            Length = spec.HasLength ? spec.Length : 0,
+                        });
+                        playSheet.PushQueue.Enqueue(new PushSignal
+                        {
+                            Kind = TriggerKind.AnimStarts,
+                            Name = spec.Thing,
+                            Other = target,
+                        });
+                    }
                 }
                 else if (warnedActions.Add("anim:" + spec.Thing))
                     Debug.Log("EventRuntime: no Animator on \"" + target.name + "\" for play anim \"" + spec.Thing + "\" — add an Animator with that state");
@@ -4582,6 +4624,97 @@ public partial class EventRuntime
             if (t >= 1.0)
                 animStates.RemoveAt(i);
         }
+    }
+
+    /// <summary>Advance every sheet's running `play anim` / `loop anim` clips and drop the ones
+    /// that ended a grace period ago, so `when anim "&lt;name&gt;" ends` / `reaches` / `hits` can
+    /// be polled against the latest play (Flax's per-actor anim poll).</summary>
+    private void TickAnimPlays(List<SheetInstance> snapshot, double delta)
+    {
+        for (int s = 0; s < snapshot.Count; s++)
+        {
+            SheetInstance sheet = snapshot[s];
+            if (sheet == null || sheet.AnimPlays == null)
+                continue;
+            for (int i = sheet.AnimPlays.Count - 1; i >= 0; i--)
+            {
+                AnimPlayState play = sheet.AnimPlays[i];
+                play.Elapsed += delta;
+                if (play.Length > 0 && !play.EndFired && play.Elapsed >= play.Length)
+                    play.EndFired = true;
+                // Keep the play around for a grace period past its end so the `ends` / `reaches
+                // 100%` poll can fire, then drop it. A play with no known length is dropped after a
+                // short while so it cannot accumulate.
+                if (play.Length > 0 && play.Elapsed > play.Length + 0.5)
+                    sheet.AnimPlays.RemoveAt(i);
+                else if (play.Length <= 0 && play.Elapsed > 2.0)
+                    sheet.AnimPlays.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>`when anim "&lt;name&gt;" ends` — true once the latest play of that clip has run to
+    /// its length, then answered once for that trigger. The length comes from the sheet's
+    /// `length &lt;s&gt;` qualifier, since Misty's Animator cannot report it.</summary>
+    private bool PollAnimEnd(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        AnimPlayState play = FindPlay(sheet, trigger.RequireName);
+        if (play == null)
+            return false;
+        if (play.Length <= 0)
+        {
+            if (warnedActions.Add("anim-length:" + trigger.RequireName))
+                Debug.Log("EventRuntime: when anim \"" + trigger.RequireName + "\" ends needs a length — write `play anim \"" + trigger.RequireName + "\" length <s>`");
+            return false;
+        }
+        if (!play.EndFired || play.EndTriggers.Contains(index))
+            return false;
+        play.EndTriggers.Add(index);
+        return true;
+    }
+
+    /// <summary>`when anim "&lt;name&gt;" reaches &lt;n&gt;%` — true when the latest play has
+    /// crossed that normalised time, then answered once for that trigger.</summary>
+    private bool PollAnimReaches(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        AnimPlayState play = FindPlay(sheet, trigger.RequireName);
+        if (play == null)
+            return false;
+        if (play.Length <= 0)
+        {
+            if (warnedActions.Add("anim-length:" + trigger.RequireName))
+                Debug.Log("EventRuntime: when anim \"" + trigger.RequireName + "\" reaches needs a length — write `play anim \"" + trigger.RequireName + "\" length <s>`");
+            return false;
+        }
+        if (play.ReachedTriggers.Contains(index))
+            return false;
+        double percent = play.Elapsed / play.Length * 100.0;
+        if (percent < trigger.Threshold)
+            return false;
+        play.ReachedTriggers.Add(index);
+        return true;
+    }
+
+    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — Misty's Animator exposes no
+    /// Animation Events, so a marker cannot be matched; warn once and never fire.</summary>
+    private bool PollAnimHits(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        if (warnedActions.Add("anim-hits:" + trigger.RequireName))
+            Debug.Log("EventRuntime: when anim \"" + trigger.RequireName + "\" hits \"<marker>\" is not supported — Misty's Animator exposes no Animation Events");
+        return false;
+    }
+
+    /// <summary>The latest running play of the named clip on this sheet, or null.</summary>
+    private static AnimPlayState FindPlay(SheetInstance sheet, string name)
+    {
+        if (sheet == null || sheet.AnimPlays == null)
+            return null;
+        for (int i = 0; i < sheet.AnimPlays.Count; i++)
+        {
+            if (string.Equals(sheet.AnimPlays[i].Name, name, System.StringComparison.OrdinalIgnoreCase))
+                return sheet.AnimPlays[i];
+        }
+        return null;
     }
 
     private void TickPlatforms(double delta)

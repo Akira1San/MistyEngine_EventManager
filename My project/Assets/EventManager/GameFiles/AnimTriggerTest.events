@@ -1,0 +1,18 @@
+# AnimTriggerTest.events — `when anim "<name>" starts/ends/reaches <n>%` (Task 33)
+# Misty's Animator cannot report a clip's length, so `play anim "Attack" length 2` supplies it.
+# The controller state's Loop Time decides looping; `loop anim` is an alias of `play anim` here.
+
+when scene starts
+  print "AnimTriggerTest ready (T = play Attack, length 2)"
+
+when T is pressed
+  play anim "Attack" length 2
+
+when anim "Attack" starts
+  print "anim Attack starts"
+
+when anim "Attack" reaches 60%
+  print "anim Attack reaches 60%"
+
+when anim "Attack" ends
+  print "anim Attack ends"

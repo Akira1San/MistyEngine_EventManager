@@ -292,6 +292,24 @@ public static class TriggerClassifier
         if (baseEnd == 3 && Is(words, 0, "particle") && trigger[1].Type == TokenType.Str && Is(words, 2, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.ParticleEnd, RequireName = trigger[1].Text };
 
+        // `when anim "<name>" starts` / `... ends` / `... reaches <n>%` / `... hits "<marker>"` —
+        // the clip edges a sheet times an attack against (Task 33). The name is a state in the
+        // actor's Animator Controller; `hits` matches an Animation Event function name. Checked
+        // before the generic `<var> changes` / `becomes` shapes so `anim` is never read as a
+        // variable, and before the key `is` shape so a clip called "is" is not a key edge.
+        if (baseEnd >= 3 && Is(words, 0, "anim") && trigger[1].Type == TokenType.Str)
+        {
+            string animName = trigger[1].Text;
+            if (baseEnd == 3 && Is(words, 2, "starts"))
+                return new TriggerDescriptor { Kind = TriggerKind.AnimStarts, RequireName = animName };
+            if (baseEnd == 3 && Is(words, 2, "ends"))
+                return new TriggerDescriptor { Kind = TriggerKind.AnimEnds, RequireName = animName };
+            if (baseEnd == 4 && Is(words, 2, "reaches") && TryPercent(trigger[3].Text, out double percent))
+                return new TriggerDescriptor { Kind = TriggerKind.AnimReaches, RequireName = animName, Threshold = percent };
+            if (baseEnd == 4 && Is(words, 2, "hits") && trigger[3].Type == TokenType.Str)
+                return new TriggerDescriptor { Kind = TriggerKind.AnimHits, RequireName = animName, Marker = trigger[3].Text };
+        }
+
         if (baseEnd == 2 && Is(words, 0, "path") && Is(words, 1, "blocked"))
             return new TriggerDescriptor { Kind = TriggerKind.PathBlocked };
 
@@ -441,5 +459,15 @@ public static class TriggerClassifier
         for (int i = from; i < toExclusive; i++)
             parts.Add(words[i]);
         return string.Join(" ", parts);
+    }
+
+    /// <summary>Reads a `60%` word token (the lexer keeps the percent sign) as the number 60.</summary>
+    private static bool TryPercent(string text, out double percent)
+    {
+        percent = 0;
+        if (string.IsNullOrEmpty(text) || !text.EndsWith("%", System.StringComparison.Ordinal))
+            return false;
+        return double.TryParse(text.Substring(0, text.Length - 1),
+            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out percent);
     }
 }

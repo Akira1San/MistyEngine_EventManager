@@ -125,6 +125,11 @@ public class ActionSpec
     public bool Facing;
     /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
     public bool Again;
+    /// <summary>`play anim "&lt;name&gt;" length &lt;s&gt;` — the clip length in seconds. Misty's
+    /// Animator cannot report a clip's length, so `when anim "&lt;name&gt;" ends` / `reaches &lt;n&gt;%`
+    /// time against this author-supplied value (Flax read it from the clip).</summary>
+    public double Length;
+    public bool HasLength;
     /// <summary>`select all &lt;name&gt;` / `deselect all` — the whole-selection form (Flax
     /// <c>ActionSpec.All</c>).</summary>
     public bool All;
@@ -896,8 +901,19 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.PlayAnimation;
                     spec.Thing = words[2].Text;
-                    if (IsWord(words, 3, "on") && words.Count >= 5)
-                        spec.To = words[4].Text;
+                    int ai = 3;
+                    if (IsWord(words, ai, "on") && words.Count >= ai + 2)
+                    {
+                        spec.To = words[ai + 1].Text;
+                        ai += 2;
+                    }
+                    // `length <s>` — Misty's Animator cannot report a clip's length, so the sheet
+                    // supplies it for `when anim "<name>" ends` / `reaches <n>%` to time against.
+                    if (IsWord(words, ai, "length") && ai + 1 < words.Count && IsNumber(words, ai + 1))
+                    {
+                        spec.Length = words[ai + 1].Number;
+                        spec.HasLength = true;
+                    }
                 }
                 else if (IsWord(words, 1, "particle") && IsStr(words, 2))
                 {
@@ -957,8 +973,19 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.PlayAnimation;
                     spec.Thing = words[2].Text;
-                    if (IsWord(words, 3, "on") && words.Count >= 5)
-                        spec.To = words[4].Text;
+                    int ai = 3;
+                    if (IsWord(words, ai, "on") && words.Count >= ai + 2)
+                    {
+                        spec.To = words[ai + 1].Text;
+                        ai += 2;
+                    }
+                    // `length <s>` — Misty's Animator cannot report a clip's length, so the sheet
+                    // supplies it for `when anim "<name>" ends` / `reaches <n>%` to time against.
+                    if (IsWord(words, ai, "length") && ai + 1 < words.Count && IsNumber(words, ai + 1))
+                    {
+                        spec.Length = words[ai + 1].Number;
+                        spec.HasLength = true;
+                    }
                 }
                 break;
 

@@ -63,6 +63,18 @@ public enum TriggerKind
     ControlGroupPressed,
     /// <summary>`when control group &lt;n&gt; is held` — the polled form of the same key.</summary>
     ControlGroupHeld,
+    /// <summary>`when anim "&lt;name&gt;" starts` — the clip was just played on this actor (Flax's
+    /// <c>AnimStarts</c>). Raised as a push when `play anim` / `loop anim` runs. Appended last so
+    /// no saved enum value moves.</summary>
+    AnimStarts,
+    /// <summary>`when anim "&lt;name&gt;" ends` — the clip played through to its last frame.</summary>
+    AnimEnds,
+    /// <summary>`when anim "&lt;name&gt;" reaches &lt;n&gt;%` — the clip crossed that normalised
+    /// time (0 % on the first tick, 100 % on the last frame).</summary>
+    AnimReaches,
+    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — a Marker Anim Event on the
+    /// clip's Animation Event track matched by function name.</summary>
+    AnimHits,
 }
 
 public class TriggerDescriptor
@@ -73,6 +85,9 @@ public class TriggerDescriptor
     /// <summary>For <c>when me touches any &lt;tag&gt;</c>: the tag that matches, so contact does
     /// not depend on one hardcoded actor name (Task 38g).</summary>
     public string RequireTag = "";
+    /// <summary>For <c>when anim "&lt;name&gt;" hits "&lt;marker&gt;"</c>: the Animation Event
+    /// function name the clip must fire (Task 33).</summary>
+    public string Marker = "";
 
     /// <summary>For <c>when me touches wall</c>: contact with geometry rather than an actor — the
     /// angle a projectile bounces off or bursts on. Read from the same side probes the

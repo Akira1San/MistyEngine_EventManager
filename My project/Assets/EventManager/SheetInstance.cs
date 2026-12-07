@@ -99,6 +99,27 @@ public class SheetInstance
     /// arrived at, so standing inside the slack fires once and leaving it re-arms (Flax's
     /// per-event contact set).</summary>
     public HashSet<object>[] ArrivalContacts;
+
+    /// <summary>The `play anim` / `loop anim` clips this sheet has started and not yet finished,
+    /// so `when anim "<name>" ends` / `reaches <n>%` / `hits "<marker>"` can follow the latest
+    /// play. A new play of the same name replaces the old one (Flax's per-actor anim poll).</summary>
+    public List<AnimPlayState> AnimPlays = new List<AnimPlayState>();
+}
+
+/// <summary>
+/// One `play anim` / `loop anim` still running on a sheet: the state name, its length in seconds
+/// (0 until the Animator reports it), how far it has played, and the per-trigger edges already
+/// answered so `ends` / `reaches <n>%` / `hits` fire once per play.
+/// </summary>
+public class AnimPlayState
+{
+    public string Name = "";
+    public double Length;
+    public double Elapsed;
+    public bool EndFired;
+    public readonly HashSet<int> EndTriggers = new HashSet<int>();
+    public readonly HashSet<int> ReachedTriggers = new HashSet<int>();
+    public readonly HashSet<int> HitTriggers = new HashSet<int>();
 }
 
 /// <summary>
