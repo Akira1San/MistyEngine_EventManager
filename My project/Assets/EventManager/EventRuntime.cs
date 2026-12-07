@@ -2565,6 +2565,13 @@ public partial class EventRuntime
             ExecuteSetControlGroup(context, controlGroup);
             return false;
         }
+        // The three build statements the parser produced and nothing executed before 13.7d.
+        if (statement is SetBuildProgressNode buildProgress)
+            return ExecuteSetBuildProgress(context, buildProgress);
+        if (statement is AddBuildProgressNode addBuildProgress)
+            return ExecuteAddBuildProgress(context, addBuildProgress);
+        if (statement is SetBuildTimeNode buildTime)
+            return ExecuteSetBuildTime(context, buildTime);
         if (statement is SetTooltipNode tooltip)
         {
             // No tooltip/hover API exists in this Misty build, so name the gap instead of the
