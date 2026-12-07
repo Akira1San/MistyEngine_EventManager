@@ -263,32 +263,20 @@ public partial class EventRuntime
             Debug.Log("EventRuntime: `" + verb + "` needs to run on a unit's sheet \u2014 a shared sheet has no body " + tail + ".");
     }
 
-    /// <summary>`my NodeAmount` / `my ResourceNode` on the target's own sheet (Flax
-    /// `RightClickOrders.IsResourceNode`, which 13.7c-4 brings in full).</summary>
+    /// <summary>`my NodeAmount` / `my ResourceNode` on the target's own sheet, through the one rule
+    /// the right click also uses (<see cref="RightClickOrders.IsResourceNode"/>).</summary>
     private bool IsResourceNode(GameObject node)
     {
         SheetInstance sheet = SheetForActor(node);
-        if (sheet == null)
-            return false;
-        if (sheet.Variables.HasLocal(node, "NodeAmount") &&
-            sheet.Variables.GetLocal(node, "NodeAmount").AsNumber() > 0)
-            return true;
-        return sheet.Variables.HasLocal(node, "ResourceNode") &&
-               sheet.Variables.GetLocal(node, "ResourceNode").AsBoolean();
+        return sheet != null && RightClickOrders.IsResourceNode(sheet.Variables, node);
     }
 
-    /// <summary>Whether the target's sheet says it has lost health (`Health` below `MaxHealth`).</summary>
+    /// <summary>Whether the target's sheet says it has lost health (`Health` below `MaxHealth`),
+    /// through <see cref="RightClickOrders.IsDamaged"/> so `repair` and the right click agree.</summary>
     private bool IsDamaged(GameObject target)
     {
         SheetInstance sheet = SheetForActor(target);
-        if (sheet == null)
-            return false;
-        if (!sheet.Variables.HasLocal(target, "Health"))
-            return false;
-        double health = sheet.Variables.GetLocal(target, "Health").AsNumber();
-        if (!sheet.Variables.HasLocal(target, "MaxHealth"))
-            return health > 0;
-        return health < sheet.Variables.GetLocal(target, "MaxHealth").AsNumber();
+        return sheet != null && RightClickOrders.IsDamaged(sheet.Variables, target);
     }
 
     /// <summary>The reach an order walks to: an attack stops at the unit's range, a gather or a
@@ -345,6 +333,9 @@ public partial class EventRuntime
             destination = order.HasPoint
                 ? new Vector3((float)order.PointX, (float)order.PointY, (float)order.PointZ)
                 : World.GroundPoint();
+            // A group's ground order spreads over formation slots so the units don't stack on one
+            // point (13.7c-4). Actor targets keep converging on the actor.
+            destination = FormationSlot(sheet, me, destination);
         }
         else
             return;
@@ -378,6 +369,190 @@ public partial class EventRuntime
         if (!walked && warnedActions.Add("goto-noagent"))
             Debug.Log("EventRuntime: an order needs a NavMeshAgent + baked nav mesh on \"" + me.name +
                       "\" \u2014 falling back to a straight-line walk");
+    }
+
+    /// <summary>
+    /// A selected unit's own slot around a group destination (13.7c-4). A unit that is alone, not
+    /// selected, or one whose shape/spacing rounds to nothing keeps the point unchanged, so a
+    /// single-unit command behaves exactly as it did.
+    /// </summary>
+    private Vector3 FormationSlot(SheetInstance sheet, GameObject me, Vector3 destination)
+    {
+        IReadOnlyList<object> selected = Selection.Selected;
+        int count = selected != null ? selected.Count : 0;
+        if (count <= 1)
+            return destination;
+        int index = -1;
+        for (int i = 0; i < count; i++)
+        {
+            if (ReferenceEquals(selected[i], me))
+            {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0)
+            return destination;
+        Vector3 at = me.transform.position;
+        EventVariables variables = sheet != null ? sheet.Variables : null;
+        Formations.Slot(Formations.KindFrom(variables, me), index, count,
+            Formations.SpacingFrom(variables, me),
+            destination.x - at.x, destination.z - at.z,
+            out double offsetX, out double offsetZ);
+        if (offsetX == 0 && offsetZ == 0)
+            return destination;
+        return new Vector3(destination.x + (float)offsetX, destination.y,
+            destination.z + (float)offsetZ);
+    }
+
+    /// <summary>
+    /// The right click (13.7c-4): what the cursor is over decides one default order for the whole
+    /// selection, and each selected actor takes its own copy of it — so a drag-selected group all
+    /// moves (spread over formation slots), all attacks, or a building sets its rally point. Shift
+    /// appends to each queue instead of replacing it, and a click the table answers with no order
+    /// leaves the selection alone.
+    ///
+    /// Two branches of Flax's classifier are left out with a comment rather than ported as stubs:
+    /// fog's <c>HiddenFromPlayer</c> is 13.7e, and the flyer half of <c>Resolve</c> (a lifted
+    /// building taking the unit rules) is 27c-4. Until those land nothing is hidden and no building
+    /// is airborne, which is what the two constants below say.
+    /// </summary>
+    public int IssueDefaultOrder(GameObject target, bool hasPoint, Vector3 point, bool append)
+    {
+        IReadOnlyList<object> picked = Selection.Selected;
+        if (picked == null || picked.Count == 0)
+            return 0;
+        var selected = new List<object>(picked);
+        SheetInstance targetSheet = target != null ? SheetForActor(target) : null;
+        string targetName = target != null ? World.NameOf(target) : "there";
+        int issued = 0;
+        // One warning for the whole click, not one per selected unit.
+        bool warnedRefusal = false;
+        for (int s = 0; s < selected.Count; s++)
+        {
+            GameObject me = selected[s] as GameObject;
+            if (me == null)
+                continue;
+            SheetInstance sheet = SheetForActor(me);
+            if (sheet == null)
+                continue;
+
+            bool samePlayer = RightClickOrders.SamePlayerAs(sheet.Variables, me,
+                targetSheet != null ? targetSheet.Variables : null, target);
+            RightClickTarget hit = RightClickOrders.Classify(
+                target != null, hasPoint,
+                IsBuildingActor(target),
+                samePlayer,
+                targetSheet != null && RightClickOrders.IsResourceNode(targetSheet.Variables, target),
+                targetSheet != null && RightClickOrders.IsDeclaredEnemy(sheet.Variables, me,
+                    targetSheet.Variables, target),
+                hidden: false);
+            DefaultOrderKind order = RightClickOrders.Resolve(
+                true, IsBuildingSheet(sheet), liftedBuilding: false, target: hit,
+                targetDamaged: targetSheet == null ||
+                    RightClickOrders.IsDamaged(targetSheet.Variables, target));
+            if (order == DefaultOrderKind.None)
+                continue;
+
+            var context = new EventContext
+            {
+                Me = me,
+                Other = target,
+                Runtime = this,
+                Sheet = sheet,
+            };
+
+            if (order == DefaultOrderKind.Rally)
+            {
+                // A standing building does not take the order itself: what comes out of it walks
+                // to the spot, and the clicked point is kept for that walk (13.7d reads it).
+                Orders.SetRallyPoint(me, target, targetName, hasPoint, point.x, point.y, point.z);
+                issued++;
+                continue;
+            }
+
+            if (order == DefaultOrderKind.Attack)
+            {
+                // The same matchup gate an authored `attack` uses, so a ground unit is not walked
+                // over to swing at the sky.
+                string refusal = AirTargeting.Refusal(context, target);
+                if (refusal != null)
+                {
+                    if (!warnedRefusal)
+                    {
+                        Debug.Log("EventRuntime: " + refusal);
+                        warnedRefusal = true;
+                    }
+                    continue;
+                }
+            }
+
+            bool hadOrders = Orders.HasOrders(me);
+            var unitOrder = new UnitOrder
+            {
+                Kind = KindOfDefaultOrder(order),
+                Name = RightClickOrders.OrderName(order),
+                Target = target,
+                TargetName = targetName,
+                HasPositionTarget = target == null && hasPoint,
+            };
+            // The click's own point is captured, so a queued or appended copy walks to this spot
+            // rather than to wherever the pointer is when it finally starts.
+            if (target == null && hasPoint)
+                unitOrder.SetPoint(point.x, point.y, point.z);
+            if (append)
+            {
+                ClearWander(sheet);
+                Orders.AddOrder(sheet.Variables, this, me, unitOrder);
+            }
+            else
+                BeginNewOrder(context, me, unitOrder);
+            issued++;
+            // Appended behind a running order, it waits for the per-tick poll; a replacing order
+            // always walks, so a second click retargets a unit that is already moving.
+            if (!RightClickOrders.StartsWalkNow(append, hadOrders))
+                continue;
+            BeginOrderMove(context, unitOrder, OrderManager.MoveSpeedOf(sheet.Variables, me));
+        }
+        return issued;
+    }
+
+    /// <summary>The order kind a table decision writes, so `gather`/`repair` read back as themselves.</summary>
+    private static UnitOrderKind KindOfDefaultOrder(DefaultOrderKind order)
+    {
+        switch (order)
+        {
+            case DefaultOrderKind.Attack:
+                return UnitOrderKind.Attack;
+            case DefaultOrderKind.Gather:
+                return UnitOrderKind.Gather;
+            case DefaultOrderKind.Repair:
+                return UnitOrderKind.Repair;
+            default:
+                return UnitOrderKind.Move;
+        }
+    }
+
+    /// <summary>
+    /// The right click's input: one ray under the pointer, the actor it hits (if any) and the
+    /// point, then <see cref="IssueDefaultOrder"/>. Flax polled the same click in its bridge; here
+    /// it sits beside the left click that selects.<br/>
+    /// A click that hits scenery (nobody's sheet) is bare ground, exactly as it is for selection.
+    /// </summary>
+    private void TickOrderRightClick()
+    {
+        if (!Input.GetMouseButtonDown(1))
+            return;
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+        bool hasHit = Physics.Raycast(ray.origin, ray.direction, out hit, 1000f);
+        Vector3 point = hasHit ? hit.point : Vector3.zero;
+        GameObject target = hasHit ? SheetActorOf(hit.collider.gameObject) : null;
+        bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        IssueDefaultOrder(target, hasHit, point, shift);
     }
 
     private static void ClearOrderWalk(SheetInstance sheet)

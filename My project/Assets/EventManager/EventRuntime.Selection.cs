@@ -68,6 +68,9 @@ public partial class EventRuntime
     {
         Selection.PollControlGroupKeys(World);
         TickSelectionMouse();
+        // The right click is the order half of the same mouse (13.7c-4): it reads the selection the
+        // left click just changed, so a click-and-order in one frame orders the new selection.
+        TickOrderRightClick();
     }
 
     private bool selectionPressed;

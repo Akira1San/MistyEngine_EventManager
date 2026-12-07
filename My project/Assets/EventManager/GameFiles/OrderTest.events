@@ -62,3 +62,21 @@ when attack-move order completes
 
 when queued order starts
   print "orders: an order became current, whether it was issued, promoted or repeated"
+
+# 13.7c-4 — the right click's paths in scripted form. There is no scripted "right click" (it is the
+# mouse): with two units selected, a right click on bare ground moves the group and spreads it over
+# `my Formation` slots, an enemy is attacked by every unit, a node is gathered, a damaged ally is
+# repaired, your own building takes a rally point, and Shift + right click appends behind the
+# running order instead of replacing it. These two blocks walk the same group paths a click does.
+
+when every 20 seconds
+  if my current order is idle
+    print "rightclick: group move there — a wedge spreads the units over slots"
+    set my Formation to "wedge"
+    set my FormationSpacing to 1
+    selected units goto there
+
+when every 24 seconds
+  if selection count is 2
+    print "rightclick: group attack Enemy — one order per selected actor"
+    selected units attack Enemy
