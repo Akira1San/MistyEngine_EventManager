@@ -3,6 +3,12 @@
 # from Resources.events, which the engine reads before this sheet is parsed; the costs below are
 # ordinary globals this sheet sets, exactly as a building's own sheet would.
 #
+# ONE SHEET, ONE STOCKPILE: a resource is a sheet's own global, so every line that writes or reads
+# the economy has to run on THIS sheet. `add 100 to minerals` below is invisible to another actor's
+# sheet: its `when resources change` never fires and its `Minerals` reads 0. That is why the costs,
+# the writes and the checks all live here together — the controller owns the bank, and a HUD actor
+# that wants the number has to be told it (`send message` / `set other's …`), not read it.
+#
 # What each block proves:
 #   `add 100 to Minerals`          writes the declared global (aliases included: `minerals`).
 #   `when resources change`        fires once per tick in which a declared resource moved.
@@ -25,6 +31,7 @@ when resources change
   add 1 to my Changes
 
 when every 1 seconds
+  # runs on the same sheet that wrote the stockpile above, which is what makes these true
   if can afford Barracks
     set my CanAfford to 1
   if enough Minerals for Barracks
