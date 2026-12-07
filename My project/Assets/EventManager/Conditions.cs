@@ -136,8 +136,12 @@ public static class Conditions
             variable.Owner = "global";
             i++;
         }
+        // The name is every word up to `is` / `has`, not just the first: this language's RTS
+        // mirrors are multi-word (`current order`, `order target`, `rally target`, `build
+        // progress`), and reading only `build` compared an unrelated local, so a documented
+        // condition could never be true. One word is unchanged (`health`, `Health`).
         if (i < toExclusive)
-            variable.Name = words[i].Text;
+            variable.Name = Join(words, i, toExclusive);
         return variable;
     }
 
