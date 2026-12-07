@@ -661,9 +661,12 @@ public static class Conditions
             {
                 object subject = ResolveSubject(node.Subject, context);
                 object target = context.Runtime.World.FindActor(node.Thing);
-                double range = context.Read(new VariableValue { Owner = "my", Name = "attack range" }).AsNumber();
-                if (range <= 0)
-                    range = 0.5;
+                // One range rule for the condition and for the `attack` order (13.7c-1): the
+                // declared `my attack range`, else this unit's attack type's default (melee 0.5 m,
+                // ranged 3 m). Reading it here instead of hard-coding 0.5 is what stops `me is in
+                // range of …` and `OrderManager.StopDistanceFor` from disagreeing about a ranged
+                // unit — the attack would close to 3 m while the condition still asked for 0.5.
+                double range = OrderManager.AttackRangeOf(context);
                 bool inRange = subject != null && target != null &&
                                context.Runtime.World.Distance2D(subject, target) <= range;
                 return node.Negated ? !inRange : inRange;

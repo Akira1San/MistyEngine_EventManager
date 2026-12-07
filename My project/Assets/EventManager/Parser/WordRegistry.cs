@@ -183,7 +183,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "set", Example = "set my unit type to \"air\"", AltShape = "unit types are land, air or sea — read back with `me is air`" },
             new WordEntry { Kind = "action", Word = "set", Example = "set my attack type to \"ranged\"", AltShape = "attack types are melee or ranged — a ranged unit's reach defaults to 300 until it writes `my attack range`" },
             new WordEntry { Kind = "action", Word = "mark", Example = "mark water around Mouse by 300", AltShape = "`mark land at Mouse` marks one cell · the map is all land until something marks it" },
-            new WordEntry { Kind = "condition", Word = "me is in range of <target>", Example = "me is in range of Enemy", AltShape = "compared with `my attack range`, which defaults to 50" },
+            new WordEntry { Kind = "condition", Word = "me is in range of <target>", Example = "me is in range of Enemy", AltShape = "compared with `my attack range` (the `AttackRange` spelling works too), else this unit's attack type's default — 0.5 m, or 3 m when the sheet sets `my attack type` to \"ranged\" — the same reach `attack` closes to, so the condition and the order cannot disagree" },
             new WordEntry { Kind = "condition", Word = "my current order is <order>", Example = "my current order is attack-move" },
             new WordEntry { Kind = "condition", Word = "my order target is <target>", Example = "my order target is Enemy" },
             new WordEntry { Kind = "condition", Word = "my order queue is <n>", Example = "my order queue is 2" },
