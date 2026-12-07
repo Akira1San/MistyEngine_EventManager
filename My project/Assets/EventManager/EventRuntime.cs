@@ -11,6 +11,10 @@ public class EventContext
     public EventRuntime Runtime;
     public SheetInstance Sheet;
 
+    /// <summary>This sheet's variable store — the per-actor locals the order helpers read, so
+    /// `OrderManager.AttackRangeOf(context)` can ask `my attack range` the way Flax did.</summary>
+    public EventVariables Variables { get { return Sheet != null ? Sheet.Variables : null; } }
+
     /// <summary>
     /// The owner a variable really has. The parser hands a `set`/`add`/`deduct` target through as
     /// one flat name (<c>my hp</c>, <c>other's damage</c>) while a condition splits it into owner +
@@ -172,6 +176,9 @@ public class EventContext
 public partial class EventRuntime
 {
     public IEventWorld World;
+
+    /// <summary>The RTS order queues, rally points and reach helpers (13.7c-1).</summary>
+    public readonly OrderManager Orders = new OrderManager();
     public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
     public double Time;
     public double TimeScale = 1.0;
@@ -413,6 +420,21 @@ public partial class EventRuntime
     public EventRuntime(IEventWorld world)
     {
         World = world;
+    }
+
+    /// <summary>
+    /// Wakes a sheet for an event the runtime did not poll: Flax's <c>RaisePush</c>. The order
+    /// layer (13.7c) raises its start / complete / path-blocked edges through this, the same way
+    /// `play anim` raises `AnimStarts`. Virtual so a headless harness can capture the edges
+    /// instead of needing a live scene to deliver them to.
+    /// </summary>
+    public virtual void RaisePush(object actor, PushSignal signal)
+    {
+        if (actor == null || signal == null)
+            return;
+        SheetInstance sheet = SheetForActor(actor as GameObject);
+        if (sheet != null && sheet.PushQueue != null)
+            sheet.PushQueue.Enqueue(signal);
     }
 
     public void Add(SheetInstance sheet)

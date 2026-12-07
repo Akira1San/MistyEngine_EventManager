@@ -79,6 +79,13 @@ public enum TriggerKind
     /// against the signature of every declared resource, so it fires once for a tick in which any
     /// of them moved. Appended last so no saved enum value moves.</summary>
     ResourceChanges,
+    /// <summary>`when queued order starts` / the promoted-order edge (13.7c-1) — raised by
+    /// <see cref="Game.OrderManager"/> when an order becomes the current one, carrying the order's
+    /// canonical name as `name` so `when attack-move order completes` can filter on it. Appended
+    /// last so no saved enum value moves.</summary>
+    OrderStarts,
+    /// <summary>`when order completes` — the active order finished and was dropped.</summary>
+    OrderCompletes,
 }
 
 public class TriggerDescriptor
