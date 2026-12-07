@@ -54,6 +54,12 @@ public enum ConditionKind
     /// <summary>`my selected kind is Marine` / `my selected unit is Marine` / `my selected
     /// building is Barracks` — the written kind compared to the selection's (13.7a part C).</summary>
     SelectionKindIs,
+    /// <summary>`can afford &lt;building&gt;` — every `<Building>&lt;Resource&gt;Cost` global is
+    /// covered by the stockpile, supply included (13.7b).</summary>
+    CanAfford,
+    /// <summary>`enough Minerals for &lt;building&gt;` — one declared resource against that
+    /// building's cost (13.7b).</summary>
+    EnoughFor,
 }
 
 public class ConditionNode
@@ -71,6 +77,8 @@ public class ConditionNode
     public int PlayerId;
     /// <summary>The control group number a selection condition asks about (13.7a).</summary>
     public int Group = -1;
+    /// <summary>The declared resource `enough Minerals for Barracks` prices (13.7b).</summary>
+    public string Resource = "";
     public bool Negated;
 }
 
@@ -401,6 +409,37 @@ public static class Conditions
             node.Kind = ConditionKind.CanAttack;
             node.Thing = Join(words, first + 3, toExclusive);
             return node;
+        }
+
+        // ---- RTS resource economy (13.7b) ----
+        // `can afford Barracks` — every cost variable the building declares, one per resource.
+        if (toExclusive - first >= 3 && words[first].Text == "can" && words[first + 1].Text == "afford")
+        {
+            node.Kind = ConditionKind.CanAfford;
+            node.Thing = Join(words, first + 2, toExclusive);
+            return node;
+        }
+
+        // `enough Minerals for Barracks` — one resource against that building's cost, spelled with
+        // any alias of the resource (`Supply Used`, `mineral`, …).
+        if (toExclusive - first >= 4 && words[first].Text == "enough")
+        {
+            int forIndex = -1;
+            for (int i = first + 1; i < toExclusive; i++)
+            {
+                if (words[i].Text == "for")
+                {
+                    forIndex = i;
+                    break;
+                }
+            }
+            if (forIndex > first + 1 && forIndex + 1 < toExclusive)
+            {
+                node.Kind = ConditionKind.EnoughFor;
+                node.Resource = ResourceManager.CanonicalOrName(Join(words, first + 1, forIndex));
+                node.Thing = Join(words, forIndex + 1, toExclusive);
+                return node;
+            }
         }
 
         // `target is air` / `target is ground` — the unit this one is engaging (Flax
@@ -790,6 +829,20 @@ public static class Conditions
                     can = Matchups.CanAttackTarget(context, target);
                 }
                 return node.Negated ? !can : can;
+            }
+            case ConditionKind.CanAfford:
+            {
+                EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
+                bool affordable = ResourceManager.CanAfford(economy, node.Thing);
+                return node.Negated ? !affordable : affordable;
+            }
+            case ConditionKind.EnoughFor:
+            {
+                // A building with no cost variable is always covered.
+                EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
+                if (!ResourceManager.TryCost(economy, node.Thing, node.Resource, out double cost))
+                    return true;
+                return ResourceManager.ReadNumber(economy, node.Resource) >= cost;
             }
             default:
                 return false;

@@ -30,11 +30,8 @@ namespace Game
     public static class ChoiceManager { public const string PickedVariable = "picked choice"; }
     // `HealthManager` (13.7f) and `Players` (13.7f) are real classes now: health writes clamp
     // through the first, and `Player1 Score` is one variable through the second.
-    public static class ResourceManager
-    {
-        public static string CanonicalOrName(string name) => name;
-        public static bool TryCanonical(string name, out string canonical) { canonical = name; return true; }
-    }
+    // `ResourceManager` is a real class now (13.7b): the parser canonicalises a resource spelling
+    // through the names `Resources.events` declares, and the runtime reads and charges them.
     public static class Tech
     {
         public static bool TryReadVariableName(string a, string b, out string variable) { variable = null; return false; }

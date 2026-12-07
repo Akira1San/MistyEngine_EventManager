@@ -76,6 +76,10 @@ public class EventContext
         }
         else if (string.IsNullOrEmpty(variable.Owner) && variable.Name == "my bag")
             box = ReadMy("bag");
+        else if (ResourceManager.TryReadAt(Sheet.Variables, variable.Name, out ValueBox resource))
+            // A declared resource (`Minerals`, `Supply Used`, …) is an ordinary global that reads
+            // 0 before it is ever set, and every spelling reaches the one canonical name (13.7b).
+            box = resource;
         else
             box = Sheet.Variables.GetGlobal(variable.Name);
         if (variable.Negated)
@@ -160,7 +164,8 @@ public class EventContext
         else if (variable.Owner == "other")
             Sheet.Variables.SetLocal(Other, variable.Name, box);
         else
-            Sheet.Variables.SetGlobal(variable.Name, box);
+            // `set Supply Used to 5` and `add 5 to supply` write the same canonical global (13.7b).
+            Sheet.Variables.SetGlobal(ResourceManager.CanonicalOrName(variable.Name), box);
     }
 }
 
@@ -1354,6 +1359,9 @@ public partial class EventRuntime
                 case TriggerKind.VarChanges:
                     fired = PollWatch(sheet, i, trigger, context);
                     break;
+                case TriggerKind.ResourceChanges:
+                    fired = PollResourceChanges(sheet, i);
+                    break;
                 case TriggerKind.SliderChanged:
                 {
                     double value = PollSliderValue(trigger.RequireName);
@@ -1884,6 +1892,22 @@ public partial class EventRuntime
             return;
         for (int i = 0; i < sheet.ArrivalContacts.Length; i++)
             sheet.ArrivalContacts[i]?.Remove(target);
+    }
+
+    /// <summary>
+    /// `when resources change` (13.7b): one comparison per tick over the signature of every
+    /// declared resource, so a tick in which two of them moved fires the event once. The first
+    /// tick only records the baseline, exactly as Flax's <c>TickResourceChanges</c> does — loading
+    /// a scene with a stockpile already set is not a change.
+    /// </summary>
+    private bool PollResourceChanges(SheetInstance sheet, int index)
+    {
+        string signature = ResourceManager.Snapshot(sheet.Variables);
+        WatchState state = sheet.Watch[index];
+        bool fired = state.HasValue && !string.Equals(state.LastText, signature, StringComparison.Ordinal);
+        state.LastText = signature;
+        state.HasValue = true;
+        return fired;
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)

@@ -75,6 +75,10 @@ public enum TriggerKind
     /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — a Marker Anim Event on the
     /// clip's Animation Event track matched by function name.</summary>
     AnimHits,
+    /// <summary>`when resources change` / `when ResourcesChange` (13.7b) — polled once per tick
+    /// against the signature of every declared resource, so it fires once for a tick in which any
+    /// of them moved. Appended last so no saved enum value moves.</summary>
+    ResourceChanges,
 }
 
 public class TriggerDescriptor
@@ -111,6 +115,9 @@ public class TriggerDescriptor
 public class WatchState
 {
     public double LastValue;
+    /// <summary>The signature text a text-shaped watch last read — `when resources change`
+    /// compares the whole economy through it (13.7b).</summary>
+    public string LastText = "";
     public bool HasValue;
 }
 

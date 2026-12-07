@@ -425,6 +425,14 @@ public static class TriggerClassifier
         if (baseEnd == 3 && Is(words, 0, "my") && Is(words, 1, "bag") && Is(words, 2, "changes"))
             return new TriggerDescriptor { Kind = TriggerKind.BagChanges };
 
+        // `when resources change` / `when ResourcesChange` (13.7b) — before the generic
+        // `<var> changes` shape, or "resources" would be watched as a variable nothing writes.
+        if (baseEnd >= 2 && (Is(words, 0, "resources") || Is(words, 0, "resource")) &&
+            (Is(words, baseEnd - 1, "change") || Is(words, baseEnd - 1, "changes")))
+            return new TriggerDescriptor { Kind = TriggerKind.ResourceChanges };
+        if (baseEnd == 1 && string.Equals(words[0], "ResourcesChange", System.StringComparison.OrdinalIgnoreCase))
+            return new TriggerDescriptor { Kind = TriggerKind.ResourceChanges };
+
         if (baseEnd >= 2 && Is(words, baseEnd - 1, "changes"))
         {
             VariableValue variable = ReadVariable(trigger, 0, baseEnd - 1);

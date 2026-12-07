@@ -1,0 +1,48 @@
+# ResourceTest.events — 13.7b acceptance sheet (the RTS resource economy).
+# Put an EventSheet (EventFile = ResourceTest) on the scene's controller. The economy's names come
+# from Resources.events, which the engine reads before this sheet is parsed; the costs below are
+# ordinary globals this sheet sets, exactly as a building's own sheet would.
+#
+# What each block proves:
+#   `add 100 to Minerals`          writes the declared global (aliases included: `minerals`).
+#   `when resources change`        fires once per tick in which a declared resource moved.
+#   `enough Minerals for Barracks` one resource against `BarracksCost`.
+#   `can afford Barracks`          every cost variable: `BarracksCost`, `BarracksGasCost` and
+#                                  `BarracksSupplyCost` against `Supply Used` / `SupplyMax`.
+
+when game starts
+  # The building's price: 150 Minerals (the default cost resource), 50 Gas and 2 supply.
+  set BarracksCost to 150
+  set BarracksGasCost to 50
+  set BarracksSupplyCost to 2
+  set SupplyMax to 10
+  set Minerals to 0
+  set Gas to 0
+  set Supply Used to 0
+
+when resources change
+  print "resources changed"
+  add 1 to my Changes
+
+when every 1 seconds
+  if can afford Barracks
+    set my CanAfford to 1
+  if enough Minerals for Barracks
+    set my EnoughMinerals to 1
+  if enough Gas for Barracks
+    set my EnoughGas to 1
+  if enough Minerals for Factory
+    set my EnoughFactory to 1
+  set text of MineralsLabel to Minerals
+  set my SupplyRoom to SupplyMax
+
+when M is pressed
+  add 100 to minerals
+  add 50 to Gas
+  add 2 to Supply Used
+
+when G is pressed
+  add 60 to Minerals
+
+when C is pressed
+  deduct 200 from Minerals

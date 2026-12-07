@@ -135,21 +135,23 @@ public class EventManager : MonoBehaviour
         }
         string[] files = Directory.GetFiles(folder, "*.events");
         Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+        // The economy's names are data (13.7b): Resources.events is read before the other sheets
+        // are parsed, so `set Supply Used to 5` and `increase Supply Max by 8` canonicalise through
+        // the table the file declares — Flax loads it first for the same reason.
+        ProgramFile resources = null;
         for (int i = 0; i < files.Length; i++)
         {
-            string path = files[i];
-            string name = Path.GetFileNameWithoutExtension(path);
-            try
-            {
-                var program = new EventParser().Parse(File.ReadAllText(path));
-                programs[name] = program;
-                stamps[name] = File.GetLastWriteTime(path);
-                WarnUnsetStates(name, program);
-            }
-            catch (Exception e)
-            {
-                Debug.LogError("EventManager: " + ErrorLocation(name, e) + " " + e.Message);
-            }
+            if (!IsResourceFile(files[i]))
+                continue;
+            resources = ParseFile(files[i]);
+            break;
+        }
+        ResourceManager.LoadData(resources);
+        for (int i = 0; i < files.Length; i++)
+        {
+            if (IsResourceFile(files[i]))
+                continue;
+            ParseFile(files[i]);
         }
         // Weapon stats come from the data file too, so `spawn Bullet` already knows the
         // numbers before any actor's `me appears` runs (Task 38b).
@@ -165,6 +167,32 @@ public class EventManager : MonoBehaviour
             if (programs.TryGetValue(Runtime.Sheets[i].Source, out program))
                 Runtime.SwapSheetProgram(Runtime.Sheets[i], program);
         }
+    }
+
+    /// <summary>Parses one <c>.events</c> file and registers it; null when it fails to parse.
+    /// The failure is logged once, here, so a broken sheet never reaches the runtime.</summary>
+    private ProgramFile ParseFile(string path)
+    {
+        string name = Path.GetFileNameWithoutExtension(path);
+        try
+        {
+            var program = new EventParser().Parse(File.ReadAllText(path));
+            programs[name] = program;
+            stamps[name] = File.GetLastWriteTime(path);
+            WarnUnsetStates(name, program);
+            return program;
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("EventManager: " + ErrorLocation(name, e) + " " + e.Message);
+            return null;
+        }
+    }
+
+    private static bool IsResourceFile(string path)
+    {
+        return string.Equals(Path.GetFileNameWithoutExtension(path), ResourceManager.FileName,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private void CheckHotReload()
@@ -199,6 +227,8 @@ public class EventManager : MonoBehaviour
                     EnemyTypes.LoadData(program);
                 else if (string.Equals(key, "Matchups", StringComparison.OrdinalIgnoreCase))
                     Matchups.LoadData(program);
+                else if (string.Equals(key, ResourceManager.FileName, StringComparison.OrdinalIgnoreCase))
+                    ResourceManager.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

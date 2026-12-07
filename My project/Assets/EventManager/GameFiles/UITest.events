@@ -3,7 +3,7 @@ when scene starts
   set my hidden to 0
   set text of Label to "ready"
   set slider HealthBar to 0.5
-  set progress Fill to 0.5
+  set progress of Fill to 0.5
   set color of HeartIcon to "1 0 0"
   print "UITest ready"
 
