@@ -223,14 +223,49 @@ public partial class EventRuntime
             WarnNoOrderBody("set rally point", "to set one on");
             return;
         }
-        if (!TryResolveOrderTarget(context, spec.Thing, out GameObject target, out string targetName,
-                out bool isPosition, out Vector3 point))
+        GameObject target = null;
+        string targetName = spec.Thing;
+        bool isPosition = false;
+        Vector3 point;
+        if (IsThere(spec.Thing))
+        {
+            // `there` is the pointer's own ground point, and a pointer over nothing must not become
+            // a rally at the world origin: Flax warned and refused, and a unit walking to (0,0,0)
+            // nobody asked for is the kind of surprise a rally point exists to avoid.
+            if (!TryTherePoint(World, out point))
+            {
+                if (warnedActions.Add("rally-there"))
+                    Debug.Log("EventRuntime: `set rally point to there` needs ground under the pointer \u2014 nothing was there, so the rally point did not change.");
+                return;
+            }
+            isPosition = true;
+            targetName = "there";
+        }
+        else if (!TryResolveOrderTarget(context, spec.Thing, out target, out targetName,
+                     out isPosition, out point))
             return;
         if (!IsBuildingActor(me) && warnedActions.Add("rally-notbuilding"))
             Debug.Log("EventRuntime: `set rally point` belongs on a building \u2014 \"" + me.name +
                       "\" never wrote `set my Building to 1`, so nothing will walk to it.");
         Orders.SetRallyPoint(me, target, isPosition ? "there" : targetName,
             isPosition, point.x, point.y, point.z, context.Sheet != null ? context.Sheet.Variables : null);
+    }
+
+    /// <summary>Whether a written thing is the pointer's own spot (`there`).</summary>
+    private static bool IsThere(string thing)
+    {
+        return string.Equals(thing, "there", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// The ground point under the pointer, or false when the pointer is over nothing. The rally verb
+    /// refuses that case instead of storing an origin nobody chose, which is what
+    /// <see cref="IEventWorld.GroundPoint"/> cannot say on its own.
+    /// </summary>
+    public static bool TryTherePoint(IEventWorld world, out Vector3 point)
+    {
+        point = Vector3.zero;
+        return world != null && world.TryGroundPoint(out point);
     }
 
     /// <summary>One order object, with the clicked point captured when it was written.</summary>

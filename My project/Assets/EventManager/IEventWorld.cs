@@ -13,6 +13,11 @@ public interface IEventWorld
     bool SetDestination(object actor, Vector3 target, double speed, double stopDistance);
     bool PathBlocked(object actor);
     Vector3 GroundPoint();
+
+    /// <summary>The point under the pointer, or false when there is nothing under it (no camera,
+    /// or the ray hit nothing). <see cref="GroundPoint"/> cannot tell those two apart from a real
+    /// hit at the origin, which is why a word that must not invent a spot asks this instead.</summary>
+    bool TryGroundPoint(out Vector3 point);
     bool IsMoving(object actor);
     bool IsOnGround(object actor);
 

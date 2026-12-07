@@ -117,14 +117,23 @@ public class MistyWorld : IEventWorld
 
     public Vector3 GroundPoint()
     {
+        return TryGroundPoint(out Vector3 point) ? point : Vector3.zero;
+    }
+
+    public bool TryGroundPoint(out Vector3 point)
+    {
+        point = Vector3.zero;
         var cam = Camera.main;
         if (cam == null)
-            return Vector3.zero;
+            return false;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
         RaycastHit hit;
         if (Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
-            return hit.point;
-        return Vector3.zero;
+        {
+            point = hit.point;
+            return true;
+        }
+        return false;
     }
 
     public bool IsMoving(object actor)
@@ -434,6 +443,12 @@ public class NullEventWorld : IEventWorld
     public Vector3 GroundPoint()
     {
         return Vector3.zero;
+    }
+
+    public bool TryGroundPoint(out Vector3 point)
+    {
+        point = Vector3.zero;
+        return false;
     }
 
     public bool IsMoving(object actor)
