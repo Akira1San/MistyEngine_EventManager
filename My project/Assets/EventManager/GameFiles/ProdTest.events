@@ -5,6 +5,9 @@
 #
 # `place` is behind a key on purpose: a clone carries this same sheet, so a `place` in
 # `when scene starts` would place a clone whose own `when scene starts` places another.
+#
+# The last block wires a command-card Train button: author a UI Button named `TrainButton` in the
+# scene and it greys out whenever `train Marine` would refuse (full queue or short bank).
 
 when scene starts
   print "prod: set my Building to 1 — construction starts at 0 %"
@@ -50,6 +53,19 @@ when l is pressed
 when k is pressed
   print "prod: land — both queues resume where they stopped"
   land
+
+# The Train button of a command card is an authored scene Button (here `TrainButton`, on this
+# actor's card). The block keeps it on the same gate the `train` verb answers: `can train Marine`
+# asks the queue cap and the player bank through ProductionManager.CanStart, and `queue has room`
+# says the cap half in the card's own words. The button is on while both hold, off otherwise.
+when every 1 seconds
+  if can train Marine
+    if queue has room
+      set button TrainButton enabled
+    otherwise
+      set button TrainButton disabled
+  otherwise
+    set button TrainButton disabled
 
 when every 20 seconds
   print "prod: my train time / my queue count"

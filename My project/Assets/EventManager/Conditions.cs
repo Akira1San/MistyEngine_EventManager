@@ -67,6 +67,9 @@ public enum ConditionKind
     /// <summary>`can train &lt;unit&gt;` — the acting building's player bank already covers the
     /// unit's declared cost, which is the answer `train` charges with (13.7d).</summary>
     CanTrainUnit,
+    /// <summary>`queue has room` — the acting building's training queue is below its cap
+    /// (13.7d), the other half of a card's Train button gate.</summary>
+    QueueHasRoom,
 }
 
 public class ConditionNode
@@ -446,6 +449,16 @@ public static class Conditions
             node.Kind = ConditionKind.CanTrainUnit;
             node.Negated = trainNegated;
             node.Thing = Join(words, first + (trainNegated ? 3 : 2), toExclusive);
+            return node;
+        }
+
+        // `queue has room` — the acting building's training queue is below its cap. The registry
+        // documented this shape from the production slice; the condition itself is what makes a
+        // card's Train button agree with the `train` verb's cap refusal.
+        if (toExclusive - first == 3 && words[first].Text == "queue" &&
+            words[first + 1].Text == "has" && words[first + 2].Text == "room")
+        {
+            node.Kind = ConditionKind.QueueHasRoom;
             return node;
         }
 
@@ -879,6 +892,14 @@ public static class Conditions
                 bool canTrain = production != null && context.Me != null && production.CanStart(economy,
                     context.Me, context.Runtime.BuildingNameOf(context.Me), node.Thing, player);
                 return node.Negated ? !canTrain : canTrain;
+            }
+            case ConditionKind.QueueHasRoom:
+            {
+                EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
+                ProductionManager production = context.Runtime != null ? context.Runtime.Production : null;
+                bool room = production != null && context.Me != null &&
+                            production.CanEnqueue(economy, context.Me);
+                return node.Negated ? !room : room;
             }
             case ConditionKind.IsHidden:
             case ConditionKind.IsVisibleToEnemy:
