@@ -131,7 +131,7 @@ public partial class EventRuntime
                     : "EventRuntime: I couldn't find the building \"" + spec.To + "\" to cancel training at.");
             return;
         }
-        if (Production.Cancel(this, building, spec.Thing))
+        if (Production.Cancel(VariablesFor(building, context), this, building, spec.Thing))
             return;
         string buildingName = BuildingNameOf(building);
         if (warnedActions.Add("cancel-training-missing:" + buildingName + ":" + spec.Thing))
@@ -244,10 +244,22 @@ public partial class EventRuntime
 
         string buildingName = BuildingNameOf(building);
         EventVariables variables = VariablesFor(building, context);
-        if (Production.Enqueue(variables, this, building, buildingName, spec.Thing))
+        int player = (int)RightClickOrders.PlayerOf(variables, building);
+        ProductionStartResult result = Production.Enqueue(variables, this, building, buildingName,
+            spec.Thing, player);
+        if (result == ProductionStartResult.Started)
             return;
-        // The queue is full: say so once rather than dropping the order silently. A card's Train
-        // button greys out at the same cap (`queue has room`).
+        // Say which refusal it was, once each, rather than dropping the order silently.
+        if (result == ProductionStartResult.CannotAfford)
+        {
+            if (warnedActions.Add("train-cost:" + buildingName + ":" + spec.Thing))
+                Debug.Log("EventRuntime: \"" + buildingName + "\" cannot train \"" + spec.Thing +
+                          "\" \u2014 its cost is more than player " + (player + 1) +
+                          "'s bank holds.");
+            return;
+        }
+        // The queue is full: say so once. A card's Train button greys out at the same cap
+        // (`queue has room`).
         double cap = Production.QueueCapOf(variables, building);
         if (warnedActions.Add("train-full:" + buildingName))
             Debug.Log("EventRuntime: \"" + buildingName + "\" already has " + cap +

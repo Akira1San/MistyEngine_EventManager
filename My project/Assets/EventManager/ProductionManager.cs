@@ -11,6 +11,25 @@ namespace Game
         /// <summary>Seconds the unit takes to train; <c>set build time</c> can change it.</summary>
         public double Duration;
         public double Elapsed;
+        /// <summary>The player bank this unit was charged against (0-based), as research keeps.</summary>
+        public int Player;
+        /// <summary>Exactly what each resource bank lost when the unit was queued, so a cancel can
+        /// refund it (<c>TrainingRefund</c>). Empty for a unit with no declared cost.</summary>
+        public readonly Dictionary<string, double> Paid =
+            new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>What <see cref="ProductionManager.Enqueue(EventVariables, global::EventRuntime, object, string, string, int)"/> decided.</summary>
+    public enum ProductionStartResult
+    {
+        /// <summary>The unit joined the queue and its cost was paid.</summary>
+        Started,
+        /// <summary>No building, or no unit name.</summary>
+        Invalid,
+        /// <summary>The queue is at its cap.</summary>
+        QueueFull,
+        /// <summary>The building's player bank cannot pay the unit's declared cost.</summary>
+        CannotAfford,
     }
 
     /// <summary>The training queue of one building, oldest order first.</summary>
@@ -52,6 +71,10 @@ namespace Game
 
         /// <summary>The mirrored local <c>set build time</c> writes, read back as `my build time`.</summary>
         public const string TimeVariable = "build time";
+
+        /// <summary>Global that scales a cancelled unit's refund: 1 is a full refund, 0 none
+        /// (clamped), the same knob research uses as <c>ResearchRefund</c>.</summary>
+        public const string RefundVariable = "TrainingRefund";
 
         private readonly Dictionary<object, ProductionQueue> _queues = new Dictionary<object, ProductionQueue>();
         /// <summary>Buildings whose work is on hold (a lifted-off building, 27c-4). A paused queue
@@ -148,16 +171,95 @@ namespace Game
         public bool Enqueue(EventVariables variables, global::EventRuntime runtime, object building,
                             string buildingName, string unit)
         {
+            return Enqueue(variables, runtime, building, buildingName, unit, 0) == ProductionStartResult.Started;
+        }
+
+        /// <summary>
+        /// Adds <paramref name="unit"/> to the building's queue, charging the unit's cost through
+        /// <paramref name="player"/>'s bank up front (13.7d) so a cancel can refund it and the same
+        /// stockpile cannot pay for two units. The price is <c>&lt;Unit&gt;&lt;Resource&gt;Cost</c>
+        /// (default resource Minerals), read through <see cref="ResourceManager.CostsOf"/>, so a
+        /// unit with no cost row is still free. Mirrors research's charge/refund pair.
+        /// </summary>
+        public ProductionStartResult Enqueue(EventVariables variables, global::EventRuntime runtime,
+                                             object building, string buildingName, string unit, int player)
+        {
             if (building == null || string.IsNullOrEmpty(unit))
-                return false;
+                return ProductionStartResult.Invalid;
             ProductionQueue queue = EnsureQueue(building, buildingName);
             if (queue.Items.Count >= QueueCapOf(variables, building))
-                return false;
+                return ProductionStartResult.QueueFull;
+
+            int owner = player < 0 ? 0 : player;
+            List<(string Resource, double Amount)> costs = ResourceManager.CostsOf(variables, unit);
+            if (!CanPay(variables, owner, costs))
+                return ProductionStartResult.CannotAfford;
+
             double duration = queue.DefaultDuration ?? ResolveBuildTime(variables, unit, queue.Building);
-            queue.Items.Add(new ProductionOrder { Unit = unit, Duration = Math.Max(0, duration) });
+            var order = new ProductionOrder { Unit = unit, Duration = Math.Max(0, duration), Player = owner };
+            Pay(variables, owner, costs, order);
+            queue.Items.Add(order);
             if (queue.Items.Count == 1)
                 RaiseStarted(runtime, building, queue, unit);
+            return ProductionStartResult.Started;
+        }
+
+        /// <summary>
+        /// Whether that player's bank covers the unit's declared cost. Public so the `train` verb can
+        /// say "costs more than the bank holds" instead of reporting a full queue, and so a command
+        /// card can grey its button out with the same answer.
+        /// </summary>
+        public static bool CanPay(EventVariables variables, int player, string unit)
+        {
+            return CanPay(variables, player, ResourceManager.CostsOf(variables, unit));
+        }
+
+        private static bool CanPay(EventVariables variables, int player,
+                                   List<(string Resource, double Amount)> costs)
+        {
+            for (int i = 0; i < costs.Count; i++)
+            {
+                if (costs[i].Amount <= 0)
+                    continue;
+                // The banks are 1-based (`Player1 Minerals` is the bare global), as research's are.
+                if (ResourceManager.BankValue(variables, player + 1, costs[i].Resource) < costs[i].Amount)
+                    return false;
+            }
             return true;
+        }
+
+        /// <summary>Spends the price and keeps exactly what each bank lost on the order.</summary>
+        private static void Pay(EventVariables variables, int player,
+                                List<(string Resource, double Amount)> costs, ProductionOrder order)
+        {
+            for (int i = 0; i < costs.Count; i++)
+            {
+                (string resource, double amount) = costs[i];
+                if (amount <= 0)
+                    continue;
+                ResourceManager.WriteBank(variables, player + 1, resource,
+                    ResourceManager.BankValue(variables, player + 1, resource) - amount);
+                order.Paid[resource] = amount;
+            }
+        }
+
+        /// <summary>
+        /// Returns what the cancelled unit cost, scaled by <c>TrainingRefund</c> (1 is a full refund,
+        /// 0 refunds nothing) — the same knob and the same clamp research uses.
+        /// </summary>
+        public static void Refund(EventVariables variables, ProductionOrder order)
+        {
+            if (variables == null || order == null || order.Paid.Count == 0)
+                return;
+            double factor = 1;
+            if (variables.HasGlobal(RefundVariable))
+                factor = variables.GetGlobal(RefundVariable).AsNumber();
+            factor = factor < 0 ? 0 : factor > 1 ? 1 : factor;
+            if (factor <= 0)
+                return;
+            foreach (KeyValuePair<string, double> pair in order.Paid)
+                ResourceManager.WriteBank(variables, order.Player + 1, pair.Key,
+                    ResourceManager.BankValue(variables, order.Player + 1, pair.Key) + pair.Value * factor);
         }
 
         /// <summary>
@@ -231,6 +333,17 @@ namespace Game
         /// </summary>
         public bool Cancel(global::EventRuntime runtime, object building, string unit)
         {
+            return Cancel(null, runtime, building, unit);
+        }
+
+        /// <summary>
+        /// Cancels the matching order (case-insensitive unit name; an empty name means the current
+        /// order) and refunds what was paid for it, scaled by <see cref="RefundVariable"/>.
+        /// Cancelling the active unit starts the next one or raises <c>ProductionQueueEmpty</c> when
+        /// that was the last order.
+        /// </summary>
+        public bool Cancel(EventVariables variables, global::EventRuntime runtime, object building, string unit)
+        {
             if (building == null || !_queues.TryGetValue(building, out ProductionQueue queue) || queue.IsEmpty)
                 return false;
             int index = 0;
@@ -248,7 +361,9 @@ namespace Game
                 if (index < 0)
                     return false;
             }
+            ProductionOrder cancelled = queue.Items[index];
             queue.Items.RemoveAt(index);
+            Refund(variables, cancelled);
             if (index != 0)
                 return true;
             if (queue.Items.Count > 0)
