@@ -241,6 +241,37 @@ public static class TriggerClassifier
                 RequireName = Join(words, 0, trainingEnds),
                 RequireUnit = Join(words, trainingEnds + 2, baseEnd),
             };
+        // `when Barracks finishes researching "Stim Pack"` / `when research starts|finishes` /
+        // `when research queue is empty` (13.7d research). Read with the training edges so
+        // `researching` is never taken for a key.
+        int researchFinishes = IndexOf(words, "finishes");
+        if (researchFinishes > 0 && researchFinishes + 2 < baseEnd && Is(words, researchFinishes + 1, "researching"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.ResearchFinished,
+                RequireName = Join(words, 0, researchFinishes),
+                RequireUnit = Join(words, researchFinishes + 2, baseEnd),
+            };
+        int researchStarts = IndexOf(words, "starts");
+        if (researchStarts > 0 && researchStarts + 2 < baseEnd && Is(words, researchStarts + 1, "researching"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.ResearchStarted,
+                RequireName = Join(words, 0, researchStarts),
+                RequireUnit = Join(words, researchStarts + 2, baseEnd),
+            };
+        if (baseEnd == 2 && Is(words, 0, "research") && (Is(words, 1, "starts") || Is(words, 1, "finishes")))
+            return new TriggerDescriptor
+            {
+                Kind = Is(words, 1, "starts") ? TriggerKind.ResearchStarted : TriggerKind.ResearchFinished,
+            };
+        if (baseEnd >= 4 && Is(words, baseEnd - 4, "research") && Is(words, baseEnd - 3, "queue") &&
+            Is(words, baseEnd - 2, "is") && Is(words, baseEnd - 1, "empty"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.ResearchQueueEmpty,
+                RequireName = Join(words, 0, baseEnd - 4),
+            };
         int trainingStarts = IndexOf(words, "starts");
         if (trainingStarts > 0 && trainingStarts + 2 < baseEnd &&
             (Is(words, trainingStarts + 1, "producing") || Is(words, trainingStarts + 1, "training")))

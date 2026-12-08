@@ -100,6 +100,7 @@ public partial class EventRuntime
         if (Construction.Cancel(VariablesFor(building, context), building))
         {
             Production.Destroyed(building);
+            Research.Destroyed(building);
             Orders.Destroyed(building);
             ForgetSelection(building);
             Misty.Object.Destroy(building);

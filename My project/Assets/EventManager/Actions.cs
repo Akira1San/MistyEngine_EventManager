@@ -122,6 +122,10 @@ public enum ActionVerb
     CancelBuild,
     /// <summary>`cancel training <unit> [at <building>]` — drop a unit from the queue (13.7d).</summary>
     CancelTraining,
+    /// <summary>`research "<name>" at <building>` — queue an upgrade and charge it (13.7d).</summary>
+    Research,
+    /// <summary>`cancel research "<name>" [at <building>]` — drop it and refund (13.7d).</summary>
+    CancelResearch,
 }
 
 public class ActionSpec
@@ -463,6 +467,15 @@ public static class Actions
                 // `cancel training Marine [at Barracks]` / `cancel build [Barracks]` (13.7d). Flax's
                 // `cancel aim` and `cancel research` are not ported yet; they fall through unknown
                 // rather than silently doing nothing.
+                if (IsWord(words, 1, "research") && words.Count >= 3 &&
+                    (words[2].Type == TokenType.Str || words[2].Type == TokenType.Word))
+                {
+                    spec.Verb = ActionVerb.CancelResearch;
+                    spec.Thing = words[2].Text;
+                    if (IsWord(words, 3, "at") && words.Count >= 5)
+                        spec.To = ReadQualifiedThing(words, 4, out int cancelResearchTarget);
+                    break;
+                }
                 if (IsWord(words, 1, "training") && words.Count >= 3 && words[2].Type == TokenType.Word)
                 {
                     spec.Verb = ActionVerb.CancelTraining;
@@ -507,6 +520,18 @@ public static class Actions
                         i++;
                     }
                 }
+                break;
+            }
+
+            case "research":
+            {
+                // `research "Stim Pack" [at Barracks]` (13.7d). Flax accepted the upgrade as a
+                // quoted string or a bare word.
+                spec.Verb = ActionVerb.Research;
+                if (words.Count >= 2 && (words[1].Type == TokenType.Str || words[1].Type == TokenType.Word))
+                    spec.Thing = words[1].Text;
+                if (IsWord(words, 2, "at") && words.Count >= 4)
+                    spec.To = ReadQualifiedThing(words, 3, out int researchTarget);
                 break;
             }
 

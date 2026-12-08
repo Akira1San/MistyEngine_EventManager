@@ -32,11 +32,8 @@ namespace Game
     // through the first, and `Player1 Score` is one variable through the second.
     // `ResourceManager` is a real class now (13.7b): the parser canonicalises a resource spelling
     // through the names `Resources.events` declares, and the runtime reads and charges them.
-    public static class Tech
-    {
-        public static bool TryReadVariableName(string a, string b, out string variable) { variable = null; return false; }
-        public static bool TryReadVariableName(string name, out string variable) { variable = null; return false; }
-    }
+    // `Tech` is a real class now (13.7d research): the parser reads `Player2 StimPack` through it
+    // and research raises the same global, so the level a sheet reads is the level research wrote.
     public static class Levels
     {
         public static bool TryReadStatName(List<Token> words, int index, out string statName, out int statUsed)

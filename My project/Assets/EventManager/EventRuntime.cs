@@ -510,6 +510,8 @@ public partial class EventRuntime
             constructionManager.Tick(this);
         if (productionManager != null)
             productionManager.Tick(this, time);
+        if (researchManager != null)
+            researchManager.Tick(this, time);
         TickPushes(delta);
         TickPlatforms(delta);
         TickAnimations(delta);
@@ -2061,6 +2063,18 @@ public partial class EventRuntime
                 if (!BuildingEdgeMatches(trigger.RequireName, signal, sheet))
                     return false;
                 break;
+            case TriggerKind.ResearchStarted:
+            case TriggerKind.ResearchFinished:
+                if (!BuildingEdgeMatches(trigger.RequireName, signal, sheet))
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.RequireUnit) &&
+                    !string.Equals(trigger.RequireUnit, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.ResearchQueueEmpty:
+                if (!BuildingEdgeMatches(trigger.RequireName, signal, sheet))
+                    return false;
+                break;
             default:
                 return false;
         }
@@ -2727,6 +2741,12 @@ public partial class EventRuntime
                 break;
             case ActionVerb.CancelTraining:
                 ExecuteCancelTraining(context, spec);
+                break;
+            case ActionVerb.Research:
+                ExecuteResearch(context, spec);
+                break;
+            case ActionVerb.CancelResearch:
+                ExecuteCancelResearch(context, spec);
                 break;
             case ActionVerb.Turn:
             {

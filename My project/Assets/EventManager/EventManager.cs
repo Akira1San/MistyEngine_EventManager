@@ -161,6 +161,9 @@ public class EventManager : MonoBehaviour
         // exist before any actor's `me appears` runs (13.7f).
         EnemyTypes.LoadData(programs.TryGetValue("EnemyTypes", out ProgramFile enemyTypes) ? enemyTypes : null);
         Matchups.LoadData(programs.TryGetValue("Matchups", out ProgramFile matchups) ? matchups : null);
+        // Upgrade rows are data too (13.7d research): times, costs, the building allowed to
+        // research each one and its level cap, read before any sheet runs `research`.
+        Upgrades.LoadData(programs.TryGetValue("Upgrades", out ProgramFile upgrades) ? upgrades : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;

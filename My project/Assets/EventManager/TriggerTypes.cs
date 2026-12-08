@@ -96,6 +96,14 @@ public enum TriggerKind
     TrainingFinished,
     /// <summary>`when production queue is empty` — the last order drained or was cancelled.</summary>
     ProductionQueueEmpty,
+    /// <summary>`when Barracks starts researching "Stim Pack"` / `when research starts` (13.7d) —
+    /// an upgrade became the current research.</summary>
+    ResearchStarted,
+    /// <summary>`when Barracks finishes researching "Stim Pack"` — its time ran out and the
+    /// building owner's level global was raised.</summary>
+    ResearchFinished,
+    /// <summary>`when research queue is empty` — the last upgrade finished or was cancelled.</summary>
+    ResearchQueueEmpty,
 }
 
 public class TriggerDescriptor

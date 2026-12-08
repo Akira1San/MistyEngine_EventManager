@@ -1,0 +1,35 @@
+# ResearchTest.events — 13.7d research acceptance sheet.
+# Put it on a Barracks actor. It declares itself a building, funds its own bank, researches
+# "Stim Pack", and prints the three edges. `StimPackTime` lives here so the sheet does not need an
+# Upgrades.events row; add one when several upgrades share the same file.
+
+when scene starts
+  print "research: declare my Building, fund the bank, then research Stim Pack"
+  set my Building to 1
+  set my Player to 0
+  set Minerals to 400
+  set StimPackTime to 6
+  set StimPackCost to 100
+
+when every 2 seconds
+  if Player1 StimPack is 0
+    research "Stim Pack" at me
+    print "research: my research name / my research progress"
+    print my research name
+    print my research progress
+
+when me starts researching "Stim Pack"
+  print "research: starts — Stim Pack is being researched"
+
+when me finishes researching "Stim Pack"
+  print "research: finishes — Player1 StimPack is now 1"
+  print Player1 StimPack
+
+when research queue is empty
+  print "research: the research queue drained"
+
+when r is pressed
+  print "research: cancel research Stim Pack — the bank gets its 100 back"
+  research "Stim Pack" at me
+  cancel research "Stim Pack" at me
+  print Minerals
