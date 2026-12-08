@@ -1567,6 +1567,61 @@ public static class Program
             rallyReplaced != null && ReferenceEquals(rallyReplaced.Target, rallySpawnTarget) &&
             !rallyReplaced.HasPositionTarget && !rallyReplaced.HasPoint);
 
+        // ---- 22b: the terrain map and its gate ----
+        Check("a unit type crosses only its own ground",
+            UnitTypes.CanCross("land", UnitTypes.Ground.Land) &&
+            !UnitTypes.CanCross("land", UnitTypes.Ground.Water) &&
+            !UnitTypes.CanCross("land", UnitTypes.Ground.Air) &&
+            UnitTypes.CanCross("sea", UnitTypes.Ground.Water) &&
+            !UnitTypes.CanCross("sea", UnitTypes.Ground.Land) &&
+            UnitTypes.CanCross("air", UnitTypes.Ground.Water) &&
+            UnitTypes.CanCross("air", UnitTypes.Ground.Air) &&
+            UnitTypes.CanCross("untyped", UnitTypes.Ground.Land));
+        Check("the ground words read both ways",
+            UnitTypes.GroundFrom("water") == UnitTypes.Ground.Water &&
+            UnitTypes.GroundFrom("Sea") == UnitTypes.Ground.Water &&
+            UnitTypes.GroundFrom("ground") == UnitTypes.Ground.Land &&
+            UnitTypes.GroundFrom("void") == UnitTypes.Ground.Air &&
+            UnitTypes.GroundFrom("lava") == null &&
+            UnitTypes.GroundName(UnitTypes.Ground.Water) == "water");
+
+        var terrainMap2 = new TerrainMap();
+        Check("an unmarked map is land everywhere",
+            terrainMap2.MarkedCells == 0 && terrainMap2.Size == 0.64 &&
+            terrainMap2.KindAt(10, 10) == UnitTypes.Ground.Land &&
+            terrainMap2.IsPassable("land", 10, 10) && terrainMap2.IsPassable("sea", 10, 10) == false);
+        terrainMap2.Mark(1, 1, UnitTypes.Ground.Water);
+        Check("mark water makes one cell water",
+            terrainMap2.MarkedCells == 1 && terrainMap2.KindAt(1, 1) == UnitTypes.Ground.Water &&
+            !terrainMap2.IsPassable("land", 1, 1) && terrainMap2.IsPassable("sea", 1, 1) &&
+            terrainMap2.IsPassable("land", 5, 5));
+        terrainMap2.Mark(1, 1, UnitTypes.Ground.Land);
+        Check("marking land again clears the cell", terrainMap2.MarkedCells == 0);
+        terrainMap2.MarkArea(0, 0, 2, UnitTypes.Ground.Air);
+        Check("a circle marks every cell its centre falls inside",
+            terrainMap2.MarkedCells > 8 && terrainMap2.KindAt(0, 0) == UnitTypes.Ground.Air &&
+            terrainMap2.KindAt(1.9, 0) == UnitTypes.Ground.Air &&
+            terrainMap2.KindAt(3, 0) == UnitTypes.Ground.Land);
+        Check("a unit already on bad ground may walk out",
+            terrainMap2.CanStep("land", 0, 0, 3, 0) && !terrainMap2.CanStep("land", 3, 0, 0, 0) &&
+            !terrainMap2.CanStep("land", 4, 4, 0, 0));
+        terrainMap2.Enabled = false;
+        Check("the debug switch turns the gate off",
+            terrainMap2.IsPassable("land", 0, 0) && terrainMap2.CanStep("land", 4, 4, 0, 0));
+        terrainMap2.Enabled = true;
+        var terrainVars2 = new EventVariables();
+        terrainVars2.SetGlobal(TerrainMap.CellSizeVariable, ValueBox.OfNumber(2));
+        terrainMap2.ResolveCellSize(terrainVars2);
+        Check("TerrainCellSize changes the cell size",
+            terrainMap2.Size == 2 && terrainMap2.CellOf(3, -1) == (1, -1));
+        var markSpec = Actions.Parse(Raw("mark water around Mouse by 3"));
+        var markAtSpec = Actions.Parse(Raw("mark land at Barracks"));
+        Check("the mark verb parses both shapes",
+            markSpec.Verb == ActionVerb.MarkTerrain && markSpec.Thing == "water" &&
+            markSpec.To == "Mouse" && markSpec.HasNumber && markSpec.Number == 3 &&
+            markAtSpec.Verb == ActionVerb.MarkTerrain && markAtSpec.Thing == "land" &&
+            markAtSpec.To == "Barracks" && !markAtSpec.HasNumber);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

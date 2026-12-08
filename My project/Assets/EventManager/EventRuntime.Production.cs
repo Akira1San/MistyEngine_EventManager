@@ -214,6 +214,32 @@ public partial class EventRuntime
             return;
         }
 
+        // Terrain gate (22b, Flax `Place`): a building only stands on ground its own type crosses —
+        // a barracks never on water, a shipyard only there. The clone's own sheet has not run when
+        // it is instantiated here, so the template's variables answer, and a template that wrote no
+        // `my unit type` is land, exactly like every other untyped actor. Checked after the grid
+        // cells are taken, so a refused spot gives them straight back.
+        SheetInstance templateSheet = SheetFor(template);
+        EventVariables buildingVariables = templateSheet != null && templateSheet.Variables != null
+            ? templateSheet.Variables
+            : placerVariables;
+        string buildingType = UnitTypes.TypeOf(buildingVariables, template);
+        if (terrainMap != null)
+        {
+            Terrain.ResolveCellSize(buildingVariables);
+            if (!Terrain.IsPassable(buildingType, position.x, position.z))
+            {
+                string ground = UnitTypes.GroundName(Terrain.KindAt(position.x, position.z));
+                if (spec.OnGrid)
+                    Construction.ReleaseCells(clone);
+                Misty.Object.Destroy(clone);
+                if (warnedActions.Add("place-terrain:" + templateName))
+                    Debug.Log("EventRuntime: \"" + templateName + "\" is a " + buildingType +
+                              " building and that spot is " + ground + ", so it was not placed.");
+                return;
+            }
+        }
+
         Construction.RegisterPlaced(clone, templateName, VariablesFor(clone, context));
     }
 

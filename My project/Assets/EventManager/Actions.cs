@@ -142,6 +142,9 @@ public enum ActionVerb
     HideArea,
     /// <summary>`set visibility to <n>` — the actor's own vision radius (13.7e).</summary>
     SetVisibility,
+    /// <summary>`mark <kind> at <spot>` / `mark <kind> around <spot> by <n>` — paint the terrain
+    /// grid that `place`, `land` and walking read (22b).</summary>
+    MarkTerrain,
 }
 
 public class ActionSpec
@@ -1000,6 +1003,29 @@ public static class Actions
                     spec.To = words[4].Text;
                 }
                 break;
+
+            case "mark":
+            {
+                // `mark water around Mouse by 3` / `mark land at Mouse` (22b, Flax ActionWords): the
+                // kind is a word (land/water/air), the place a target or `Mouse`, and the size
+                // `by <n>` in metres — Flax's `by 300` is `by 3` here.
+                if (words.Count >= 3 && words[1].Type == TokenType.Word)
+                {
+                    spec.Verb = ActionVerb.MarkTerrain;
+                    spec.Thing = words[1].Text;
+                    if (IsWord(words, 2, "around") && words.Count > 3)
+                    {
+                        spec.To = words[3].Text;
+                        if (IsWord(words, 4, "by"))
+                            ReadAmount(words, 5, spec);
+                    }
+                    else if (IsWord(words, 2, "at") && words.Count > 3)
+                    {
+                        spec.To = words[3].Text;
+                    }
+                }
+                break;
+            }
 
             case "reveal":
             {

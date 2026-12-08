@@ -11,10 +11,10 @@ namespace Game
     /// remembered anywhere else. A unit that never wrote one — every sheet written before this
     /// word existed — is a land unit, which keeps the old behaviour.
     ///
-    /// <b>Not ported:</b> Flax's <c>Ground</c> / <c>GroundFrom</c> / <c>CanCross</c> belong to the
-    /// terrain map (Task 22 Part B), which this port has no equivalent of; a unit's type only
-    /// reaches combat here (the matchup table), not movement. The type also names itself in
-    /// <c>Matchups</c> and <c>AirTargeting</c>, so those read one spelling.
+    /// The type also decides movement now: <see cref="CanCross"/> answers the terrain map
+    /// (<see cref="TerrainMap"/>, Flax Task 22 Part B) that `place`, `land` and the straight-line
+    /// walkers read. The type names itself the same way in <c>Matchups</c> and <c>AirTargeting</c>,
+    /// so those read one spelling.
     /// </summary>
     public static class UnitTypes
     {
@@ -33,6 +33,68 @@ namespace Game
 
         /// <summary>Both spellings the language accepts for the variable.</summary>
         private static readonly string[] VariableNames = { "unit type", "UnitType" };
+
+        /// <summary>What the ground under a unit is (Flax Task 22 Part B's <see cref="TerrainMap"/>).</summary>
+        public enum Ground
+        {
+            /// <summary>Solid ground — what every cell is until something marks it.</summary>
+            Land,
+            /// <summary>Water: sea units only.</summary>
+            Water,
+            /// <summary>Open space with no ground at all — air units only.</summary>
+            Air,
+        }
+
+        /// <summary>The word for a ground kind (`land`, `water`, `air`), for messages.</summary>
+        public static string GroundName(Ground ground)
+        {
+            switch (ground)
+            {
+                case Ground.Water: return "water";
+                case Ground.Air: return "air";
+                default: return Land;
+            }
+        }
+
+        /// <summary>The ground a written word names, or null when it is not one (`ground` and `sea`
+        /// are the aliases Flax accepted).</summary>
+        public static Ground? GroundFrom(string written)
+        {
+            if (string.IsNullOrWhiteSpace(written))
+                return null;
+            switch (written.Trim().ToLowerInvariant())
+            {
+                case "land":
+                case "ground":
+                    return Ground.Land;
+                case "water":
+                case "sea":
+                    return Ground.Water;
+                case "air":
+                case "void":
+                    return Ground.Air;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// Whether a unit of <paramref name="type"/> may cross ground of <paramref name="ground"/>:
+        /// land units walk on land, sea units are restricted to water, and air units ignore the
+        /// ground entirely (so they also cross water and open air).
+        /// </summary>
+        public static bool CanCross(string type, Ground ground)
+        {
+            switch (Canonical(type) ?? Default)
+            {
+                case Air:
+                    return true;
+                case Sea:
+                    return ground == Ground.Water;
+                default:
+                    return ground == Ground.Land;
+            }
+        }
 
         /// <summary>
         /// The canonical spelling of a written type, or null when it is not one. <c>ground</c> is

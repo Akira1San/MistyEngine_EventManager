@@ -2967,7 +2967,12 @@ public partial class EventRuntime
                 double pace = spec.AmountNode != null
                     ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
                     : spec.Number;
-                go.transform.position += dir * (float)pace * speedFactor * Misty.Time.deltaTime;
+                Vector3 stepTo = go.transform.position + dir * (float)pace * speedFactor * Misty.Time.deltaTime;
+                // Terrain (22b): a unit never moves onto ground its own type cannot cross, so a
+                // shore stops `move` as it stops an order walk.
+                if (TerrainBlocksStep(context.Sheet != null ? context.Sheet.Variables : context.Variables, go, stepTo))
+                    break;
+                go.transform.position = stepTo;
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
                 ClearWander(context.Sheet);
                 break;
@@ -3038,6 +3043,9 @@ public partial class EventRuntime
                 break;
             case ActionVerb.Fly:
                 ExecuteFly(context, spec);
+                break;
+            case ActionVerb.MarkTerrain:
+                ExecuteMarkTerrain(context, spec);
                 break;
             case ActionVerb.RevealArea:
                 ExecuteRevealArea(context, spec);

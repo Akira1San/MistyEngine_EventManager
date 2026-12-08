@@ -157,6 +157,31 @@ public partial class EventRuntime
         }
 
         EventVariables landingVariables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
+        // Terrain gate (22b, Flax `LandBuilding`): `IsPassable`, not `CanStep` — the escape rule
+        // would wave a land building standing over water through, which is exactly the landing this
+        // word must refuse. A refused landing keeps the building up and reports `when path blocked`
+        // with the name `land`, the same edge the grid refusal raises.
+        if (terrainMap != null)
+        {
+            Terrain.ResolveCellSize(landingVariables);
+            string landingType = UnitTypes.TypeOf(landingVariables, building);
+            if (!Terrain.IsPassable(landingType, state.X, state.Z))
+            {
+                RaisePush(building, new PushSignal
+                {
+                    Kind = TriggerKind.PathBlocked,
+                    Name = "land",
+                    Other = building,
+                });
+                if (warnedActions.Add("land-terrain:" + building.name))
+                    Debug.Log("EventRuntime: \"" + building.name + "\" is a " + landingType +
+                              " building and that spot is " +
+                              UnitTypes.GroundName(Terrain.KindAt(state.X, state.Z)) +
+                              ", so it stays up.");
+                return;
+            }
+        }
+
         // Flax's grid dry run: if the ground it left belongs to someone else now, stay up and say
         // so through `when path blocked` (Name = "land"), so a sheet can react instead of watching
         // a building land on top of another.

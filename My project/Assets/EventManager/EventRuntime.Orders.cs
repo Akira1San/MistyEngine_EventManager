@@ -448,6 +448,24 @@ public partial class EventRuntime
             destination = new Vector3(destination.x, me.transform.position.y, destination.z);
         }
 
+        // Terrain gate at order time (22b): a ground unit is not sent onto ground its own type
+        // cannot cross. Flax checked every step because it steered the body; this engine gives the
+        // walk to a NavMesh agent, so the order start and `StepOrderWalk` are the two places a
+        // refusal can happen. One warning and one `when path blocked` per actor, not one per tick.
+        if (!flying && terrainMap != null &&
+            !IsGroundPassable(moverVariables, me, destination))
+        {
+            if (warnedActions.Add("order-terrain:" + me.name))
+            {
+                Debug.Log("EventRuntime: \"" + me.name + "\" is a " +
+                          UnitTypes.TypeOf(moverVariables, me) + " unit and that spot is " +
+                          UnitTypes.GroundName(Terrain.KindAt(destination.x, destination.z)) +
+                          ", so the order could not be walked.");
+                Orders.ReportPathBlocked(this, me);
+            }
+            return;
+        }
+
         ClearWander(sheet);
         StopAgent(me, false);
         // A flyer's walk is the straight-line step the tick already knows how to take, so the
@@ -734,7 +752,11 @@ public partial class EventRuntime
         double speed = OrderManager.MoveSpeedOf(sheet.Variables, actor);
         if (speed <= 0)
             speed = OrderManager.DefaultMoveSpeed;
-        actor.transform.position = position + d.normalized * (float)speed * (float)delta;
+        Vector3 stepTo = position + d.normalized * (float)speed * (float)delta;
+        // Terrain (22b): the straight-line walk stops at the shoreline instead of crossing it.
+        if (TerrainBlocksStep(sheet.Variables, actor, stepTo))
+            return;
+        actor.transform.position = stepTo;
     }
 
     /// <summary>Whether the walk an order started has arrived: standing inside the slack, or the
