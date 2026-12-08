@@ -870,10 +870,14 @@ public static class Conditions
             }
             case ConditionKind.CanTrainUnit:
             {
-                // Exactly the manager's own answer, so the button and the verb cannot disagree.
+                // Exactly the manager's own answer for both refusal reasons — the queue cap and the
+                // bank — so the button and the verb cannot disagree. Without a runtime or an acting
+                // building there is no queue to ask about, so the card stays greyed.
                 EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
                 int player = (int)RightClickOrders.PlayerOf(economy, context.Me);
-                bool canTrain = ProductionManager.CanPay(economy, player, node.Thing);
+                ProductionManager production = context.Runtime != null ? context.Runtime.Production : null;
+                bool canTrain = production != null && context.Me != null && production.CanStart(economy,
+                    context.Me, context.Runtime.BuildingNameOf(context.Me), node.Thing, player);
                 return node.Negated ? !canTrain : canTrain;
             }
             case ConditionKind.IsHidden:

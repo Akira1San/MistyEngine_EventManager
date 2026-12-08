@@ -312,7 +312,7 @@ public partial class EventRuntime
 
     /// <summary>The template a placed building was built from, falling back to the actor's name —
     /// what `<Building>BuildTime` / `<Building>QueueCap` are keyed by.</summary>
-    private string BuildingNameOf(GameObject building)
+    internal string BuildingNameOf(GameObject building)
     {
         string name = Construction.BuildingOf(building);
         return string.IsNullOrEmpty(name) ? World.NameOf(building) : name;

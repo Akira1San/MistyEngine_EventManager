@@ -163,6 +163,24 @@ namespace Game
         }
 
         /// <summary>
+        /// The gate a Train button and the `train` verb share (13.7d): the queue has room and the
+        /// player's bank covers the unit's declared cost — exactly the two reasons
+        /// <see cref="Enqueue(EventVariables, global::EventRuntime, object, string, string, int)"/>
+        /// refuses with, asked in the same order. <paramref name="buildingName"/> is the template
+        /// name the cap is keyed by, so a building that never queued anything still reads its own
+        /// `&lt;Building&gt;QueueCap`.
+        /// </summary>
+        public bool CanStart(EventVariables variables, object building, string buildingName,
+                             string unit, int player)
+        {
+            if (building == null || string.IsNullOrEmpty(unit))
+                return false;
+            if (QueueCount(building) >= ResolveQueueCap(variables, buildingName))
+                return false;
+            return CanPay(variables, player, unit);
+        }
+
+        /// <summary>
         /// Adds <paramref name="unit"/> to the building's queue. Starting a unit on an idle queue
         /// raises <c>TrainingStarted</c> immediately; the completion edge comes from
         /// <see cref="Tick"/>. Returns false when the order was refused, which today only happens
