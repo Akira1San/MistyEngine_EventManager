@@ -29,6 +29,28 @@ public partial class EventRuntime
     }
 
     /// <summary>
+    /// An air chase (Flax <c>FlaxActions.Navigation.cs:227</c>): climb to the target's altitude when
+    /// that target flies, otherwise keep the height this unit already holds. The ground under it is
+    /// captured first when it was not already tracked, so the climb does not drag the ground with
+    /// it.
+    /// </summary>
+    public void ChaseAltitude(SheetInstance sheet, GameObject me, GameObject target)
+    {
+        if (me == null || target == null)
+            return;
+        EventVariables variables = sheet != null ? sheet.Variables : null;
+        if (variables == null)
+            return;
+        double mine = Altitude.Of(variables, me);
+        double chase = AirPath.ChaseAltitudeFor(variables, me, target);
+        if (chase <= 0 || System.Math.Abs(chase - mine) <= 0.0001)
+            return;
+        if (!IsAltitudePinned(me))
+            altitudeGrounds[me] = Altitude.GroundY(me.transform.position.y, mine);
+        variables.SetLocal(me, AltitudeVariable, ValueBox.OfNumber(chase));
+    }
+
+    /// <summary>
     /// One tick of flight height: pin every body whose sheet wrote an altitude, put down any whose
     /// altitude reached 0, and forget bodies that left the scene.
     /// </summary>

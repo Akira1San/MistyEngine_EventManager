@@ -405,9 +405,25 @@ public partial class EventRuntime
 
         if (speed <= 0)
             speed = OrderManager.DefaultMoveSpeed;
+
+        // A flyer ignores the NavMesh and the terrain map (Flax's flyer branch, 13.7c-4's second
+        // seam now that 27c-4 exists): it is given one waypoint at its own ground level — the
+        // altitude tick holds it up — and it never raises `when path blocked`, because it has no
+        // route to lose. An air chase climbs to the target's altitude first.
+        EventVariables moverVariables = sheet != null ? sheet.Variables : context.Variables;
+        bool flying = AirPath.IsFlying(moverVariables, me);
+        if (flying)
+        {
+            if (targetActor != null)
+                ChaseAltitude(sheet, me, targetActor);
+            destination = new Vector3(destination.x, me.transform.position.y, destination.z);
+        }
+
         ClearWander(sheet);
         StopAgent(me, false);
-        bool walked = World.SetDestination(me, destination, speed, stopDistance);
+        // A flyer's walk is the straight-line step the tick already knows how to take, so the
+        // engine is never asked for a route it would have to walk around something.
+        bool walked = !flying && World.SetDestination(me, destination, speed, stopDistance);
         if (sheet != null)
         {
             sheet.OrderHandled = order;
@@ -429,7 +445,7 @@ public partial class EventRuntime
                 sheet.ArrivedAtPoint = false;
             }
         }
-        if (!walked && warnedActions.Add("goto-noagent"))
+        if (!walked && !flying && warnedActions.Add("goto-noagent"))
             Debug.Log("EventRuntime: an order needs a NavMeshAgent + baked nav mesh on \"" + me.name +
                       "\" \u2014 falling back to a straight-line walk");
     }
@@ -511,7 +527,7 @@ public partial class EventRuntime
                     targetSheet.Variables, target),
                 hidden: target != null && IsFogHidden(me, target, samePlayer));
             DefaultOrderKind order = RightClickOrders.Resolve(
-                true, IsBuildingSheet(sheet), liftedBuilding: false, target: hit,
+                true, IsBuildingSheet(sheet), liftedBuilding: IsLifted(me), target: hit,
                 targetDamaged: targetSheet == null ||
                     RightClickOrders.IsDamaged(targetSheet.Variables, target));
             if (order == DefaultOrderKind.None)
