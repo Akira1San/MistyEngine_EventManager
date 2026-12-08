@@ -2754,6 +2754,9 @@ public partial class EventRuntime
             case ActionVerb.Land:
                 ExecuteLand(context, spec);
                 break;
+            case ActionVerb.Fly:
+                ExecuteFly(context, spec);
+                break;
             case ActionVerb.Turn:
             {
                 GameObject go = ResolveActor(context, spec.Thing);

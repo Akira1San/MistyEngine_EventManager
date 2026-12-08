@@ -130,6 +130,8 @@ public enum ActionVerb
     LiftOff,
     /// <summary>`land` — put a lifted building back down and resume its queues (27c-4).</summary>
     Land,
+    /// <summary>`fly to <place> at <n>` — set `my altitude` and fly the straight line there (27c-4).</summary>
+    Fly,
 }
 
 public class ActionSpec
@@ -860,6 +862,30 @@ public static class Actions
                     }
                     index++;
                 }
+                break;
+            }
+
+            case "fly":
+            {
+                // `fly to LZ at 120` — Flax `ActionWords.cs:945`: raise to that height and fly the
+                // straight line there. `at my CruiseHeight` keeps the variable and reads it when
+                // the word runs; without the `at <height>` clause the word is unknown, as in Flax.
+                int flyIndex = 1;
+                if (IsWord(words, flyIndex, "to"))
+                    flyIndex++;
+                string flySpot = ReadQualifiedThing(words, flyIndex, out int flyUsed);
+                int flyAt = flyIndex + flyUsed;
+                if (!string.IsNullOrEmpty(flySpot) && IsWord(words, flyAt, "at"))
+                {
+                    int heightUsed = ReadAmount(words, flyAt + 1, spec);
+                    if (heightUsed > 0)
+                    {
+                        spec.Verb = ActionVerb.Fly;
+                        spec.Thing = flySpot;
+                        break;
+                    }
+                }
+                spec.Verb = ActionVerb.Unknown;
                 break;
             }
 

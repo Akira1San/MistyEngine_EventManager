@@ -137,8 +137,8 @@ public partial class EventRuntime
 
     /// <summary>
     /// `land` (27c-4): put the building back on the ground it left and resume both queues where
-    /// they stopped. Landing on someone else's footprint and the terrain gate are the rest of
-    /// 27c-4 and are not ported, so this always lands.
+    /// they stopped. The grid dry run refuses a footprint someone else took; the terrain gate is
+    /// the rest of 27c-4 and is not ported, so a building that owns no cells always lands.
     /// </summary>
     private void ExecuteLand(EventContext context, ActionSpec spec)
     {
