@@ -116,6 +116,13 @@ public enum TriggerKind
     /// <see cref="GridSlotClicked"/>, raised by the row's UI Button (Task 32c-3). Appended last so
     /// no saved enum value moves.</summary>
     RowClicked,
+    /// <summary>`when &lt;thing&gt; is pressed` — a UI button completed a click (Task 32c-2).
+    /// Misty exposes only `Button.onClick`, so press and release are raised together on the
+    /// click rather than on real pointer down/up. Appended last so no saved enum value moves.</summary>
+    ButtonPressed,
+    /// <summary>`when &lt;thing&gt; is released` — the release half of the same completed click
+    /// (Task 32c-2), raised right after <see cref="ButtonPressed"/>.</summary>
+    ButtonReleased,
 }
 
 public class TriggerDescriptor

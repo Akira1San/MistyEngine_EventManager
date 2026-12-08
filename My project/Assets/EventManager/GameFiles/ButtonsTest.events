@@ -9,6 +9,12 @@ when RestartButton is clicked
   print "ButtonsTest: Restart clicked"
   restart scene
 
+when RestartButton is pressed
+  print "ButtonsTest: Restart pressed"
+
+when RestartButton is released
+  print "ButtonsTest: Restart released"
+
 when QuitButton is clicked
   print "ButtonsTest: Quit clicked"
   quit game

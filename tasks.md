@@ -1259,7 +1259,7 @@ Task 32 is three different fidelity tiers, not one feature:
 
 #### 32.0 — Pre-work bug fixes (do these first)
 
-**Status: DONE except the Play-only AddListener gate (2026-12-07).** All source/doc fixes landed; the project compiles against `MistyEngine.cs` with 0 errors and `SheetSweep` is clean (`57 sheets, 323 action lines, 53 conditions, 0 unset states, 0 unknown enemy types, 0 unreadable`). The one item that cannot be checked headlessly is `Button.onClick.AddListener`, which still needs an in-editor Play run before 32c-2/32c-3 rely on it.
+**Status: DONE (2026-12-08).** All source/doc fixes landed; the project compiles against `MistyEngine.cs` with 0 errors and `SheetSweep` is clean (`57 sheets, 323 action lines, 53 conditions, 0 unset states, 0 unknown enemy types, 0 unreadable`). The Play-only gate passed: `button_test.scene` logged `ButtonClickBug: onClick listener added`, `ButtonClickBug: LMB down (input works)`, `ButtonClickBug: BUTTON CLICKED`, so `Button.onClick.AddListener` fires and 32c-2/32c-3 can rely on it.
 
 Independent UI bugs found during the review. They make the 32 acceptance sheets trustworthy and are needed by 48b anyway.
 
@@ -1272,7 +1272,7 @@ Independent UI bugs found during the review. They make the 32 acceptance sheets 
 - [x] `SetControlColor` (`:4592`) — same child fallback for `Image`/`Text`.
 - [x] `SetTooltipNode` — `RunStatement` now logs a specific "no tooltip or hover API in this Misty build" warning instead of the generic node-name warning, and the `WordRegistry` row says the same.
 - [x] `WordRegistry.cs` — corrected `set tooltip`, `show/hide group`, `focus`/`unfocus`/`navigate`, `my ClickedRow`/`my ClickedSlot`, `clear list`, and the pressed/released/disabled/focused/text/progress/slider rows to say what actually ships. The two `row/slot clicked` trigger rows carried prose in `AltShape`, which is shape data, so the prose was removed and the shapes kept.
-- [ ] Re-test `Button.onClick.AddListener` in Play before 32c-2 depends on it. Task 48c's note (later in this file) records that it did not fire in this build; the generated API has `UiEvent` (`MistyEngine.cs:2735`), so the failure may be stale. If it still fails, 32c-2 must use 3D colliders or be deferred.
+- [x] Re-test `Button.onClick.AddListener` in Play before 32c-2 depends on it. **Passed 2026-12-08** (`button_test.scene`): Console showed `ButtonClickBug: onClick listener added`, `ButtonClickBug: LMB down (input works)`, `ButtonClickBug: BUTTON CLICKED`. Task 48c's old note that it did not fire is stale; the `UiEvent` path (`MistyEngine.cs:2735`) invokes the C# listener. 32c-2/32c-3 can use `onClick`; no 3D-collider fallback needed.
 
 **Scene naming change:** `Adventure_test.scene` now names the bag rows/slots Flax-style — `BagList1/2` → `BagListRow1/2`, `BagGrid1/2` → `BagGridSlot1/2` (and their `…Label` children/text). The legacy `<Thing><n>` names still resolve as a fallback, so an old scene keeps working. `my ClickedRow` and the list-row click trigger stay with 32c-3.
 
@@ -1338,17 +1338,19 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 
 ##### 32c-2 — Button pressed / released (test-dependent)
 
-- [ ] Correct the shape to Flax's `when <thing> is pressed` / `is released`; do **not** add a numeric `button <n>` form.
-- [ ] `TriggerTypes.cs` — `TriggerKind.ButtonPressed`, `TriggerKind.ButtonReleased`.
-- [ ] `Triggers.cs` — parse both **before** the generic key shape, using the same "not a key name" test Flax uses (`Triggers.cs:605–617`).
-- [ ] `EventRuntime.cs` — wire `Button.onClick` for every button named by a sheet. On click: raise `ButtonPressed`; then raise `ButtonReleased` on the same frame or latch it to the next mouse-up. This approximates Flax's press/release because Misty's `Button` exposes no `IsPressed` (`MistyEngine.cs:1692–1699`).
-- [ ] Also route `when <thing> is clicked` through the same UI `onClick`; today `Clicked` is a 3D raycast only (`EventRuntime.cs:1470`, `1635`), so a UI Button answers neither `clicked` nor `pressed`.
-- [ ] **Gate:** re-test `AddListener` first (32.0). If it still fails, limit this to buttons with 3D colliders or mark the subtask blocked.
+**Status: DONE (code/parse) — 2026-12-08.** Appended `ButtonPressed`/`ButtonReleased` (`TriggerTypes.cs`); `Triggers.cs` classifies `when <thing> is pressed`/`is released` before the generic key shape when the subject is not a key per `KeyNames.TryNormalize` (`W`/`Space`/`1` stay key presses); `EventRuntime.WireButtonTriggers` wires `Button.onClick` for named and `me`/`my` buttons and broadcasts ButtonPressed → Clicked → ButtonReleased to every sheet, with `Matches` filtering by name/`Other` (so `when <thing> is clicked` now answers UI buttons too; the 3D raycast poll is unchanged). Misty has no pressed state, so press and release are raised together on the completed click — there is no held form — and a disabled button never fires `onClick`. Verified headlessly: 11 classification checks pass (keys stay keys, `RestartButton`/`me` are buttons, player/control-group forms unchanged) and `SheetSweep` is clean (64 sheets, 0 unreadable). **Still needs Play acceptance:** a scene with a real `RestartButton` — pressed/clicked/released once per click, disabled silent. `ButtonsTest.events` gained pressed/released blocks.
+
+- [x] Correct the shape to Flax's `when <thing> is pressed` / `is released`; do **not** add a numeric `button <n>` form.
+- [x] `TriggerTypes.cs` — `TriggerKind.ButtonPressed`, `TriggerKind.ButtonReleased`.
+- [x] `Triggers.cs` — parse both **before** the generic key shape, using the same "not a key name" test Flax uses (`Triggers.cs:605–617`).
+- [x] `EventRuntime.cs` — wire `Button.onClick` for every button named by a sheet. On click: raise `ButtonPressed`; then raise `ButtonReleased` on the same frame or latch it to the next mouse-up. This approximates Flax's press/release because Misty's `Button` exposes no `IsPressed` (`MistyEngine.cs:1692–1699`).
+- [x] Also route `when <thing> is clicked` through the same UI `onClick`; today `Clicked` is a 3D raycast only (`EventRuntime.cs:1470`, `1635`), so a UI Button answers neither `clicked` nor `pressed`.
+- [x] **Gate:** `AddListener` passed in Play 2026-12-08 (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`); this subtask can use UI `onClick`.
 - [ ] Acceptance (only if listeners fire): `RestartButton is pressed` fires once per click; `is released` fires once; a disabled button stays silent.
 
 ##### 32c-3 — Row / slot clicks (generalize `GridSlotClicked`)
 
-**Status: DONE (code/parse) — 2026-12-08.** Added `TriggerKind.RowClicked` with `List`/`Row` on the descriptor and push signal (`TriggerTypes.cs`); `Triggers.cs` classifies `when row <n> of list <thing> is clicked` beside the slot form; `EventRuntime` wires each authored row’s Button (`WireRowButtons`), refuses a blank row from the runtime list, matches `List`/`Row`, and writes `my ClickedRow` before the body alongside `my ClickedSlot`. **Still needs:** the 32.0 `AddListener` Play test (the mouse path), and an authored `Button` on each row actor — the list rows in `Adventure_test.scene` are Text-only today. Child `Icon`/`Text` clicks count through the row Button; no raycast walk-up is involved. `GameFiles/RowClickTest.events` added.
+**Status: DONE (code/parse) — 2026-12-08.** Added `TriggerKind.RowClicked` with `List`/`Row` on the descriptor and push signal (`TriggerTypes.cs`); `Triggers.cs` classifies `when row <n> of list <thing> is clicked` beside the slot form; `EventRuntime` wires each authored row’s Button (`WireRowButtons`), refuses a blank row from the runtime list, matches `List`/`Row`, and writes `my ClickedRow` before the body alongside `my ClickedSlot`. **Still needs:** an authored `Button` on each row actor — the list rows in `Adventure_test.scene` are Text-only today. The 32.0 `AddListener` Play test passed 2026-12-08, so the mouse path is open. Child `Icon`/`Text` clicks count through the row Button; no raycast walk-up is involved. `GameFiles/RowClickTest.events` added.
 - [x] Add the matching `RowClicked` kind beside `GridSlotClicked` (the task’s "matching kinds" option) instead of rewriting the slot path to `ClickedCell`.
 - [x] `Triggers.cs` — parse the row form before the generic `is clicked` / `changes` shapes; the slot form was already classified.
 - [x] `EventRuntime.Matches` — filter `List`/`Row` and `Grid`/`Slot`; child `Icon`/`Text` clicks reach the row/slot Button in the UI, so no actor walk-up is needed for the Button path (a future 3D pick would need it).
@@ -1669,7 +1671,7 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - [x] `DialogueRunner.cs` — `DialogueConversation` + `DialogueRunner` (node cursor, typewriter sync, choice branch, `-> end`, jump guard)
 - [x] `DialogueTalk.cs` — `partial EventRuntime`: `TalkTo`/`EnsureDialogue`/`RunStatements`/`PlayVoice`/`CutVoice`/`IsTypingFor`/`RaisePush`/`OnRuntimeWarning`/`LoadDialogues`; `Runner.Tick` in main loop; `talk to` wired; `EventManager` loads dialogues on startup
 - [x] `Innkeeper.dialog` + `Innkeeper.events` copied; `ManagerProbe` logs `my MetInnkeeper` + `my RentedRoom`
-- **Note (build limitation):** the engine's UI `Button.onClick` does not invoke C# `AddListener` callbacks in this Misty build (the button is found & wired, but the click never reaches the listener). Choice picking therefore works via the **keyboard fallback** — press `1`..`9` while choices are showing (`PollChoiceKeys` → `PickChoice`). The choice labels show `n. text` so the number is visible. A 3D-collider click or a future engine fix can restore mouse picking.
+- **Note (originally a build limitation; resolved 2026-12-08):** an earlier build did not invoke C# `AddListener` callbacks from `Button.onClick`; re-testing on 2026-12-08 showed it working (`button_test.scene` logged `onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`). Choice picking still runs through the **keyboard fallback** — press `1`..`9` while choices are showing (`PollChoiceKeys` → `PickChoice`); the labels still show `n. text`. Mouse picking can be restored now that `onClick` fires.
 
 **48d — Use / combine**: `use <thing> [with <other>]`, `use <item> on <hotspot>`, combine two inventory items → a result (data-driven recipe table); gated on `my bag has`.
 
@@ -1871,9 +1873,9 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 **Already working:** 48b bag/grid/list (`add`/`remove`/`my bag`/`fill grid`/`fill list`), 48d `combine`/`use`, 32.0 count fix + Flax naming + `my ClickedSlot` + empty-slot refusal + child `Text`/`InputField` lookup.
 
 **Gates (land before the inventory UI can be tested)**
-- [ ] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`). Grid slot clicks and every action button route through `onClick`; if the listener still does not fire, use 3D colliders or block.
+- [x] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`) — **passed 2026-12-08** (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`). Grid slot clicks and every action button route through `onClick`; no 3D-collider fallback needed.
 - [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
-- [ ] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (same gate).
+- [x] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (code/parse landed 2026-12-08; Play acceptance pending).
 - [ ] 32a-1 G�� `show group` / `hide group` for the panel. Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
 
 **Subtasks**
@@ -1953,9 +1955,9 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 **Already working:** 48b bag/grid/list (`add`/`remove`/`my bag`/`fill grid`/`fill list`), 48d `combine`/`use`, 32.0 count fix + Flax naming + `my ClickedSlot` + empty-slot refusal + child `Text`/`InputField` lookup.
 
 **Gates (land before the inventory UI can be tested)**
-- [ ] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`). Grid slot clicks and every action button route through `onClick`; if the listener still does not fire, use 3D colliders or block.
+- [x] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`) — **passed 2026-12-08** (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`). Grid slot clicks and every action button route through `onClick`; no 3D-collider fallback needed.
 - [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
-- [ ] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (same gate).
+- [x] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (code/parse landed 2026-12-08; Play acceptance pending).
 - [ ] 32a-1 G�� `show group` / `hide group` for the panel. Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
 
 **Subtasks**

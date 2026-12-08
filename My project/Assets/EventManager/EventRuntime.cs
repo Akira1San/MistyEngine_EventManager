@@ -632,6 +632,7 @@ public partial class EventRuntime
         }
         WireSlotButtons(sheet);
         WireRowButtons(sheet);
+        WireButtonTriggers(sheet);
     }
 
     private void WireSlotButtons(SheetInstance sheet)
@@ -706,6 +707,56 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>
+    /// Wire the UI buttons named by `when &lt;thing&gt; is clicked/pressed/released`
+    /// (Task 32c-2). Misty exposes only `Button.onClick` — no pressed state — so one completed
+    /// click raises ButtonPressed, then Clicked, then ButtonReleased into every sheet's push
+    /// queue and `Matches` filters by name, the way Flax broadcasts a click. A disabled button
+    /// never fires onClick, so it stays silent. An actor with no Button keeps the 3D raycast
+    /// path in `PollTriggers`. The click is broadcast rather than queued only on this sheet, so
+    /// rewiring the same button from another sheet (RemoveAllListeners) still reaches everyone.
+    /// </summary>
+    private void WireButtonTriggers(SheetInstance sheet)
+    {
+        var wired = new HashSet<Button>();
+        for (int i = 0; i < sheet.Triggers.Count; i++)
+        {
+            TriggerDescriptor trigger = sheet.Triggers[i];
+            if (trigger.Kind != TriggerKind.Clicked &&
+                trigger.Kind != TriggerKind.ButtonPressed &&
+                trigger.Kind != TriggerKind.ButtonReleased)
+                continue;
+            bool mine = string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(trigger.RequireName, "my", System.StringComparison.OrdinalIgnoreCase);
+            GameObject go = mine ? sheet.Actor : World.FindActor(trigger.RequireName) as GameObject;
+            Button button = go != null ? go.GetComponent<Button>() : null;
+            if (button == null && go != null)
+                button = go.GetComponentInChildren<Button>();
+            if (button == null || !wired.Add(button))
+                continue;
+            string buttonName = go.name;
+            GameObject captured = go;
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(delegate { BroadcastButtonClick(buttonName, captured); });
+        }
+    }
+
+    /// <summary>Raises one completed UI click (Task 32c-2) on every sheet: pressed, then
+    /// clicked, then released. `Matches` decides whose trigger it is; `other` in a matched
+    /// body is the button's actor.</summary>
+    private void BroadcastButtonClick(string name, GameObject actor)
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance target = Sheets[s];
+            if (!Alive(target) || target.PushQueue == null)
+                continue;
+            target.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.ButtonPressed, Name = name, Other = actor });
+            target.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Clicked, Name = name, Other = actor });
+            target.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.ButtonReleased, Name = name, Other = actor });
+        }
+    }
+
     private static bool Alive(SheetInstance sheet)
     {
         return sheet != null && sheet.Actor != null;
@@ -732,6 +783,7 @@ public partial class EventRuntime
         }
         WireSlotButtons(sheet);
         WireRowButtons(sheet);
+        WireButtonTriggers(sheet);
     }
 
     private void WarnUnknownTrigger(List<Token> trigger, TriggerDescriptor descriptor)
@@ -2128,6 +2180,25 @@ public partial class EventRuntime
                 if (!string.IsNullOrEmpty(trigger.RequireName) && !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.Clicked:
+            case TriggerKind.ButtonPressed:
+            case TriggerKind.ButtonReleased:
+            {
+                // UI click edges (Task 32c-2): `me`/`my` is this sheet's own button (the push
+                // carries it in `Other`); anything else names the button. The 3D `is clicked`
+                // poll in PollTriggers keeps serving collider actors and never comes here.
+                bool mine = string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(trigger.RequireName, "my", System.StringComparison.OrdinalIgnoreCase);
+                if (mine)
+                {
+                    var otherActor = signal.Other as GameObject;
+                    if (otherActor == null || otherActor != sheet.Actor)
+                        return false;
+                }
+                else if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            }
             case TriggerKind.GridSlotClicked:
                 if (trigger.Slot != signal.Slot)
                     return false;

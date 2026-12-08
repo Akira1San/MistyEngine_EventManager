@@ -158,6 +158,22 @@ public static class TriggerClassifier
         if (pIs > 2 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, baseEnd - 1, "pressed"))
             return new TriggerDescriptor { Kind = TriggerKind.PlayerPressed, PlayerId = (int)trigger[1].Number, RequireName = Join(words, 2, pIs) };
 
+        // `when <thing> is pressed` / `when <thing> is released` — button edge triggers
+        // (Task 32c-2). Read before the generic key shape below, but only when the subject is
+        // NOT a key name: `when W is pressed` stays a key press. `me`/`my` mean this sheet's
+        // own button. There is no held form: Misty exposes no pressed state to poll.
+        if (baseEnd >= 3 && Is(words, baseEnd - 2, "is") &&
+            (Is(words, baseEnd - 1, "pressed") || Is(words, baseEnd - 1, "released")))
+        {
+            string subject = Join(words, 0, baseEnd - 2);
+            if (!IsKeyName(subject))
+                return new TriggerDescriptor
+                {
+                    Kind = Is(words, baseEnd - 1, "pressed") ? TriggerKind.ButtonPressed : TriggerKind.ButtonReleased,
+                    RequireName = subject,
+                };
+        }
+
         if (baseEnd >= 3 && Is(words, baseEnd - 2, "is"))
         {
             string edge = words[baseEnd - 1];
@@ -570,6 +586,14 @@ public static class TriggerClassifier
         }
 
         return new TriggerDescriptor { Kind = TriggerKind.Unknown };
+    }
+
+    /// <summary>True when <paramref name="name"/> is a key the input scan can poll (W, Space,
+    /// 1/D1, Mouse 0, ...), so `&lt;name&gt; is pressed` stays a key press rather than a button
+    /// press (Task 32c-2; Flax's IsKeyName over its scan list, here the port's KeyNames).</summary>
+    private static bool IsKeyName(string name)
+    {
+        return KeyNames.TryNormalize(name, out _);
     }
 
     private static string Join(string[] words, int from, int toExclusive)
