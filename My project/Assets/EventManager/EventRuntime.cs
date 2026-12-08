@@ -631,6 +631,7 @@ public partial class EventRuntime
             WarnUnknownTrigger(sheet.Program.Events[i].Trigger, trigger);
         }
         WireSlotButtons(sheet);
+        WireRowButtons(sheet);
     }
 
     private void WireSlotButtons(SheetInstance sheet)
@@ -666,6 +667,45 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>
+    /// Wire the authored list rows named by `when row &lt;n&gt; of list &lt;thing&gt; is clicked`
+    /// (Task 32c-3). A row answers only when the runtime list actually holds that row, so a blank
+    /// tail left by `clear list` never fires. The row actor needs an authored Button (or a child
+    /// Button), the same way a grid slot does.
+    /// </summary>
+    private void WireRowButtons(SheetInstance sheet)
+    {
+        for (int i = 0; i < sheet.Triggers.Count; i++)
+        {
+            TriggerDescriptor trigger = sheet.Triggers[i];
+            if (trigger.Kind != TriggerKind.RowClicked)
+                continue;
+            GameObject go = FindRowActor(trigger.List, trigger.Row);
+            Button button = go != null ? go.GetComponent<Button>() : null;
+            if (button == null && go != null)
+                button = go.GetComponentInChildren<Button>();
+            if (button == null)
+                continue;
+            int row = trigger.Row;
+            string list = trigger.List;
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(delegate
+            {
+                // A blank row answers no click (Flax's CellClickMatches), so the body can trust
+                // `my ClickedRow` to be a real row.
+                List<string> rows = ListOf(list);
+                if (row < 1 || row > rows.Count || string.IsNullOrEmpty(rows[row - 1]))
+                    return;
+                sheet.PushQueue.Enqueue(new PushSignal
+                {
+                    Kind = TriggerKind.RowClicked,
+                    List = list,
+                    Row = row,
+                });
+            });
+        }
+    }
+
     private static bool Alive(SheetInstance sheet)
     {
         return sheet != null && sheet.Actor != null;
@@ -691,6 +731,7 @@ public partial class EventRuntime
             WarnUnknownTrigger(program.Events[i].Trigger, trigger);
         }
         WireSlotButtons(sheet);
+        WireRowButtons(sheet);
     }
 
     private void WarnUnknownTrigger(List<Token> trigger, TriggerDescriptor descriptor)
@@ -2093,6 +2134,12 @@ public partial class EventRuntime
                 if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.RowClicked:
+                if (trigger.Row != signal.Row)
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.List) && !string.Equals(trigger.List, signal.List, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             case TriggerKind.DialogueEnds:
                 break;
             case TriggerKind.BagChanges:
@@ -2347,14 +2394,22 @@ public partial class EventRuntime
         if (ev.RequiredState != "" && !string.Equals(ev.RequiredState, sheet.CurrentState, System.StringComparison.OrdinalIgnoreCase))
             return;
         sheet.FiredThisTick[eventIndex] = true;
-        // `my ClickedSlot` is written on the sheet whose block runs, before the body (Flax's
-        // BindClickedCell), so the first line can read the clicked cell.
-        if (signal != null && signal.Kind == TriggerKind.GridSlotClicked &&
-            sheet.Variables != null && sheet.Actor != null)
+        // `my ClickedSlot` / `my ClickedRow` are written on the sheet whose block runs, before the
+        // body (Flax's BindClickedCell), so the first line can read the clicked cell.
+        if (signal != null && sheet.Variables != null && sheet.Actor != null)
         {
-            Inventory bag = InventoryOf(sheet.Actor);
-            string clicked = bag != null ? bag.SlotText(signal.Slot) : "";
-            sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
+            if (signal.Kind == TriggerKind.GridSlotClicked)
+            {
+                Inventory bag = InventoryOf(sheet.Actor);
+                string clicked = bag != null ? bag.SlotText(signal.Slot) : "";
+                sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
+            }
+            else if (signal.Kind == TriggerKind.RowClicked)
+            {
+                List<string> rows = ListOf(signal.List);
+                string clicked = signal.Row >= 1 && signal.Row <= rows.Count ? (rows[signal.Row - 1] ?? "") : "";
+                sheet.Variables.SetLocal(sheet.Actor, "ClickedRow", ValueBox.OfText(clicked));
+            }
         }
         var context = new EventContext
         {

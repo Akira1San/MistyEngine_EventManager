@@ -1,0 +1,10 @@
+when scene starts
+  clear list QuestList
+  add row to list QuestList with "Find the key"
+  add row to list QuestList with "Open the gate"
+
+when row 1 of list QuestList is clicked
+  print my ClickedRow
+
+when row 2 of list QuestList is clicked
+  print my ClickedRow

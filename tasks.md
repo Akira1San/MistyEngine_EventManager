@@ -1012,7 +1012,7 @@ Scope, from `Runtime/FogOfWarManager.cs` (416 lines): a per-player grid of `FogS
 - **The visible half is a render toggle.** Flax swaps draw modes and blends fog through `Bridge/FlaxActions/FlaxActions.Core.cs` (`SetFogVisibility`, `HideFogDrawModes`). Misty's only switch is `Renderer.enabled` over every renderer under an actor, so hiding is all-or-nothing: `Explored` survives in the grid but cannot be drawn as remembered terrain, and there is no blend — a scene that needs that has to tint a per-instance `Renderer.material` itself.
 - **Where it gates:** the right-click classification (13.7c-4's `HiddenFromPlayer`), the `aim` unit pick, and the `me is hidden` / `me is visible to enemy` conditions. It does **not** gate `me sees`, which stays a ray.
 - Files: new `FogOfWarManager.cs`; `IEventWorld.cs` / `MistyWorld.cs` (actor → renderers, the `my Player` read); `EventRuntime.cs` (tick + reveal/hide actions + `set visibility`); `Conditions.cs`; `TriggerTypes.cs` / `Triggers.cs` (`EntersFog`, area revealed/hidden); `Actions.cs`; `Parser/WordRegistry.cs`; `GameFiles/FogTest.events`.
-- Source: `Runtime/FogOfWarManager.cs`, `Runtime/SightDebug.cs`, `Bridge/FlaxActions/FlaxActions.Core.cs`. Flax's `Runtime/Minimap.cs` is out of scope.
+- Source: `Runtime/FogOfWarManager.cs`, `Runtime/SightDebug.cs`, `Bridge/FlaxActions/FlaxActions.Core.cs`. Flax's `Runtime/Minimap.cs` is deferred to **Task 61**.
 - Acceptance: `FogTest.events` — an enemy under `my Player` 1 is inert until a `my Player` 0 unit's `my VisionRadius` reaches it, then right-click attacks it; `me is hidden` flips with it.
 
 **13.7f — Combat / deathmatch** (`enemy type "<name>"` stats, `Player<n> Score`, health clamping, unit types and the matchup table).
@@ -1348,13 +1348,14 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 
 ##### 32c-3 — Row / slot clicks (generalize `GridSlotClicked`)
 
-- [ ] Replace the one-off `GridSlotClicked` shape with Flax's `ClickedCell { None, List, Grid }` + `CellIndex` metadata on the descriptor (or add matching `RowClicked`/`ListRowClicked` kinds; Flax uses `Clicked` + `Cell`, `Triggers.cs:732–755`).
-- [ ] `Triggers.cs` — parse `when row <n> of list <thing> is clicked` and `when slot <n> of grid <thing> is clicked` before the generic `is clicked` / `changes` shapes.
-- [ ] `EventRuntime.Matches` — match the clicked actor against `<Thing>Row<n>` / `<Thing>Slot<n>` (and a `Row<n>`/`Slot<n>` child of `<Thing>`), walking up from the clicked actor so a child `Icon`/`Text` counts (Flax `EventRuntime.cs:2937–2957`).
-- [ ] Refuse a click on a blank row/slot by reading the runtime model (Flax `CellClickMatches`, `EventRuntime.cs:2901–2913`); write `my ClickedRow` / `my ClickedSlot` before the body runs.
-- [ ] `PaintList` / `PaintGrid` / `WireSlotButtons` — one naming scheme, Flax's (`<Thing>Row1`, `<Thing>Slot1`, or child `Row1`/`Slot1`).
-- [ ] Rows/slots must be clickable: add a `Button` to each authored row/slot and wire it, or require a collider for the 3D pick. `PaintList` currently writes `Text` only (`EventRuntime.cs:3814`), so list rows have nothing to click.
-- [ ] Acceptance: a two-row list and a grid; clicking a non-empty row fires once and `my ClickedRow` matches; an empty slot never fires; `my ClickedSlot` matches.
+**Status: DONE (code/parse) — 2026-12-08.** Added `TriggerKind.RowClicked` with `List`/`Row` on the descriptor and push signal (`TriggerTypes.cs`); `Triggers.cs` classifies `when row <n> of list <thing> is clicked` beside the slot form; `EventRuntime` wires each authored row’s Button (`WireRowButtons`), refuses a blank row from the runtime list, matches `List`/`Row`, and writes `my ClickedRow` before the body alongside `my ClickedSlot`. **Still needs:** the 32.0 `AddListener` Play test (the mouse path), and an authored `Button` on each row actor — the list rows in `Adventure_test.scene` are Text-only today. Child `Icon`/`Text` clicks count through the row Button; no raycast walk-up is involved. `GameFiles/RowClickTest.events` added.
+- [x] Add the matching `RowClicked` kind beside `GridSlotClicked` (the task’s "matching kinds" option) instead of rewriting the slot path to `ClickedCell`.
+- [x] `Triggers.cs` — parse the row form before the generic `is clicked` / `changes` shapes; the slot form was already classified.
+- [x] `EventRuntime.Matches` — filter `List`/`Row` and `Grid`/`Slot`; child `Icon`/`Text` clicks reach the row/slot Button in the UI, so no actor walk-up is needed for the Button path (a future 3D pick would need it).
+- [x] Refuse a blank row/slot from the runtime model; write `my ClickedRow` / `my ClickedSlot` before the body.
+- [x] `PaintList` / `PaintGrid` / `WireSlotButtons` / `WireRowButtons` — Flax naming (`<Thing>Row<n>` / `<Thing>Slot<n>`, legacy `<Thing><n>` fallback).
+- [x] Rows/slots need an authored `Button` (or child Button); `PaintList` still writes `Text` only, so the row Button is scene authoring.
+- [ ] Acceptance in Play — `RowClickTest.events` + a two-row list with Buttons: clicking a non-empty row fires once and `my ClickedRow` matches; an empty row never fires; `BagTest.events` covers the slot.
 
 ##### 32c-4 — Submit (partial)
 
@@ -1687,7 +1688,7 @@ A data-driven adventure: click to walk, click hotspots to interact, talk/choose,
 - [x] `EventRuntime.cs` — `ApplyCursor`/`SyncCursorGlobal` (from 48a), `my cursor` global read
 - Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `CursorTest.events`; cursor art is scene content (`Cursor_<Name>` actors with `Image`).
 
-**48f — Adventure acceptance sheet**: `AdventureTest.events` + a small scene (Player, 2–3 hotspots, a `BagList`/`BagGrid`, a `DialogLabel`, `Choice1`/`Choice2`) exercising walk→look→take→talk→choose→use.
+**48f — Adventure acceptance sheet**: `AdventureTest.events` + a small scene (Player, 2–3 hotspots, a `BagList`/`BagGrid`, a `DialogLabel`, `Choice1`/`Choice2`) exercising walk→look→take→talk→choose→use. **Prereq:** Task 59 (item data + inspect) and the 32 UI gates (32.0 AddListener, 32c-2, 32c-3, 32a-1).
 
 **Notes**
 - Reuses `goto` (navmesh or straight-line), `when <thing> is clicked` (raycast), `type text` (reveal), `show choice` (buttons), and the message bus.
@@ -1861,6 +1862,170 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 - The engine cannot read back state or clip length, so a parameter-driven state machine is fire-and-forget from the sheet's side; there is no `when anim … ends` from engine state (timer + `length <s>` remains the workaround).
 - Prior art: commit `d21c0ff` (reverted in `8bde64b`) added a `CharacterAnimator` that crossfaded Idle/walk/turn from `LateUpdate`; that approach needs no parameters, but a parameter/blend-tree design is the more general route and is what 58 targets.
 - Files (expected): `Actions.cs`, `EventRuntime.cs`, `Parser/EventParser.cs`, `Parser/Ast.cs`, `Parser/WordRegistry.cs`, `keywords.html`, `GameFiles/AnimParamTest.events`, plus the `.controller` asset(s).
+
+
+### 59. Adventure inventory G�� item data, inspect & icons (48g)
+
+**Status: NOT STARTED G�� designed 2026-12-08 from the adventure-demo inventory need and the unported Flax Task_FPS Phase 6 A/B/C.** The port can add/remove/combine and paint a one-item-per-slot grid or list, but it has no per-item data, no description, no icon swap, no clickable rows, and no way to open/close a hidden panel. Real UI hover/tooltip is engine-blocked G�� do not schedule it as work.
+
+**Already working:** 48b bag/grid/list (`add`/`remove`/`my bag`/`fill grid`/`fill list`), 48d `combine`/`use`, 32.0 count fix + Flax naming + `my ClickedSlot` + empty-slot refusal + child `Text`/`InputField` lookup.
+
+**Gates (land before the inventory UI can be tested)**
+- [ ] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`). Grid slot clicks and every action button route through `onClick`; if the listener still does not fire, use 3D colliders or block.
+- [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
+- [ ] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (same gate).
+- [ ] 32a-1 G�� `show group` / `hide group` for the panel. Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
+
+**Subtasks**
+- [ ] 59a **ItemData port** (Task_FPS Phase 6 Part A/B): load `ItemData.events` through the shared `DataTable`; fields `<Base>Slot`, `<Base>Damage`, `<Base>Armor`, `<Base>ItemLevel`, `<Base>Width`, `<Base>Height` (default 1+�1), `<Base>MaxStack` (default 1), `<Base>Value` (clamped at 0). `Parser/DataTable.cs:11` already names it; the port has no loader. Without this there is no per-item data to inspect.
+- [ ] 59b **Description field + lookup.** Flax's `ItemData` has **no** description or icon field. Add `<Base>Description` (and optionally `<Base>Icon`) to `ItemData.events`, then a read path G�� either `inspect <thing>` / `inspect my clicked slot`, or a value such as `description of <thing>` G�� so the sheet can show it. A few sheet-authored descriptions are an acceptable first pass.
+- [ ] 59c **Inspect panel/verb (text first).** Add `inspect <thing>` (or author it): `when slot <n> of grid BagGrid is clicked` G�� `set text of ItemName to my ClickedSlot` + `set text of ItemDesc to description of my ClickedSlot`. `look at` only faces an actor; there is no `examine` word today. Text-only is fully testable now.
+- [ ] 59d **Grid model upgrade (optional).** Port Task_FPS Phase 6 Part B `GridInventory` (footprints, `MaxStack`, `TryPlace`/`TryAutoPlace`, per-cell view) only if the adventure wants a Tetris-style bag; otherwise keep `Inventory`'s one item per slot and correct the registry row that already advertises `<Base>Width`/`<Base>Height`/`<Base>MaxStack` (`WordRegistry.cs:397`) G�� it is currently false.
+- [ ] 59e **Icons (blocked by the API).** `set image of` / sprite swap is not exposed and there is no runtime texture loading (`tasks.md:678`); `Image` has no texture setter and `set portrait of` writes text. Workaround: one pre-authored `Icon` child per item, `show`/`hide` the matching one, or stay text-only. Revisit when the engine exposes textures.
+- [ ] 59f **Acceptance demo** (folds into 48f): `InventoryDemo.events` + a panel with `BagGrid`/`BagList`, `ItemName`/`ItemDesc` labels, and Inspect/Use/Close buttons G�� add items, open/close, click a slot/row, inspect name + description, use/combine. Hover and icon art are explicitly out.
+
+**Limitations to document**
+- **UI hover/tooltip is engine-blocked** (Task 32 deferred section): `when <thing> is hovered` is a 3D raycast only, and `set tooltip of` logs one warning. An adventure can fake hover on 3D hotspots or on logical focus (`32a-2`), not on Canvas controls.
+- `show`/`hide <actor>` is one-way today (active-only lookup) until 32a-1; a panel authored inactive at start cannot be discovered.
+- `ItemData` in Flax carries stats, not prose or art; descriptions/icons are **new data**, not a pure port.
+- Inspecting is sheet-driven text until 59b; there is no engine "examine" concept.
+
+**Files (expected):** `Inventory.cs`, new `ItemData.cs`/loader (or a `DataTable` read), `EventRuntime.cs`, `Actions.cs`, `Parser/EventParser.cs`, `Parser/Ast.cs`, `Parser/WordRegistry.cs`, `GameFiles/ItemData.events`, `GameFiles/InventoryDemo.events`, the inventory panel scene, `keywords.html`.
+
+**Order:** 32.0 gate G�� 32c-3 + 32c-2 G�� 32a-1 G�� 59a/59b G�� 59c G�� 59f; 59d/59e are optional/blocked.
+
+- Source: `C:\Users\plame\Documents\akira\New\Task_FPS.md` Phase 6 Parts AG��C; `tasks.md` 48b/48d for what the port already has.
+
+### 60. RTS free camera — rig, framing, edge/key pan, wheel zoom (Flax Task 26)
+
+**Status: NOT STARTED.** Task 28 gave the port one-shot camera verbs (`camera free`, FOV-based `zoom`, fixed `pan`, `shake`); the Flax RTS camera is a *continuous* rig that none of that covers, and `RTS_Camera.events` (`camera free` + wheel zoom) is the acceptance scene for it.
+
+**What to port** (all pure rules in Flax, no Flax types — they port nearly verbatim):
+- `Runtime/CameraRig.cs` — the free-pan state machine: zoom clamps (0.25–4× authored height, `MinHeight` floor), `HeightFor`/`DepthFor` (zoom scales height and depth, **not** FOV), `PanSpeedFor` (pan slows when zoomed in), `EdgeDirection` (mouse within `CameraEdgeThickness` px of a screen edge pans, diagonals normalized), `KeyDirection` (held pan keys), `Step` (normalized pan). State in authorable globals: `CameraZoom`, `CameraFree`, `CameraPanX`/`CameraPanZ`, `CameraEdgePan`, `CameraEdgeThickness`, `CameraPanSpeed`.
+- `Runtime/CameraFraming.cs` — `CameraHeight`/`CameraDepth`/`CameraPitch` globals, `ClampPitch` (1–90°), `BackOffset = height / tan(pitch)` so the target centers, 90° straight-down framing.
+- `Runtime/CameraState.cs` — the engine-free camera-space point the bridge converts to a real transform.
+- `Bridge/FlaxActions/FlaxActions.Camera.cs` — read this for how Flax's bridge applies the rig per tick (mouse, keys, scene camera).
+
+**Misty API (verified against `MistyEngine.cs` v0.5.0)** — everything needed exists:
+- `Camera.main`, `Camera.orthographic` + `orthographicSize` (an ortho top-down rig makes zoom = size; else scale the transform's height/depth per `CameraRig`), `Camera.fieldOfView`, `pixelWidth`/`pixelHeight`/`aspect`.
+- `transform.position` / `rotation` are writable, `Quaternion.Euler(x, y, z)` builds the pitch — the framing math applies directly.
+- `Input.mousePosition` (pixels, bottom-left), `Screen.width`/`height` → edge pan; `Input.mouseScrollDelta.y` → wheel zoom; `Input.GetKey(KeyCode.W/A/S/D/UpArrow/…)` → key pan; `Input.GetMouseButton` for drag-pan if the source has one; `Time.deltaTime` for per-second pan speed; `Cursor.lockState` if the source uses it.
+- 13.7's marquee already uses `Camera.WorldToScreenPoint`, so the click/box layer integrates without new seams.
+
+**Slices:**
+- [ ] 60a — `CameraRig.cs` + `EventRuntime` tick: `camera free` arms the rig, wheel and `zoom camera by` move **height/depth** while it's armed (Task 28's FOV zoom keeps serving perspective scenes with no rig), `CameraZoom`/`CameraFree`/`CameraPanX`/`CameraPanZ` globals read/write.
+- [ ] 60b — edge pan (`CameraEdgePan` on by default, `CameraEdgeThickness`, `CameraPanSpeed`) and key pan, both scaled by `PanSpeedFor(zoom)`.
+- [ ] 60c — `CameraFraming` + `CameraState`: pitch/height/depth authored via globals, `BackOffset` centering, straight-down 90° mode.
+- [ ] 60d — follow easing from `Runtime/CameraFollow.cs` (`CameraFollowDamping`, `1 - exp(-damping*dt)` per tick, 0 = snap — the port's follow re-applies the offset with no damping) and the `Move Relative To Camera` flag from `Runtime/CameraRelative.cs` (`move forward` resolves against the camera's flattened heading, not the body's facing; false when the view points at its own feet).
+
+**Unit conversion:** Flax is cm — `DefaultPanSpeed` 600 cm/s → 6 m/s, `MinHeight` 30 cm → 0.3 m, `DefaultEdgeThickness` (12 px) stays as-is. Re-check every constant in `CameraRig.cs`/`CameraFraming.cs` against the ÷100 rule.
+
+- Files: new `CameraRig.cs`, `CameraFraming.cs`, `CameraState.cs`, `CameraRelative.cs` (namespace `Game`, no `Misty.*`), `CameraFollow.cs`; `EventRuntime.Camera.cs` (bridge: the per-tick apply); `Actions.cs` / `Parser/WordRegistry.cs` (only if new verb shapes come out of the Flax bridge read); `GameFiles/RTS_Camera.events` (Misty copy, cm→m).
+- Source: `Runtime/CameraRig.cs`, `Runtime/CameraFraming.cs`, `Runtime/CameraState.cs`, `Runtime/CameraFollow.cs`, `Runtime/CameraRelative.cs`, `Bridge/FlaxActions/FlaxActions.Camera.cs`, `GameFiles/RTS_Camera.events`, `GameFiles/PlayerCamera.events` (essentially empty — confirm and note that).
+- Acceptance: `RTS_Camera.events` on a scene camera — `camera free` at start, wheel zooms toward/away from the ground (height, not FOV), mouse at a screen edge pans, WASD pans, zoom-in slows the pan; `CameraZoom`/`CameraPanX` read back from a sheet; a follow scene shows damping (default 6/s) instead of a hard snap.
+
+### 61. Minimap — snapshot + world-space panel (Flax Task 24), plus the TerrainMap it reads
+
+**Status: NOT STARTED.** Deferred from 13.7e (the fog grid is ported and is the minimap's data source). Two parts: the pure snapshot (`Runtime/Minimap.cs`) and a view, which **cannot** be Flax's `Bridge/MinimapView.cs` — see the API notes.
+
+**Misty API reality (verified against `MistyEngine.cs` v0.5.0), correcting the old "no canvas" notes:** UI controls exist (`Text`, `Image`, `Button`, `Toggle`, `Slider`, `InputField` with `color`/`fillAmount`/`raycastTarget`/`onClick`…), but they are **scene-authored only**: there is no `Canvas`/`RectTransform`/anchored-position API, no way to create a UI control from C# (no `new GameObject`, `AddComponent` can't build a UI hierarchy), and `Camera` has **no `targetTexture`/RenderTexture and no viewport rect** — so neither a canvas-drawn panel nor a picture-in-picture camera is possible. What works: `GameObject.Find` for scene-authored controls, `Object.Instantiate` of template actors, `Renderer.material.color` per clone, and a scene-authored `Text` whose `text` a script may rewrite.
+
+**Design (world-space minimap):**
+- [ ] 61a — `Minimap.cs` ports almost verbatim (pure data): `MinimapCell` (fog + water), `MinimapUnit` (X, Z, `my Player`, selected), `MinimapSnapshot` (grid, center, extent, camera footprint rect) — cm→m on X/Z/extent.
+- [ ] 61b — the view: a flat `Minimap` actor placed in the world (e.g. a wall plane near the map edge). Fog/terrain cells draw as clones of a small flat-quad template, one per *changed* cell, colored via `renderer.material.color` (unexplored dark, explored mid, visible bright, water blue); unit dots are clones of a dot template colored by `my Player`, bright when `me is selected`; the camera footprint is four clones at the `CameraPanX/PanZ` corners (needs 60a's pan focus) or `WorldToScreenPoint` corners of the ground plane. Pool/reuse clones; only visible+explored cells and units need markers.
+- [ ] 61c — input: a click on the minimap plane (`Physics.Raycast` from `ScreenPointToRay` — the port's ground ray already does this shape) maps the hit point back to a world position and issues the same right-click order / camera pan focus. Document that Flax's drag-to-pan on the panel maps to a held-button pan.
+- [ ] 61d — optional cheap mode: a scene-authored `Text` refreshed with a coarse character grid (one char per fog cell, `.`/`#`/`~`/unit letters) — no clones, one `text` write every few frames (throttle; `SetText` copies the string through the native API).
+
+**TerrainMap sub-slice (Flax Task 22 Part B — feeds both the minimap's water cells and the movement gate 13.7/27c-4 keep deferring):**
+- [ ] 61e — `Runtime/TerrainMap.cs`: sparse land/water/air cell grid, `mark water around Mouse by 300` (→ 3 m), `CanStep(unit type)` — ground stopped by water, sea by land, air by neither; wire it into `BeginOrderMove`/`DirectRoute` as the terrain gate 13.7d and 27c-4 have comments naming, and expose the cells to 61b's water tint. `mark water` needs a `TerrainKind` action row (`WordRegistry`).
+
+- Files: new `Minimap.cs`, `TerrainMap.cs` (namespace `Game`, no `Misty.*`); `EventRuntime.Minimap.cs` (bridge: snapshot each tick, clone pool, click ray); action rows in `Actions.cs` + `Parser/WordRegistry.cs`; `GameFiles/MapTest.events` (Misty copy of `Map.events` semantics: one toggle block, cm→m); a `MinimapCell`/`MinimapDot` template actor pair in the acceptance scene.
+- Source: `Runtime/Minimap.cs`, `Bridge/MinimapView.cs` (behaviour to re-express, not port), `Runtime/TerrainMap.cs`, `GameFiles/Map.events`, `Bridge/FlaxActions/FlaxActions.Core.cs` (fog reads).
+- Acceptance: `MapTest.events` — fog reveals around a moving unit and the minimap cells recolor; a `mark water around Mouse by 3` cell tints blue on the minimap **and** blocks a ground unit's `goto`; clicking the minimap plane pans the camera there; the `Text` variant (if built) prints a grid a human can read.
+- Fidelity limit for `README.md`: no screen-space panel exists; the minimap is a world-space object a scene must place, and it is not visible unless the camera can see the plane.
+
+
+
+### 59. Adventure inventory G�� item data, inspect & icons (48g)
+
+**Status: NOT STARTED G�� designed 2026-12-08 from the adventure-demo inventory need and the unported Flax Task_FPS Phase 6 A/B/C.** The port can add/remove/combine and paint a one-item-per-slot grid or list, but it has no per-item data, no description, no icon swap, no clickable rows, and no way to open/close a hidden panel. Real UI hover/tooltip is engine-blocked G�� do not schedule it as work.
+
+**Already working:** 48b bag/grid/list (`add`/`remove`/`my bag`/`fill grid`/`fill list`), 48d `combine`/`use`, 32.0 count fix + Flax naming + `my ClickedSlot` + empty-slot refusal + child `Text`/`InputField` lookup.
+
+**Gates (land before the inventory UI can be tested)**
+- [ ] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`). Grid slot clicks and every action button route through `onClick`; if the listener still does not fire, use 3D colliders or block.
+- [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
+- [ ] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (same gate).
+- [ ] 32a-1 G�� `show group` / `hide group` for the panel. Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
+
+**Subtasks**
+- [ ] 59a **ItemData port** (Task_FPS Phase 6 Part A/B): load `ItemData.events` through the shared `DataTable`; fields `<Base>Slot`, `<Base>Damage`, `<Base>Armor`, `<Base>ItemLevel`, `<Base>Width`, `<Base>Height` (default 1+�1), `<Base>MaxStack` (default 1), `<Base>Value` (clamped at 0). `Parser/DataTable.cs:11` already names it; the port has no loader. Without this there is no per-item data to inspect.
+- [ ] 59b **Description field + lookup.** Flax's `ItemData` has **no** description or icon field. Add `<Base>Description` (and optionally `<Base>Icon`) to `ItemData.events`, then a read path G�� either `inspect <thing>` / `inspect my clicked slot`, or a value such as `description of <thing>` G�� so the sheet can show it. A few sheet-authored descriptions are an acceptable first pass.
+- [ ] 59c **Inspect panel/verb (text first).** Add `inspect <thing>` (or author it): `when slot <n> of grid BagGrid is clicked` G�� `set text of ItemName to my ClickedSlot` + `set text of ItemDesc to description of my ClickedSlot`. `look at` only faces an actor; there is no `examine` word today. Text-only is fully testable now.
+- [ ] 59d **Grid model upgrade (optional).** Port Task_FPS Phase 6 Part B `GridInventory` (footprints, `MaxStack`, `TryPlace`/`TryAutoPlace`, per-cell view) only if the adventure wants a Tetris-style bag; otherwise keep `Inventory`'s one item per slot and correct the registry row that already advertises `<Base>Width`/`<Base>Height`/`<Base>MaxStack` (`WordRegistry.cs:397`) G�� it is currently false.
+- [ ] 59e **Icons (blocked by the API).** `set image of` / sprite swap is not exposed and there is no runtime texture loading (`tasks.md:678`); `Image` has no texture setter and `set portrait of` writes text. Workaround: one pre-authored `Icon` child per item, `show`/`hide` the matching one, or stay text-only. Revisit when the engine exposes textures.
+- [ ] 59f **Acceptance demo** (folds into 48f): `InventoryDemo.events` + a panel with `BagGrid`/`BagList`, `ItemName`/`ItemDesc` labels, and Inspect/Use/Close buttons G�� add items, open/close, click a slot/row, inspect name + description, use/combine. Hover and icon art are explicitly out.
+
+**Limitations to document**
+- **UI hover/tooltip is engine-blocked** (Task 32 deferred section): `when <thing> is hovered` is a 3D raycast only, and `set tooltip of` logs one warning. An adventure can fake hover on 3D hotspots or on logical focus (`32a-2`), not on Canvas controls.
+- `show`/`hide <actor>` is one-way today (active-only lookup) until 32a-1; a panel authored inactive at start cannot be discovered.
+- `ItemData` in Flax carries stats, not prose or art; descriptions/icons are **new data**, not a pure port.
+- Inspecting is sheet-driven text until 59b; there is no engine "examine" concept.
+
+**Files (expected):** `Inventory.cs`, new `ItemData.cs`/loader (or a `DataTable` read), `EventRuntime.cs`, `Actions.cs`, `Parser/EventParser.cs`, `Parser/Ast.cs`, `Parser/WordRegistry.cs`, `GameFiles/ItemData.events`, `GameFiles/InventoryDemo.events`, the inventory panel scene, `keywords.html`.
+
+**Order:** 32.0 gate G�� 32c-3 + 32c-2 G�� 32a-1 G�� 59a/59b G�� 59c G�� 59f; 59d/59e are optional/blocked.
+
+- Source: `C:\Users\plame\Documents\akira\New\Task_FPS.md` Phase 6 Parts AG��C; `tasks.md` 48b/48d for what the port already has.
+
+### 60. RTS free camera — rig, framing, edge/key pan, wheel zoom (Flax Task 26)
+
+**Status: NOT STARTED.** Task 28 gave the port one-shot camera verbs (`camera free`, FOV-based `zoom`, fixed `pan`, `shake`); the Flax RTS camera is a *continuous* rig that none of that covers, and `RTS_Camera.events` (`camera free` + wheel zoom) is the acceptance scene for it.
+
+**What to port** (all pure rules in Flax, no Flax types — they port nearly verbatim):
+- `Runtime/CameraRig.cs` — the free-pan state machine: zoom clamps (0.25–4× authored height, `MinHeight` floor), `HeightFor`/`DepthFor` (zoom scales height and depth, **not** FOV), `PanSpeedFor` (pan slows when zoomed in), `EdgeDirection` (mouse within `CameraEdgeThickness` px of a screen edge pans, diagonals normalized), `KeyDirection` (held pan keys), `Step` (normalized pan). State in authorable globals: `CameraZoom`, `CameraFree`, `CameraPanX`/`CameraPanZ`, `CameraEdgePan`, `CameraEdgeThickness`, `CameraPanSpeed`.
+- `Runtime/CameraFraming.cs` — `CameraHeight`/`CameraDepth`/`CameraPitch` globals, `ClampPitch` (1–90°), `BackOffset = height / tan(pitch)` so the target centers, 90° straight-down framing.
+- `Runtime/CameraState.cs` — the engine-free camera-space point the bridge converts to a real transform.
+- `Bridge/FlaxActions/FlaxActions.Camera.cs` — read this for how Flax's bridge applies the rig per tick (mouse, keys, scene camera).
+
+**Misty API (verified against `MistyEngine.cs` v0.5.0)** — everything needed exists:
+- `Camera.main`, `Camera.orthographic` + `orthographicSize` (an ortho top-down rig makes zoom = size; else scale the transform's height/depth per `CameraRig`), `Camera.fieldOfView`, `pixelWidth`/`pixelHeight`/`aspect`.
+- `transform.position` / `rotation` are writable, `Quaternion.Euler(x, y, z)` builds the pitch — the framing math applies directly.
+- `Input.mousePosition` (pixels, bottom-left), `Screen.width`/`height` → edge pan; `Input.mouseScrollDelta.y` → wheel zoom; `Input.GetKey(KeyCode.W/A/S/D/UpArrow/…)` → key pan; `Input.GetMouseButton` for drag-pan if the source has one; `Time.deltaTime` for per-second pan speed; `Cursor.lockState` if the source uses it.
+- 13.7's marquee already uses `Camera.WorldToScreenPoint`, so the click/box layer integrates without new seams.
+
+**Slices:**
+- [ ] 60a — `CameraRig.cs` + `EventRuntime` tick: `camera free` arms the rig, wheel and `zoom camera by` move **height/depth** while it's armed (Task 28's FOV zoom keeps serving perspective scenes with no rig), `CameraZoom`/`CameraFree`/`CameraPanX`/`CameraPanZ` globals read/write.
+- [ ] 60b — edge pan (`CameraEdgePan` on by default, `CameraEdgeThickness`, `CameraPanSpeed`) and key pan, both scaled by `PanSpeedFor(zoom)`.
+- [ ] 60c — `CameraFraming` + `CameraState`: pitch/height/depth authored via globals, `BackOffset` centering, straight-down 90° mode.
+- [ ] 60d — follow easing from `Runtime/CameraFollow.cs` (`CameraFollowDamping`, `1 - exp(-damping*dt)` per tick, 0 = snap — the port's follow re-applies the offset with no damping) and the `Move Relative To Camera` flag from `Runtime/CameraRelative.cs` (`move forward` resolves against the camera's flattened heading, not the body's facing; false when the view points at its own feet).
+
+**Unit conversion:** Flax is cm — `DefaultPanSpeed` 600 cm/s → 6 m/s, `MinHeight` 30 cm → 0.3 m, `DefaultEdgeThickness` (12 px) stays as-is. Re-check every constant in `CameraRig.cs`/`CameraFraming.cs` against the ÷100 rule.
+
+- Files: new `CameraRig.cs`, `CameraFraming.cs`, `CameraState.cs`, `CameraRelative.cs` (namespace `Game`, no `Misty.*`), `CameraFollow.cs`; `EventRuntime.Camera.cs` (bridge: the per-tick apply); `Actions.cs` / `Parser/WordRegistry.cs` (only if new verb shapes come out of the Flax bridge read); `GameFiles/RTS_Camera.events` (Misty copy, cm→m).
+- Source: `Runtime/CameraRig.cs`, `Runtime/CameraFraming.cs`, `Runtime/CameraState.cs`, `Runtime/CameraFollow.cs`, `Runtime/CameraRelative.cs`, `Bridge/FlaxActions/FlaxActions.Camera.cs`, `GameFiles/RTS_Camera.events`, `GameFiles/PlayerCamera.events` (essentially empty — confirm and note that).
+- Acceptance: `RTS_Camera.events` on a scene camera — `camera free` at start, wheel zooms toward/away from the ground (height, not FOV), mouse at a screen edge pans, WASD pans, zoom-in slows the pan; `CameraZoom`/`CameraPanX` read back from a sheet; a follow scene shows damping (default 6/s) instead of a hard snap.
+
+### 61. Minimap — snapshot + world-space panel (Flax Task 24), plus the TerrainMap it reads
+
+**Status: NOT STARTED.** Deferred from 13.7e (the fog grid is ported and is the minimap's data source). Two parts: the pure snapshot (`Runtime/Minimap.cs`) and a view, which **cannot** be Flax's `Bridge/MinimapView.cs` — see the API notes.
+
+**Misty API reality (verified against `MistyEngine.cs` v0.5.0), correcting the old "no canvas" notes:** UI controls exist (`Text`, `Image`, `Button`, `Toggle`, `Slider`, `InputField` with `color`/`fillAmount`/`raycastTarget`/`onClick`…), but they are **scene-authored only**: there is no `Canvas`/`RectTransform`/anchored-position API, no way to create a UI control from C# (no `new GameObject`, `AddComponent` can't build a UI hierarchy), and `Camera` has **no `targetTexture`/RenderTexture and no viewport rect** — so neither a canvas-drawn panel nor a picture-in-picture camera is possible. What works: `GameObject.Find` for scene-authored controls, `Object.Instantiate` of template actors, `Renderer.material.color` per clone, and a scene-authored `Text` whose `text` a script may rewrite.
+
+**Design (world-space minimap):**
+- [ ] 61a — `Minimap.cs` ports almost verbatim (pure data): `MinimapCell` (fog + water), `MinimapUnit` (X, Z, `my Player`, selected), `MinimapSnapshot` (grid, center, extent, camera footprint rect) — cm→m on X/Z/extent.
+- [ ] 61b — the view: a flat `Minimap` actor placed in the world (e.g. a wall plane near the map edge). Fog/terrain cells draw as clones of a small flat-quad template, one per *changed* cell, colored via `renderer.material.color` (unexplored dark, explored mid, visible bright, water blue); unit dots are clones of a dot template colored by `my Player`, bright when `me is selected`; the camera footprint is four clones at the `CameraPanX/PanZ` corners (needs 60a's pan focus) or `WorldToScreenPoint` corners of the ground plane. Pool/reuse clones; only visible+explored cells and units need markers.
+- [ ] 61c — input: a click on the minimap plane (`Physics.Raycast` from `ScreenPointToRay` — the port's ground ray already does this shape) maps the hit point back to a world position and issues the same right-click order / camera pan focus. Document that Flax's drag-to-pan on the panel maps to a held-button pan.
+- [ ] 61d — optional cheap mode: a scene-authored `Text` refreshed with a coarse character grid (one char per fog cell, `.`/`#`/`~`/unit letters) — no clones, one `text` write every few frames (throttle; `SetText` copies the string through the native API).
+
+**TerrainMap sub-slice (Flax Task 22 Part B — feeds both the minimap's water cells and the movement gate 13.7/27c-4 keep deferring):**
+- [ ] 61e — `Runtime/TerrainMap.cs`: sparse land/water/air cell grid, `mark water around Mouse by 300` (→ 3 m), `CanStep(unit type)` — ground stopped by water, sea by land, air by neither; wire it into `BeginOrderMove`/`DirectRoute` as the terrain gate 13.7d and 27c-4 have comments naming, and expose the cells to 61b's water tint. `mark water` needs a `TerrainKind` action row (`WordRegistry`).
+
+- Files: new `Minimap.cs`, `TerrainMap.cs` (namespace `Game`, no `Misty.*`); `EventRuntime.Minimap.cs` (bridge: snapshot each tick, clone pool, click ray); action rows in `Actions.cs` + `Parser/WordRegistry.cs`; `GameFiles/MapTest.events` (Misty copy of `Map.events` semantics: one toggle block, cm→m); a `MinimapCell`/`MinimapDot` template actor pair in the acceptance scene.
+- Source: `Runtime/Minimap.cs`, `Bridge/MinimapView.cs` (behaviour to re-express, not port), `Runtime/TerrainMap.cs`, `GameFiles/Map.events`, `Bridge/FlaxActions/FlaxActions.Core.cs` (fog reads).
+- Acceptance: `MapTest.events` — fog reveals around a moving unit and the minimap cells recolor; a `mark water around Mouse by 3` cell tints blue on the minimap **and** blocks a ground unit's `goto`; clicking the minimap plane pans the camera there; the `Text` variant (if built) prints a grid a human can read.
+- Fidelity limit for `README.md`: no screen-space panel exists; the minimap is a world-space object a scene must place, and it is not visible unless the camera can see the plane.
+
 
 ## Open notes
 

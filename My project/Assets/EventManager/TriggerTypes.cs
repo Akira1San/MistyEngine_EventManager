@@ -112,6 +112,10 @@ public enum TriggerKind
     /// <summary>`when &lt;unit&gt; enters fog` — the local player lost sight of a unit, carrying its
     /// name and the actor in `Other`.</summary>
     EntersFog,
+    /// <summary>`when row &lt;n&gt; of list &lt;thing&gt; is clicked` — the list sibling of
+    /// <see cref="GridSlotClicked"/>, raised by the row's UI Button (Task 32c-3). Appended last so
+    /// no saved enum value moves.</summary>
+    RowClicked,
 }
 
 public class TriggerDescriptor
@@ -143,6 +147,10 @@ public class TriggerDescriptor
     public bool HasDistance;
     public int Slot;
     public string Grid = "";
+    /// <summary>For `when row &lt;n&gt; of list &lt;thing&gt; is clicked` (Task 32c-3): the 1-based
+    /// row and the list it belongs to.</summary>
+    public int Row;
+    public string List = "";
     public int PlayerId;
     public int OtherPlayerId;
     public List<ConditionNode> ExtraConditions = new List<ConditionNode>();
@@ -164,6 +172,10 @@ public class PushSignal
     public object Other;
     public string Grid = "";
     public int Slot;
+    /// <summary>For <see cref="TriggerKind.RowClicked"/> (Task 32c-3): the list and 1-based row the
+    /// click carried.</summary>
+    public string List = "";
+    public int Row;
     /// <summary>For the construction/production edges (13.7d): the building's template name, which
     /// is what `when Barracks construction completes` names. The actor itself is the clone, whose
     /// scene name carries a suffix, so the template lives here.</summary>

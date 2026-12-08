@@ -189,6 +189,19 @@ public static class TriggerClassifier
             };
         }
 
+        // `when row 2 of list QuestList is clicked` — the list sibling of the slot click (Task
+        // 32c-3). Read beside the slot form, before the generic `is clicked` shape below.
+        if (baseEnd == 7 && Is(words, 0, "row") && trigger[1].Type == TokenType.Number &&
+            Is(words, 2, "of") && Is(words, 3, "list") && Is(words, 5, "is") && Is(words, 6, "clicked"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.RowClicked,
+                Row = (int)trigger[1].Number,
+                List = Join(words, 4, 5),
+            };
+        }
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "clicked"))
         {
             if (Is(words, 0, "ground"))
