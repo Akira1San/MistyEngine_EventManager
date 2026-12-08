@@ -158,9 +158,11 @@ public partial class EventRuntime
 
     /// <summary>
     /// A released marquee: every live sheet's actor is projected, filtered (selectable, in front of
-    /// the camera, inside the viewport) and handed to <see cref="BoxSelect.Resolve"/> with the
-    /// current selection kept under Shift. No fog or teams yet, so everything is friendly — 13.7e
-    /// and 13.7g own those two filters.
+    /// the camera, inside the viewport, friendly under fog) and handed to
+    /// <see cref="BoxSelect.Resolve"/> with the current selection kept under Shift. The friendly
+    /// filter is <see cref="BoxSelect.IsFriendly"/> fed from the fog grid — the local player's own
+    /// visible actors only, Flax's <c>MarqueeView.TryProject</c>; teams (13.7g) remain unported,
+    /// and `my Player` is the team answer fog already reads.
     /// </summary>
     private void ApplyBoxSelect(Camera cam, BoxScreenRect marquee, bool shift)
     {
@@ -182,6 +184,7 @@ public partial class EventRuntime
             if (x < 0.0 || y < 0.0 || x > cam.pixelWidth || y > cam.pixelHeight)
                 continue;
 
+            int localPlayer = Fog.LocalPlayer;
             var candidate = new BoxSelectCandidate
             {
                 Actor = actor,
@@ -189,7 +192,8 @@ public partial class EventRuntime
                 Y = y,
                 Selectable = true,
                 OnScreen = true,
-                Friendly = true,
+                Friendly = BoxSelect.IsFriendly(Fog.Enabled, localPlayer,
+                    Fog.PlayerOf(actor), Fog.IsVisibleTo(localPlayer, actor)),
                 Building = IsBuildingSheet(sheet),
             };
             if (candidate.Building)

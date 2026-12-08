@@ -125,6 +125,18 @@ public static class BoxSelect
     public const double DragThreshold = 4.0;
 
     /// <summary>True when the mouse moved far enough from where it went down to be a drag.</summary>
+    /// <summary>
+    /// The marquee's friendly test, Flax's <c>MarqueeView.TryProject</c>
+    /// (<c>Bridge/MarqueeView.cs:156</c>): with fog on only the local player's own, currently
+    /// visible actors are friendly, the same rule <see cref="FogOfWarManager.IsVisibleTo"/> applies
+    /// to a right click; with fog off everything is. A box drag therefore never picks up an enemy,
+    /// visible or not, which is what stops a drag from grabbing the units it was drawn around.
+    /// </summary>
+    public static bool IsFriendly(bool fogEnabled, int localPlayer, int actorPlayer, bool visible)
+    {
+        return !fogEnabled || (actorPlayer == localPlayer && visible);
+    }
+
     public static bool IsDrag(double startX, double startY, double currentX, double currentY)
     {
         return IsDrag(startX, startY, currentX, currentY, DragThreshold);
