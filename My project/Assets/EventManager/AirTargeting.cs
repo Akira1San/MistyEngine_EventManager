@@ -85,13 +85,10 @@ public static class AirTargeting
         return EffectiveTypeOf(variables, unit);
     }
 
-    /// <summary>True when the unit is off the ground: a `lift off` mirror above 0 (`my altitude`).</summary>
+    /// <summary>True when the unit is off the ground: `my altitude` above 0 (<see cref="Altitude"/>).</summary>
     public static bool IsAirborne(EventVariables variables, object unit)
     {
-        if (variables == null || unit == null)
-            return false;
-        return variables.HasLocal(unit, EventRuntime.AltitudeVariable) &&
-               variables.GetLocal(unit, EventRuntime.AltitudeVariable).AsNumber() > 0;
+        return Altitude.IsAirborne(variables, unit);
     }
 
     /// <summary>`target is air` / `target is land` — the pointed-at unit's type.</summary>

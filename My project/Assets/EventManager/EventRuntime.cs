@@ -494,6 +494,11 @@ public partial class EventRuntime
         for (int s = 0; s < snapshot.Count; s++)
             TickAir(snapshot[s]);
 
+        // Flight height (27c-4): a body whose sheet wrote `my altitude` is held at that height, and
+        // an altitude back at 0 puts it down. Bodies that never wrote one are not touched, so jump and physics
+        // keep their own Y. Before the pushes are drained, so a sheet sees the settled height.
+        TickAltitude();
+
         Runner.Tick(this);
         PollChoiceKeys();
         TickCursorArt();

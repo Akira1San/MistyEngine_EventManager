@@ -14,8 +14,9 @@ using Misty;
 /// `lift off` — there is no paused queue behind it and `land` refuses it — which is exactly the
 /// distinction Flax drew between the two words.
 ///
-/// Misty does not pin a body's Y from its altitude (Flax's Part A ticks that), so the actor keeps
-/// its own height and only the `my altitude` mirror says it is up.
+/// The height the word writes is the height the body holds: <see cref="EventRuntime.TickAltitude"/>
+/// (Flax's Part A) pins a body with an altitude to its ground plus that number every tick, and
+/// `at 0` puts it down on the ground it was flying over.
 /// </summary>
 public partial class EventRuntime
 {
