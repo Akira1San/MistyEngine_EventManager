@@ -126,6 +126,10 @@ public enum ActionVerb
     Research,
     /// <summary>`cancel research "<name>" [at <building>]` — drop it and refund (13.7d).</summary>
     CancelResearch,
+    /// <summary>`lift off [by <n>]` — raise a building and hold its queues (27c-4).</summary>
+    LiftOff,
+    /// <summary>`land` — put a lifted building back down and resume its queues (27c-4).</summary>
+    Land,
 }
 
 public class ActionSpec
@@ -461,6 +465,25 @@ public static class Actions
                     spec.OrderWords.Add(words[i]);
                 break;
             }
+
+            case "lift":
+            {
+                // `lift off` / `lift off by 4` (27c-4).
+                if (IsWord(words, 1, "off"))
+                {
+                    spec.Verb = ActionVerb.LiftOff;
+                    if (IsWord(words, 2, "by") && IsNumber(words, 3))
+                    {
+                        spec.HasNumber = true;
+                        spec.Number = words[3].Number;
+                    }
+                }
+                break;
+            }
+
+            case "land":
+                spec.Verb = ActionVerb.Land;
+                break;
 
             case "cancel":
             {

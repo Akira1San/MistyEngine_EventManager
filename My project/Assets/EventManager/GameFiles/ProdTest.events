@@ -43,6 +43,14 @@ when c is pressed
   print "prod: cancel build — this site is destroyed silently, its cell freed"
   cancel build
 
+when l is pressed
+  print "prod: lift off — training and research hold their orders and their time"
+  lift off
+
+when k is pressed
+  print "prod: land — both queues resume where they stopped"
+  land
+
 when every 20 seconds
   print "prod: my train time / my queue count"
   print my build time

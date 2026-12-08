@@ -2748,6 +2748,12 @@ public partial class EventRuntime
             case ActionVerb.CancelResearch:
                 ExecuteCancelResearch(context, spec);
                 break;
+            case ActionVerb.LiftOff:
+                ExecuteLiftOff(context, spec);
+                break;
+            case ActionVerb.Land:
+                ExecuteLand(context, spec);
+                break;
             case ActionVerb.Turn:
             {
                 GameObject go = ResolveActor(context, spec.Thing);
