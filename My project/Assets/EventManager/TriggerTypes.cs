@@ -86,6 +86,16 @@ public enum TriggerKind
     OrderStarts,
     /// <summary>`when order completes` — the active order finished and was dropped.</summary>
     OrderCompletes,
+    /// <summary>`when construction completes` / `when Barracks construction completes` (13.7d) —
+    /// raised once per building when its progress reaches 100, carrying the building's template
+    /// name as `material`. Appended last so no saved enum value moves.</summary>
+    ConstructionCompleted,
+    /// <summary>`when Barracks starts producing Marine` — a unit became the current order.</summary>
+    TrainingStarted,
+    /// <summary>`when Barracks finishes training Marine` — the current order's time ran out.</summary>
+    TrainingFinished,
+    /// <summary>`when production queue is empty` — the last order drained or was cancelled.</summary>
+    ProductionQueueEmpty,
 }
 
 public class TriggerDescriptor
@@ -96,6 +106,9 @@ public class TriggerDescriptor
     /// <summary>For <c>when me touches any &lt;tag&gt;</c>: the tag that matches, so contact does
     /// not depend on one hardcoded actor name (Task 38g).</summary>
     public string RequireTag = "";
+    /// <summary>For `when &lt;building&gt; finishes training &lt;unit&gt;` / `starts producing
+    /// &lt;unit&gt;`: the unit the edge must name (13.7d).</summary>
+    public string RequireUnit = "";
     /// <summary>For <c>when anim "&lt;name&gt;" hits "&lt;marker&gt;"</c>: the Animation Event
     /// function name the clip must fire (Task 33).</summary>
     public string Marker = "";
@@ -135,6 +148,10 @@ public class PushSignal
     public object Other;
     public string Grid = "";
     public int Slot;
+    /// <summary>For the construction/production edges (13.7d): the building's template name, which
+    /// is what `when Barracks construction completes` names. The actor itself is the clone, whose
+    /// scene name carries a suffix, so the template lives here.</summary>
+    public string Material = "";
 }
 
 public class PendingRun

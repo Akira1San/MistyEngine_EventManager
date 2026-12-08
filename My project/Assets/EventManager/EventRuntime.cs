@@ -502,6 +502,14 @@ public partial class EventRuntime
         TickSelection(delta);
 
         TickCamera();
+        // RTS construction and production advance on the event clock and raise their edges before
+        // the pushes are drained, so a sheet answers `when construction completes` / `when Barracks
+        // finishes training Marine` on the frame it happened (13.7d). Only managers that exist are
+        // ticked, so a scene with no RTS content allocates neither.
+        if (constructionManager != null)
+            constructionManager.Tick(this);
+        if (productionManager != null)
+            productionManager.Tick(this, time);
         TickPushes(delta);
         TickPlatforms(delta);
         TickAnimations(delta);
@@ -2032,6 +2040,27 @@ public partial class EventRuntime
                     !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.ConstructionCompleted:
+                // `when construction completes` names no building and answers any; the named form
+                // compares the template the building was placed from (its scene name carries a
+                // clone suffix, so the template is the name a sheet writes), and `me`/`my` means
+                // the sheet's own actor.
+                if (!BuildingEdgeMatches(trigger.RequireName, signal, sheet) &&
+                    !string.Equals(trigger.RequireName, World.NameOf(signal.Other), System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.TrainingStarted:
+            case TriggerKind.TrainingFinished:
+                if (!BuildingEdgeMatches(trigger.RequireName, signal, sheet))
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.RequireUnit) &&
+                    !string.Equals(trigger.RequireUnit, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.ProductionQueueEmpty:
+                if (!BuildingEdgeMatches(trigger.RequireName, signal, sheet))
+                    return false;
+                break;
             default:
                 return false;
         }
@@ -2043,6 +2072,23 @@ public partial class EventRuntime
             Sheet = sheet,
         };
         return ExtraConditionsPass(trigger, context);
+    }
+
+    /// <summary>
+    /// Whether a construction/production edge answers the building a trigger names (13.7d): an
+    /// unnamed trigger answers every building, `me` / `my` answers only the sheet's own actor, and
+    /// anything else matches the template the building was placed from. The clone's scene name
+    /// carries a suffix, so the template name the push carries is what a sheet writes.
+    /// </summary>
+    private static bool BuildingEdgeMatches(string written, PushSignal signal, SheetInstance sheet)
+    {
+        if (string.IsNullOrEmpty(written))
+            return true;
+        bool mine = string.Equals(written, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(written, "my", System.StringComparison.OrdinalIgnoreCase);
+        if (mine)
+            return sheet != null && ReferenceEquals(signal.Other, sheet.Actor);
+        return string.Equals(written, signal.Material, System.StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool ExtraConditionsPass(TriggerDescriptor trigger, EventContext context)
@@ -2669,6 +2715,12 @@ public partial class EventRuntime
                 break;
             case ActionVerb.SetRallyPoint:
                 SetRallyPointVerb(context, spec);
+                break;
+            case ActionVerb.Place:
+                ExecutePlace(context, spec);
+                break;
+            case ActionVerb.Train:
+                ExecuteTrain(context, spec);
                 break;
             case ActionVerb.Turn:
             {

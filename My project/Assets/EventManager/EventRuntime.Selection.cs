@@ -32,7 +32,7 @@ public partial class EventRuntime
     /// <c>when me is selected</c>, <c>when selection changes</c> and the control group keys
     /// without knowing which sheets exist.
     /// </summary>
-    public void RaisePush(PushSignal signal)
+    public virtual void RaisePush(PushSignal signal)
     {
         if (signal == null)
             return;

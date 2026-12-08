@@ -81,6 +81,123 @@ public partial class EventRuntime
     }
 
     /// <summary>
+    /// `place &lt;building&gt; at &lt;target|Mouse&gt; [on grid [by &lt;n&gt;]]` (13.7d): clone the
+    /// scene actor named after the building, put it where the click or the target is, and — with
+    /// `on grid` — snap it to a cell and reserve its footprint so two buildings cannot overlap.
+    ///
+    /// The clone is registered with <see cref="ConstructionManager.RegisterPlaced"/>, so it starts
+    /// at 0% and `when construction completes` answers it once something builds it. Left out with a
+    /// name rather than a stub: Flax's terrain gate (needs 22b's map), its construction animation
+    /// (Misty has no runtime clip API at load) and its `when &lt;building&gt; is placed` push.
+    /// </summary>
+    private void ExecutePlace(EventContext context, ActionSpec spec)
+    {
+        string templateName = spec.Thing;
+        if (string.IsNullOrEmpty(templateName))
+        {
+            if (warnedActions.Add("place-noname"))
+                Debug.Log("EventRuntime: `place` needs a building — like `place Barracks at Mouse`.");
+            return;
+        }
+        GameObject template = GameObject.Find(templateName);
+        if (template == null)
+        {
+            if (warnedActions.Add("place:" + templateName))
+                Debug.Log("EventRuntime: to place \"" + templateName + "\" first put an actor with that name in the scene (hidden if you like \u2014 it stages the clones).");
+            return;
+        }
+
+        Vector3 position;
+        Quaternion rotation = template.transform.rotation;
+        if (string.Equals(spec.To, "Mouse", StringComparison.OrdinalIgnoreCase))
+        {
+            // A click with no ground under it is refused (as the rally verb does): placing a
+            // building at the origin nobody chose is worse than saying so.
+            if (!World.TryGroundPoint(out position))
+            {
+                if (warnedActions.Add("place-mouse"))
+                    Debug.Log("EventRuntime: I couldn't work out where the mouse is pointing, so \"" + templateName + "\" was not placed.");
+                return;
+            }
+        }
+        else
+        {
+            GameObject at = ResolveActor(context, spec.To);
+            if (at == null)
+            {
+                if (warnedActions.Add("place-at:" + spec.To))
+                    Debug.Log("EventRuntime: I couldn't find \"" + spec.To + "\" to place the building at.");
+                return;
+            }
+            position = at.transform.position;
+            rotation = at.transform.rotation;
+        }
+
+        EventVariables placerVariables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
+        double gridSize = 0;
+        if (spec.OnGrid)
+        {
+            gridSize = ConstructionManager.ResolveGridSize(placerVariables, spec.HasGridSize, spec.GridSize);
+            position = new Vector3(
+                (float)ConstructionManager.SnapToGrid(position.x, gridSize), position.y,
+                (float)ConstructionManager.SnapToGrid(position.z, gridSize));
+        }
+
+        GameObject clone = Misty.Object.Instantiate(template, position, rotation);
+        if (clone == null)
+            return;
+
+        if (spec.OnGrid &&
+            !Construction.TryReserveCells(clone, templateName, placerVariables, position.x, position.z, gridSize))
+        {
+            Misty.Object.Destroy(clone);
+            if (warnedActions.Add("place-occupied:" + templateName))
+                Debug.Log("EventRuntime: that grid cell is already occupied, so \"" + templateName + "\" was not placed.");
+            return;
+        }
+
+        Construction.RegisterPlaced(clone, templateName, VariablesFor(clone, context));
+    }
+
+    /// <summary>
+    /// `train &lt;unit&gt; at &lt;building&gt;` (13.7d): add a unit to that building's production
+    /// queue. A missing `at` means the acting building. The queue's own tick finishes the unit and
+    /// raises `when &lt;building&gt; finishes training &lt;unit&gt;`; spawning the unit is the sheet's
+    /// business, exactly as `spawn` already is.
+    /// </summary>
+    private void ExecuteTrain(EventContext context, ActionSpec spec)
+    {
+        GameObject building = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
+        if (building == null)
+        {
+            string key = "train:" + (string.IsNullOrEmpty(spec.To) ? "me" : spec.To);
+            if (warnedActions.Add(key))
+                Debug.Log(string.IsNullOrEmpty(spec.To)
+                    ? "EventRuntime: `train` needs a production building \u2014 run it on the building's sheet or write `train Marine at Barracks`."
+                    : "EventRuntime: I couldn't find the building \"" + spec.To + "\" to train \"" + spec.Thing + "\" at.");
+            return;
+        }
+        if (string.IsNullOrEmpty(spec.Thing))
+        {
+            if (warnedActions.Add("train-nounit"))
+                Debug.Log("EventRuntime: `train` needs a unit \u2014 like `train Marine at Barracks`.");
+            return;
+        }
+
+        string buildingName = BuildingNameOf(building);
+        EventVariables variables = VariablesFor(building, context);
+        if (Production.Enqueue(variables, this, building, buildingName, spec.Thing))
+            return;
+        // The queue is full: say so once rather than dropping the order silently. A card's Train
+        // button greys out at the same cap (`queue has room`).
+        double cap = Production.QueueCapOf(variables, building);
+        if (warnedActions.Add("train-full:" + buildingName))
+            Debug.Log("EventRuntime: \"" + buildingName + "\" already has " + cap +
+                      " unit" + (cap == 1 ? "" : "s") + " queued \u2014 its production queue is full, so \"" +
+                      spec.Thing + "\" was not queued.");
+    }
+
+    /// <summary>
     /// Which building a build statement acts on: the sheet's own actor when no `of` was written,
     /// otherwise the named one (through the same actor resolution every other verb uses, so
     /// `of nearest Barracks` reads the way the rest of the language does). A miss warns once per

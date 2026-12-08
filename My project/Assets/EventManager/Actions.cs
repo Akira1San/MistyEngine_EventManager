@@ -114,6 +114,10 @@ public enum ActionVerb
     ClearOrders,
     /// <summary>`set rally point to &lt;target|there&gt;` — where a building's new units walk (13.7c-5).</summary>
     SetRallyPoint,
+    /// <summary>`place &lt;building&gt; at &lt;target|Mouse&gt;` — clone a building template (13.7d).</summary>
+    Place,
+    /// <summary>`train &lt;unit&gt; at &lt;building&gt;` — queue a unit on a building (13.7d).</summary>
+    Train,
 }
 
 public class ActionSpec
@@ -156,6 +160,11 @@ public class ActionSpec
     public bool Near;
     /// <summary>`selected units …` — which part of the selection the order runs on (13.7a part C).</summary>
     public SelectionOrderScope Scope = SelectionOrderScope.All;
+    /// <summary>`place … on grid` — snap the building to a cell and reserve its footprint (13.7d).</summary>
+    public bool OnGrid;
+    /// <summary>`place … on grid by &lt;n&gt;` — an explicit cell size instead of `BuildGridSize`.</summary>
+    public bool HasGridSize;
+    public double GridSize;
     /// <summary>The order words after a <c>selected</c> prefix, parsed once and run per actor.</summary>
     public List<Token> OrderWords;
     public string Leftover = "";
@@ -442,6 +451,46 @@ public static class Actions
                 spec.OrderWords = new List<Token>();
                 for (int i = orderIndex; i < words.Count; i++)
                     spec.OrderWords.Add(words[i]);
+                break;
+            }
+
+            case "place":
+            {
+                // `place Barracks at Mouse on grid by 2` / `place Barracks at there` (13.7d) — the
+                // template is a scene actor and the target is where the clone appears.
+                spec.Verb = ActionVerb.Place;
+                if (words.Count >= 2 && words[1].Type == TokenType.Word)
+                    spec.Thing = words[1].Text;
+                for (int i = 2; i < words.Count; i++)
+                {
+                    if (IsWord(words, i, "at") && i + 1 < words.Count)
+                    {
+                        spec.To = ReadQualifiedThing(words, i + 1, out int placeTarget);
+                        i += placeTarget;
+                    }
+                    else if (IsWord(words, i, "on") && IsWord(words, i + 1, "grid"))
+                    {
+                        spec.OnGrid = true;
+                        i++;
+                    }
+                    else if (IsWord(words, i, "by") && IsNumber(words, i + 1))
+                    {
+                        spec.HasGridSize = true;
+                        spec.GridSize = words[i + 1].Number;
+                        i++;
+                    }
+                }
+                break;
+            }
+
+            case "train":
+            {
+                // `train Marine at Barracks` (13.7d). A missing `at` means the acting building.
+                spec.Verb = ActionVerb.Train;
+                if (words.Count >= 2 && words[1].Type == TokenType.Word)
+                    spec.Thing = words[1].Text;
+                if (IsWord(words, 2, "at") && words.Count >= 4)
+                    spec.To = ReadQualifiedThing(words, 3, out int trainTarget);
                 break;
             }
 

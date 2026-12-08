@@ -1,0 +1,40 @@
+# ProdTest.events — 13.7d acceptance sheet for construction and production.
+# Put it on a Barracks actor in the scene, with a `Barracks` template actor (hidden if you like —
+# it stages the clones) and a `Marine` template for the trained unit. The sheet declares itself a
+# building, builds itself to 100 %, trains two Marines, and prints every edge as it fires.
+#
+# `place` is behind a key on purpose: a clone carries this same sheet, so a `place` in
+# `when scene starts` would place a clone whose own `when scene starts` places another.
+
+when scene starts
+  print "prod: set my Building to 1 — construction starts at 0 %"
+  set my Building to 1
+  set my BuildGridSize to 1
+
+when space is pressed
+  print "prod: place Barracks at Mouse on grid — a clone that starts at 0 %"
+  place Barracks at Mouse on grid
+
+when every 2 seconds
+  if my build progress is lower than 100
+    print "prod: add 50 to build progress"
+    add 50 to build progress
+
+when construction completes
+  print "prod: construction completes — train two Marines"
+  train Marine at me
+  train Marine at me
+
+when me starts producing Marine
+  print "prod: training started — the first Marine is current"
+
+when me finishes training Marine
+  print "prod: trained a Marine — a real game spawns it here"
+
+when production queue is empty
+  print "prod: the production queue drained"
+
+when every 20 seconds
+  print "prod: my train time / my queue count"
+  print my build time
+  print my build progress

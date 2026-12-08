@@ -215,6 +215,42 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "reload") && Is(words, 1, "completes"))
             return new TriggerDescriptor { Kind = TriggerKind.ReloadComplete };
 
+        // ---- RTS construction and production (13.7d) ----
+        // `when construction completes` / `when Barracks construction completes`;
+        // `when Barracks finishes training Marine`; `when Barracks starts producing Marine`;
+        // `when production queue is empty` / `when Barracks production queue is empty`. Read
+        // before the generic key shapes so "construction" and "production" are never keys.
+        if (baseEnd >= 2 && Is(words, baseEnd - 2, "construction") && Is(words, baseEnd - 1, "completes"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.ConstructionCompleted,
+                RequireName = Join(words, 0, baseEnd - 2),
+            };
+        if (baseEnd >= 4 && Is(words, baseEnd - 4, "production") && Is(words, baseEnd - 3, "queue") &&
+            Is(words, baseEnd - 2, "is") && Is(words, baseEnd - 1, "empty"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.ProductionQueueEmpty,
+                RequireName = Join(words, 0, baseEnd - 4),
+            };
+        int trainingEnds = IndexOf(words, "finishes");
+        if (trainingEnds > 0 && trainingEnds + 2 < baseEnd && Is(words, trainingEnds + 1, "training"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.TrainingFinished,
+                RequireName = Join(words, 0, trainingEnds),
+                RequireUnit = Join(words, trainingEnds + 2, baseEnd),
+            };
+        int trainingStarts = IndexOf(words, "starts");
+        if (trainingStarts > 0 && trainingStarts + 2 < baseEnd &&
+            (Is(words, trainingStarts + 1, "producing") || Is(words, trainingStarts + 1, "training")))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.TrainingStarted,
+                RequireName = Join(words, 0, trainingStarts),
+                RequireUnit = Join(words, trainingStarts + 2, baseEnd),
+            };
+
         // `when me touches <thing>` — the moment this actor comes into contact with anything
         // (Task 38g). Flax keyed this off a physics material; the port has none, so the thing is
         // an actor name and contact is the same 0.5 m the `me is touching` condition uses.
