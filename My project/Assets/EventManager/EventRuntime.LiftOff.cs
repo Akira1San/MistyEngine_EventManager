@@ -102,13 +102,19 @@ public partial class EventRuntime
         EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
         double height = ResolveLiftHeight(variables, building, spec.HasNumber ? spec.Number : 0);
         float groundY = building.transform.position.y;
+        // Land with the footprint it was placed with — `on grid by 2` is not the scene default,
+        // and recomputing it here would let a two-metre building land as a smaller one and
+        // overlap a site that took its ground meanwhile.
+        double recordedSize = Construction.GridSizeOf(building);
         liftStates[building] = new LiftState
         {
             Height = height,
             GroundY = groundY,
             Reserved = Construction.OwnsCells(building),
             Building = BuildingNameOf(building),
-            GridSize = ConstructionManager.ResolveGridSize(variables, false, 0),
+            GridSize = recordedSize > 0
+                ? recordedSize
+                : ConstructionManager.ResolveGridSize(variables, false, 0),
             X = building.transform.position.x,
             Z = building.transform.position.z,
         };

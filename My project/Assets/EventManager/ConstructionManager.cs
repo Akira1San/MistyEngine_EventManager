@@ -43,6 +43,9 @@ namespace Game
         /// <summary>Occupied cell → the building actor that reserved it.</summary>
         private readonly Dictionary<(int X, int Z), object> _cells = new Dictionary<(int X, int Z), object>();
 
+        /// <summary>The cell size each actor's cells were reserved with (survives a release).</summary>
+        private readonly Dictionary<object, double> _sizes = new Dictionary<object, double>();
+
         /// <summary>
         /// Starts construction of <paramref name="building"/> on a freshly placed actor: progress 0,
         /// mirrored, no edge raised (the placement itself raises <c>BuildingPlaced</c>).
@@ -233,6 +236,9 @@ namespace Game
                 for (int dz = 0; dz < depth; dz++)
                     _cells[(anchorX + dx, anchorZ + dz)] = actor;
             }
+            // Remember the size these cells were reserved with: `on grid by 2` is not the
+            // scene's default, and a lift-off has to land the building on the same footprint.
+            _sizes[actor] = size;
             return true;
         }
 
@@ -267,6 +273,18 @@ namespace Game
                 if (ReferenceEquals(pair.Value, actor))
                     return true;
             return false;
+        }
+
+        /// <summary>
+        /// The cell size <paramref name="actor"/>'s cells were reserved with, or 0 when it never
+        /// held any. Survives <see cref="ReleaseCells"/>, because a lifted building has to be
+        /// checked and re-reserved against the size it actually stood on.
+        /// </summary>
+        public double GridSizeOf(object actor)
+        {
+            if (actor == null)
+                return 0;
+            return _sizes.TryGetValue(actor, out double size) ? size : 0;
         }
 
         /// <summary>Removes every cell owned by <paramref name="actor"/>.</summary>
