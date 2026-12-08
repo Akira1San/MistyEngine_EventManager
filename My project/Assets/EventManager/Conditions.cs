@@ -64,6 +64,9 @@ public enum ConditionKind
     IsHidden,
     /// <summary>`me is visible to enemy` — at least one other player can see this actor (13.7e).</summary>
     IsVisibleToEnemy,
+    /// <summary>`can train &lt;unit&gt;` — the acting building's player bank already covers the
+    /// unit's declared cost, which is the answer `train` charges with (13.7d).</summary>
+    CanTrainUnit,
 }
 
 public class ConditionNode
@@ -429,6 +432,20 @@ public static class Conditions
         {
             node.Kind = ConditionKind.CanAfford;
             node.Thing = Join(words, first + 2, toExclusive);
+            return node;
+        }
+
+        // `can train Marine` / `can not train Marine` — the bank's answer for a unit's cost, the
+        // same gate the `train` verb asks before it queues (13.7d), so a card's Train button and
+        // its hotkey grey out together. `queue has room` is the cap half of the same button.
+        if (toExclusive - first >= 3 && words[first].Text == "can" &&
+            (words[first + 1].Text == "train" ||
+             (words[first + 1].Text == "not" && toExclusive - first >= 4 && words[first + 2].Text == "train")))
+        {
+            bool trainNegated = words[first + 1].Text == "not";
+            node.Kind = ConditionKind.CanTrainUnit;
+            node.Negated = trainNegated;
+            node.Thing = Join(words, first + (trainNegated ? 3 : 2), toExclusive);
             return node;
         }
 
@@ -850,6 +867,14 @@ public static class Conditions
                 EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
                 bool affordable = ResourceManager.CanAfford(economy, node.Thing);
                 return node.Negated ? !affordable : affordable;
+            }
+            case ConditionKind.CanTrainUnit:
+            {
+                // Exactly the manager's own answer, so the button and the verb cannot disagree.
+                EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
+                int player = (int)RightClickOrders.PlayerOf(economy, context.Me);
+                bool canTrain = ProductionManager.CanPay(economy, player, node.Thing);
+                return node.Negated ? !canTrain : canTrain;
             }
             case ConditionKind.IsHidden:
             case ConditionKind.IsVisibleToEnemy:
