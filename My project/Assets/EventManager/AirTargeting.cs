@@ -1,5 +1,6 @@
 using System;
 using Game;
+using Misty;
 
 /// <summary>
 /// Air targeting (port of Flax <c>Runtime/AirTargeting.cs</c>, Task 28 Part D): what <c>target</c>
@@ -62,13 +63,35 @@ public static class AirTargeting
     }
 
     /// <summary>
-    /// The type a unit counts as for the air gate. Flax adds altitude here — a building lifted
-    /// with `lift off` is air whatever its unit type says — and lift-off is 27c-4, so this reads
-    /// <c>my unit type</c> alone.
+    /// The type a unit counts as for the air gate: anything holding an altitude above 0 is air,
+    /// whatever <c>my unit type</c> says, because a building lifted with `lift off`
+    /// (<see cref="EventRuntime.IsLifted"/>) is up in the sky rather than standing where a land
+    /// unit could reach it. Flax read the same thing through <c>Altitude.IsAirborne</c>.
     /// </summary>
     public static string EffectiveTypeOf(EventVariables variables, object unit)
     {
-        return UnitTypes.TypeOf(variables, unit);
+        return IsAirborne(variables, unit) ? UnitTypes.Air : UnitTypes.TypeOf(variables, unit);
+    }
+
+    /// <summary>
+    /// The runtime-aware form: a building the session lifted counts as air even before its
+    /// `my altitude` mirror is readable from the store asking the question, because lift-off state
+    /// lives on the runtime rather than in one sheet's table (Misty keeps a store per sheet).
+    /// </summary>
+    public static string EffectiveTypeOf(global::EventRuntime runtime, EventVariables variables, object unit)
+    {
+        if (runtime != null && unit is GameObject actor && runtime.IsLifted(actor))
+            return UnitTypes.Air;
+        return EffectiveTypeOf(variables, unit);
+    }
+
+    /// <summary>True when the unit is off the ground: a `lift off` mirror above 0 (`my altitude`).</summary>
+    public static bool IsAirborne(EventVariables variables, object unit)
+    {
+        if (variables == null || unit == null)
+            return false;
+        return variables.HasLocal(unit, EventRuntime.AltitudeVariable) &&
+               variables.GetLocal(unit, EventRuntime.AltitudeVariable).AsNumber() > 0;
     }
 
     /// <summary>`target is air` / `target is land` — the pointed-at unit's type.</summary>
@@ -78,7 +101,7 @@ public static class AirTargeting
         EventVariables variables = context != null && context.Sheet != null ? context.Sheet.Variables : null;
         if (wanted == null || target == null)
             return false;
-        return string.Equals(EffectiveTypeOf(variables, target), wanted,
+        return string.Equals(EffectiveTypeOf(context.Runtime, variables, target), wanted,
             StringComparison.OrdinalIgnoreCase);
     }
 
@@ -92,7 +115,7 @@ public static class AirTargeting
         EventVariables variables = context != null && context.Sheet != null ? context.Sheet.Variables : null;
         if (context == null || defender == null)
             return false;
-        return Matchups.CanAttack(variables, EffectiveTypeOf(variables, context.Me), defender);
+        return Matchups.CanAttack(variables, EffectiveTypeOf(context.Runtime, variables, context.Me), defender);
     }
 
     /// <summary>Whether an `attack` on this actor can land at all, per the table.</summary>
@@ -111,8 +134,8 @@ public static class AirTargeting
         if (context == null || target == null || CanEngage(context, target))
             return null;
         EventVariables variables = context.Sheet != null ? context.Sheet.Variables : null;
-        string mine = EffectiveTypeOf(variables, context.Me);
-        string theirs = EffectiveTypeOf(variables, target);
+        string mine = EffectiveTypeOf(context.Runtime, variables, context.Me);
+        string theirs = EffectiveTypeOf(context.Runtime, variables, target);
         return "`attack` can't hit that target: a " + mine + " unit cannot attack a " + theirs +
                " unit. Set " + Matchups.VariableFor(mine, theirs) + " to true if it should be able to.";
     }

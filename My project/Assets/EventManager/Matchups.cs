@@ -65,9 +65,19 @@ public static class Matchups
     /// <summary>The two actors' own <c>my unit type</c> decide the answer.</summary>
     public static bool CanAttackBetween(EventVariables variables, object attacker, object defender)
     {
+        return CanAttackBetween(null, variables, attacker, defender);
+    }
+
+    /// <summary>
+    /// As above, but asking the runtime first: a building the session lifted counts as air even
+    /// when the store asking has no `my altitude` for it (27c-4).
+    /// </summary>
+    public static bool CanAttackBetween(global::EventRuntime runtime, EventVariables variables,
+                                        object attacker, object defender)
+    {
         return CanAttack(variables,
-            AirTargeting.EffectiveTypeOf(variables, attacker),
-            AirTargeting.EffectiveTypeOf(variables, defender));
+            AirTargeting.EffectiveTypeOf(runtime, variables, attacker),
+            AirTargeting.EffectiveTypeOf(runtime, variables, defender));
     }
 
     /// <summary>`me can attack other` — the acting unit against a resolved target.</summary>
@@ -76,7 +86,7 @@ public static class Matchups
         if (context == null || target == null)
             return false;
         EventVariables variables = context.Sheet != null ? context.Sheet.Variables : null;
-        return CanAttackBetween(variables, context.Me, target);
+        return CanAttackBetween(context.Runtime, variables, context.Me, target);
     }
 
     /// <summary>The whole table as one line of text, for warnings and HUDs.</summary>

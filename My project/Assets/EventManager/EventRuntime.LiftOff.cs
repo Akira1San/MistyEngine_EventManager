@@ -12,9 +12,14 @@ using Misty;
 /// exist here yet.
 ///
 /// Nothing walks the building: the transform is raised by the height, so a scene sees it move, and
-/// the mirrors `my altitude` and `my lifted` are what a sheet reads. `27c-4`'s air gate reads
-/// `my unit type` today, so a lifted building still counts as land for `attack` until that part is
-/// ported; the comment in <see cref="AirTargeting.EffectiveTypeOf"/> names it.
+/// the mirrors `my altitude` and `my lifted` are what a sheet reads. While a building is up it
+/// counts as air in every attack gate (<see cref="AirTargeting.EffectiveTypeOf(global::EventRuntime, EventVariables, object)"/>),
+/// exactly as Flax's altitude check did, so a land unit cannot shoot a lifted barracks.
+///
+/// The take-off frees the building's grid cells and remembers the footprint, so `land` refuses when
+/// someone else took that ground meanwhile — Flax's grid dry run at <c>LiftOff.cs:196</c>, which
+/// keeps the building up and raises `when path blocked` with the name `land`. The terrain gate and
+/// the fog re-reveal are the only parts of 27c-4 still out.
 /// </summary>
 public partial class EventRuntime
 {
@@ -34,6 +39,13 @@ public partial class EventRuntime
     {
         public double Height;
         public float GroundY;
+        /// <summary>True when it held grid cells at take-off, so landing re-reserves them.</summary>
+        public bool Reserved;
+        /// <summary>The template it lifted under, which is what the footprint is read from.</summary>
+        public string Building = "";
+        public double GridSize;
+        public float X;
+        public float Z;
     }
 
     private readonly Dictionary<GameObject, LiftState> liftStates = new Dictionary<GameObject, LiftState>();
@@ -90,7 +102,19 @@ public partial class EventRuntime
         EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
         double height = ResolveLiftHeight(variables, building, spec.HasNumber ? spec.Number : 0);
         float groundY = building.transform.position.y;
-        liftStates[building] = new LiftState { Height = height, GroundY = groundY };
+        liftStates[building] = new LiftState
+        {
+            Height = height,
+            GroundY = groundY,
+            Reserved = Construction.OwnsCells(building),
+            Building = BuildingNameOf(building),
+            GridSize = ConstructionManager.ResolveGridSize(variables, false, 0),
+            X = building.transform.position.x,
+            Z = building.transform.position.z,
+        };
+        // The ground it stood on is free while it is up: another site may take it, which is
+        // exactly what `land` has to check for.
+        Construction.ReleaseCells(building);
         building.transform.position = new Vector3(
             building.transform.position.x, groundY + (float)height, building.transform.position.z);
 
@@ -126,15 +150,35 @@ public partial class EventRuntime
             return;
         }
 
+        EventVariables landingVariables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
+        // Flax's grid dry run: if the ground it left belongs to someone else now, stay up and say
+        // so through `when path blocked` (Name = "land"), so a sheet can react instead of watching
+        // a building land on top of another.
+        if (state.Reserved &&
+            !Construction.CanReserveCells(building, state.Building, landingVariables, state.X, state.Z, state.GridSize))
+        {
+            RaisePush(building, new PushSignal
+            {
+                Kind = TriggerKind.PathBlocked,
+                Name = "land",
+                Other = building,
+            });
+            if (warnedActions.Add("land-grid:" + building.name))
+                Debug.Log("EventRuntime: there is no room for \"" + building.name +
+                          "\" to land \u2014 something else is on the ground it left.");
+            return;
+        }
+        if (state.Reserved)
+            Construction.TryReserveCells(building, state.Building, landingVariables, state.X, state.Z, state.GridSize);
+
         liftStates.Remove(building);
         building.transform.position = new Vector3(
             building.transform.position.x, state.GroundY, building.transform.position.z);
 
-        EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
-        if (variables != null)
+        if (landingVariables != null)
         {
-            variables.SetLocal(building, AltitudeVariable, ValueBox.OfNumber(0));
-            variables.SetLocal(building, LiftedVariable, ValueBox.OfNumber(0));
+            landingVariables.SetLocal(building, AltitudeVariable, ValueBox.OfNumber(0));
+            landingVariables.SetLocal(building, LiftedVariable, ValueBox.OfNumber(0));
         }
         Production.SetPaused(building, false);
         Research.SetPaused(building, false);
