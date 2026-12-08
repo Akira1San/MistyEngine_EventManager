@@ -1,0 +1,1621 @@
+// EventHarness — the headless checks for the event language and its RTS systems.
+// Run from the repo root:  dotnet run --project "My project/Tools/EventHarness/EventHarness.csproj"
+// Every line prints `ok` or `FAIL`, and the last line prints `ALL OK` only when every check passed.
+// It compiles the same sources the editor does (Assets/**/*.cs plus the generated MistyEngine.cs),
+// so a missing check here means the code did not compile, not that the run was skipped.
+using System;
+using System.Collections.Generic;
+using Game;
+
+public static class Program
+{
+    private static int failures;
+
+    public static int Main()
+    {
+        var vars = new EventVariables();
+        var unit = new object();
+
+        // ---- HealthManager: clamping ----
+        Check("Max Health is a stat", HealthManager.TryStat("Max Health", out string canon) && canon == "MaxHealth");
+        Check("hp is Health", HealthManager.TryStat("hp", out string hp) && hp == "Health");
+        Check("DamageTaken is not a stat", !HealthManager.IsStat("DamageTaken"));
+
+        vars.SetLocal(unit, "MaxHealth", ValueBox.OfNumber(60));
+        vars.SetLocal(unit, "Health", ValueBox.OfNumber(50));
+        HealthManager.Set(vars, unit, "Health", 200);
+        Check("set Health clamps to MaxHealth", HealthManager.Read(vars, unit, "Health") == 60);
+
+        HealthManager.Set(vars, unit, "Health", -5);
+        Check("set Health never goes below 0", HealthManager.Read(vars, unit, "Health") == 0);
+
+        vars.SetLocal(unit, "Health", ValueBox.OfNumber(55));
+        HealthManager.Set(vars, unit, "MaxHealth", 30);
+        Check("lowering MaxHealth pulls Health down", HealthManager.Read(vars, unit, "Health") == 30);
+        Check("MaxHealth itself is stored", HealthManager.Read(vars, unit, "MaxHealth") == 30);
+
+        HealthManager.Add(vars, unit, "Health", 10);
+        Check("heal is clamped at MaxHealth", HealthManager.Read(vars, unit, "Health") == 30);
+
+        vars.SetLocal(unit, "Armor", ValueBox.OfNumber(2));
+        vars.SetLocal(unit, "Shield", ValueBox.OfNumber(5));
+        vars.SetLocal(unit, "Health", ValueBox.OfNumber(40));
+        vars.SetLocal(unit, "MaxHealth", ValueBox.OfNumber(40));
+        DamageResult hit = HealthManager.Damage(vars, unit, 10);
+        Check("armor then shield then health", hit.Mitigated == 8 && hit.AbsorbedByShield == 5 && hit.HealthLost == 3);
+        Check("health after the hit", HealthManager.Read(vars, unit, "Health") == 37);
+        Check("shield after the hit", HealthManager.Read(vars, unit, "Shield") == 0);
+
+        var bare = new object();
+        HealthManager.Set(vars, bare, "Health", 200);
+        Check("no MaxHealth keeps the plain write", HealthManager.Read(vars, bare, "Health") == 200);
+
+        // ---- Players: the words and the counters ----
+        Check("variable name", Players.VariableName(1, "Score") == "Player1 Score");
+        Check("join Player1 + Score", Players.TryReadVariableName("Player1", "Score", out string joined) && joined == "Player1 Score");
+        Check("Player1 + Jump stays two words", !Players.TryReadVariableName("Player1", "Jump", out _));
+        Check("run-together Player1Score", Players.TryReadVariableName("Player1Score", out string run) && run == "Player1 Score");
+        Check("Player2Kills", Players.TryReadVariableName("Player2Kills", out string run2) && run2 == "Player2 Kills");
+        Check("a score word alone is not a player variable", !Players.TryReadVariableName("Score1", out _));
+        Check("player 1 reads as 1", Players.TryReadNumber("player 1", out int one) && one == 1);
+        Check("Player2 reads as 2", Players.TryReadNumber("Player2", out int two) && two == 2);
+        Check("Player3 is out of range", !Players.TryReadNumber("Player3", out _));
+        Check("a bare Player is any player", !Players.TryReadNumber("Player", out _) && Players.IsPlayerActorName("Player"));
+        Check("Player1 is a player actor", Players.IsPlayerActorName("Player1"));
+        Check("nearest player", Players.IsNearestReference("nearest player"));
+        Check("all players", Players.IsAllReference("all players"));
+        string[] twoWords = { "player", "2" };
+        Check("player 2 reference spends two words",
+            Players.TryReadReference(twoWords, 0, out int refTwo, out int refUsed) && refTwo == 2 && refUsed == 2);
+
+        Players.Write(vars, 1, "Score", 5);
+        Check("Player1 Score reads back", Players.Read(vars, 1, "Score") == 5);
+        Check("Player1 Score is a real global", vars.GetGlobal("Player1 Score").AsNumber() == 5);
+        Players.Write(vars, 1, "Bogus", 9);
+        Check("Write ignores a field that is not a counter", !vars.HasGlobal("Player1 Bogus"));
+        Check("Player2 has no score yet", Players.Read(vars, 2, "Score") == 0);
+
+        // ---- Parser: `Player1 Score` and `Health` reach the AST as one name ----
+        SetNode set = FirstSet(@"when scene starts
+  set Player1 Score to 5");
+        Check("set Player1 Score parses as one variable", set != null && set.Target.Name == "Player1 Score");
+
+        SetNode kills = FirstSet(@"when scene starts
+  set Player2 Kills to 2");
+        Check("set Player2 Kills parses as one variable", kills != null && kills.Target.Name == "Player2 Kills");
+
+        SetNode health = FirstSet(@"when scene starts
+  set Health to 200");
+        Check("set Health is the actor's own stat", health != null && health.Target.Name == "Health");
+
+        SetNode max = FirstSet(@"when scene starts
+  set Max Health to 30");
+        Check("set Max Health joins the stat", max != null && max.Target.Name == "Max Health");
+
+        List<BodyLineNode> body = Body(@"when scene starts
+  if Player1 Score is higher than 3
+  me can attack air");
+        ConditionNode score = Conditions.Parse(body[0].Words);
+        Check("Player1 Score in a condition",
+            score.Kind == ConditionKind.Higher && score.Target.Name == "Player1 Score");
+        Check("the attack gate still parses", Conditions.Parse(body[1].Words).Kind == ConditionKind.CanAttack);
+
+        // ---- 13.7a: the selection set (pure) ----
+        var runtime = new EventRuntime(new NullEventWorld());
+        global::Selection selection = runtime.Selection;
+        var a = new object();
+        var b = new object();
+        var c = new object();
+        Check("an empty selection has no count", selection.Count == 0);
+        Check("Select adds one", selection.Select(a) && selection.Count == 1 && selection.IsSelected(a));
+        Check("Select is idempotent", !selection.Select(a) && selection.Count == 1);
+        Check("the selection keeps selection order", selection.Select(b) && ReferenceEquals(selection.Selected[0], a) && ReferenceEquals(selection.Selected[1], b));
+        Check("Deselect removes one", selection.Deselect(a) && selection.Count == 1 && !selection.IsSelected(a));
+        Check("Deselect of an unselected actor is a no-op", !selection.Deselect(a));
+
+        selection.Select(a);
+        selection.ReplaceSelection(new[] { b, c, b });
+        Check("ReplaceSelection drops the difference and dedupes",
+            selection.Count == 2 && selection.IsSelected(b) && selection.IsSelected(c) && !selection.IsSelected(a));
+        selection.ReplaceSelection(new[] { c });
+        Check("ReplaceSelection narrows to one", selection.Count == 1 && selection.IsSelected(c));
+
+        selection.Forget(c);
+        Check("Forget drops the actor", selection.Count == 0);
+
+        selection.Select(a);
+        selection.Clear();
+        Check("Clear empties the selection", selection.Count == 0);
+
+        // ---- 13.7a: control groups ----
+        Check("ten control groups", global::Selection.ControlGroupCount == 10);
+        Check("group keys read both spellings",
+            global::Selection.TryGroupKey("D1", out int g1) && g1 == 1 &&
+            global::Selection.TryGroupKey("0", out int g0) && g0 == 0 &&
+            !global::Selection.TryGroupKey("shift", out _));
+        Check("group 1 is D1", global::Selection.KeyForGroup(1) == "D1");
+
+        selection.SetControlGroup(1, new[] { a, b });
+        Check("SetControlGroup assigns", selection.IsControlGroupAssigned(1) && selection.ControlGroup(1).Count == 2);
+        Check("an empty group is not assigned", !selection.IsControlGroupAssigned(2));
+        Check("AssignedGroups lists group 1", selection.AssignedGroups().Count == 1 && selection.AssignedGroups()[0] == 1);
+
+        selection.Clear();
+        Check("SelectControlGroup recalls the members", selection.SelectControlGroup(1) && selection.Count == 2);
+        Check("an unassigned group recalls nothing", !selection.SelectControlGroup(3));
+
+        selection.AddToControlGroup(2, c);
+        Check("AddToControlGroup adds one", selection.IsInControlGroup(c, 2));
+        selection.RemoveFromControlGroup(2, c);
+        Check("RemoveFromControlGroup removes", !selection.IsInControlGroup(c, 2));
+        selection.SetControlGroup(4, new[] { a });
+        selection.ClearControlGroup(4);
+        Check("ClearControlGroup empties", !selection.IsControlGroupAssigned(4));
+
+        selection.Forget(a);
+        Check("Forget also leaves the groups", !selection.IsInControlGroup(a, 1));
+        selection.Reset();
+        Check("Reset clears selection and groups", selection.Count == 0 && selection.AssignedGroups().Count == 0);
+
+        // ---- 13.7a: the words ----
+        Check("when me is selected", TriggerClassifier.Classify(Triggers("me is selected")).Kind == TriggerKind.Selected);
+        Check("when me is deselected", TriggerClassifier.Classify(Triggers("me is deselected")).Kind == TriggerKind.Deselected);
+        Check("when selection changes", TriggerClassifier.Classify(Triggers("selection changes")).Kind == TriggerKind.SelectionChanged);
+        TriggerDescriptor pressed = TriggerClassifier.Classify(Triggers("control group 1 is pressed"));
+        Check("when control group 1 is pressed", pressed.Kind == TriggerKind.ControlGroupPressed && pressed.RequireName == "1");
+        TriggerDescriptor held = TriggerClassifier.Classify(Triggers("control group 0 is held"));
+        Check("when control group 0 is held", held.Kind == TriggerKind.ControlGroupHeld && held.RequireName == "0");
+
+        Check("me is selected as a condition", Conditions.Parse(Cond("me is selected")).Kind == ConditionKind.Selected);
+        ConditionNode mine = Conditions.Parse(Cond("me is selected"));
+        Check("me is selected reads the actor", mine.Subject == "me" && !mine.Negated);
+        ConditionNode notMine = Conditions.Parse(Cond("me is not selected"));
+        Check("me is not selected negates", notMine.Kind == ConditionKind.Selected && notMine.Negated);
+        ConditionNode count = Conditions.Parse(Cond("selection count is 2"));
+        Check("selection count is 2", count.Kind == ConditionKind.SelectionCountIs);
+        ConditionNode assigned = Conditions.Parse(Cond("my control group 1 is assigned"));
+        Check("my control group 1 is assigned", assigned.Kind == ConditionKind.ControlGroupAssigned && assigned.Group == 1);
+        Check("a real comparison still parses", Conditions.Parse(Cond("my hp is higher than 3")).Kind == ConditionKind.Higher);
+
+        ActionSpec selectMe = Actions.Parse(Raw("select me"));
+        Check("select me parses", selectMe.Verb == ActionVerb.Select && selectMe.Thing == "me" && !selectMe.All);
+        ActionSpec selectAll = Actions.Parse(Raw("select all Marine"));
+        Check("select all Marine parses", selectAll.Verb == ActionVerb.Select && selectAll.All && selectAll.Thing == "Marine");
+        ActionSpec selectNear = Actions.Parse(Raw("select units near me by 5"));
+        Check("select units near me by 5 parses",
+            selectNear.Verb == ActionVerb.Select && selectNear.Near && selectNear.Number == 5 && selectNear.Thing == "me");
+        ActionSpec deselectAll = Actions.Parse(Raw("deselect all"));
+        Check("deselect all parses", deselectAll.Verb == ActionVerb.Deselect && deselectAll.All);
+        ActionSpec deselectMe = Actions.Parse(Raw("deselect me"));
+        Check("deselect me parses", deselectMe.Verb == ActionVerb.Deselect && deselectMe.Thing == "me" && !deselectMe.All);
+
+        SetControlGroupNode group = FirstGroup(@"when scene starts
+  set my control group to 1");
+        Check("set my control group to 1 parses", group != null && group.Group == 1);
+
+        // ---- 13.7a part B: click selection (pure) ----
+        Check("a plain click replaces", ClickSelect.Resolve(true, true, false, false) == ClickSelectMode.Replace);
+        Check("shift on an unselected actor adds", ClickSelect.Resolve(true, true, false, true) == ClickSelectMode.Add);
+        Check("shift on a selected actor removes", ClickSelect.Resolve(true, true, true, true) == ClickSelectMode.Remove);
+        Check("an actor with no sheet is never picked", ClickSelect.Resolve(false, true, false, false) == ClickSelectMode.None);
+        Check("my Selectable to 0 opts out", ClickSelect.Resolve(true, false, false, false) == ClickSelectMode.None);
+        Check("a plain ground click clears", ClickSelect.ClearsOnGround(false) && !ClickSelect.ClearsOnGround(true));
+        Check("0 reads as off", !ClickSelect.ReadFlag(ValueBox.OfNumber(0)));
+        Check("1 reads as on", ClickSelect.ReadFlag(ValueBox.OfNumber(1)));
+        Check("text off reads as off", !ClickSelect.ReadFlag(ValueBox.OfText("off")));
+        vars.SetLocal(unit, "Selectable", ValueBox.OfNumber(0));
+        Check("a sheet that wrote Selectable 0 is not clickable", !ClickSelect.IsSelectable(vars, unit, true));
+        vars.SetLocal(unit, "Selectable", ValueBox.OfNumber(1));
+        Check("a sheet that wrote Selectable 1 is clickable", ClickSelect.IsSelectable(vars, unit, false));
+        var plain = new object();
+        Check("a sheet with no flag is clickable", ClickSelect.IsSelectable(vars, plain, true));
+        Check("an object with no sheet is not", !ClickSelect.IsSelectable(vars, plain, false));
+        vars.SetLocal(unit, "Building", ValueBox.OfNumber(1));
+        Check("Building reads the same flag", ClickSelect.IsSelectableFlag(vars, unit, "Building"));
+        Check("an unsaid flag is off", !ClickSelect.IsSelectableFlag(vars, unit, "Lifted"));
+
+        // ---- 13.7a part B: the marquee (pure) ----
+        BoxScreenRect rect = BoxScreenRect.FromCorners(30, 40, 10, 20);
+        Check("corners normalise", rect.MinX == 10 && rect.MinY == 20 && rect.MaxX == 30 && rect.MaxY == 40);
+        Check("an edge point is inside", rect.Contains(10, 20) && rect.Contains(30, 40));
+        Check("a point outside is out", !rect.Contains(9, 20));
+        Check("covers an inner rect", rect.Covers(BoxScreenRect.FromCorners(15, 25, 25, 35)));
+        Check("does not cover a straddling rect", !rect.Covers(BoxScreenRect.FromCorners(5, 25, 25, 35)));
+        Check("a tiny shake is not a drag", !BoxSelect.IsDrag(100, 100, 102, 102));
+        Check("4 px of travel is not a drag", !BoxSelect.IsDrag(100, 100, 104, 100));
+        Check("5 px of travel is a drag", BoxSelect.IsDrag(100, 100, 105, 100));
+
+        var unitC = new BoxSelectCandidate { Actor = a, X = 15, Y = 25, Selectable = true, OnScreen = true, Friendly = true };
+        var outsideC = new BoxSelectCandidate { Actor = b, X = 500, Y = 25, Selectable = true, OnScreen = true, Friendly = true };
+        Check("a unit inside the box joins", BoxSelect.Includes(rect, unitC));
+        Check("a unit outside the box stays out", !BoxSelect.Includes(rect, outsideC));
+        Check("an unselectable unit stays out",
+            !BoxSelect.Includes(rect, new BoxSelectCandidate { Actor = c, X = 15, Y = 25, Selectable = false, OnScreen = true, Friendly = true }));
+        Check("an off-screen unit stays out",
+            !BoxSelect.Includes(rect, new BoxSelectCandidate { Actor = c, X = 15, Y = 25, Selectable = true, OnScreen = false, Friendly = true }));
+        Check("an unfriendly unit stays out",
+            !BoxSelect.Includes(rect, new BoxSelectCandidate { Actor = c, X = 15, Y = 25, Selectable = true, OnScreen = true, Friendly = false }));
+
+        var building = new BoxSelectCandidate { Actor = c, X = 20, Y = 30, Building = true, Selectable = true, OnScreen = true, Friendly = true };
+        Check("a building with no bounds stays out", !BoxSelect.Includes(rect, building));
+        building.AddCorner(14, 24);
+        building.AddCorner(26, 36);
+        Check("a fully boxed building joins", BoxSelect.Includes(rect, building));
+        var clipped = new BoxSelectCandidate { Actor = c, X = 20, Y = 30, Building = true, Selectable = true, OnScreen = true, Friendly = true };
+        clipped.AddCorner(14, 24);
+        clipped.AddCorner(36, 36);
+        Check("a half-boxed building stays out", !BoxSelect.Includes(rect, clipped));
+
+        List<object> resolved = BoxSelect.Resolve(rect, new[] { unitC, outsideC, unitC }, new[] { b });
+        Check("a drag keeps then adds, without duplicates",
+            resolved.Count == 2 && ReferenceEquals(resolved[0], b) && ReferenceEquals(resolved[1], a));
+        Check("a drag over empty ground resolves nothing",
+            BoxSelect.Resolve(rect, new[] { outsideC }, null).Count == 0);
+        Check("shift keeps what was already selected",
+            BoxSelect.Resolve(rect, new BoxSelectCandidate[0], new[] { b }).Count == 1);
+
+        // ---- 13.7a part C: selection scope and shape (pure) ----
+        System.Func<object, bool> isBuilding = x => ReferenceEquals(x, c);
+        var shape = new List<object> { a, b };
+        Check("FirstUnit skips buildings", ReferenceEquals(SelectionInfo.FirstUnit(shape, isBuilding), a));
+        var mixed = new List<object> { a, c };
+        Check("FirstBuilding finds the building", ReferenceEquals(SelectionInfo.FirstBuilding(mixed, isBuilding), c));
+        Check("FirstBuilding on a unit-only selection is null", SelectionInfo.FirstBuilding(shape, isBuilding) == null);
+        Check("ForScope units drops buildings",
+            SelectionInfo.ForScope(mixed, SelectionOrderScope.Units, isBuilding).Count == 1);
+        Check("ForScope buildings keeps only buildings",
+            SelectionInfo.ForScope(mixed, SelectionOrderScope.Buildings, isBuilding).Count == 1);
+        Check("ForScope all keeps both", SelectionInfo.ForScope(shape, SelectionOrderScope.All, isBuilding).Count == 2);
+        Check("all units", SelectionInfo.AllUnits(shape, isBuilding) && !SelectionInfo.AllBuildings(shape, isBuilding));
+        Check("an empty selection is never all of anything",
+            !SelectionInfo.AllUnits(new List<object>(), isBuilding) && !SelectionInfo.AllBuildings(new List<object>(), isBuilding));
+        Check("a kind is compared without its extension",
+            SelectionInfo.SameKind("Marine.events", "Marine") && SelectionInfo.SameKind("MARINE", "marine"));
+        Check("an empty kind never matches", !SelectionInfo.SameKind("", ""));
+        Check("NormalizeKind strips .events", SelectionInfo.NormalizeKind("Barracks.events") == "Barracks");
+        Check("all of one kind",
+            SelectionInfo.AllKind(shape, x => "Marine.events", "Marine") &&
+            !SelectionInfo.AllKind(shape, x => "Marine.events", "Zergling"));
+        Check("units/buildings scope words",
+            SelectionInfo.TryScopeWord("units", out SelectionOrderScope units) && units == SelectionOrderScope.Units &&
+            SelectionInfo.TryScopeWord("buildings", out SelectionOrderScope buildings) && buildings == SelectionOrderScope.Buildings &&
+            !SelectionInfo.TryScopeWord("goto", out _));
+        Check("goto is an order a selection can run", SelectionInfo.AllowsOrderScope(ActionVerb.Goto));
+        Check("print is not", !SelectionInfo.AllowsOrderScope(ActionVerb.Print));
+        Check("attack is not ported yet", !SelectionInfo.AllowsOrderScope(ActionVerb.Selected));
+
+        ActionSpec scoped = Actions.Parse(Raw("selected units goto there"));
+        Check("selected units goto there parses",
+            scoped.Verb == ActionVerb.Selected && scoped.Scope == SelectionOrderScope.Units &&
+            scoped.OrderWords != null && Actions.Parse(scoped.OrderWords).Verb == ActionVerb.Goto);
+        ActionSpec wholeSelection = Actions.Parse(Raw("selected face Player"));
+        Check("selected face Player parses whole-selection",
+            wholeSelection.Verb == ActionVerb.Selected && wholeSelection.Scope == SelectionOrderScope.All &&
+            Actions.Parse(wholeSelection.OrderWords).Verb == ActionVerb.Face);
+
+        ConditionNode shapeCond = Conditions.Parse(Cond("selection is all units"));
+        Check("selection is all units parses", shapeCond.Kind == ConditionKind.SelectionShape && shapeCond.Thing == "units");
+        Check("selection is all Marine parses",
+            Conditions.Parse(Cond("selection is all Marine")).Kind == ConditionKind.SelectionShape);
+        ConditionNode kindIs = Conditions.Parse(Cond("my selected kind is Marine"));
+        Check("my selected kind is Marine parses",
+            kindIs.Kind == ConditionKind.SelectionKindIs && kindIs.Subject == "kind" && kindIs.Thing == "Marine");
+        Check("my selected unit is Marine parses",
+            Conditions.Parse(Cond("my selected unit is Marine")).Subject == "unit");
+        ConditionNode selectedCount = Conditions.Parse(Cond("my selected count is 2"));
+        Check("my selected count is 2 parses as the count",
+            selectedCount.Kind == ConditionKind.Equal && selectedCount.Target.Name == "selected count");
+
+        var rt = new EventRuntime(new NullEventWorld());
+        rt.Selection.ReplaceSelection(new[] { a, b });
+        var rtContext = new EventContext { Runtime = rt, Me = null, Sheet = null };
+        Check("two units read as all units", Conditions.Evaluate(Conditions.Parse(Cond("selection is all units")), rtContext));
+        Check("two units are not all buildings",
+            !Conditions.Evaluate(Conditions.Parse(Cond("selection is all buildings")), rtContext));
+        rt.Selection.Clear();
+        Check("an empty selection is not all units",
+            !Conditions.Evaluate(Conditions.Parse(Cond("selection is all units")), rtContext));
+
+        // ---- 13.7b: the resource economy (names, aliases, costs, supply, banks) ----
+        ResourceManager.Reset();
+        Check("the built-in nine",
+            ResourceManager.CanonicalNames.Count == 9 && ResourceManager.CanonicalNames[0] == "Minerals");
+        Check("mineral is Minerals",
+            ResourceManager.TryCanonical("mineral", out string mineral) && mineral == "Minerals");
+        Check("supply used is SupplyUsed", ResourceManager.CanonicalOrName("supply used") == "SupplyUsed");
+        Check("an ordinary word is not a resource", !ResourceManager.IsResource("Score"));
+        Check("SupplyMax is the cap", ResourceManager.SupplyCapName == "SupplyMax");
+        Check("Minerals is the default cost", ResourceManager.DefaultCostName == "Minerals");
+
+        var economy = new EventVariables();
+        int warnings = 0;
+        economy.OnWarning = _ => warnings++;
+        Check("an unset resource reads 0", ResourceManager.ReadNumber(economy, "Minerals") == 0);
+        Check("reading an unset resource raises no warning", warnings == 0);
+        economy.GetGlobal("Nope");
+        Check("an unset plain global still warns", warnings == 1);
+
+        economy.SetGlobal("BarracksCost", ValueBox.OfNumber(150));
+        economy.SetGlobal("BarracksGasCost", ValueBox.OfNumber(50));
+        Check("CostsOf finds both resources", ResourceManager.CostsOf(economy, "Barracks").Count == 2);
+        Check("nothing in the bank is not affordable", !ResourceManager.CanAfford(economy, "Barracks"));
+        economy.SetGlobal("Minerals", ValueBox.OfNumber(150));
+        Check("Minerals alone is still short of Gas", !ResourceManager.CanAfford(economy, "Barracks"));
+        economy.SetGlobal("Gas", ValueBox.OfNumber(50));
+        Check("both resources paid is affordable", ResourceManager.CanAfford(economy, "Barracks"));
+        Check("a building with no cost is affordable", ResourceManager.CanAfford(economy, "Factory"));
+        Check("TryCost reads the friendly form",
+            ResourceManager.TryCost(economy, "Barracks", "Minerals", out double mineralCost) && mineralCost == 150);
+        Check("TryCost reads a named resource",
+            ResourceManager.TryCost(economy, "Barracks", "Gas", out double gasCost) && gasCost == 50);
+        Check("the supply pair is not a cost resource",
+            !ResourceManager.CostResources().Contains("SupplyUsed") &&
+            !ResourceManager.CostResources().Contains("SupplyMax"));
+
+        economy.SetGlobal("SupplyMax", ValueBox.OfNumber(10));
+        economy.SetGlobal("SupplyUsed", ValueBox.OfNumber(2));
+        economy.SetGlobal("BarracksSupplyCost", ValueBox.OfNumber(2));
+        Check("supply fits", ResourceManager.CanAfford(economy, "Barracks"));
+        economy.SetGlobal("SupplyUsed", ValueBox.OfNumber(9));
+        Check("supply blocks the build", !ResourceManager.CanAfford(economy, "Barracks"));
+        Check("the cap is read", ResourceManager.SupplyCap(economy) == 10);
+
+        string snapshot = ResourceManager.Snapshot(economy);
+        Check("the snapshot names every resource",
+            snapshot.Contains("Minerals=150") && snapshot.Contains("Gas=50"));
+        economy.SetGlobal("Gas", ValueBox.OfNumber(40));
+        Check("the snapshot moves with a resource", ResourceManager.Snapshot(economy) != snapshot);
+
+        Check("bank names are Player2 Minerals", ResourceManager.BankName(2, "Minerals") == "Player2 Minerals");
+        Check("player 1 falls back to the bare global", ResourceManager.BankValue(economy, 1, "Minerals") == 150);
+        Check("a player with no bank reads 0", ResourceManager.BankValue(economy, 2, "Minerals") == 0);
+        ResourceManager.WriteBank(economy, 2, "minerals", 300);
+        Check("player 2's bank is its own global", economy.GetGlobal("Player2 Minerals").AsNumber() == 300);
+        Check("player 2's bank reads back", ResourceManager.BankValue(economy, 2, "Minerals") == 300);
+        ResourceManager.WriteBank(economy, 2, "Minerals", -5);
+        Check("a bank write clamps at 0", ResourceManager.BankValue(economy, 2, "Minerals") == 0);
+
+        ProgramFile economyFile = Parse(
+            "when game starts\n  set Resources to \"Credits, Ore\"\n  set SupplyUsedResource to \"Credits\"\n  set DefaultCostResource to \"Credits\"");
+        ResourceManager.LoadData(economyFile);
+        Check("the file replaces the list",
+            ResourceManager.CanonicalNames.Count == 2 && ResourceManager.CanonicalNames[0] == "Credits");
+        Check("a declared name canonicalises", ResourceManager.CanonicalOrName("credits") == "Credits");
+        Check("a name the file dropped is no longer a resource", !ResourceManager.IsResource("Minerals"));
+        Check("the file moves supply used", ResourceManager.SupplyUsedName == "Credits");
+        Check("the file moves the default cost", ResourceManager.DefaultCostName == "Credits");
+        ResourceManager.LoadData(null);
+        Check("null restores the nine",
+            ResourceManager.CanonicalNames.Count == 9 && ResourceManager.IsResource("mineral"));
+
+        // ---- 13.7b: the words ----
+        Check("when resources change",
+            TriggerClassifier.Classify(Triggers("resources change")).Kind == TriggerKind.ResourceChanges);
+        Check("when resource changes",
+            TriggerClassifier.Classify(Triggers("resource changes")).Kind == TriggerKind.ResourceChanges);
+        Check("when ResourcesChange",
+            TriggerClassifier.Classify(Triggers("ResourcesChange")).Kind == TriggerKind.ResourceChanges);
+        Check("when Minerals changes is still a variable",
+            TriggerClassifier.Classify(Triggers("Minerals changes")).Kind == TriggerKind.VarChanges);
+        Check("when Supply Used becomes 10 is a variable watch",
+            TriggerClassifier.Classify(Triggers("Supply Used becomes 10")).Kind == TriggerKind.VarBecomes);
+
+        ConditionNode afford = Conditions.Parse(Cond("can afford Barracks"));
+        Check("can afford parses", afford.Kind == ConditionKind.CanAfford && afford.Thing == "Barracks");
+        ConditionNode enough = Conditions.Parse(Cond("enough minerals for Barracks"));
+        Check("enough parses the canonical resource",
+            enough.Kind == ConditionKind.EnoughFor && enough.Resource == "Minerals" && enough.Thing == "Barracks");
+        Check("enough with a two-word resource",
+            Conditions.Parse(Cond("enough Supply Used for Barracks")).Resource == "SupplyUsed");
+        Check("a resource comparison still parses",
+            Conditions.Parse(Cond("Minerals is higher than 50")).Kind == ConditionKind.Higher);
+
+        var resourceSheet = new SheetInstance { Variables = economy };
+        var economyContext = new EventContext { Runtime = new EventRuntime(new NullEventWorld()), Sheet = resourceSheet };
+        economy.SetGlobal("Minerals", ValueBox.OfNumber(200));
+        economy.SetGlobal("Gas", ValueBox.OfNumber(50));
+        economy.SetGlobal("SupplyUsed", ValueBox.OfNumber(0));
+        Check("can afford evaluates",
+            Conditions.Evaluate(Conditions.Parse(Cond("can afford Barracks")), economyContext));
+        Check("enough evaluates",
+            Conditions.Evaluate(Conditions.Parse(Cond("enough Minerals for Barracks")), economyContext));
+        economy.SetGlobal("Minerals", ValueBox.OfNumber(20));
+        Check("short of Minerals is not enough",
+            !Conditions.Evaluate(Conditions.Parse(Cond("enough Minerals for Barracks")), economyContext));
+        economy.SetGlobal("Minerals", ValueBox.OfNumber(200));
+        Check("a building with no cost has enough",
+            Conditions.Evaluate(Conditions.Parse(Cond("enough Minerals for Factory")), economyContext));
+
+        SetNode supplySet = FirstSet("when scene starts\n  set Supply Used to 5");
+        Check("set Supply Used writes SupplyUsed", supplySet != null && supplySet.Target.Name == "SupplyUsed");
+        SetNode scoreSet = FirstSet("when scene starts\n  set Score to 0");
+        Check("set Score is still a plain variable", scoreSet != null && scoreSet.Target.Name == "Score");
+        Check("increase Supply Max names the canonical resource",
+            Body("when scene starts\n  increase Supply Max by 8")[0].Statement is AddNode raised &&
+            raised.Target.Name == "SupplyMax");
+        Check("deduct from a resource names the canonical one",
+            Body("when scene starts\n  deduct 5 from Supply Used")[0].Statement is DeductNode spent &&
+            spent.Target.Name == "SupplyUsed");
+
+        // ---- 13.7c-1: the order queue ----
+        var orderVars = new EventVariables();
+        var orderRuntime = new CaptureRuntime();
+        var orders = orderRuntime.Orders;
+        var soldier = new object();
+
+        Check("a fresh unit is idle", orders.CurrentOrderName(soldier) == "idle" && !orders.HasOrders(soldier));
+        var attackMove = new UnitOrder { Kind = UnitOrderKind.AttackMove, Name = "attack-move", TargetName = "Enemy" };
+        orders.StartOrder(orderVars, orderRuntime, soldier, attackMove);
+        Check("attack-move starts and is published",
+            orders.CurrentOrderName(soldier) == "attack-move" &&
+            orderVars.GetLocal(soldier, "current order").AsText() == "attack-move" &&
+            orderVars.GetLocal(soldier, "order target").AsText() == "Enemy" &&
+            orderVars.GetLocal(soldier, "order queue").AsNumber() == 1);
+        Check("OrderStarts is raised with the canonical name",
+            orderRuntime.Pushes.Count == 1 && orderRuntime.Pushes[0].Kind == TriggerKind.OrderStarts &&
+            orderRuntime.Pushes[0].Name == "attack-move" && ReferenceEquals(orderRuntime.Pushes[0].Other, null));
+
+        var move = new UnitOrder { Kind = UnitOrderKind.Move, Name = "move", TargetName = "there", HasPositionTarget = true };
+        move.SetPoint(4, 0, -2);
+        orders.AddOrder(orderVars, orderRuntime, soldier, move);
+        Check("an appended order waits and does not re-raise starts",
+            orders.OrderCount(soldier) == 2 && orderRuntime.Pushes.Count == 1 &&
+            orders.OrderNames(soldier)[1] == "move" && move.HasPoint && move.PointX == 4 && move.PointZ == -2);
+
+        orderRuntime.Pushes.Clear();
+        Check("completing promotes the next order", orders.Complete(orderVars, orderRuntime, soldier) &&
+            orders.CurrentOrderName(soldier) == "move" && orders.OrderCount(soldier) == 1);
+        Check("complete raises OrderCompletes then OrderStarts",
+            orderRuntime.Pushes.Count == 2 &&
+            orderRuntime.Pushes[0].Kind == TriggerKind.OrderCompletes && orderRuntime.Pushes[0].Name == "attack-move" &&
+            orderRuntime.Pushes[1].Kind == TriggerKind.OrderStarts && orderRuntime.Pushes[1].Name == "move");
+        Check("completing the last order reads idle", orders.Complete(orderVars, orderRuntime, soldier) &&
+            orders.CurrentOrderName(soldier) == "idle" && orders.OrderCount(soldier) == 0 &&
+            !orders.Complete(orderVars, orderRuntime, soldier));
+
+        orderRuntime.Pushes.Clear();
+        orders.ReportPathBlocked(orderRuntime, soldier);
+        Check("path blocked is raised even with no current order",
+            orderRuntime.Pushes.Count == 1 && orderRuntime.Pushes[0].Kind == TriggerKind.PathBlocked &&
+            orderRuntime.Pushes[0].Name == "move");
+
+        orders.StartOrder(orderVars, orderRuntime, soldier, attackMove);
+        orders.Stop(orderVars, soldier);
+        Check("stop drops the queue and reads back as stop",
+            orders.CurrentOrderName(soldier) == "stop" && orders.OrderCount(soldier) == 0 &&
+            orders.OrderTargetName(soldier) == "" && !orders.IsHolding(soldier));
+        orders.Hold(orderVars, soldier);
+        Check("hold position reads back as hold", orders.IsHolding(soldier) && orders.CurrentOrderName(soldier) == "hold");
+        orders.StartOrder(orderVars, orderRuntime, soldier, move);
+        orders.Clear(orderVars, soldier);
+        Check("clear orders is silent and leaves the unit idle",
+            orders.CurrentOrderName(soldier) == "idle" && orders.OrderCount(soldier) == 0 && !orders.IsHolding(soldier));
+
+        // pace and reach, in metres
+        Check("no Speed walks at 1 m/s", OrderManager.MoveSpeedOf(orderVars, soldier) == 1.0);
+        orderVars.SetLocal(soldier, "Speed", ValueBox.OfNumber(0.9));
+        Check("my Speed sets the pace", OrderManager.MoveSpeedOf(orderVars, soldier) == 0.9);
+        orderVars.SetLocal(soldier, "Speed", ValueBox.OfNumber(0));
+        Check("a zero Speed falls back to the default", OrderManager.MoveSpeedOf(orderVars, soldier) == 1.0);
+
+        Check("no declared range and no attack type is melee",
+            OrderManager.DeclaredAttackRange(orderVars, soldier) == 0 &&
+            OrderManager.AttackRangeOf(orderVars, soldier) == 0.5 &&
+            OrderManager.StopDistanceFor(orderVars, soldier) == 0);
+        orderVars.SetLocal(soldier, "attack type", ValueBox.OfText("ranged"));
+        Check("a ranged unit reaches 3 m", OrderManager.IsRanged(orderVars, soldier) &&
+            OrderManager.AttackRangeOf(orderVars, soldier) == 3.0 &&
+            OrderManager.StopDistanceFor(orderVars, soldier) == 3.0);
+        orderVars.SetLocal(soldier, "attack range", ValueBox.OfNumber(1.5));
+        Check("a declared range wins", OrderManager.AttackRangeOf(orderVars, soldier) == 1.5 &&
+            OrderManager.StopDistanceFor(orderVars, soldier) == 1.5);
+
+        OrderManager.ApproachPoint(0, 0, 10, 0, 3, out double ax, out double az);
+        Check("the approach point stops one range short", Math.Abs(ax - 7) < 1e-9 && Math.Abs(az) < 1e-9);
+        OrderManager.ApproachPoint(0, 0, 2, 0, 3, out ax, out az);
+        Check("a target inside the range is not walked past", Math.Abs(ax) < 1e-9 && Math.Abs(az) < 1e-9);
+
+        // rally points
+        var barracks = new object();
+        Check("a building starts with no rally", !orders.HasRallyPoint(barracks));
+        orders.SetRallyPoint(barracks, null, "there", true, 3, 0, 5);
+        orders.RallyPointPositionOf(barracks, out double rx, out double ry, out double rz);
+        Check("a clicked rally keeps its point", orders.HasRallyPoint(barracks) && orders.RallyHasPointOf(barracks) &&
+            orders.RallyTargetNameOf(barracks) == "there" && rx == 3 && ry == 0 && rz == 5 &&
+            ReferenceEquals(orders.RallyPointOf(barracks), null));
+        orders.Destroyed(barracks);
+        Check("destroying drops the rally", !orders.HasRallyPoint(barracks));
+
+        // ---- 13.7c-2: the order verbs parse ----
+        ActionSpec attack = Actions.Parse(Raw("attack Enemy"));
+        Check("attack parses with its target", attack.Verb == ActionVerb.Attack && attack.Thing == "Enemy");
+        ActionSpec attackTo = Actions.Parse(Raw("attack to Enemy"));
+        Check("attack to also parses", attackTo.Verb == ActionVerb.Attack && attackTo.Thing == "Enemy");
+        ActionSpec attackMoveDash = Actions.Parse(Raw("attack-move to Enemy"));
+        Check("attack-move parses",
+            attackMoveDash.Verb == ActionVerb.AttackMove && attackMoveDash.Thing == "Enemy");
+        ActionSpec attackMoveSpaced = Actions.Parse(Raw("attack move to there"));
+        Check("attack move parses without the hyphen",
+            attackMoveSpaced.Verb == ActionVerb.AttackMove && attackMoveSpaced.Thing == "there");
+        ActionSpec gather = Actions.Parse(Raw("gather MineralField"));
+        Check("gather parses", gather.Verb == ActionVerb.Gather && gather.Thing == "MineralField");
+        ActionSpec repair = Actions.Parse(Raw("repair Tank"));
+        Check("repair parses", repair.Verb == ActionVerb.Repair && repair.Thing == "Tank");
+        Check("a bare stop is the RTS cancel",
+            Actions.Parse(Raw("stop")).Verb == ActionVerb.StopOrder &&
+            Actions.Parse(Raw("stop moving")).Verb == ActionVerb.StopMoving);
+        Check("hold position parses",
+            Actions.Parse(Raw("hold position")).Verb == ActionVerb.HoldPosition);
+        Check("add order to queue parses",
+            Actions.Parse(Raw("add order to queue")).Verb == ActionVerb.AddOrderToQueue);
+        Check("clear orders parses", Actions.Parse(Raw("clear orders")).Verb == ActionVerb.ClearOrders);
+        Check("the order verbs are allowed on a selection",
+            SelectionInfo.AllowsOrderScope(ActionVerb.Attack) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.AttackMove) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.Gather) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.Repair) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.StopOrder) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.HoldPosition) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.AddOrderToQueue) &&
+            SelectionInfo.AllowsOrderScope(ActionVerb.ClearOrders));
+
+        // ---- 13.7c-2: a new order forgets the walk the previous one owned ----
+        var walkSheet = new SheetInstance();
+        walkSheet.WalkOrder = attackMove;
+        walkSheet.WalkCompletesOrder = true;
+        walkSheet.ArrivalPointSet = true;
+        walkSheet.OrderHandled = attackMove;
+        walkSheet.ForgetOrderWalk();
+        Check("forgetting the order walk drops the walk, its arrival and the handled order",
+            walkSheet.WalkOrder == null && !walkSheet.WalkCompletesOrder && walkSheet.WalkTarget == null &&
+            !walkSheet.ArrivalPointSet && walkSheet.OrderHandled == null);
+        walkSheet.WalkOrder = move;
+        walkSheet.WalkCompletesOrder = true;
+        Check("the next order starts from a clean walk",
+            ReferenceEquals(walkSheet.WalkOrder, move) && walkSheet.WalkCompletesOrder && walkSheet.OrderHandled == null);
+
+        // ---- 13.7c-3: the order queue's edges classify ----
+        TriggerDescriptor orderDone = TriggerClassifier.Classify(Triggers("order completes"));
+        Check("when order completes names no order",
+            orderDone.Kind == TriggerKind.OrderCompletes && orderDone.RequireName == "");
+        TriggerDescriptor namedDone = TriggerClassifier.Classify(Triggers("attack-move order completes"));
+        TriggerDescriptor namedRepair = TriggerClassifier.Classify(Triggers("repair order completes"));
+        Check("when <order> order completes keeps the order's name",
+            namedDone.Kind == TriggerKind.OrderCompletes && namedDone.RequireName == "attack-move" &&
+            namedRepair.Kind == TriggerKind.OrderCompletes && namedRepair.RequireName == "repair");
+        TriggerDescriptor queuedStart = TriggerClassifier.Classify(Triggers("queued order starts"));
+        Check("when queued order starts is the start edge",
+            queuedStart.Kind == TriggerKind.OrderStarts && queuedStart.RequireName == "");
+        Check("the order edges are not read as variable watches",
+            orderDone.Kind != TriggerKind.VarChanges && orderDone.Kind != TriggerKind.VarBecomes &&
+            TriggerClassifier.Classify(Triggers("order completes and my Health is higher than 0")).Kind ==
+                TriggerKind.OrderCompletes);
+
+        // ---- 13.7b: the stockpile is per sheet ----
+        var sheetA = new SheetInstance();
+        var sheetB = new SheetInstance();
+        var ctxA = new EventContext { Runtime = new EventRuntime(new NullEventWorld()), Sheet = sheetA };
+        var ctxB = new EventContext { Runtime = ctxA.Runtime, Sheet = sheetB };
+        Check("two sheets keep their own variable store", !ReferenceEquals(sheetA.Variables, sheetB.Variables));
+        ctxA.Write(new VariableValue { Name = "Minerals" }, ValueBox.OfNumber(100));
+        Check("the writer reads its own stockpile",
+            ctxA.Read(new VariableValue { Name = "Minerals" }).AsNumber() == 100);
+        Check("the other sheet still reads 0",
+            ctxB.Read(new VariableValue { Name = "Minerals" }).AsNumber() == 0);
+        Check("and the two snapshots differ",
+            ResourceManager.Snapshot(sheetA.Variables) != ResourceManager.Snapshot(sheetB.Variables));
+
+        // ---- 13.7c-4: the right-click table ----
+        Check("the right-click table answers every target",
+            RightClickOrders.Table.Length == 6 &&
+            RightClickOrders.RuleFor(RightClickTarget.Enemy) == DefaultOrderKind.Attack &&
+            RightClickOrders.RuleFor(RightClickTarget.Ground) == DefaultOrderKind.Move &&
+            RightClickOrders.RuleFor(RightClickTarget.ResourceNode) == DefaultOrderKind.Gather &&
+            RightClickOrders.RuleFor(RightClickTarget.Friendly) == DefaultOrderKind.Repair &&
+            RightClickOrders.RuleFor(RightClickTarget.OwnBuilding) == DefaultOrderKind.None &&
+            RightClickOrders.RuleFor(RightClickTarget.Nothing) == DefaultOrderKind.None);
+        Check("a click that hit nothing is nothing, a miss with a point is ground",
+            RightClickOrders.Classify(false, false, false, false, false) == RightClickTarget.Nothing &&
+            RightClickOrders.Classify(false, true, false, false, false) == RightClickTarget.Ground);
+        Check("a resource node answers before the team test",
+            RightClickOrders.Classify(true, true, false, false, true) == RightClickTarget.ResourceNode);
+        Check("the declared enemy answers before the team test",
+            RightClickOrders.Classify(true, true, false, true, false, hostile: true) == RightClickTarget.Enemy);
+        Check("a fog-hidden actor reads as ground, or nothing when the click missed",
+            RightClickOrders.Classify(true, true, false, false, false, hidden: true) == RightClickTarget.Ground &&
+            RightClickOrders.Classify(true, false, false, false, false, hidden: true) == RightClickTarget.Nothing);
+        Check("a building is yours or theirs, a unit is a friendly or an enemy",
+            RightClickOrders.Classify(true, true, true, true, false) == RightClickTarget.OwnBuilding &&
+            RightClickOrders.Classify(true, true, true, false, false) == RightClickTarget.Enemy &&
+            RightClickOrders.Classify(true, true, false, true, false) == RightClickTarget.Friendly &&
+            RightClickOrders.Classify(true, true, false, false, false) == RightClickTarget.Enemy);
+        Check("Resolve: nothing selected, or nothing under the cursor, orders nothing",
+            RightClickOrders.Resolve(false, false, false, RightClickTarget.Enemy) == DefaultOrderKind.None &&
+            RightClickOrders.Resolve(true, false, false, RightClickTarget.Nothing) == DefaultOrderKind.None);
+        Check("Resolve: a standing building sets a rally point, a lifted one takes the unit rules",
+            RightClickOrders.Resolve(true, true, false, RightClickTarget.Enemy) == DefaultOrderKind.Rally &&
+            RightClickOrders.Resolve(true, true, true, RightClickTarget.Ground) == DefaultOrderKind.Move);
+        Check("Resolve: a healthy ally is not walked to, a damaged one is repaired",
+            RightClickOrders.Resolve(true, false, false, RightClickTarget.Friendly, targetDamaged: false) ==
+                DefaultOrderKind.None &&
+            RightClickOrders.Resolve(true, false, false, RightClickTarget.Friendly, targetDamaged: true) ==
+                DefaultOrderKind.Repair);
+        Check("an appended click waits behind a running order, a replacing one walks now",
+            !RightClickOrders.StartsWalkNow(true, true) && RightClickOrders.StartsWalkNow(true, false) &&
+            RightClickOrders.StartsWalkNow(false, true));
+        Check("the table's order names are the queue's canonical words",
+            RightClickOrders.OrderName(DefaultOrderKind.Move) == "move" &&
+            RightClickOrders.OrderName(DefaultOrderKind.Attack) == "attack" &&
+            RightClickOrders.OrderName(DefaultOrderKind.Gather) == "gather" &&
+            RightClickOrders.OrderName(DefaultOrderKind.Repair) == "repair" &&
+            RightClickOrders.OrderName(DefaultOrderKind.Rally) == "rally" &&
+            RightClickOrders.OrderName(DefaultOrderKind.None) == "");
+
+        // ---- 13.7c-4: the two halves of the enemy test, from each actor's own sheet ----
+        var nodeVars = new EventVariables();
+        var nodeActor = new object();
+        nodeVars.SetLocal(nodeActor, "NodeAmount", ValueBox.OfNumber(1500));
+        Check("a node is tagged by its amount", RightClickOrders.IsResourceNode(nodeVars, nodeActor));
+        nodeVars.SetLocal(nodeActor, "NodeAmount", ValueBox.OfNumber(0));
+        Check("an exhausted node is not a node", !RightClickOrders.IsResourceNode(nodeVars, nodeActor));
+        var meVars = new EventVariables();
+        var meActor = new object();
+        var enemyVars = new EventVariables();
+        var enemyActor = new object();
+        enemyVars.SetLocal(enemyActor, "Hostile", ValueBox.OfBoolean(true));
+        Check("a hostile actor is my declared enemy, a friendly is not",
+            RightClickOrders.IsDeclaredEnemy(meVars, meActor, enemyVars, enemyActor) &&
+            !RightClickOrders.IsDeclaredEnemy(meVars, meActor, meVars, meActor));
+        var hostileMe = new EventVariables();
+        hostileMe.SetLocal(meActor, "Hostile", ValueBox.OfBoolean(true));
+        Check("two hostile actors stay on one side",
+            !RightClickOrders.IsDeclaredEnemy(hostileMe, meActor, enemyVars, enemyActor));
+        Check("an unauthored scene reads as one team",
+            RightClickOrders.SamePlayerAs(meVars, meActor, enemyVars, enemyActor));
+        enemyVars.SetLocal(enemyActor, "Player", ValueBox.OfNumber(1));
+        Check("a written `my Player` splits the teams",
+            !RightClickOrders.SamePlayerAs(meVars, meActor, enemyVars, enemyActor) &&
+            RightClickOrders.PlayerOf(enemyVars, enemyActor) == 1);
+        var hurtVars = new EventVariables();
+        var hurtActor = new object();
+        hurtVars.SetLocal(hurtActor, "Health", ValueBox.OfNumber(40));
+        hurtVars.SetLocal(hurtActor, "MaxHealth", ValueBox.OfNumber(60));
+        Check("a lost-health actor is damaged, a full one is not",
+            RightClickOrders.IsDamaged(hurtVars, hurtActor));
+        hurtVars.SetLocal(hurtActor, "Health", ValueBox.OfNumber(60));
+        Check("a full-health actor needs no repair", !RightClickOrders.IsDamaged(hurtVars, hurtActor));
+
+        // ---- 13.7c-4: formation slots ----
+        double slotX;
+        double slotZ;
+        Formations.Slot(FormationKind.Line, 0, 3, 1, 0, 1, out slotX, out slotZ);
+        Check("a line spreads across the heading",
+            Math.Abs(slotX + 1) < 1e-9 && Math.Abs(slotZ) < 1e-9);
+        Formations.Slot(FormationKind.Line, 2, 3, 1, 0, 1, out slotX, out slotZ);
+        Check("the other end of the line mirrors it", Math.Abs(slotX - 1) < 1e-9 && Math.Abs(slotZ) < 1e-9);
+        Formations.Slot(FormationKind.Column, 2, 3, 1, 0, 1, out slotX, out slotZ);
+        Check("a column steps straight back along the heading",
+            Math.Abs(slotX) < 1e-9 && Math.Abs(slotZ + 2) < 1e-9);
+        Formations.Slot(FormationKind.Wedge, 1, 3, 1, 0, 1, out slotX, out slotZ);
+        Check("a wedge steps back and out", Math.Abs(slotX - 1) < 1e-9 && Math.Abs(slotZ + 1) < 1e-9);
+        Formations.Slot(FormationKind.Line, 0, 1, 1, 0, 1, out slotX, out slotZ);
+        Check("a lone unit takes no slot", slotX == 0 && slotZ == 0);
+        Formations.Slot(FormationKind.Line, 5, 3, 1, 0, 1, out slotX, out slotZ);
+        Check("an index outside the group takes no slot", slotX == 0 && slotZ == 0);
+        Formations.Slot(FormationKind.Wedge, 1, 3, 0, 0, 1, out slotX, out slotZ);
+        Check("no spacing takes no slot", slotX == 0 && slotZ == 0);
+        var formationVars = new EventVariables();
+        var formationActor = new object();
+        Check("the default shape is a line one grid cell apart",
+            Formations.KindFrom(formationVars, formationActor) == FormationKind.Line &&
+            Formations.SpacingFrom(formationVars, formationActor) == Formations.DefaultSpacing);
+        formationVars.SetLocal(formationActor, "Formation", ValueBox.OfText("column"));
+        formationVars.SetLocal(formationActor, "FormationSpacing", ValueBox.OfNumber(1.5));
+        Check("the unit's own Formation and spacing win",
+            Formations.KindFrom(formationVars, formationActor) == FormationKind.Column &&
+            Formations.SpacingFrom(formationVars, formationActor) == 1.5);
+        Check("the written words name the shapes",
+            Formations.TryParse("v", out FormationKind wedgeKind) && wedgeKind == FormationKind.Wedge &&
+            Formations.TryParse("file", out FormationKind fileKind) && fileKind == FormationKind.Column &&
+            Formations.TryParse("row", out FormationKind rowKind) && rowKind == FormationKind.Line &&
+            !Formations.TryParse("banana", out FormationKind unknownKind) &&
+            unknownKind == FormationKind.Line &&
+            Formations.Name(FormationKind.Wedge) == "wedge" &&
+            Formations.Name(FormationKind.Column) == "column" &&
+            Formations.Name(FormationKind.Line) == "line");
+
+        // ---- 13.7c-5: the rally point verb and its read-backs ----
+        ActionSpec rallyThere = Actions.Parse(Raw("set rally point to there"));
+        Check("set rally point to there parses as the rally verb",
+            rallyThere.Verb == ActionVerb.SetRallyPoint && rallyThere.Thing == "there");
+        ActionSpec rallyNearest = Actions.Parse(Raw("set rally point to nearest Enemy"));
+        Check("set rally point takes a qualified target",
+            rallyNearest.Verb == ActionVerb.SetRallyPoint && rallyNearest.Thing == "nearest Enemy");
+        var rallyVars = new EventVariables();
+        var rallyBuilding = new object();
+        var rallyOrders = new OrderManager();
+        rallyOrders.SetRallyPoint(rallyBuilding, null, "there", true, 3, 0, 5, rallyVars);
+        Check("a clicked rally publishes its spot",
+            rallyVars.GetLocal(rallyBuilding, "rally target").AsText() == "there" &&
+            rallyVars.GetLocal(rallyBuilding, "rally point").AsNumber() == 1 &&
+            rallyVars.GetLocal(rallyBuilding, "rally x").AsNumber() == 3 &&
+            rallyVars.GetLocal(rallyBuilding, "rally z").AsNumber() == 5 &&
+            rallyOrders.HasRallyPoint(rallyBuilding) && rallyOrders.RallyHasPointOf(rallyBuilding));
+        var someEnemy = new object();
+        rallyOrders.SetRallyPoint(rallyBuilding, someEnemy, "Enemy", rallyVars);
+        Check("an actor rally keeps its name and drops the spot",
+            rallyVars.GetLocal(rallyBuilding, "rally target").AsText() == "Enemy" &&
+            rallyVars.GetLocal(rallyBuilding, "rally point").AsNumber() == 0 &&
+            ReferenceEquals(rallyOrders.RallyPointOf(rallyBuilding), someEnemy) &&
+            rallyOrders.RallyTargetNameOf(rallyBuilding) == "Enemy" &&
+            !rallyOrders.RallyHasPointOf(rallyBuilding));
+        Check("a building with no rally has no published target",
+            !rallyOrders.HasRallyPoint(new object()));
+
+        // the no-hit pointer: nothing under it means no rally spot, not the origin
+        Check("a pointer over nothing has no rally spot to store",
+            !EventRuntime.TryTherePoint(new NullEventWorld(), out Misty.Vector3 rallySpot) &&
+            rallySpot.x == 0 && rallySpot.y == 0 && rallySpot.z == 0 &&
+            !EventRuntime.TryTherePoint(null, out Misty.Vector3 noWorld));
+
+        // ---- 13.7d: the three build statements parse and act ----
+        Check("the three build statements keep their nodes",
+            Body("when scene starts\n  set build progress to 10")[0].Statement is SetBuildProgressNode &&
+            Body("when scene starts\n  add 25 to build progress")[0].Statement is AddBuildProgressNode &&
+            Body("when scene starts\n  set build time to 3 seconds")[0].Statement is SetBuildTimeNode &&
+            Body("when scene starts\n  set build time of Barracks to 3 seconds")[0].Statement is SetBuildTimeNode);
+        var construction = new ConstructionManager();
+        var buildVars = new EventVariables();
+        var buildActor = new object();
+        construction.SetProgress(buildVars, buildActor, 40);
+        Check("progress stores and mirrors",
+            construction.ProgressOf(buildActor) == 40 &&
+            buildVars.GetLocal(buildActor, "build progress").AsNumber() == 40 &&
+            construction.IsUnderConstruction(buildActor));
+        construction.SetProgress(buildVars, buildActor, 250);
+        Check("progress clamps at the completion mark",
+            construction.ProgressOf(buildActor) == ConstructionManager.CompleteAt &&
+            !construction.IsUnderConstruction(buildActor));
+        construction.SetProgress(buildVars, buildActor, -20);
+        Check("progress never goes below zero", construction.ProgressOf(buildActor) == 0);
+        var sceneBuilding = new object();
+        construction.AddProgress(buildVars, sceneBuilding, 30);
+        construction.AddProgress(buildVars, sceneBuilding, 20);
+        Check("add accumulates on a building the runtime never placed",
+            construction.ProgressOf(sceneBuilding) == 50 &&
+            buildVars.GetLocal(sceneBuilding, "build progress").AsNumber() == 50);
+        construction.Destroyed(buildVars, sceneBuilding);
+        Check("destroying drops progress and its mirror",
+            !construction.IsBuilding(sceneBuilding) && !buildVars.HasLocal(sceneBuilding, "build progress"));
+
+        var production = new ProductionManager();
+        var timeVars = new EventVariables();
+        var barracksActor = new object();
+        production.SetBuildTime(timeVars, barracksActor, "Barracks", 12);
+        Check("build time stores and mirrors",
+            production.BuildTimeOf(barracksActor) == 12 &&
+            timeVars.GetLocal(barracksActor, "build time").AsNumber() == 12 &&
+            production.HasQueue(barracksActor) && production.QueueCount(barracksActor) == 0);
+        production.SetBuildTime(timeVars, barracksActor, "Barracks", -5);
+        Check("a negative build time clamps to zero", production.BuildTimeOf(barracksActor) == 0);
+        Check("build time comes from the unit, the building, the global, then five seconds",
+            ProductionManager.ResolveBuildTime(timeVars, "Marine", "Barracks") == ProductionManager.DefaultBuildTime);
+        timeVars.SetGlobal("ProductionBuildTime", ValueBox.OfNumber(7));
+        bool globalTime = ProductionManager.ResolveBuildTime(timeVars, "Marine", "Barracks") == 7;
+        timeVars.SetGlobal("BarracksBuildTime", ValueBox.OfNumber(9));
+        bool buildingTime = ProductionManager.ResolveBuildTime(timeVars, "Marine", "Barracks") == 9;
+        timeVars.SetGlobal("MarineBuildTime", ValueBox.OfNumber(4));
+        Check("the build-time chain reads data first",
+            globalTime && buildingTime &&
+            ProductionManager.ResolveBuildTime(timeVars, "Marine", "Barracks") == 4);
+
+        // ---- 13.7d: the build-progress condition reads the multi-word mirror ----
+        ConditionNode buildCond = Conditions.Parse(Cond("build progress is higher than 100"));
+        Check("build progress is higher than reads the whole mirror name",
+            buildCond.Kind == ConditionKind.Higher && buildCond.Target != null &&
+            buildCond.Target.Name == "build progress");
+        ConditionNode myBuildCond = Conditions.Parse(Cond("my build progress is lower than 99"));
+        Check("the my form reads the same local",
+            myBuildCond.Kind == ConditionKind.Lower && myBuildCond.Target.Name == "build progress" &&
+            (myBuildCond.Target.Owner == "my" || myBuildCond.Target.Owner == "me"));
+        ConditionNode orderCond = Conditions.Parse(Cond("my current order is attack-move"));
+        Check("the order read-back reads its whole name too",
+            orderCond.Kind == ConditionKind.Equal && orderCond.Target.Name == "current order");
+        ConditionNode healthCond = Conditions.Parse(Cond("my health is lower than 25"));
+        Check("a one-word name is unchanged",
+            healthCond.Target.Name == "health" && healthCond.Kind == ConditionKind.Lower);
+
+        // ---- 13.7d: placement grid and the construction edge ----
+        Check("cells snap and the size falls back to 0.64 m",
+            ConstructionManager.SnapToGrid(1.3, 1) == 1.5 && ConstructionManager.SnapToGrid(-0.2, 1) == -0.5 &&
+            ConstructionManager.ResolveGridSize(null, false, 0) == ConstructionManager.DefaultGridSize &&
+            ConstructionManager.ResolveGridSize(null, true, 2) == 2);
+        var grid = new ConstructionManager();
+        var gridVars = new EventVariables();
+        var hallA = new object();
+        var hallB = new object();
+        Check("a footprint reserves its cell and keeps it free for its owner",
+            grid.TryReserveCells(hallA, "Barracks", gridVars, 0.5, 0.5, 1) &&
+            !grid.CanReserveCells(hallB, "Barracks", gridVars, 0.5, 0.5, 1) &&
+            grid.CanReserveCells(hallA, "Barracks", gridVars, 0.5, 0.5, 1));
+        gridVars.SetGlobal("BarracksGridWidth", ValueBox.OfNumber(2));
+        Check("a wide footprint refuses a cell someone holds",
+            !grid.CanReserveCells(hallB, "Barracks", gridVars, 0.5, 0.5, 1));
+        grid.ReleaseCells(hallA);
+        Check("a wide footprint spans two cells and blocks the next one",
+            grid.TryReserveCells(hallB, "Barracks", gridVars, 0.5, 0.5, 1) &&
+            !grid.CanReserveCells(hallA, "Barracks", gridVars, 1.5, 0.5, 1));
+        Check("released cells are free again", grid.CanReserveCells(hallB, "Barracks", gridVars, 0.5, 0.5, 1));
+
+        var edgeRuntime = new CaptureRuntime();
+        var edgeVars = new EventVariables();
+        var placed = new object();
+        grid.RegisterPlaced(placed, "Barracks", edgeVars);
+        grid.SetProgress(edgeVars, placed, 60);
+        grid.Tick(edgeRuntime);
+        bool belowComplete = edgeRuntime.Pushes.Count == 0;
+        grid.SetProgress(edgeVars, placed, 100);
+        grid.Tick(edgeRuntime);
+        grid.Tick(edgeRuntime);
+        Check("construction completes once, naming the template",
+            belowComplete && edgeRuntime.Pushes.Count == 1 &&
+            edgeRuntime.Pushes[0].Kind == TriggerKind.ConstructionCompleted &&
+            edgeRuntime.Pushes[0].Material == "Barracks" &&
+            ReferenceEquals(edgeRuntime.Pushes[0].Other, placed));
+        edgeRuntime.Pushes.Clear();
+        grid.SetProgress(edgeVars, placed, 40);
+        grid.SetProgress(edgeVars, placed, 100);
+        grid.Tick(edgeRuntime);
+        Check("a building lowered and refilled completes again", edgeRuntime.Pushes.Count == 1);
+        Check("cancel drops the progress and frees the footprint",
+            grid.Cancel(edgeVars, placed) && !grid.IsBuilding(placed) &&
+            !edgeVars.HasLocal(placed, "build progress"));
+
+        // ---- 13.7d: the training queue and its three edges ----
+        var training = new ProductionManager();
+        var trainRuntime = new CaptureRuntime();
+        var hall = new object();
+        var trainVars = new EventVariables();
+        Check("an idle queue starts training at once",
+            training.Enqueue(trainVars, trainRuntime, hall, "Barracks", "Marine") &&
+            training.QueueCount(hall) == 1 && training.CurrentUnit(hall) == "Marine" &&
+            trainRuntime.Pushes.Count == 1 &&
+            trainRuntime.Pushes[0].Kind == TriggerKind.TrainingStarted &&
+            trainRuntime.Pushes[0].Name == "Marine" && trainRuntime.Pushes[0].Material == "Barracks");
+        trainRuntime.Pushes.Clear();
+        training.Tick(trainRuntime, 0);
+        training.Tick(trainRuntime, 4);
+        bool stillTraining = trainRuntime.Pushes.Count == 0 && training.QueueCount(hall) == 1;
+        training.Tick(trainRuntime, 5);
+        Check("the tick finishes a unit at its time and empties the queue",
+            stillTraining && training.QueueCount(hall) == 0 &&
+            trainRuntime.Pushes.Count == 2 &&
+            trainRuntime.Pushes[0].Kind == TriggerKind.TrainingFinished &&
+            trainRuntime.Pushes[0].Name == "Marine" &&
+            trainRuntime.Pushes[1].Kind == TriggerKind.ProductionQueueEmpty &&
+            trainRuntime.Pushes[1].Material == "Barracks");
+        trainRuntime.Pushes.Clear();
+        training.Enqueue(trainVars, trainRuntime, hall, "Barracks", "Marine");
+        training.Enqueue(trainVars, trainRuntime, hall, "Barracks", "Firebat");
+        trainRuntime.Pushes.Clear();
+        training.Tick(trainRuntime, 11);
+        Check("the next queued unit starts when the first finishes",
+            training.QueueCount(hall) == 1 && training.CurrentUnit(hall) == "Firebat" &&
+            trainRuntime.Pushes.Count == 2 &&
+            trainRuntime.Pushes[0].Kind == TriggerKind.TrainingFinished &&
+            trainRuntime.Pushes[0].Name == "Marine" &&
+            trainRuntime.Pushes[1].Kind == TriggerKind.TrainingStarted &&
+            trainRuntime.Pushes[1].Name == "Firebat");
+        trainVars.SetGlobal("BarracksQueueCap", ValueBox.OfNumber(1));
+        Check("a full queue refuses the order", !training.CanEnqueue(trainVars, hall));
+        training.SetPaused(hall, true);
+        trainRuntime.Pushes.Clear();
+        training.Tick(trainRuntime, 40);
+        Check("a paused building trains nothing",
+            training.QueueCount(hall) == 1 && trainRuntime.Pushes.Count == 0);
+        training.SetPaused(hall, false);
+        trainRuntime.Pushes.Clear();
+        bool cancelled = training.Cancel(trainRuntime, hall, "");
+        Check("cancelling the current order empties the queue",
+            cancelled && training.QueueCount(hall) == 0 &&
+            trainRuntime.Pushes.Count == 1 &&
+            trainRuntime.Pushes[0].Kind == TriggerKind.ProductionQueueEmpty);
+
+        ActionSpec placeSpec = Actions.Parse(Raw("place Barracks at Mouse on grid"));
+        Check("place parses with a grid",
+            placeSpec.Verb == ActionVerb.Place && placeSpec.Thing == "Barracks" &&
+            placeSpec.To == "Mouse" && placeSpec.OnGrid && !placeSpec.HasGridSize);
+        ActionSpec sizedPlace = Actions.Parse(Raw("place Barracks at there on grid by 2"));
+        Check("place by n parses its cell size",
+            sizedPlace.Verb == ActionVerb.Place && sizedPlace.To == "there" &&
+            sizedPlace.HasGridSize && sizedPlace.GridSize == 2);
+        ActionSpec trainSpec = Actions.Parse(Raw("train Marine at Barracks"));
+        Check("train parses its unit and building",
+            trainSpec.Verb == ActionVerb.Train && trainSpec.Thing == "Marine" && trainSpec.To == "Barracks");
+        ActionSpec bareTrain = Actions.Parse(Raw("train Marine"));
+        Check("train without at means the acting building",
+            bareTrain.Verb == ActionVerb.Train && bareTrain.Thing == "Marine" && bareTrain.To == "");
+
+        TriggerDescriptor tComplete = TriggerClassifier.Classify(Triggers("construction completes"));
+        TriggerDescriptor tNamed = TriggerClassifier.Classify(Triggers("Barracks construction completes"));
+        Check("construction completes classifies",
+            tComplete.Kind == TriggerKind.ConstructionCompleted && tComplete.RequireName == "" &&
+            tNamed.Kind == TriggerKind.ConstructionCompleted && tNamed.RequireName == "Barracks");
+        TriggerDescriptor tFinish = TriggerClassifier.Classify(Triggers("Barracks finishes training Marine"));
+        TriggerDescriptor tStart = TriggerClassifier.Classify(Triggers("Barracks starts producing Marine"));
+        Check("training edges classify their building and unit",
+            tFinish.Kind == TriggerKind.TrainingFinished && tFinish.RequireName == "Barracks" &&
+            tFinish.RequireUnit == "Marine" &&
+            tStart.Kind == TriggerKind.TrainingStarted && tStart.RequireName == "Barracks" &&
+            tStart.RequireUnit == "Marine");
+        TriggerDescriptor tEmpty = TriggerClassifier.Classify(Triggers("production queue is empty"));
+        Check("an empty production queue classifies", tEmpty.Kind == TriggerKind.ProductionQueueEmpty);
+        Check("an enemy chat line is not a construction edge", TriggerClassifier.Classify(Triggers("rg is clicked")).Kind == TriggerKind.Clicked);
+
+        ActionSpec cancelBuild = Actions.Parse(Raw("cancel build"));
+        ActionSpec cancelBuildNamed = Actions.Parse(Raw("cancel build Barracks"));
+        Check("cancel build parses with and without a building",
+            cancelBuild.Verb == ActionVerb.CancelBuild && cancelBuild.Thing == "" &&
+            cancelBuildNamed.Verb == ActionVerb.CancelBuild && cancelBuildNamed.Thing == "Barracks");
+        ActionSpec cancelTraining = Actions.Parse(Raw("cancel training Marine"));
+        ActionSpec cancelTrainingAt = Actions.Parse(Raw("cancel training Marine at Barracks"));
+        Check("cancel training parses its unit and building",
+            cancelTraining.Verb == ActionVerb.CancelTraining && cancelTraining.Thing == "Marine" &&
+            cancelTraining.To == "" && cancelTrainingAt.Verb == ActionVerb.CancelTraining &&
+            cancelTrainingAt.Thing == "Marine" && cancelTrainingAt.To == "Barracks");
+        Check("a bare cancel is not an action", Actions.Parse(Raw("cancel")).Verb == ActionVerb.Unknown);
+
+        var queue2 = new ProductionManager();
+        var runtime2 = new CaptureRuntime();
+        var site = new object();
+        var vars2 = new EventVariables();
+        queue2.Enqueue(vars2, runtime2, site, "Barracks", "Marine");
+        queue2.Enqueue(vars2, runtime2, site, "Barracks", "Firebat");
+        runtime2.Pushes.Clear();
+        bool droppedLater = queue2.Cancel(runtime2, site, "Firebat");
+        Check("cancelling a later order keeps the queue and raises nothing",
+            droppedLater && queue2.QueueCount(site) == 1 && queue2.CurrentUnit(site) == "Marine" &&
+            runtime2.Pushes.Count == 0);
+        Check("cancelling a unit it never queued is refused", !queue2.Cancel(runtime2, site, "Wraith"));
+
+        var siteGrid = new ConstructionManager();
+        var siteVars = new EventVariables();
+        var siteA = new object();
+        siteGrid.TryReserveCells(siteA, "Barracks", siteVars, 0.5, 0.5, 1);
+        siteGrid.RegisterPlaced(siteA, "Barracks", siteVars);
+        Check("cancelling a build frees its cell for the next site",
+            siteGrid.Cancel(siteVars, siteA) &&
+            siteGrid.CanReserveCells(new object(), "Barracks", siteVars, 0.5, 0.5, 1));
+        Check("cancelling a build it never tracked is refused",
+            !siteGrid.Cancel(siteVars, siteA));
+
+        // ---- 13.7d: research (table, queue, refund, levels) ----
+        Check("upgrade rows split into name and field",
+            Upgrades.TrySplit("StimPackTime", out string splitName, out string splitField) &&
+            splitName == "StimPack" && splitField == "Time" &&
+            Upgrades.TrySplit("StimPackMaxLevel", out splitName, out splitField) &&
+            splitField == "MaxLevel" &&
+            Upgrades.TrySplit("StimPackLevel", out splitName, out splitField) && splitField == "Levels" &&
+            !Upgrades.TrySplit("Minerals", out _, out _));
+        Check("an unknown upgrade defaults to 20 s and one level",
+            Upgrades.DurationOf(null, "Stim Pack", "Barracks") == Upgrades.DefaultResearchTime &&
+            Upgrades.MaxLevelOf("Stim Pack") == 1 && Upgrades.RequiresOf("Stim Pack") == "");
+        var researchVars = new EventVariables();
+        researchVars.SetGlobal("StimPackTime", ValueBox.OfNumber(2));
+        researchVars.SetGlobal("StimPackCost", ValueBox.OfNumber(100));
+        researchVars.SetGlobal("Minerals", ValueBox.OfNumber(500));
+        Check("a live time variable beats the default",
+            Upgrades.DurationOf(researchVars, "Stim Pack", "Barracks") == 2);
+
+        var research = new ResearchManager();
+        var researchRuntime = new CaptureRuntime();
+        var hallR = new object();
+        Check("researching charges the bank up front and starts",
+            research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Stim Pack", 0) ==
+                ResearchStartResult.Started &&
+            ResourceManager.BankValue(researchVars, 1, "Minerals") == 400 &&
+            research.QueueCount(hallR) == 1 && research.CurrentUpgrade(hallR) == "Stim Pack" &&
+            researchVars.GetLocal(hallR, "research name").AsText() == "Stim Pack" &&
+            researchRuntime.Pushes.Count == 1 &&
+            researchRuntime.Pushes[0].Kind == TriggerKind.ResearchStarted &&
+            researchRuntime.Pushes[0].Name == "Stim Pack" &&
+            researchRuntime.Pushes[0].Material == "Barracks");
+        Check("the same upgrade cannot be queued twice",
+            research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Stim Pack", 0) ==
+                ResearchStartResult.AlreadyQueued);
+        researchRuntime.Pushes.Clear();
+        research.Tick(researchRuntime, 0);
+        research.Tick(researchRuntime, 1);
+        Check("research progress mirrors while it runs",
+            research.ProgressOf(hallR) == 50 &&
+            researchVars.GetLocal(hallR, "research progress").AsNumber() == 50 &&
+            researchRuntime.Pushes.Count == 0);
+        research.Tick(researchRuntime, 2);
+        Check("finishing raises the owner's level and the two edges",
+            Tech.LevelOf(researchVars, 0, "StimPack") == 1 &&
+            research.QueueCount(hallR) == 0 &&
+            researchRuntime.Pushes.Count == 2 &&
+            researchRuntime.Pushes[0].Kind == TriggerKind.ResearchFinished &&
+            researchRuntime.Pushes[0].Name == "Stim Pack" &&
+            researchRuntime.Pushes[1].Kind == TriggerKind.ResearchQueueEmpty &&
+            researchRuntime.Pushes[1].Material == "Barracks" &&
+            researchVars.GetLocal(hallR, "research name").AsText() == "");
+        Check("a researched upgrade is at its top level",
+            research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Stim Pack", 0) ==
+                ResearchStartResult.AtMaxLevel);
+        researchVars.SetGlobal("ArmorTime", ValueBox.OfNumber(1));
+        researchVars.SetGlobal("ArmorCost", ValueBox.OfNumber(50));
+        researchRuntime.Pushes.Clear();
+        Check("cancelling refunds what was paid, scaled by ResearchRefund",
+            research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Armor", 0) ==
+                ResearchStartResult.Started &&
+            ResourceManager.BankValue(researchVars, 1, "Minerals") == 350 &&
+            research.Cancel(researchVars, researchRuntime, hallR, "Armor") &&
+            ResourceManager.BankValue(researchVars, 1, "Minerals") == 400 &&
+            research.QueueCount(hallR) == 0);
+        researchVars.SetGlobal("ResearchRefund", ValueBox.OfNumber(0.5));
+        research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Armor", 0);
+        research.Cancel(researchVars, researchRuntime, hallR, "Armor");
+        Check("a half refund gives back half", ResourceManager.BankValue(researchVars, 1, "Minerals") == 375);
+        researchVars.SetGlobal("Minerals", ValueBox.OfNumber(0));
+        Check("an unaffordable upgrade is refused",
+            research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Armor", 0) ==
+                ResearchStartResult.CannotAfford);
+        var upgradeBody = "when game starts\n  set ArmorRequires to \"Factory\"\n  set ArmorMaxLevel to 2\n";
+        var upgradeFile = new EventParser().Parse(upgradeBody);
+        Upgrades.LoadData(upgradeFile);
+        Check("a file row declares its building, cap and time",
+            Upgrades.RequiresOf("Armor") == "Factory" && Upgrades.MaxLevelOf("Armor") == 2 &&
+            research.Enqueue(researchVars, researchRuntime, hallR, "Barracks", "Armor", 0) ==
+                ResearchStartResult.WrongBuilding);
+        Upgrades.Reset();
+        Check("resetting the file forgets its rows", Upgrades.MaxLevelOf("Armor") == 1);
+        Check("tech levels are per player and per upgrade",
+            Tech.TryReadVariableName("Player2", "StimPack", out string techName) && techName == "Player2 StimPack" &&
+            Tech.TryReadVariableName("Player1", "Score", out _) == false &&
+            Tech.LevelOf(researchVars, 1, "StimPack") == 0 &&
+            Tech.VariableName(1, "StimPack") == "Player2 StimPack");
+
+        ActionSpec researchSpec = Actions.Parse(Raw("research \"Stim Pack\" at Barracks"));
+        ActionSpec bareResearch = Actions.Parse(Raw("research StimPack"));
+        ActionSpec cancelResearchSpec = Actions.Parse(Raw("cancel research \"Stim Pack\" at Barracks"));
+        Check("research and cancel research parse",
+            researchSpec.Verb == ActionVerb.Research && researchSpec.Thing == "Stim Pack" &&
+            researchSpec.To == "Barracks" &&
+            bareResearch.Verb == ActionVerb.Research && bareResearch.Thing == "StimPack" &&
+            bareResearch.To == "" &&
+            cancelResearchSpec.Verb == ActionVerb.CancelResearch &&
+            cancelResearchSpec.Thing == "Stim Pack" && cancelResearchSpec.To == "Barracks");
+        TriggerDescriptor rStart = TriggerClassifier.Classify(Triggers("Barracks starts researching \"Stim Pack\""));
+        TriggerDescriptor rFinish = TriggerClassifier.Classify(Triggers("Barracks finishes researching \"Stim Pack\""));
+        TriggerDescriptor rBare = TriggerClassifier.Classify(Triggers("research finishes"));
+        TriggerDescriptor rEmpty = TriggerClassifier.Classify(Triggers("research queue is empty"));
+        Check("the research edges classify",
+            rStart.Kind == TriggerKind.ResearchStarted && rStart.RequireName == "Barracks" &&
+            rStart.RequireUnit == "Stim Pack" &&
+            rFinish.Kind == TriggerKind.ResearchFinished && rFinish.RequireUnit == "Stim Pack" &&
+            rBare.Kind == TriggerKind.ResearchFinished && rBare.RequireName == "" &&
+            rEmpty.Kind == TriggerKind.ResearchQueueEmpty);
+
+        // ---- 27c-4: a lifted building holds both queues ----
+        ActionSpec liftSpec = Actions.Parse(Raw("lift off"));
+        ActionSpec liftBy = Actions.Parse(Raw("lift off by 4"));
+        ActionSpec landSpec = Actions.Parse(Raw("land"));
+        Check("lift off and land parse",
+            liftSpec.Verb == ActionVerb.LiftOff && !liftSpec.HasNumber &&
+            liftBy.Verb == ActionVerb.LiftOff && liftBy.HasNumber && liftBy.Number == 4 &&
+            landSpec.Verb == ActionVerb.Land);
+        Check("the lift height falls back to 2 m",
+            EventRuntime.ResolveLiftHeight(null, null, 0) == EventRuntime.DefaultLiftHeight &&
+            EventRuntime.ResolveLiftHeight(null, null, 4) == 4);
+
+        var holdTrain = new ProductionManager();
+        var holdRuntime = new CaptureRuntime();
+        var holdSite = new object();
+        var holdVars = new EventVariables();
+        holdTrain.Enqueue(holdVars, holdRuntime, holdSite, "Barracks", "Marine");
+        holdTrain.Enqueue(holdVars, holdRuntime, holdSite, "Barracks", "Firebat");
+        holdTrain.Tick(holdRuntime, 0);
+        holdTrain.Tick(holdRuntime, 2);
+        holdTrain.SetPaused(holdSite, true);
+        holdRuntime.Pushes.Clear();
+        holdTrain.Tick(holdRuntime, 500);
+        bool trainHeld = holdTrain.QueueCount(holdSite) == 2 &&
+                         holdTrain.RemainingOf(holdSite) == 3 &&
+                         holdRuntime.Pushes.Count == 0;
+        holdTrain.SetPaused(holdSite, false);
+        holdTrain.Tick(holdRuntime, 501);
+        Check("a lifted building keeps its training orders and their time",
+            trainHeld && holdTrain.QueueCount(holdSite) == 2 &&
+            holdTrain.RemainingOf(holdSite) == 2 &&
+            holdTrain.CurrentUnit(holdSite) == "Marine");
+
+        var holdResearch = new ResearchManager();
+        var holdRVars = new EventVariables();
+        holdRVars.SetGlobal("ArmorTime", ValueBox.OfNumber(4));
+        holdRVars.SetGlobal("ArmorCost", ValueBox.OfNumber(10));
+        holdRVars.SetGlobal("Minerals", ValueBox.OfNumber(50));
+        var holdRHall = new object();
+        Check("research starts before the lift",
+            holdResearch.Enqueue(holdRVars, holdRuntime, holdRHall, "Barracks", "Armor", 0) ==
+                ResearchStartResult.Started);
+        holdResearch.Tick(holdRuntime, 0);
+        holdResearch.Tick(holdRuntime, 1);
+        holdResearch.SetPaused(holdRHall, true);
+        holdResearch.Tick(holdRuntime, 500);
+        bool researchHeld = holdResearch.QueueCount(holdRHall) == 1 &&
+                            holdResearch.RemainingOf(holdRHall) == 3 &&
+                            holdResearch.ProgressOf(holdRHall) == 25;
+        holdResearch.SetPaused(holdRHall, false);
+        holdResearch.Tick(holdRuntime, 501);
+        Check("a lifted building keeps its research order and its time",
+            researchHeld && holdResearch.RemainingOf(holdRHall) == 2 &&
+            holdResearch.CurrentUpgrade(holdRHall) == "Armor");
+
+        // ---- 27c-4: a lifted building is air, and landing needs its ground back ----
+        var airVars = new EventVariables();
+        var airLifted = new object();
+        var airGround = new object();
+        Check("a building on the ground is land",
+            AirTargeting.EffectiveTypeOf(airVars, airLifted) == UnitTypes.Land &&
+            !AirTargeting.IsAirborne(airVars, airLifted));
+        airVars.SetLocal(airLifted, EventRuntime.AltitudeVariable, ValueBox.OfNumber(2));
+        Check("an altitude makes it air whatever my unit type says",
+            AirTargeting.EffectiveTypeOf(airVars, airLifted) == UnitTypes.Air &&
+            AirTargeting.IsAirborne(airVars, airLifted));
+        Check("land cannot hit a lifted building, and can once it lands",
+            !Matchups.CanAttackBetween(airVars, airGround, airLifted) &&
+            Matchups.CanAttackBetween(airVars, airGround, airGround));
+        airVars.SetLocal(airLifted, EventRuntime.AltitudeVariable, ValueBox.OfNumber(0));
+        Check("landing puts it back in the land table",
+            AirTargeting.EffectiveTypeOf(airVars, airLifted) == UnitTypes.Land &&
+            Matchups.CanAttackBetween(airVars, airGround, airLifted));
+
+        var liftGrid = new ConstructionManager();
+        var liftVars = new EventVariables();
+        var liftSite = new object();
+        var liftRival = new object();
+        liftGrid.TryReserveCells(liftSite, "Barracks", liftVars, 0.5, 0.5, 1);
+        liftGrid.ReleaseCells(liftSite);                     // the take-off frees it
+        Check("the ground a lifted building left is free", !liftGrid.OwnsCells(liftSite));
+        liftGrid.TryReserveCells(liftRival, "Barracks", liftVars, 0.5, 0.5, 1);
+        Check("landing is refused while someone else holds the cell",
+            !liftGrid.CanReserveCells(liftSite, "Barracks", liftVars, 0.5, 0.5, 1));
+        liftGrid.ReleaseCells(liftRival);
+        Check("landing is allowed once the cell is free again",
+            liftGrid.CanReserveCells(liftSite, "Barracks", liftVars, 0.5, 0.5, 1) &&
+            liftGrid.TryReserveCells(liftSite, "Barracks", liftVars, 0.5, 0.5, 1) &&
+            liftGrid.OwnsCells(liftSite));
+
+        // ---- 27c-4: landing keeps the cell size the building was reserved with ----
+        var sizedVars = new EventVariables();
+        ActionSpec sizedLandPlace = Actions.Parse(Raw("place Barracks at there on grid by 2"));
+        double sizedGrid2 = ConstructionManager.ResolveGridSize(sizedVars, sizedLandPlace.HasGridSize, sizedLandPlace.GridSize);
+        Check("place on grid by 2 resolves a two-unit cell", sizedGrid2 == 2);
+        var sizedCells = new ConstructionManager();
+        var sizedSite = new object();
+        var sizedRival = new object();
+        sizedCells.TryReserveCells(sizedSite, "Barracks", sizedVars, 1, 1, sizedGrid2);
+        Check("the manager remembers the placed cell size",
+            sizedCells.GridSizeOf(sizedSite) == 2 && sizedCells.OwnsCells(sizedSite));
+        sizedCells.ReleaseCells(sizedSite);                        // lift off frees the ground
+        Check("the recorded size survives the take-off", sizedCells.GridSizeOf(sizedSite) == 2);
+        sizedCells.TryReserveCells(sizedRival, "Barracks", sizedVars, 1, 1, 2);
+        Check("a two-unit landing is refused when its cell is now taken",
+            !sizedCells.CanReserveCells(sizedSite, "Barracks", sizedVars, 1, 1, sizedCells.GridSizeOf(sizedSite)));
+        Check("the scene default would have called that cell free",
+            sizedCells.CanReserveCells(sizedSite, "Barracks", sizedVars, 1, 1,
+                ConstructionManager.ResolveGridSize(sizedVars, false, 0)));
+        sizedCells.ReleaseCells(sizedRival);
+        Check("the two-unit landing is allowed and re-reserved once the cell is free",
+            sizedCells.CanReserveCells(sizedSite, "Barracks", sizedVars, 1, 1, sizedCells.GridSizeOf(sizedSite)) &&
+            sizedCells.TryReserveCells(sizedSite, "Barracks", sizedVars, 1, 1, sizedCells.GridSizeOf(sizedSite)) &&
+            sizedCells.OwnsCells(sizedSite));
+
+        // ---- 27c-4: fly to <place> at <n> ----
+        ActionSpec flySpec = Actions.Parse(Raw("fly to LZ at 120"));
+        Check("fly parses its spot and height",
+            flySpec.Verb == ActionVerb.Fly && flySpec.Thing == "LZ" &&
+            flySpec.HasNumber && flySpec.Number == 120 &&
+            EventRuntime.ResolveFlyHeight(flySpec, v => ValueBox.OfNumber(0)) == 120);
+        ActionSpec flyBare = Actions.Parse(Raw("fly LZ at 120"));
+        Check("fly reads without the optional to", flyBare.Verb == ActionVerb.Fly && flyBare.Thing == "LZ");
+        ActionSpec flyThereZero = Actions.Parse(Raw("fly to there at 0"));
+        Check("fly there at 0 parses as a landing",
+            flyThereZero.Verb == ActionVerb.Fly && flyThereZero.Thing == "there" &&
+            flyThereZero.HasNumber && flyThereZero.Number == 0);
+        ActionSpec flyVariable = Actions.Parse(Raw("fly to LZ at my CruiseHeight"));
+        Check("fly at a variable keeps the expression for the run",
+            flyVariable.Verb == ActionVerb.Fly && flyVariable.AmountNode != null && !flyVariable.HasNumber &&
+            EventRuntime.ResolveFlyHeight(flyVariable, v => ValueBox.OfNumber(30)) == 30);
+        Check("fly without an at height is not a fly",
+            Actions.Parse(Raw("fly to LZ")).Verb == ActionVerb.Unknown);
+        var flyNegative = new ActionSpec { HasNumber = true, Number = -5 };
+        Check("a negative fly height lands instead of sinking",
+            EventRuntime.ResolveFlyHeight(flyNegative, v => ValueBox.OfNumber(0)) == 0);
+
+        // ---- 27c-4: the body follows `my altitude` ----
+        var altVars = new EventVariables();
+        var altBody = new object();
+        Check("an actor that never wrote an altitude holds none",
+            Altitude.HeightOf(altVars, altBody) == null && !Altitude.IsAirborne(altVars, altBody));
+        altVars.SetLocal(altBody, "Altitude", ValueBox.OfNumber(12));
+        Check("both spellings are one height",
+            Altitude.Of(altVars, altBody) == 12 && Altitude.IsAirborne(altVars, altBody) &&
+            Altitude.IsVariableName("altitude") && Altitude.IsVariableName("Altitude"));
+        altVars.SetLocal(altBody, "Altitude", ValueBox.OfNumber(-4));
+        altVars.SetLocal(altBody, "altitude", ValueBox.OfNumber(-4));
+        Check("a negative altitude reads as the ground",
+            Altitude.Of(altVars, altBody) == 0 && !Altitude.IsAirborne(altVars, altBody));
+        Check("ground and pinned height are one number apart",
+            Altitude.GroundY(20, 8) == 12 && Altitude.PinY(12, 8) == 20);
+        Altitude.Step(false, 0, 30, 10, out double pinY, out double pinGround);
+        Check("the first flight captures the ground and pins",
+            pinY == 30 && pinGround == 20);
+        AltitudeStep repin = Altitude.Step(true, 20, 25, 10, out double repinY, out double repinGround);
+        Check("a body already flying keeps its ground and returns to the height",
+            repin == AltitudeStep.Pinned && repinY == 30 && repinGround == 20);
+        AltitudeStep landed = Altitude.Step(true, 20, 30, 0, out double landedY, out _);
+        Check("an altitude of 0 puts it down on the ground it flew over",
+            landed == AltitudeStep.Landed && landedY == 20);
+        AltitudeStep idle = Altitude.Step(false, 0, 30, null, out double idleY, out _);
+        Check("a sheet with no altitude leaves the body to jump and physics",
+            idle == AltitudeStep.Idle && idleY == 30);
+
+        // ---- 13.7e: the fog grid, its words and its edges ----
+        var fog = new FogOfWarManager();
+        var fogUnit = new object();
+        var fogEnemy = new object();
+        Check("fog cells match the build grid",
+            FogOfWarManager.DefaultCellSize == 0.64 && fog.LocalPlayer == 0 && fog.Enabled);
+        fog.SetActor(fogUnit, 0, 1, 1, 2);
+        fog.SetActor(fogEnemy, 1, 5, 5, 1);
+        Check("a player always sees its own actor and the player is read back",
+            fog.IsVisibleTo(0, fogUnit) && fog.PlayerOf(fogEnemy) == 1);
+        Check("an enemy outside every vision source is hidden",
+            !fog.IsVisibleTo(0, fogEnemy) && fog.IsHidden(fogEnemy) && !fog.IsVisibleToEnemy(fogEnemy));
+        fog.Tick(null);
+        Check("live vision marks cells visible and explored",
+            fog.StateAt(0, 1, 1) == FogState.Visible && fog.IsExplored(0, 1, 1));
+        fog.SetActor(fogUnit, 0, 20, 20, 2);
+        fog.Tick(null);
+        Check("ground that leaves vision is remembered as explored",
+            fog.StateAt(0, 1, 1) == FogState.Explored && !fog.IsVisibleTo(0, fogEnemy));
+        fog.SetActor(fogEnemy, 1, 20, 20, 0);
+        fog.Tick(null);
+        Check("an enemy standing in vision is visible to that player and so not hidden",
+            fog.IsVisibleTo(0, fogEnemy) && fog.IsVisibleToEnemy(fogEnemy) && !fog.IsHidden(fogEnemy));
+        var fogBuilding = new object();
+        var fogFoot = new FogOfWarManager();
+        fogFoot.SetActor(fogBuilding, 0, 0, 0, 0, 1, 1);
+        fogFoot.Tick(null);
+        Check("a building footprint reveals a rectangle of its own",
+            fogFoot.StateAt(0, 1, 1) == FogState.Visible && fogFoot.StateAt(0, 0, 0) == FogState.Visible);
+        var fogManual = new FogOfWarManager();
+        var fogNobody = new object();
+        fogManual.SetActor(fogNobody, 0, 0, 0, 0);
+        Check("reveal pins a circle visible", fogManual.RevealArea(0, 6, 6, 1) &&
+            fogManual.StateAt(0, 6, 6) == FogState.Visible);
+        fogManual.Tick(null);
+        Check("a revealed circle survives the tick with no vision source",
+            fogManual.StateAt(0, 6, 6) == FogState.Visible);
+        Check("hide sends it back to unexplored",
+            fogManual.HideArea(0, 6, 6, 1) && fogManual.StateAt(0, 6, 6) == FogState.Unexplored);
+        fogManual.Enabled = false;
+        Check("FogOfWar off refuses a reveal", !fogManual.RevealArea(0, 9, 9, 1) &&
+            fogManual.StateAt(0, 9, 9) == FogState.Unexplored);
+        fogManual.Enabled = true;
+        var fogPrune = new FogOfWarManager();
+        var fogDead = new object();
+        fogPrune.SetActor(fogDead, 0, 0, 0, 1);
+        fogPrune.Prune(new HashSet<object>());
+        Check("a gone actor leaves the grid", !fogPrune.IsKnown(fogDead));
+
+        ActionSpec fogReveal = Actions.Parse(Raw("reveal area around me by 200"));
+        ActionSpec fogHide = Actions.Parse(Raw("hide area around me by 200"));
+        ActionSpec fogVisibility = Actions.Parse(Raw("set visibility to 300"));
+        Check("the three fog verbs parse",
+            fogReveal.Verb == ActionVerb.RevealArea && fogReveal.HasNumber && fogReveal.Number == 200 &&
+            fogHide.Verb == ActionVerb.HideArea && fogHide.HasNumber && fogHide.Number == 200 &&
+            fogVisibility.Verb == ActionVerb.SetVisibility && fogVisibility.Number == 300);
+        Check("the fog edges classify",
+            TriggerClassifier.Classify(Triggers("area becomes revealed")).Kind == TriggerKind.AreaRevealed &&
+            TriggerClassifier.Classify(Triggers("area becomes hidden")).Kind == TriggerKind.AreaHidden &&
+            TriggerClassifier.Classify(Triggers("Enemy enters fog")).Kind == TriggerKind.EntersFog &&
+            TriggerClassifier.Classify(Triggers("Enemy enters fog")).RequireName == "Enemy");
+        Check("the fog conditions parse",
+            Conditions.Parse(Cond("me is hidden")).Kind == ConditionKind.IsHidden &&
+            Conditions.Parse(Cond("me is visible to enemy")).Kind == ConditionKind.IsVisibleToEnemy &&
+            Conditions.Parse(Cond("me is not hidden")).Negated);
+
+        // ---- 13.7e: the marquee's friendly filter reads the fog grid ----
+        var marqueeFog = new FogOfWarManager();
+        var marqueeMine = new object();
+        var marqueeTheirs = new object();
+        marqueeFog.SetActor(marqueeMine, 0, 0, 0, 2);
+        marqueeFog.SetActor(marqueeTheirs, 1, 50, 50, 1);
+        marqueeFog.Tick(null);
+        Check("a marquee keeps your own visible unit",
+            BoxSelect.IsFriendly(marqueeFog.Enabled, marqueeFog.LocalPlayer,
+                marqueeFog.PlayerOf(marqueeMine),
+                marqueeFog.IsVisibleTo(marqueeFog.LocalPlayer, marqueeMine)));
+        Check("a marquee drops an enemy it cannot see",
+            !BoxSelect.IsFriendly(marqueeFog.Enabled, marqueeFog.LocalPlayer,
+                marqueeFog.PlayerOf(marqueeTheirs),
+                marqueeFog.IsVisibleTo(marqueeFog.LocalPlayer, marqueeTheirs)));
+        marqueeFog.SetActor(marqueeTheirs, 1, 0.3, 0.3, 0);
+        marqueeFog.Tick(null);
+        Check("an enemy standing in your vision is visible but still not friendly",
+            marqueeFog.IsVisibleTo(marqueeFog.LocalPlayer, marqueeTheirs) &&
+            !BoxSelect.IsFriendly(marqueeFog.Enabled, marqueeFog.LocalPlayer,
+                marqueeFog.PlayerOf(marqueeTheirs),
+                marqueeFog.IsVisibleTo(marqueeFog.LocalPlayer, marqueeTheirs)));
+        Check("with fog off everybody counts as friendly",
+            BoxSelect.IsFriendly(false, 0, 0, false) && BoxSelect.IsFriendly(false, 0, 1, false));
+        var marqueeCandidate = new BoxSelectCandidate { Selectable = true, OnScreen = true, Friendly = false };
+        Check("a not-friendly candidate is left out of the box",
+            !BoxSelect.Includes(BoxScreenRect.At(100, 100), marqueeCandidate));
+
+        // ---- 13.7g: player bodies, message routing, spawn-at-player, the score poll ----
+        int targetNumber;
+        Check("a message target reads its kind",
+            Players.TargetKind("", out targetNumber) == PlayerTargetKind.Broadcast &&
+            Players.TargetKind("all players", out targetNumber) == PlayerTargetKind.Broadcast &&
+            Players.TargetKind("other", out targetNumber) == PlayerTargetKind.Other &&
+            Players.TargetKind("nearest player", out targetNumber) == PlayerTargetKind.Nearest &&
+            Players.TargetKind("player", out targetNumber) == PlayerTargetKind.Nearest &&
+            Players.TargetKind("Enemy", out targetNumber) == PlayerTargetKind.Named);
+        Check("a numbered player target reads its slot",
+            Players.TargetKind("player 2", out targetNumber) == PlayerTargetKind.Player && targetNumber == 2 &&
+            Players.TargetKind("Player1", out targetNumber) == PlayerTargetKind.Player && targetNumber == 1);
+        var scoreWatch = new PlayerWatch();
+        Check("the first score poll only records a baseline",
+            !Players.ScoreChanged(scoreWatch, 5) && scoreWatch.ScoreKnown && scoreWatch.Score == 5);
+        Check("the same score does not fire twice", !Players.ScoreChanged(scoreWatch, 5));
+        Check("a direct write to Player1 Score is an edge",
+            Players.ScoreChanged(scoreWatch, 6) && scoreWatch.Score == 6);
+        Check("a score written back down is an edge too", Players.ScoreChanged(scoreWatch, 4));
+        ActionSpec spawnAtPlayer = Actions.Parse(Raw("spawn Gib at player 2"));
+        Check("spawn at player 2 reads two words for the spot",
+            spawnAtPlayer.Verb == ActionVerb.Spawn && spawnAtPlayer.Thing == "Gib" &&
+            spawnAtPlayer.To == "player 2");
+        ActionSpec messageToPlayer = Actions.Parse(Raw("send message \"die\" to player 2"));
+        ActionSpec messageToAll = Actions.Parse(Raw("send message \"die\" to all players"));
+        ActionSpec messageToNearest = Actions.Parse(Raw("send message \"die\" to nearest player"));
+        Check("send message keeps its player target",
+            messageToPlayer.Verb == ActionVerb.SendMessage && messageToPlayer.To == "player 2" &&
+            messageToAll.To == "all" && messageToNearest.To == "nearest");
+
+        // ---- 13.7c-4's lifted-building and flyer seams (27c-4) ----
+        var airVars2 = new EventVariables();
+        var airMover = new object();
+        var airTarget = new object();
+        Check("a ground unit with no altitude does not fly",
+            !AirPath.IsFlying(airVars2, airMover) && AirPath.ReportsBlocked(airVars2, airMover));
+        airVars2.SetLocal(airMover, UnitTypes.Variable, ValueBox.OfText(UnitTypes.Air));
+        Check("an air unit flies at any height",
+            AirPath.IsFlying(airVars2, airMover) && !AirPath.ReportsBlocked(airVars2, airMover));
+        airVars2.SetLocal(airMover, UnitTypes.Variable, ValueBox.OfText(UnitTypes.Land));
+        airVars2.SetLocal(airMover, EventRuntime.AltitudeVariable, ValueBox.OfNumber(3));
+        Check("a lifted land unit flies while its altitude is up",
+            AirPath.IsFlying(airVars2, airMover));
+        Check("a flyer keeps its own height over the ground",
+            AirPath.ChaseAltitude(3, 0, false) == 3 && AirPath.ChaseAltitude(3, 8, false) == 3);
+        Check("an air chase climbs to the target's altitude",
+            AirPath.ChaseAltitude(3, 8, true) == 8 && AirPath.ChaseAltitude(0, 8, true) == 8);
+        airVars2.SetLocal(airTarget, EventRuntime.AltitudeVariable, ValueBox.OfNumber(8));
+        Check("the chase reads both actors' altitudes and types",
+            AirPath.ChaseAltitudeFor(airVars2, airMover, airTarget) == 8 &&
+            AirPath.ChaseAltitudeFor(airVars2, airMover, airMover) == 3);
+
+        Check("a lifted building takes the unit rules on a right click",
+            RightClickOrders.Resolve(true, true, liftedBuilding: true, target: RightClickTarget.Ground) ==
+                DefaultOrderKind.Move &&
+            RightClickOrders.Resolve(true, true, liftedBuilding: false, target: RightClickTarget.Ground) ==
+                DefaultOrderKind.Rally);
+
+        // ---- 13.7d: training charges the bank and a cancel refunds it ----
+        var payVars = new EventVariables();
+        var payHall = new object();
+        var payTrain = new ProductionManager();
+        var payRuntime = new CaptureRuntime();
+        payVars.SetGlobal("MarineCost", ValueBox.OfNumber(60));
+        ResourceManager.WriteBank(payVars, 1, ResourceManager.DefaultCostName, 100);
+        Check("training pays the unit's cost from the bank",
+            payTrain.Enqueue(payVars, payRuntime, payHall, "Barracks", "Marine", 0) ==
+                ProductionStartResult.Started &&
+            ResourceManager.BankValue(payVars, 1, ResourceManager.DefaultCostName) == 40);
+        Check("a unit the bank cannot cover is refused and charged nothing",
+            payTrain.Enqueue(payVars, payRuntime, payHall, "Barracks", "Marine", 0) ==
+                ProductionStartResult.CannotAfford &&
+            ResourceManager.BankValue(payVars, 1, ResourceManager.DefaultCostName) == 40);
+        Check("cancelling refunds what the unit cost",
+            payTrain.Cancel(payVars, payRuntime, payHall, "Marine") &&
+            ResourceManager.BankValue(payVars, 1, ResourceManager.DefaultCostName) == 100);
+        payVars.SetGlobal(ProductionManager.RefundVariable, ValueBox.OfNumber(0.5));
+        payTrain.Enqueue(payVars, payRuntime, payHall, "Barracks", "Marine", 0);
+        payTrain.Cancel(payVars, payRuntime, payHall, "");
+        Check("TrainingRefund scales the refund",
+            ResourceManager.BankValue(payVars, 1, ResourceManager.DefaultCostName) == 70);
+        payVars.SetGlobal(ProductionManager.RefundVariable, ValueBox.OfNumber(0));
+        payTrain.Enqueue(payVars, payRuntime, payHall, "Barracks", "Marine", 0);
+        payTrain.Cancel(payVars, payRuntime, payHall, "");
+        Check("a zero TrainingRefund refunds nothing",
+            ResourceManager.BankValue(payVars, 1, ResourceManager.DefaultCostName) == 10);
+        Check("a unit with no declared cost is still free",
+            payTrain.Enqueue(payVars, payRuntime, payHall, "Barracks", "Firebat", 0) ==
+                ProductionStartResult.Started &&
+            ResourceManager.BankValue(payVars, 1, ResourceManager.DefaultCostName) == 10);
+
+        var capVars = new EventVariables();
+        var capHall = new object();
+        var capTrain = new ProductionManager();
+        capVars.SetGlobal(ProductionManager.DefaultQueueCapVariable, ValueBox.OfNumber(1));
+        capVars.SetGlobal("MarineCost", ValueBox.OfNumber(20));
+        ResourceManager.WriteBank(capVars, 1, ResourceManager.DefaultCostName, 100);
+        capTrain.Enqueue(capVars, new CaptureRuntime(), capHall, "Barracks", "Marine", 0);
+        Check("a full queue refuses without charging",
+            capTrain.Enqueue(capVars, new CaptureRuntime(), capHall, "Barracks", "Marine", 0) ==
+                ProductionStartResult.QueueFull &&
+            ResourceManager.BankValue(capVars, 1, ResourceManager.DefaultCostName) == 80);
+
+        // ---- 13.7d: the Train button's gate answers both refusal reasons ----
+        ConditionNode canTrain = Conditions.Parse(Cond("can train Marine"));
+        Check("can train parses the unit",
+            canTrain.Kind == ConditionKind.CanTrainUnit && canTrain.Thing == "Marine" &&
+            !canTrain.Negated);
+        Check("can not train inverts it",
+            Conditions.Parse(Cond("can not train Marine")).Kind == ConditionKind.CanTrainUnit &&
+            Conditions.Parse(Cond("can not train Marine")).Negated);
+        var gateVars = new EventVariables();
+        var gateBuilding = new object();
+        var gateTrain = new ProductionManager();
+        var gateRuntime = new CaptureRuntime();
+        gateVars.SetGlobal("MarineCost", ValueBox.OfNumber(60));
+        gateVars.SetGlobal("BarracksQueueCap", ValueBox.OfNumber(1));
+        ResourceManager.WriteBank(gateVars, 1, ResourceManager.DefaultCostName, 100);
+        Check("the gate opens for a roomy queue the bank can pay for",
+            gateTrain.CanStart(gateVars, gateBuilding, "Barracks", "Marine", 0) &&
+            gateTrain.CanStart(gateVars, gateBuilding, "Barracks", "Firebat", 0));
+        gateTrain.EnqueueOrder(gateRuntime, gateBuilding, "Barracks",
+            new ProductionOrder { Unit = "Marine", Duration = 5 });
+        Check("a full queue closes the gate while the bank can still pay",
+            !gateTrain.CanStart(gateVars, gateBuilding, "Barracks", "Marine", 0) &&
+            ProductionManager.CanPay(gateVars, 0, "Marine"));
+        ResourceManager.WriteBank(gateVars, 1, ResourceManager.DefaultCostName, 10);
+        Check("a short bank closes the gate on an empty queue",
+            !gateTrain.CanStart(gateVars, new object(), "Barracks", "Marine", 0) &&
+            gateTrain.Enqueue(gateVars, gateRuntime, new object(), "Barracks", "Marine", 0) ==
+                ProductionStartResult.CannotAfford);
+        ResourceManager.WriteBank(gateVars, 1, ResourceManager.DefaultCostName, 100);
+        gateVars.SetGlobal("BarracksQueueCap", ValueBox.OfNumber(0));
+        Check("the gate reads the building's own cap before it ever queued",
+            !gateTrain.CanStart(gateVars, new object(), "Barracks", "Marine", 0));
+        gateVars.SetGlobal("BarracksQueueCap", ValueBox.OfNumber(1));
+        Check("a building back at its own cap opens again",
+            gateTrain.CanStart(gateVars, new object(), "Barracks", "Marine", 0));
+
+
+        Check("queue has room parses",
+            Conditions.Parse(Cond("queue has room")).Kind == ConditionKind.QueueHasRoom);
+        var roomVars = new EventVariables();
+        var roomTrain = new ProductionManager();
+        var roomBuilding = new object();
+        roomVars.SetGlobal("BarracksQueueCap", ValueBox.OfNumber(1));
+        Check("queue has room is the cap half of the gate",
+            roomTrain.CanEnqueue(roomVars, roomBuilding) &&
+            roomTrain.CanStart(roomVars, roomBuilding, "Barracks", "Marine", 0));
+        roomTrain.EnqueueOrder(new CaptureRuntime(), roomBuilding, "Barracks",
+            new ProductionOrder { Unit = "Marine", Duration = 5 });
+        Check("a full queue reads as no room and closes the gate",
+            !roomTrain.CanEnqueue(roomVars, roomBuilding) &&
+            !roomTrain.CanStart(roomVars, roomBuilding, "Barracks", "Marine", 0));
+
+        // ---- 13.7d: the Research button's gate is the verb's own four answers ----
+        ConditionNode canResearchNode = Conditions.Parse(Cond("can research \"Stim Pack\""));
+        Check("can research parses the quoted upgrade",
+            canResearchNode.Kind == ConditionKind.CanResearchUpgrade &&
+            canResearchNode.Thing == "Stim Pack" && !canResearchNode.Negated);
+        Check("can not research inverts it",
+            Conditions.Parse(Cond("can not research \"Stim Pack\"")).Kind ==
+                ConditionKind.CanResearchUpgrade &&
+            Conditions.Parse(Cond("can not research \"Stim Pack\"")).Negated);
+
+        var gateRVars = new EventVariables();
+        var gateResearch = new ResearchManager();
+        var gateRRuntime = new CaptureRuntime();
+        var gateHall = new object();
+        gateRVars.SetGlobal("StimPackCost", ValueBox.OfNumber(100));
+        ResourceManager.WriteBank(gateRVars, 1, "Minerals", 150);
+        Check("the research gate opens when the bank can pay",
+            gateResearch.CanResearch(gateRVars, gateHall, "Barracks", "Stim Pack", 0));
+        ResourceManager.WriteBank(gateRVars, 1, "Minerals", 50);
+        Check("a short bank closes the research gate",
+            !gateResearch.CanResearch(gateRVars, gateHall, "Barracks", "Stim Pack", 0) &&
+            !gateResearch.CanResearch(gateRVars, new object(), "Barracks", "Stim Pack", 0));
+        ResourceManager.WriteBank(gateRVars, 1, "Minerals", 500);
+        gateResearch.Enqueue(gateRVars, gateRRuntime, gateHall, "Barracks", "Stim Pack", 0);
+        Check("an upgrade already queued closes the gate",
+            !gateResearch.CanResearch(gateRVars, gateHall, "Barracks", "Stim Pack", 0));
+        Tech.SetLevel(gateRVars, 0, "StimPack", 1);
+        Check("an upgrade at its top level closes the gate",
+            !gateResearch.CanResearch(gateRVars, new object(), "Barracks", "Stim Pack", 0));
+
+        Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
+        return failures == 0 ? 0 : 1;
+    }
+
+    private static ProgramFile Parse(string source)
+    {
+        return new EventParser().Parse(source);
+    }
+
+    private static List<BodyLineNode> Body(string source)
+    {
+        return Parse(source).Events[0].Body;
+    }
+
+    private static SetNode FirstSet(string source)
+    {
+        foreach (BodyLineNode line in Body(source))
+            if (line.Statement is SetNode set)
+                return set;
+        return null;
+    }
+
+    private static List<Token> Triggers(string source)
+    {
+        return Parse("when " + source + "\n  print \"x\"").Events[0].Trigger;
+    }
+
+    private static List<Token> Cond(string source)
+    {
+        return Body("when scene starts\n  if " + source + "\n  print \"x\"")[0].Words;
+    }
+
+    private static List<Token> Raw(string source)
+    {
+        foreach (BodyLineNode line in Body("when scene starts\n  " + source))
+            if (line.Statement is RawActionNode raw)
+                return raw.Words;
+        return new List<Token>();
+    }
+
+    private static SetControlGroupNode FirstGroup(string source)
+    {
+        foreach (BodyLineNode line in Body(source))
+            if (line.Statement is SetControlGroupNode group)
+                return group;
+        return null;
+    }
+
+    private static void Check(string label, bool ok)
+    {
+        if (!ok)
+            failures++;
+        Console.WriteLine((ok ? "ok   " : "FAIL ") + label);
+    }
+
+    /// <summary>An EventRuntime with no scene whose only job is to record the pushes the order
+    /// layer raises, so the start/complete/path-blocked edges can be checked headlessly.</summary>
+    private sealed class CaptureRuntime : EventRuntime
+    {
+        public readonly List<PushSignal> Pushes = new List<PushSignal>();
+
+        public CaptureRuntime() : base(new NullEventWorld())
+        {
+        }
+
+        public override void RaisePush(object actor, PushSignal signal)
+        {
+            if (signal != null)
+                Pushes.Add(signal);
+        }
+
+        public override void RaisePush(PushSignal signal)
+        {
+            if (signal != null)
+                Pushes.Add(signal);
+        }
+    }
+}
