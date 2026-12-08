@@ -14,8 +14,9 @@ using Game;
 /// <b>Why the counters need this file.</b> <c>Player1 Score</c> is two words that must become one
 /// global; without <see cref="TryReadVariableName"/> the parser stopped after <c>Player1</c> and the
 /// rest of the line was a parse error, so a sheet could neither read nor write a score. Flax's
-/// <c>PlayerWatch</c> (the per-tick score poll) is not ported: the trigger watches the runtime's own
-/// counter, which <c>player &lt;n&gt; kills player &lt;m&gt;</c> updates.
+/// <c>PlayerWatch</c> (the per-tick score poll) is ported too: the runtime reads
+/// <c>Player&lt;n&gt; Score</c> every tick, so a sheet that writes the global directly raises
+/// <c>when player &lt;n&gt; score changes</c> instead of only the kills action doing it.
 /// </summary>
 public static class Players
 {
@@ -110,6 +111,43 @@ public static class Players
                string.Equals(trimmed, NearestGroup, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Reads a message target: the empty target and <c>all players</c> broadcast, <c>other</c> is the
+    /// trigger's actor, <c>player</c> / <c>nearest player</c> is the closest one, and
+    /// <c>player &lt;n&gt;</c> / <c>Player&lt;n&gt;</c> is one slot (<paramref name="number"/>).
+    /// </summary>
+    public static PlayerTargetKind TargetKind(string target, out int number)
+    {
+        number = 0;
+        if (string.IsNullOrWhiteSpace(target))
+            return PlayerTargetKind.Broadcast;
+        string trimmed = target.Trim();
+        if (string.Equals(trimmed, "all", StringComparison.OrdinalIgnoreCase) || IsAllReference(trimmed))
+            return PlayerTargetKind.Broadcast;
+        if (string.Equals(trimmed, "other", StringComparison.OrdinalIgnoreCase))
+            return PlayerTargetKind.Other;
+        if (IsNearestReference(trimmed))
+            return PlayerTargetKind.Nearest;
+        if (TryReadNumber(trimmed, out number))
+            return PlayerTargetKind.Player;
+        return PlayerTargetKind.Named;
+    }
+
+    /// <summary>
+    /// True when <c>Player&lt;n&gt; Score</c> moved since the last poll, remembering the new value
+    /// (Flax's <c>TickPlayers</c> score edge). The first poll only records the baseline, so a scene
+    /// that starts with a score does not fire a change on load.
+    /// </summary>
+    public static bool ScoreChanged(PlayerWatch watch, double score)
+    {
+        if (watch == null)
+            return false;
+        bool changed = watch.ScoreKnown && score != watch.Score;
+        watch.Score = score;
+        watch.ScoreKnown = true;
+        return changed;
+    }
+
     /// <summary>True for <c>all players</c> — the broadcast target of <c>send message</c>.</summary>
     public static bool IsAllReference(string name)
     {
@@ -179,4 +217,29 @@ public static class Players
             return;
         }
     }
+}
+
+/// <summary>What a <c>send message … to &lt;target&gt;</c> names, in Flax's target words.</summary>
+public enum PlayerTargetKind
+{
+    /// <summary>Nobody in particular: <c>to all players</c> (and a bare <c>to all</c>).</summary>
+    Broadcast,
+    /// <summary>The actor the trigger matched (<c>to other</c>).</summary>
+    Other,
+    /// <summary><c>to player</c> / <c>to nearest player</c> — whichever player is closest.</summary>
+    Nearest,
+    /// <summary><c>to player 2</c> / <c>to Player2</c> — one numbered slot.</summary>
+    Player,
+    /// <summary>An actor name, which the world resolves.</summary>
+    Named,
+}
+
+/// <summary>What the runtime remembers about one player between ticks, so a score change is an
+/// edge instead of a per-frame value (Flax <c>Runtime/Players.cs</c>).</summary>
+public class PlayerWatch
+{
+    public bool Initialized;
+    public bool Alive;
+    public bool ScoreKnown;
+    public double Score;
 }

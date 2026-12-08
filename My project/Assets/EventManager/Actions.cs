@@ -256,6 +256,14 @@ public static class Actions
         {
             if (IsWord(words, index, "at"))
             {
+                // `spawn Gib at player 2` — two words for the spot, not one (13.7g), so the target
+                // parses as `player 2` instead of the bare word `player`.
+                if (IsWord(words, index + 1, "player") && IsNumber(words, index + 2))
+                {
+                    spec.To = "player " + words[index + 2].Text;
+                    index += 3;
+                    continue;
+                }
                 string spot = ReadQualifiedThing(words, index + 1, out int spotUsed);
                 if (spot != null)
                 {

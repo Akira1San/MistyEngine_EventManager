@@ -337,6 +337,8 @@ public partial class EventRuntime
     }
 
     private static readonly Dictionary<int, PlayerState> players = new Dictionary<int, PlayerState>();
+    /// <summary>Flax's per-player poll state, so a score change is an edge (13.7g).</summary>
+    private static readonly Dictionary<int, PlayerWatch> playerWatches = new Dictionary<int, PlayerWatch>();
     private static int allPlayersDeadVersion;
 
     private static PlayerState Player(int id)
@@ -384,6 +386,63 @@ public partial class EventRuntime
     {
         PlayerState ps;
         return players.TryGetValue(id, out ps) ? ps.Actor : null;
+    }
+
+    /// <summary>
+    /// Gives each player slot its body (13.7g): the live sheet whose actor is named
+    /// <c>Player&lt;n&gt;</c> is that player, which is Flax's <c>FindPlayer</c> rule. Without this
+    /// `player 2 is near me`, `send message … to player 2` and `spawn Gib at player 2` had no actor
+    /// to resolve and quietly fell back to a broadcast. A slot whose actor left the scene is
+    /// cleared, so a dead player stops answering.
+    /// </summary>
+    private void BindPlayerActors()
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
+            string name = World.NameOf(sheet.Actor);
+            for (int number = 1; number <= Players.MaxPlayers; number++)
+            {
+                if (string.Equals(name, Players.ActorName(number), StringComparison.OrdinalIgnoreCase))
+                    Player(number).Actor = sheet.Actor;
+            }
+        }
+        for (int number = 1; number <= Players.MaxPlayers; number++)
+        {
+            PlayerState ps = Player(number);
+            if (ps.Actor != null && !Alive(SheetForActor(ps.Actor)))
+                ps.Actor = null;
+        }
+    }
+
+    /// <summary>
+    /// One tick of the player slots (Flax's <c>TickPlayers</c>): bind the bodies, then read
+    /// <c>Player&lt;n&gt; Score</c> and hand a moved counter to the runtime's own score, which is
+    /// what the polled <c>when player &lt;n&gt; score changes</c> compares against. A sheet that
+    /// writes the global directly therefore raises the edge, not only the kills action.
+    /// </summary>
+    private void TickPlayers()
+    {
+        BindPlayerActors();
+        EventVariables controller = sheetsControllerVariables;
+        for (int number = 1; number <= Players.MaxPlayers; number++)
+        {
+            PlayerState ps = Player(number);
+            if (!playerWatches.TryGetValue(number, out PlayerWatch watch))
+            {
+                watch = new PlayerWatch();
+                playerWatches[number] = watch;
+            }
+            double score = Players.Read(controller, number, "Score");
+            bool first = !watch.ScoreKnown;
+            bool changed = Players.ScoreChanged(watch, score);
+            if (first || changed)
+                ps.Score = (int)score;
+            watch.Alive = ps.Actor != null && !ps.Dead;
+            watch.Initialized = true;
+        }
     }
 
     public static bool PlayerNear(int id, Vector3 listener, float dist)
@@ -503,6 +562,10 @@ public partial class EventRuntime
         // raised before the pushes are drained, so a sheet answers `when area becomes revealed` on
         // the frame the vision moved.
         TickFog();
+
+        // Player slots (13.7g): each `Player1` / `Player2` sheet actor is bound to its slot and
+        // `Player<n> Score` is polled, so `when player 2 score changes` answers a direct write too.
+        TickPlayers();
 
         Runner.Tick(this);
         PollChoiceKeys();
@@ -2171,44 +2234,66 @@ public partial class EventRuntime
         }
     }
 
-    private string ResolveMessageTarget(EventContext context, string to)
+    /// <summary>
+    /// Resolves a `send message … to <target>` into the sheet name to deliver to, or false when the
+    /// target names a player with no body — a private message must not fall through to a broadcast
+    /// (13.7g). An empty target means "everyone", which is also how `to all players` reads.
+    /// </summary>
+    private bool TryResolveMessageTarget(EventContext context, string to, out string toName)
     {
-        if (string.IsNullOrEmpty(to) || to == "all")
-            return "";
-        if (to == "other")
+        toName = "";
+        switch (Players.TargetKind(to, out int number))
         {
-            // `send message "damage" to other` — the actor the trigger matched, so a touch or a
-            // sighting can answer whoever it was without naming them (Task 38g).
-            return context.Other != null ? World.NameOf(context.Other) : "";
-        }
-        if (to == "nearest")
-        {
-            GameObject nearest = null;
-            float best = float.MaxValue;
-            Vector3 me = context.Me != null ? context.Me.transform.position : Vector3.zero;
-            foreach (var ps in players.Values)
+            case PlayerTargetKind.Broadcast:
+                return true;
+            case PlayerTargetKind.Other:
+                // `send message "damage" to other` — the actor the trigger matched, so a touch or a
+                // sighting can answer whoever it was without naming them (Task 38g).
+                toName = context.Other != null ? World.NameOf(context.Other) : "";
+                return true;
+            case PlayerTargetKind.Nearest:
             {
-                if (ps.Actor == null || ps.Actor == context.Me)
-                    continue;
-                float d = (ps.Actor.transform.position - me).magnitude;
-                if (d < best)
+                GameObject nearest = null;
+                float best = float.MaxValue;
+                Vector3 me = context.Me != null ? context.Me.transform.position : Vector3.zero;
+                for (int id = 1; id <= Players.MaxPlayers; id++)
                 {
-                    best = d;
-                    nearest = ps.Actor;
+                    GameObject actor = PlayerActor(id);
+                    if (actor == null || actor == context.Me)
+                        continue;
+                    float d = (actor.transform.position - me).magnitude;
+                    if (d < best)
+                    {
+                        best = d;
+                        nearest = actor;
+                    }
                 }
+                if (nearest == null)
+                {
+                    if (warnedActions.Add("message-nearest"))
+                        Debug.Log("EventRuntime: `send message … to nearest player` found no other player in the scene, so nothing was sent.");
+                    return false;
+                }
+                toName = nearest.name;
+                return true;
             }
-            return nearest != null ? nearest.name : "";
-        }
-        if (to.StartsWith("player ", System.StringComparison.OrdinalIgnoreCase))
-        {
-            int id;
-            if (int.TryParse(to.Substring(7), out id))
+            case PlayerTargetKind.Player:
             {
-                GameObject actor = PlayerActor(id);
-                return actor != null ? actor.name : "";
+                GameObject actor = PlayerActor(number);
+                if (actor == null)
+                {
+                    if (warnedActions.Add("message-player:" + number))
+                        Debug.Log("EventRuntime: player " + number + " has no body in the scene (an actor named \"" +
+                                  Players.ActorName(number) + "\"), so nothing was sent.");
+                    return false;
+                }
+                toName = actor.name;
+                return true;
             }
+            default:
+                toName = to;
+                return true;
         }
-        return to;
     }
 
     public void PollKeyEdges()
@@ -3015,7 +3100,10 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.SendMessage:
-                SendMessage(spec.Thing, ResolveMessageTarget(context, spec.To), context.Me);
+                // A target that names one player with no body is nobody: a private message must
+                // not turn into a broadcast (13.7g).
+                if (TryResolveMessageTarget(context, spec.To, out string messageTarget))
+                    SendMessage(spec.Thing, messageTarget, context.Me);
                 break;
             case ActionVerb.PlaySound:
             {
@@ -3104,6 +3192,10 @@ public partial class EventRuntime
             case ActionVerb.PlayerJoins:
             {
                 PlayerState ps = Player((int)spec.Number);
+                // The sheet that declares a join is that player's body when the scene has no
+                // actor named `Player<n>` (13.7g).
+                if (ps.Actor == null && context.Me != null)
+                    ps.Actor = context.Me;
                 if (!ps.Joined)
                 {
                     ps.Joined = true;
@@ -4561,6 +4653,14 @@ public partial class EventRuntime
         if (name.StartsWith("nearest ", System.StringComparison.OrdinalIgnoreCase) &&
             string.Equals(name.Substring("nearest ".Length), "player", System.StringComparison.OrdinalIgnoreCase))
             return context.Runtime.NearestPlayer(context.Me);
+        // `spawn Gib at player 2` — the slot's body (13.7g), resolved before the scene lookup so a
+        // scene object that happens to be called "player 2" cannot win.
+        if (Players.TargetKind(name, out int playerNumber) == PlayerTargetKind.Player)
+        {
+            GameObject player = PlayerActor(playerNumber);
+            if (player != null)
+                return player;
+        }
         return context.Runtime.World.FindActor(name) as GameObject;
     }
 
