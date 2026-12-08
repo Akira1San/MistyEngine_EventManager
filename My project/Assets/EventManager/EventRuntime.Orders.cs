@@ -509,7 +509,7 @@ public partial class EventRuntime
                 targetSheet != null && RightClickOrders.IsResourceNode(targetSheet.Variables, target),
                 targetSheet != null && RightClickOrders.IsDeclaredEnemy(sheet.Variables, me,
                     targetSheet.Variables, target),
-                hidden: false);
+                hidden: target != null && IsFogHidden(me, target, samePlayer));
             DefaultOrderKind order = RightClickOrders.Resolve(
                 true, IsBuildingSheet(sheet), liftedBuilding: false, target: hit,
                 targetDamaged: targetSheet == null ||

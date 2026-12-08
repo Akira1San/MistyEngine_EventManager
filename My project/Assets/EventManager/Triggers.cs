@@ -215,6 +215,23 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "reload") && Is(words, 1, "completes"))
             return new TriggerDescriptor { Kind = TriggerKind.ReloadComplete };
 
+        // ---- RTS fog of war (13.7e, Flax Triggers.cs:505) ----
+        // `when area becomes revealed` / `when area becomes hidden` are the local player's vision
+        // edges; `when <unit> enters fog` names the unit that just left that vision. Read before
+        // the generic shapes so "area" and "fog" are never variables.
+        if (baseEnd == 3 && Is(words, 0, "area") && Is(words, 1, "becomes") &&
+            (Is(words, 2, "revealed") || Is(words, 2, "hidden")))
+            return new TriggerDescriptor
+            {
+                Kind = Is(words, 2, "revealed") ? TriggerKind.AreaRevealed : TriggerKind.AreaHidden,
+            };
+        if (baseEnd >= 3 && Is(words, baseEnd - 2, "enters") && Is(words, baseEnd - 1, "fog"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.EntersFog,
+                RequireName = Join(words, 0, baseEnd - 2),
+            };
+
         // ---- RTS construction and production (13.7d) ----
         // `when construction completes` / `when Barracks construction completes`;
         // `when Barracks finishes training Marine`; `when Barracks starts producing Marine`;

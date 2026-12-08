@@ -1,0 +1,24 @@
+when scene starts
+  set my Player to 0
+  set my VisionRadius to 3
+  set my Footprint to 1
+  print "fog test: player " + my Player + ", vision " + my VisionRadius
+  reveal area around me by 4
+  set visibility to 3
+  hide area around me by 1
+  print "fog test: revealed a 4 m circle, hid a 1 m one"
+
+when area becomes revealed
+  print "fog: local vision grew"
+
+when area becomes hidden
+  print "fog: local vision shrank"
+
+when me enters fog
+  print "fog: a unit left this player's vision"
+
+when every 2 seconds
+  if me is hidden
+    print "fog: nobody can see me"
+  if me is visible to enemy
+    print "fog: an enemy can see me"

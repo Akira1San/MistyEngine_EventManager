@@ -499,6 +499,11 @@ public partial class EventRuntime
         // keep their own Y. Before the pushes are drained, so a sheet sees the settled height.
         TickAltitude();
 
+        // Fog of war (13.7e): the vision grid is recomputed and its reveal / hide / enter-fog edges
+        // raised before the pushes are drained, so a sheet answers `when area becomes revealed` on
+        // the frame the vision moved.
+        TickFog();
+
         Runner.Tick(this);
         PollChoiceKeys();
         TickCursorArt();
@@ -1993,6 +1998,24 @@ public partial class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.AreaRevealed:
+            case TriggerKind.AreaHidden:
+                break;
+            case TriggerKind.EntersFog:
+            {
+                // `when me enters fog` is this sheet's own actor; anything else names a unit.
+                if (string.IsNullOrEmpty(trigger.RequireName))
+                    break;
+                if (string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!ReferenceEquals(sheet.Actor, signal.Other))
+                        return false;
+                    break;
+                }
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            }
             case TriggerKind.StateIs:
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
@@ -2761,6 +2784,15 @@ public partial class EventRuntime
                 break;
             case ActionVerb.Fly:
                 ExecuteFly(context, spec);
+                break;
+            case ActionVerb.RevealArea:
+                ExecuteRevealArea(context, spec);
+                break;
+            case ActionVerb.HideArea:
+                ExecuteHideArea(context, spec);
+                break;
+            case ActionVerb.SetVisibility:
+                ExecuteSetVisibility(context, spec);
                 break;
             case ActionVerb.Turn:
             {

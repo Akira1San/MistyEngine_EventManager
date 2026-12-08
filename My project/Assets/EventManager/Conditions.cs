@@ -60,6 +60,10 @@ public enum ConditionKind
     /// <summary>`enough Minerals for &lt;building&gt;` — one declared resource against that
     /// building's cost (13.7b).</summary>
     EnoughFor,
+    /// <summary>`me is hidden` — no other player can see this actor (13.7e).</summary>
+    IsHidden,
+    /// <summary>`me is visible to enemy` — at least one other player can see this actor (13.7e).</summary>
+    IsVisibleToEnemy,
 }
 
 public class ConditionNode
@@ -112,6 +116,7 @@ public static class Conditions
                 case "wandering": return ConditionKind.Wandering;
                 case "still": return ConditionKind.Still;
                 case "reloading": return ConditionKind.Reloading;
+                case "hidden": return ConditionKind.IsHidden;
                 default: return ConditionKind.Unknown;
             }
         }
@@ -119,6 +124,9 @@ public static class Conditions
             return ConditionKind.OnGround;
         if (count == 2 && words[from].Text == "touching" && words[from + 1].Text == "wall")
             return ConditionKind.TouchingWall;
+        if (count == 3 && words[from].Text == "visible" && words[from + 1].Text == "to" &&
+            words[from + 2].Text == "enemy")
+            return ConditionKind.IsVisibleToEnemy;
         return ConditionKind.Unknown;
     }
 
@@ -842,6 +850,16 @@ public static class Conditions
                 EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
                 bool affordable = ResourceManager.CanAfford(economy, node.Thing);
                 return node.Negated ? !affordable : affordable;
+            }
+            case ConditionKind.IsHidden:
+            case ConditionKind.IsVisibleToEnemy:
+            {
+                FogOfWarManager fog = context.Runtime != null ? context.Runtime.Fog : null;
+                object subject = ResolveSubject(node.Subject, context);
+                bool answer = fog != null && (node.Kind == ConditionKind.IsHidden
+                    ? fog.IsHidden(subject)
+                    : fog.IsVisibleToEnemy(subject));
+                return node.Negated ? !answer : answer;
             }
             case ConditionKind.EnoughFor:
             {

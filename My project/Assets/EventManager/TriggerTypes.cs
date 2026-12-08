@@ -104,6 +104,14 @@ public enum TriggerKind
     ResearchFinished,
     /// <summary>`when research queue is empty` — the last upgrade finished or was cancelled.</summary>
     ResearchQueueEmpty,
+    /// <summary>`when area becomes revealed` (13.7e) — a player's vision gained cells this tick.
+    /// Appended last so no saved enum value moves.</summary>
+    AreaRevealed,
+    /// <summary>`when area becomes hidden` — a player's vision lost cells this tick.</summary>
+    AreaHidden,
+    /// <summary>`when &lt;unit&gt; enters fog` — the local player lost sight of a unit, carrying its
+    /// name and the actor in `Other`.</summary>
+    EntersFog,
 }
 
 public class TriggerDescriptor

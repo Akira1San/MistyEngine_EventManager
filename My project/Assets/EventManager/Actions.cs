@@ -132,6 +132,12 @@ public enum ActionVerb
     Land,
     /// <summary>`fly to <place> at <n>` — set `my altitude` and fly the straight line there (27c-4).</summary>
     Fly,
+    /// <summary>`reveal area around me by <n>` — pins a fog circle visible (13.7e).</summary>
+    RevealArea,
+    /// <summary>`hide area around me by <n>` — sends a fog circle back to unexplored (13.7e).</summary>
+    HideArea,
+    /// <summary>`set visibility to <n>` — the actor's own vision radius (13.7e).</summary>
+    SetVisibility,
 }
 
 public class ActionSpec
@@ -983,8 +989,33 @@ public static class Actions
                 }
                 break;
 
+            case "reveal":
+            {
+                // `reveal area around me by 200` — RTS fog (13.7e, Flax ActionWords). The radius is
+                // the `by <n>`; `around <thing>` is accepted but the verb always reveals around the
+                // sheet's own actor, as Flax's did.
+                if (IsWord(words, 1, "area"))
+                {
+                    spec.Verb = ActionVerb.RevealArea;
+                    if (IsWord(words, 2, "around") && words.Count > 3)
+                        spec.To = words[3].Text;
+                    if (IsWord(words, 4, "by"))
+                        ReadAmount(words, 5, spec);
+                }
+                break;
+            }
+
             case "hide":
-                if (IsWord(words, 1, "text"))
+                if (IsWord(words, 1, "area"))
+                {
+                    // `hide area around me by 200` (13.7e).
+                    spec.Verb = ActionVerb.HideArea;
+                    if (IsWord(words, 2, "around") && words.Count > 3)
+                        spec.To = words[3].Text;
+                    if (IsWord(words, 4, "by"))
+                        ReadAmount(words, 5, spec);
+                }
+                else if (IsWord(words, 1, "text"))
                 {
                     spec.Verb = ActionVerb.HideText;
                 }
@@ -1480,6 +1511,13 @@ public static class Actions
                     // the pointer when the line runs.
                     spec.Verb = ActionVerb.SetRallyPoint;
                     spec.Thing = ReadQualifiedThing(words, 4, out int rallyUsed) ?? "";
+                    break;
+                }
+                if (IsWord(words, 1, "visibility") && IsWord(words, 2, "to"))
+                {
+                    // `set visibility to 300` — the actor's fog vision radius (13.7e).
+                    spec.Verb = ActionVerb.SetVisibility;
+                    ReadAmount(words, 3, spec);
                     break;
                 }
                 if (IsWord(words, 1, "light") && IsWord(words, 2, "intensity") && IsWord(words, 3, "to"))
