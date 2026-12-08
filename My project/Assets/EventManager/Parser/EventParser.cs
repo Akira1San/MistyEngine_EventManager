@@ -1296,6 +1296,30 @@ namespace Game
                 }
                 throw new ParseException("`my` needs a variable name right after it — like `my health`", t.Line);
             }
+            // `description of <thing>` — an item base's Description (Task 59b), read as one
+            // value like `my bag count of <thing>`: a bare item name, or `my <var>` for a
+            // dynamic name (inspect-on-click reads `description of my ClickedSlot`). The
+            // operand rides in the variable name after the prefix; EventContext.Read answers it.
+            if (t.Text == "description" && index + 1 < words.Count &&
+                words[index + 1].Type == TokenType.Word && words[index + 1].Text == "of")
+            {
+                if (index + 2 < words.Count && words[index + 2].Type == TokenType.Word &&
+                    words[index + 2].Text == "my")
+                {
+                    if (index + 3 >= words.Count || words[index + 3].Type != TokenType.Word)
+                        throw new ParseException(
+                            "`description of my` needs a variable name — like `description of my ClickedSlot`", t.Line);
+                    string operand = "my " + words[index + 3].Text;
+                    index += 4;
+                    return new VariableValue { Line = t.Line, Name = EventRuntime.DescriptionPrefix + operand };
+                }
+                if (index + 2 >= words.Count || words[index + 2].Type != TokenType.Word)
+                    throw new ParseException(
+                        "`description of` needs an item name — like `description of Sword`", t.Line);
+                string item = words[index + 2].Text;
+                index += 3;
+                return new VariableValue { Line = t.Line, Name = EventRuntime.DescriptionPrefix + item };
+            }
             // `Player1 Score` / `Player2 Kills` — a per-player counter is written as two words
             // (Task 16 Part F). Only a player name plus a known counter (Score/Lives/Kills)
             // joins, so an ordinary `set Foo Bar` is untouched.

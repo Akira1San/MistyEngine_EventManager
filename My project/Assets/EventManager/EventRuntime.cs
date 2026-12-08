@@ -80,6 +80,20 @@ public class EventContext
         }
         else if (string.IsNullOrEmpty(variable.Owner) && variable.Name == "my bag")
             box = ReadMy("bag");
+        else if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&
+                 variable.Name.StartsWith("description of ", StringComparison.OrdinalIgnoreCase))
+        {
+            // `description of <thing>` (Task 59b): the base's Description from ItemData.events.
+            // A `my <var>` operand reads that variable's text first (inspect on click); a bare
+            // operand is the item name itself. No base row, or no Description, reads empty.
+            string operand = variable.Name.Substring("description of ".Length).Trim();
+            string itemName = operand.StartsWith("my ", StringComparison.OrdinalIgnoreCase)
+                ? ReadMy(operand.Substring(3).Trim()).AsText()
+                : operand;
+            box = Sheet != null && ItemData.TryGet(Sheet.Variables, itemName, out ItemBase basis)
+                ? ValueBox.OfText(basis.Description ?? "")
+                : ValueBox.OfText("");
+        }
         else if (ResourceManager.TryReadAt(Sheet.Variables, variable.Name, out ValueBox resource))
             // A declared resource (`Minerals`, `Supply Used`, …) is an ordinary global that reads
             // 0 before it is ever set, and every spelling reaches the one canonical name (13.7b).

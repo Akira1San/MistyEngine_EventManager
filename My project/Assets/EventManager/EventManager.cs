@@ -164,6 +164,9 @@ public class EventManager : MonoBehaviour
         // Upgrade rows are data too (13.7d research): times, costs, the building allowed to
         // research each one and its level cap, read before any sheet runs `research`.
         Upgrades.LoadData(programs.TryGetValue("Upgrades", out ProgramFile upgrades) ? upgrades : null);
+        // Item bases are data for the same reason (59a): slot/damage/armor/value and the grid
+        // footprint fields exist before any sheet inspects an item.
+        ItemData.LoadData(programs.TryGetValue(ItemData.FileName, out ProgramFile itemData) ? itemData : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -232,6 +235,8 @@ public class EventManager : MonoBehaviour
                     Matchups.LoadData(program);
                 else if (string.Equals(key, ResourceManager.FileName, StringComparison.OrdinalIgnoreCase))
                     ResourceManager.LoadData(program);
+                else if (string.Equals(key, ItemData.FileName, StringComparison.OrdinalIgnoreCase))
+                    ItemData.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

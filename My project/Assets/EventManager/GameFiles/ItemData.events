@@ -1,0 +1,65 @@
+# ---------------- ItemData.events (Task 59a: item bases) ----------------
+# Item bases, read by name — ItemData.events — when events load and on hot reload, before any
+# actor's `me appears`, exactly like WeaponData.events and EnemyTypes.events. Nothing in this
+# file runs; the literals are read as data.
+#
+# FIELDS (per base, one variable each — the base name plus the field):
+#   <Base>Slot        the equip slot this base wants — `ring` becomes the wearer's `my RingSlot`
+#   <Base>Damage      base damage the item grants (applied on `equip`)
+#   <Base>Armor       base armor the item grants (applied on `equip`)
+#   <Base>ItemLevel   the item level this base is meant for (informational)
+#   <Base>Width       how many cells wide a grid inventory draws it (Task_FPS Phase 6 Part A);
+#                     1 when the row leaves it out
+#   <Base>Height      how many cells tall it is; 1 when left out
+#   <Base>MaxStack    how many of this base one grid cell may hold; 1 (no stacking) when left
+#                     out, which is what a sword or a ring wants
+#   <Base>Value       what the base is worth: the default price a vendor uses when its row names
+#                     neither buy nor sell, 0 when left out
+#   <Base>Description  the inspect text (Task 59b; this port's addition — Flax has no such field);
+#                     empty when left out, which is what `description of <thing>` then reads
+#
+# A base that exists only as `<Base><Field>` globals is a valid base. Item names must be ONE
+# word: the bag and `equip` take single tokens (`Ring`, not `Rare Ring`).
+
+when game starts
+  set RingSlot to "ring"
+  set RingDamage to 0
+  set RingArmor to 0
+  set RingItemLevel to 1
+  set RingWidth to 1
+  set RingHeight to 1
+  set RingMaxStack to 1
+  set RingValue to 40
+  set RingDescription to "A plain band. It hums faintly near trouble."
+
+  set AmuletSlot to "amulet"
+  set AmuletDamage to 0
+  set AmuletArmor to 0
+  set AmuletItemLevel to 1
+  set AmuletWidth to 1
+  set AmuletHeight to 1
+  set AmuletMaxStack to 1
+  set AmuletValue to 40
+  set AmuletDescription to "A silver amulet on a worn cord."
+
+  set SwordSlot to "weapon"
+  set SwordDamage to 12
+  set SwordArmor to 0
+  set SwordItemLevel to 1
+  # A sword is longer than it is wide, so it covers two cells once a grid draws it.
+  set SwordWidth to 1
+  set SwordHeight to 2
+  set SwordMaxStack to 1
+  set SwordValue to 100
+  set SwordDescription to "A trusty blade, nicked from a hundred fights."
+
+  # A crate is a 2x2 block, so it covers four inventory cells.
+  set CrateSlot to ""
+  set CrateDamage to 0
+  set CrateArmor to 0
+  set CrateItemLevel to 1
+  set CrateWidth to 2
+  set CrateHeight to 2
+  set CrateMaxStack to 1
+  set CrateValue to 150
+  set CrateDescription to "A sturdy wooden crate. Heavier than it looks."

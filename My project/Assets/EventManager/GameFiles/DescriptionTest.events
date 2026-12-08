@@ -1,0 +1,8 @@
+when scene starts
+  set my ClickedSlot to "Ring"
+
+when D is pressed
+  set text of DescLabel to description of Sword
+
+when E is pressed
+  set text of DescLabel to description of my ClickedSlot
