@@ -70,6 +70,9 @@ public enum ConditionKind
     /// <summary>`queue has room` — the acting building's training queue is below its cap
     /// (13.7d), the other half of a card's Train button gate.</summary>
     QueueHasRoom,
+    /// <summary>`can research "&lt;name&gt;"` — the acting building could start that upgrade right
+    /// now, which is the answer `research` refuses with (13.7d).</summary>
+    CanResearchUpgrade,
 }
 
 public class ConditionNode
@@ -449,6 +452,21 @@ public static class Conditions
             node.Kind = ConditionKind.CanTrainUnit;
             node.Negated = trainNegated;
             node.Thing = Join(words, first + (trainNegated ? 3 : 2), toExclusive);
+            return node;
+        }
+
+        // `can research "Stim Pack"` / `can not research "Stim Pack"` — the bank's and the
+        // building's answer for that upgrade, the same four refusals the `research` verb gives, so
+        // a card's Research button cannot disagree with it the way `can afford` (stockpile
+        // globals) does. Quoted name, like the verb.
+        if (toExclusive - first >= 3 && words[first].Text == "can" &&
+            (words[first + 1].Text == "research" ||
+             (words[first + 1].Text == "not" && toExclusive - first >= 4 && words[first + 2].Text == "research")) &&
+            words[toExclusive - 1].Type == TokenType.Str)
+        {
+            node.Kind = ConditionKind.CanResearchUpgrade;
+            node.Negated = words[first + 1].Text == "not";
+            node.Thing = words[toExclusive - 1].Text;
             return node;
         }
 
@@ -892,6 +910,16 @@ public static class Conditions
                 bool canTrain = production != null && context.Me != null && production.CanStart(economy,
                     context.Me, context.Runtime.BuildingNameOf(context.Me), node.Thing, player);
                 return node.Negated ? !canTrain : canTrain;
+            }
+            case ConditionKind.CanResearchUpgrade:
+            {
+                // The manager's own four refusals, so the button and the verb cannot disagree.
+                EventVariables economy = context.Sheet != null ? context.Sheet.Variables : null;
+                int player = (int)RightClickOrders.PlayerOf(economy, context.Me);
+                ResearchManager research = context.Runtime != null ? context.Runtime.Research : null;
+                bool canResearch = research != null && context.Me != null && research.CanResearch(economy,
+                    context.Me, context.Runtime.BuildingNameOf(context.Me), node.Thing, player);
+                return node.Negated ? !canResearch : canResearch;
             }
             case ConditionKind.QueueHasRoom:
             {

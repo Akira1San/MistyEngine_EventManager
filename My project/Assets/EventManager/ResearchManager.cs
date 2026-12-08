@@ -338,6 +338,35 @@ namespace Game
         }
 
         /// <summary>
+        /// The gate a Research button and the `research` verb share: the right building, not already
+        /// queued, below its top level, and the player's bank covers its price — the four refusals
+        /// <see cref="Enqueue"/> gives, in the same order. The button must not ask
+        /// `can afford &lt;name&gt;`, which reads the sheet's own stockpile globals while the verb
+        /// spends the player bank.
+        /// </summary>
+        public bool CanResearch(EventVariables variables, object building, string buildingName,
+                                string upgrade, int player)
+        {
+            if (building == null || string.IsNullOrWhiteSpace(upgrade))
+                return false;
+            int owner = player < 0 ? 0 : player;
+
+            string requires = Upgrades.RequiresOf(upgrade);
+            if (requires.Length > 0 &&
+                !string.Equals(requires.Trim(), buildingName, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (IsQueued(building, upgrade))
+                return false;
+
+            double maxLevel = Upgrades.MaxLevelOf(upgrade);
+            if (maxLevel > 0 && Tech.LevelOf(variables, owner, Upgrades.KeyOf(upgrade)) >= maxLevel)
+                return false;
+
+            return CanPay(variables, owner, ResolveCosts(variables, upgrade));
+        }
+
+        /// <summary>
         /// Adds <paramref name="upgrade"/> to the building's queue, charging its cost up front so a
         /// cancel can refund and the bank cannot be spent twice. Starting an idle building raises
         /// <c>ResearchStarted</c> immediately; <see cref="Tick"/> raises the finish.

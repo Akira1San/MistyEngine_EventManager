@@ -28,6 +28,15 @@ when me finishes researching "Stim Pack"
 when research queue is empty
   print "research: the research queue drained"
 
+# The Research button of a command card is an authored scene Button (here `ResearchButton`). It
+# stays on while `research "Stim Pack"` would be accepted — the verb's own four refusals — not
+# `can afford`, which reads this sheet's own stockpile while the verb spends the player bank.
+when every 1 seconds
+  if can research "Stim Pack"
+    set button ResearchButton enabled
+  otherwise
+    set button ResearchButton disabled
+
 when r is pressed
   print "research: cancel research Stim Pack — the bank gets its 100 back"
   research "Stim Pack" at me
