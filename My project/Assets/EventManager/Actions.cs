@@ -118,6 +118,10 @@ public enum ActionVerb
     Place,
     /// <summary>`train &lt;unit&gt; at &lt;building&gt;` — queue a unit on a building (13.7d).</summary>
     Train,
+    /// <summary>`cancel build [<building>]` — stop construction and destroy the site (13.7d).</summary>
+    CancelBuild,
+    /// <summary>`cancel training <unit> [at <building>]` — drop a unit from the queue (13.7d).</summary>
+    CancelTraining,
 }
 
 public class ActionSpec
@@ -451,6 +455,29 @@ public static class Actions
                 spec.OrderWords = new List<Token>();
                 for (int i = orderIndex; i < words.Count; i++)
                     spec.OrderWords.Add(words[i]);
+                break;
+            }
+
+            case "cancel":
+            {
+                // `cancel training Marine [at Barracks]` / `cancel build [Barracks]` (13.7d). Flax's
+                // `cancel aim` and `cancel research` are not ported yet; they fall through unknown
+                // rather than silently doing nothing.
+                if (IsWord(words, 1, "training") && words.Count >= 3 && words[2].Type == TokenType.Word)
+                {
+                    spec.Verb = ActionVerb.CancelTraining;
+                    spec.Thing = words[2].Text;
+                    if (IsWord(words, 3, "at") && words.Count >= 5)
+                        spec.To = ReadQualifiedThing(words, 4, out int cancelTrainingTarget);
+                    break;
+                }
+                if (IsWord(words, 1, "build"))
+                {
+                    spec.Verb = ActionVerb.CancelBuild;
+                    if (words.Count >= 3 && words[2].Type == TokenType.Word)
+                        spec.Thing = words[2].Text;
+                    break;
+                }
                 break;
             }
 

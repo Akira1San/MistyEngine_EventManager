@@ -81,6 +81,63 @@ public partial class EventRuntime
     }
 
     /// <summary>
+    /// `cancel build [&lt;building&gt;]` (13.7d): stop construction on the sheet's own building or a
+    /// named one, free its grid cells, and destroy the site silently — no `when <thing> is
+    /// destroyed` push, so a sheet can tell a cancelled site from a killed building. This is
+    /// Flax's `CancelBuild`, which also dropped the actor from the selection, its orders and any
+    /// production queue; the same three calls run here before the destroy.
+    /// </summary>
+    private void ExecuteCancelBuild(EventContext context, ActionSpec spec)
+    {
+        GameObject building = string.IsNullOrEmpty(spec.Thing) ? context.Me : ResolveActor(context, spec.Thing);
+        if (building == null)
+        {
+            if (warnedActions.Add("cancel-build-none"))
+                Debug.Log("EventRuntime: I couldn't find the building to cancel.");
+            return;
+        }
+        string name = BuildingNameOf(building);
+        if (Construction.Cancel(VariablesFor(building, context), building))
+        {
+            Production.Destroyed(building);
+            Orders.Destroyed(building);
+            ForgetSelection(building);
+            Misty.Object.Destroy(building);
+            return;
+        }
+        // Not a site this runtime has been tracking: a finished building, or one the scene placed
+        // by hand without ever writing its progress. Refuse rather than destroy something the
+        // sheet did not say was under construction.
+        if (warnedActions.Add("cancel-build-idle:" + name))
+            Debug.Log("EventRuntime: \"" + name + "\" isn't under construction, so there is nothing to cancel.");
+    }
+
+    /// <summary>
+    /// `cancel training &lt;unit&gt; [at &lt;building&gt;]` (13.7d): drop that unit from a
+    /// building's queue — the one being trained or a later one. Cancelling the unit that is
+    /// current starts the next order (or raises `when production queue is empty`) through
+    /// <see cref="ProductionManager.Cancel"/>.
+    /// </summary>
+    private void ExecuteCancelTraining(EventContext context, ActionSpec spec)
+    {
+        GameObject building = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
+        if (building == null)
+        {
+            string key = "cancel-training:" + (string.IsNullOrEmpty(spec.To) ? "me" : spec.To);
+            if (warnedActions.Add(key))
+                Debug.Log(string.IsNullOrEmpty(spec.To)
+                    ? "EventRuntime: `cancel training` needs a production building \u2014 run it on the building's sheet or write `cancel training Marine at Barracks`."
+                    : "EventRuntime: I couldn't find the building \"" + spec.To + "\" to cancel training at.");
+            return;
+        }
+        if (Production.Cancel(this, building, spec.Thing))
+            return;
+        string buildingName = BuildingNameOf(building);
+        if (warnedActions.Add("cancel-training-missing:" + buildingName + ":" + spec.Thing))
+            Debug.Log("EventRuntime: \"" + buildingName + "\" has no \"" + spec.Thing + "\" in its production queue.");
+    }
+
+    /// <summary>
     /// `place &lt;building&gt; at &lt;target|Mouse&gt; [on grid [by &lt;n&gt;]]` (13.7d): clone the
     /// scene actor named after the building, put it where the click or the target is, and — with
     /// `on grid` — snap it to a cell and reserve its footprint so two buildings cannot overlap.

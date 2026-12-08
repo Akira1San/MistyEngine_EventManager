@@ -2722,6 +2722,12 @@ public partial class EventRuntime
             case ActionVerb.Train:
                 ExecuteTrain(context, spec);
                 break;
+            case ActionVerb.CancelBuild:
+                ExecuteCancelBuild(context, spec);
+                break;
+            case ActionVerb.CancelTraining:
+                ExecuteCancelTraining(context, spec);
+                break;
             case ActionVerb.Turn:
             {
                 GameObject go = ResolveActor(context, spec.Thing);

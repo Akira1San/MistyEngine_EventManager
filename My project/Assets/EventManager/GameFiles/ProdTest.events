@@ -34,6 +34,15 @@ when me finishes training Marine
 when production queue is empty
   print "prod: the production queue drained"
 
+when b is pressed
+  print "prod: train Marine at me, then cancel training Marine — the queue empties"
+  train Marine at me
+  cancel training Marine
+
+when c is pressed
+  print "prod: cancel build — this site is destroyed silently, its cell freed"
+  cancel build
+
 when every 20 seconds
   print "prod: my train time / my queue count"
   print my build time
