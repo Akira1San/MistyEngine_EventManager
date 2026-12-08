@@ -261,6 +261,16 @@ public static class TriggerClassifier
                 RequireName = Join(words, 0, baseEnd - 2),
             };
 
+        // `when Barracks is placed` (13.7d's last piece, Flax Task 18 Part C) — the moment `place`
+        // put a clone down. Read before the generic key shapes so `placed` is never a key, and
+        // before the `is <value>` comparison so it is never a variable called `Barracks`.
+        if (baseEnd >= 3 && Is(words, baseEnd - 2, "is") && Is(words, baseEnd - 1, "placed"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.BuildingPlaced,
+                RequireName = Join(words, 0, baseEnd - 2),
+            };
+
         // ---- RTS construction and production (13.7d) ----
         // `when construction completes` / `when Barracks construction completes`;
         // `when Barracks finishes training Marine`; `when Barracks starts producing Marine`;

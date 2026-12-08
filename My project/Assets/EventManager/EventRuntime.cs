@@ -532,6 +532,25 @@ public partial class EventRuntime
             sheet.PushQueue.Enqueue(signal);
     }
 
+    /// <summary>
+    /// Wakes every live sheet with one signal — Flax's <c>RaisePushAll</c>. `when &lt;building&gt; is
+    /// placed` is the first user: a placement is news for the whole scene (a HUD, a counter, a
+    /// rival), not only for the clone that has just appeared, and the clone's own sheet is not
+    /// even attached until it runs.
+    /// </summary>
+    public void RaisePushAll(PushSignal signal)
+    {
+        if (signal == null)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet) || sheet.PushQueue == null)
+                continue;
+            sheet.PushQueue.Enqueue(signal);
+        }
+    }
+
     public void Add(SheetInstance sheet)
     {
         sheet.AnchorTime = Time;
@@ -2294,6 +2313,7 @@ public partial class EventRuntime
                     !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.BuildingPlaced:
             case TriggerKind.ConstructionCompleted:
                 // `when construction completes` names no building and answers any; the named form
                 // compares the template the building was placed from (its scene name carries a

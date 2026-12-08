@@ -123,6 +123,10 @@ public enum TriggerKind
     /// <summary>`when &lt;thing&gt; is released` — the release half of the same completed click
     /// (Task 32c-2), raised right after <see cref="ButtonPressed"/>.</summary>
     ButtonReleased,
+    /// <summary>`when Barracks is placed` (13.7d's last piece, Flax Task 18 Part C) — `place`
+    /// instantiated a clone and registered it, carrying the template name as `name` and the clone
+    /// in `Other`. Appended last so no saved enum value moves.</summary>
+    BuildingPlaced,
 }
 
 public class TriggerDescriptor

@@ -241,6 +241,15 @@ public partial class EventRuntime
         }
 
         Construction.RegisterPlaced(clone, templateName, VariablesFor(clone, context));
+        // `when <building> is placed` (13.7d's last piece, Flax `Place`): every live sheet hears it,
+        // carrying the template name and the new clone, so a HUD or a rival answers a placement the
+        // clone's own sheet cannot yet.
+        RaisePushAll(new PushSignal
+        {
+            Kind = TriggerKind.BuildingPlaced,
+            Name = templateName,
+            Other = clone,
+        });
     }
 
     /// <summary>

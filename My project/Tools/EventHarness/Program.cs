@@ -1622,6 +1622,27 @@ public static class Program
             markAtSpec.Verb == ActionVerb.MarkTerrain && markAtSpec.Thing == "land" &&
             markAtSpec.To == "Barracks" && !markAtSpec.HasNumber);
 
+        // ---- 13.7d's last piece: `when <building> is placed` ----
+        TriggerDescriptor placedTrigger = TriggerClassifier.Classify(Triggers("Barracks is placed"));
+        Check("when Barracks is placed names the template",
+            placedTrigger.Kind == TriggerKind.BuildingPlaced &&
+            placedTrigger.RequireName == "Barracks");
+        Check("when me is placed names this sheet's actor",
+            TriggerClassifier.Classify(Triggers("me is placed")).Kind ==
+                TriggerKind.BuildingPlaced &&
+            TriggerClassifier.Classify(Triggers("me is placed")).RequireName == "me");
+        Check("the placed edge does not shadow construction completes",
+            TriggerClassifier.Classify(Triggers("construction completes")).Kind ==
+                TriggerKind.ConstructionCompleted &&
+            TriggerClassifier.Classify(Triggers("Barracks construction completes")).Kind ==
+                TriggerKind.ConstructionCompleted);
+        Check("a placed key press is still the placed edge",
+            TriggerClassifier.Classify(Triggers("Barracks is placed")).Kind ==
+                TriggerKind.BuildingPlaced &&
+            TriggerClassifier.Classify(Triggers("Barracks is selected")).Kind ==
+                TriggerKind.Selected);
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
