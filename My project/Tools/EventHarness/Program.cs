@@ -1541,6 +1541,32 @@ public static class Program
         Check("an upgrade at its top level closes the gate",
             !gateResearch.CanResearch(gateRVars, new object(), "Barracks", "Stim Pack", 0));
 
+        // ---- 13.7c-5: a spawned unit takes its spot's rally point ----
+        var rallySpawnVars = new EventVariables();
+        var rallySpawnOrders = new OrderManager();
+        var rallySpawnAt = new object();
+        var rallySpawnTarget = new object();
+        Check("a spot with no rally point sends nothing walking",
+            rallySpawnOrders.RallyOrderOf(rallySpawnAt) == null);
+        rallySpawnOrders.SetRallyPoint(rallySpawnAt, rallySpawnTarget, "Enemy", rallySpawnVars);
+        UnitOrder rallyActorOrder = rallySpawnOrders.RallyOrderOf(rallySpawnAt);
+        Check("an actor rally becomes a move order to that actor",
+            rallyActorOrder != null && rallyActorOrder.Kind == UnitOrderKind.Move &&
+            rallyActorOrder.Name == "move" && ReferenceEquals(rallyActorOrder.Target, rallySpawnTarget) &&
+            rallyActorOrder.TargetName == "Enemy" && !rallyActorOrder.HasPositionTarget &&
+            !rallyActorOrder.HasPoint);
+        rallySpawnOrders.SetRallyPoint(rallySpawnAt, null, "there", true, 4, 0, -2, rallySpawnVars);
+        UnitOrder rallyPointOrder = rallySpawnOrders.RallyOrderOf(rallySpawnAt);
+        Check("a clicked rally becomes a move order to that spot",
+            rallyPointOrder != null && rallyPointOrder.Target == null &&
+            rallyPointOrder.HasPositionTarget && rallyPointOrder.HasPoint &&
+            rallyPointOrder.PointX == 4 && rallyPointOrder.PointZ == -2);
+        rallySpawnOrders.SetRallyPoint(rallySpawnAt, rallySpawnTarget, "Enemy", rallySpawnVars);
+        UnitOrder rallyReplaced = rallySpawnOrders.RallyOrderOf(rallySpawnAt);
+        Check("a later actor rally replaces the clicked spot",
+            rallyReplaced != null && ReferenceEquals(rallyReplaced.Target, rallySpawnTarget) &&
+            !rallyReplaced.HasPositionTarget && !rallyReplaced.HasPoint);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

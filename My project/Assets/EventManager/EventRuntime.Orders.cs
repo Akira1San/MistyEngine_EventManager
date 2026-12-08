@@ -258,6 +258,35 @@ public partial class EventRuntime
     }
 
     /// <summary>
+    /// <summary>
+    /// After a spawn, send the new unit to its spawn point's rally point — Flax's `ApplyRally`
+    /// (`Bridge/FlaxActions/FlaxActions.Prefabs.cs:10`, called from `FlaxActions.Spawn.cs:163`),
+    /// which is how a trained unit leaves the barracks walking. Silent when the spot has no rally,
+    /// so the thousands of bullet spawns cost one dictionary miss. The order is started on the
+    /// clone's own queue and walked through the same `BeginOrderMove` every other order uses.
+    /// </summary>
+    private void ApplySpawnRally(EventContext context, GameObject spawnAt, GameObject clone)
+    {
+        if (spawnAt == null || clone == null)
+            return;
+        UnitOrder order = Orders.RallyOrderOf(spawnAt);
+        if (order == null)
+            return;
+        SheetInstance cloneSheet = SheetFor(clone);
+        EventVariables variables = cloneSheet != null
+            ? cloneSheet.Variables
+            : context != null && context.Sheet != null ? context.Sheet.Variables : null;
+        Orders.StartOrder(variables, this, clone, order);
+        var orderContext = new EventContext
+        {
+            Me = clone,
+            Runtime = this,
+            Sheet = cloneSheet != null ? cloneSheet : context != null ? context.Sheet : null,
+            Other = order.Target,
+        };
+        BeginOrderMove(orderContext, order, OrderManager.MoveSpeedOf(variables, clone));
+    }
+
     /// The ground point under the pointer, or false when the pointer is over nothing. The rally verb
     /// refuses that case instead of storing an origin nobody chose, which is what
     /// <see cref="IEventWorld.GroundPoint"/> cannot say on its own.

@@ -491,6 +491,36 @@ namespace Game
             return building != null && _queues.TryGetValue(building, out UnitOrderQueue queue) ? queue.RallyTargetName : "";
         }
 
+        /// <summary>
+        /// The move order a unit spawned at <paramref name="building"/> takes — Flax's
+        /// <c>ApplyRally</c> (<c>Bridge/FlaxActions/FlaxActions.Prefabs.cs:10</c>, called from
+        /// <c>FlaxActions.Spawn.cs:163</c>): the rally target by name, or the clicked point when the
+        /// rally was set to <c>there</c>. Null when the building has no rally point, so a spawn at a
+        /// spot without one walks nowhere. Pure (no engine types), so the harness drives it.
+        /// </summary>
+        public UnitOrder RallyOrderOf(object building)
+        {
+            if (!HasRallyPoint(building))
+                return null;
+            object target = RallyPointOf(building);
+            string targetName = RallyTargetNameOf(building);
+            var order = new UnitOrder
+            {
+                Kind = UnitOrderKind.Move,
+                Name = "move",
+                Target = target,
+                TargetName = targetName,
+                HasPositionTarget = target == null &&
+                                    string.Equals(targetName, "there", StringComparison.OrdinalIgnoreCase),
+            };
+            if (RallyHasPointOf(building))
+            {
+                RallyPointPositionOf(building, out double x, out double y, out double z);
+                order.SetPoint(x, y, z);
+            }
+            return order;
+        }
+
         public bool HasRallyPoint(object building)
         {
             return building != null && _queues.TryGetValue(building, out UnitOrderQueue queue) &&

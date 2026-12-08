@@ -4621,6 +4621,9 @@ public partial class EventRuntime
                 StampBullet(context, clone, weapon, pellets > 1);
             else if (isBullet)
                 SetCloneVariable(context, clone, "shooter", ValueBox.OfText(dest.name));
+            // A building with a rally point sends what spawns at it walking (13.7c-5's last half,
+            // Flax `ApplyRally`). Every other spot answers null and costs one lookup.
+            ApplySpawnRally(context, dest, clone);
         }
         // A shot is heard as well as seen, so enemies react to gunfire without the shooter's
         // sheet remembering a `play sound` line. One sound per shot, not one per pellet.
