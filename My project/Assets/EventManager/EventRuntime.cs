@@ -90,9 +90,27 @@ public class EventContext
             string itemName = operand.StartsWith("my ", StringComparison.OrdinalIgnoreCase)
                 ? ReadMy(operand.Substring(3).Trim()).AsText()
                 : operand;
-            box = Sheet != null && ItemData.TryGet(Sheet.Variables, itemName, out ItemBase basis)
-                ? ValueBox.OfText(basis.Description ?? "")
-                : ValueBox.OfText("");
+            string description = "";
+            if (Sheet != null)
+            {
+                // A clicked grid cell reads `Sword x2` for a stack (`my ClickedSlot`), which
+                // names no base — fall back to the base name once (Task 59c inspect-on-click).
+                string lookup = itemName;
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    if (ItemData.TryGet(Sheet.Variables, lookup, out ItemBase basis))
+                    {
+                        description = basis.Description ?? "";
+                        break;
+                    }
+                    int cut = lookup.LastIndexOf(" x", StringComparison.OrdinalIgnoreCase);
+                    if (cut < 0 || attempt == 1 ||
+                        !int.TryParse(lookup.Substring(cut + 2), out _))
+                        break;
+                    lookup = lookup.Substring(0, cut).Trim();
+                }
+            }
+            box = ValueBox.OfText(description);
         }
         else if (ResourceManager.TryReadAt(Sheet.Variables, variable.Name, out ValueBox resource))
             // A declared resource (`Minerals`, `Supply Used`, …) is an ordinary global that reads

@@ -1,0 +1,63 @@
+# BagPanel.events (Task 59c) — bag panel wiring + inspect-on-click, authored in the sheet
+# (Flax has no `inspect` verb; this is the inspect mechanism: a slot click writes
+# `my ClickedSlot` before the body, and these blocks show it).
+#
+# Attach to an ALWAYS-ACTIVE actor — never inside the panel itself: a hidden sheet runs no
+# triggers (Task 32a-1), so a panel-mounted copy could never reopen the panel.
+#
+# Scene contract (built in 59f): panel actors tagged `bag`, authored ACTIVE (scene start
+# hides them); grid buttons `BagGridSlot1`..`BagGridSlot8`; labels `ItemName` + `ItemDesc`;
+# a UI button named `CloseButton`. Items are filled by the demo's own lines
+# (`fill grid BagGrid from my bag` or `add <thing> to my bag` + refresh).
+
+when scene starts
+  hide group bag
+  set my BagOpen to 0
+
+when I is pressed
+  if my BagOpen is 0
+    show group bag
+    set my BagOpen to 1
+  otherwise
+    hide group bag
+    set my BagOpen to 0
+
+when Escape is pressed
+  hide group bag
+  set my BagOpen to 0
+
+when CloseButton is pressed
+  hide group bag
+  set my BagOpen to 0
+
+when slot 1 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 2 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 3 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 4 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 5 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 6 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 7 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 8 of grid BagGrid is clicked
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
