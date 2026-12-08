@@ -194,6 +194,10 @@ public partial class EventRuntime
     private readonly HashSet<string> warnedActions = new HashSet<string>();
     private readonly HashSet<string> warnedTriggers = new HashSet<string>();
     private readonly HashSet<string> warnedConditions = new HashSet<string>();
+    /// <summary>Tag groups `show group`/`hide group` have seeded (Task 32a-1). Members are
+    /// retained across a hide because the engine's tag search only finds active actors, so a
+    /// hidden panel could never be found again from the world.</summary>
+    private readonly Dictionary<string, List<GameObject>> groups = new Dictionary<string, List<GameObject>>();
     /// <summary>One warning per unknown `enemy type` name, so a sheet that names a type nothing
     /// defines says so once instead of every time it appears.</summary>
     private readonly HashSet<string> warnedEnemyTypes = new HashSet<string>();
@@ -1351,6 +1355,10 @@ public partial class EventRuntime
 
     private void DrainPushes(SheetInstance sheet)
     {
+        // A hidden actor's sheet keeps its queued pushes but runs no triggers while inactive
+        // (Task 32a-1): they fire on reveal instead of being spent unseen.
+        if (sheet.Actor != null && !sheet.Actor.activeInHierarchy)
+            return;
         int pending = sheet.PushQueue.Count;
         for (int k = 0; k < pending; k++)
         {
@@ -1527,6 +1535,9 @@ public partial class EventRuntime
 
     private void PollTriggers(SheetInstance sheet)
     {
+        // Hidden sheets do not poll (Task 32a-1 decision, above DrainPushes).
+        if (sheet.Actor != null && !sheet.Actor.activeInHierarchy)
+            return;
         var context = new EventContext
         {
             Me = sheet.Actor,
@@ -3883,6 +3894,10 @@ public partial class EventRuntime
                     go.SetActive(spec.Verb == ActionVerb.Show);
                 break;
             }
+            case ActionVerb.ShowGroup:
+            case ActionVerb.HideGroup:
+                SetGroupVisible(spec.Thing, spec.Verb == ActionVerb.ShowGroup);
+                break;
             case ActionVerb.Toggle:
             {
                 GameObject go = ResolveActor(context, spec.Thing);
@@ -4899,6 +4914,72 @@ public partial class EventRuntime
             return;
         }
         button.interactable = enabled;
+    }
+
+    /// <summary>
+    /// `show group &lt;tag&gt;` / `hide group &lt;tag&gt;` (Task 32a-1): activate or deactivate every
+    /// actor carrying the tag. Members are seeded from the world the first time and retained
+    /// in <see cref="groups"/> across a hide — the engine's tag search is active-only, so a
+    /// hidden panel could not be rediscovered. On show, sheets inside the revealed subtree
+    /// are registered (an inactive-at-start panel never ran `Awake`); registration dedupes by
+    /// actor, so sheets that were already live are skipped. An unknown tag warns once.
+    /// Caveat: a panel authored inactive at scene start cannot be discovered at all — author
+    /// panels active and hide them with `hide group` on `when scene starts`.
+    /// </summary>
+    private void SetGroupVisible(string tag, bool on)
+    {
+        if (string.IsNullOrEmpty(tag))
+        {
+            if (warnedActions.Add("group-notag"))
+                Debug.Log("EventRuntime: \"" + (on ? "show" : "hide") + " group\" needs a tag — like \"show group bag\"");
+            return;
+        }
+        if (!groups.TryGetValue(tag, out List<GameObject> members))
+        {
+            members = new List<GameObject>();
+            groups[tag] = members;
+        }
+        members.RemoveAll(member => member == null);
+        if (members.Count == 0)
+        {
+            foreach (object found in World.ActorsWithTag(tag))
+            {
+                GameObject go = found as GameObject;
+                if (go != null && !members.Contains(go))
+                    members.Add(go);
+            }
+        }
+        if (members.Count == 0)
+        {
+            if (warnedActions.Add("group:" + tag))
+                Debug.Log("EventRuntime: \"" + (on ? "show" : "hide") + " group " + tag +
+                          "\" matched no actors — tag the panel's actors first");
+            return;
+        }
+        for (int i = 0; i < members.Count; i++)
+        {
+            members[i].SetActive(on);
+            if (on)
+                RegisterRevealedSheets(members[i]);
+        }
+    }
+
+    /// <summary>Registers every `EventSheet` in a just-revealed subtree (Task 32a-1), the
+    /// member itself included. `EventManager.Register` dedupes by actor.</summary>
+    private static void RegisterRevealedSheets(GameObject root)
+    {
+        var stack = new Stack<GameObject>();
+        stack.Push(root);
+        while (stack.Count > 0)
+        {
+            GameObject go = stack.Pop();
+            EventSheet sheet = go.GetComponent<EventSheet>();
+            if (sheet != null)
+                EventManager.Register(sheet);
+            Transform t = go.transform;
+            for (int i = 0; i < t.childCount; i++)
+                stack.Push(t.GetChild(i).gameObject);
+        }
     }
 
     private void SetSlider(EventContext context, string thing, double value)

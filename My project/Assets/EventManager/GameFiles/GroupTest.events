@@ -1,0 +1,15 @@
+when scene starts
+  print "GroupTest ready (panel tagged bag hides; B shows it, N hides it, M shows a missing tag)"
+  hide group bag
+
+when B is pressed
+  print "GroupTest: show group bag"
+  show group bag
+
+when N is pressed
+  print "GroupTest: hide group bag"
+  hide group bag
+
+when M is pressed
+  print "GroupTest: show group missingtag (warns once)"
+  show group missingtag

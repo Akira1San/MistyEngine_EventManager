@@ -22,6 +22,10 @@ public enum ActionVerb
     Show,
     ShowText,
     HideText,
+    /// <summary>`show group &lt;tag&gt;` (32a-1) — re-activate every retained member of the tag group.</summary>
+    ShowGroup,
+    /// <summary>`hide group &lt;tag&gt;` (32a-1) — deactivate the tag group, retaining its members.</summary>
+    HideGroup,
     Toggle,
     Wait,
     StopEvent,
@@ -1014,7 +1018,13 @@ public static class Actions
             }
 
             case "hide":
-                if (IsWord(words, 1, "area"))
+                if (IsWord(words, 1, "group") && words.Count >= 3)
+                {
+                    // `hide group bag` (32a-1) — before the generic `hide <thing>`.
+                    spec.Verb = ActionVerb.HideGroup;
+                    spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "area"))
                 {
                     // `hide area around me by 200` (13.7e).
                     spec.Verb = ActionVerb.HideArea;
@@ -1036,7 +1046,13 @@ public static class Actions
                 break;
 
             case "show":
-                if (IsWord(words, 1, "text"))
+                if (IsWord(words, 1, "group") && words.Count >= 3)
+                {
+                    // `show group bag` (32a-1) — before the generic `show <thing>`.
+                    spec.Verb = ActionVerb.ShowGroup;
+                    spec.Thing = words[2].Text;
+                }
+                else if (IsWord(words, 1, "text"))
                 {
                     spec.Verb = ActionVerb.ShowText;
                     if (IsStr(words, 2))

@@ -1282,15 +1282,17 @@ Split by fidelity — do not ship logical focus as if it were engine focus.
 
 ##### 32a-1 — Groups (faithful, one authoring caveat)
 
-- [ ] `Actions.cs` — `ActionVerb.ShowGroup`/`HideGroup`; parse `show group <tag>` / `hide group <tag>` **before** the generic `show`/`hide` cases (`Actions.cs:663–689`). The tag is a bare word (Flax `show group bag`), not quoted.
-- [ ] `EventRuntime.cs` — `SetGroupVisible(tag, on)` over a runtime `Dictionary<string, List<GameObject>>`:
-  - seed from `World.ActorsWithTag(tag)` while the group is still active;
-  - **retain** members across `hide group` (the engine's `FindGameObjectsWithTag` is active-only, so a hidden panel cannot be found again);
-  - `SetActive(on)` on each member (children follow);
-  - on `show`, walk the revealed subtree (`Transform.childCount`/`GetChild` + `GetComponent<EventSheet>()`) and `EventManager.Register` each sheet found — an inactive-at-start panel never ran `Awake`;
-  - warn once when the tag matches nothing (Flax warns).
-- [ ] Caveat to document: a panel authored **inactive at scene start** cannot be discovered by the engine; author panels active and hide them with `hide group` on `when scene starts`, or add a small registration component later.
-- [ ] Decide whether hidden actors' sheets keep ticking. Today `Alive` only checks `Actor != null` (`EventRuntime.cs:502`), so a hidden panel still runs timers/keys; Flax's world queries skip inactive actors. Pick one and document it (recommended: skip trigger polling for `!activeInHierarchy`).
+**Status: DONE (code/parse) — 2026-12-08.** `show group <tag>` / `hide group <tag>` parse before the generic show/hide (`Actions.cs` `ShowGroup`/`HideGroup`, bare-word tag); `EventRuntime.SetGroupVisible` seeds members from `World.ActorsWithTag`, retains them in a `Dictionary<string, List<GameObject>>` across hides (the engine tag search is active-only), `SetActive`s each member, and on show walks the revealed subtree registering sheets via `EventManager.Register` (which dedupes by actor). An unknown tag warns once. Decision taken: a hidden sheet keeps its queued pushes but runs no triggers — `DrainPushes`/`PollTriggers` skip `!activeInHierarchy` — so `when me appears` fires on reveal. The authoring caveat is documented in code and the registry rows: author panels active, hide on `when scene starts`; an inactive-at-start panel cannot be discovered. Verified headlessly (6 action-parse checks; `SheetSweep` clean, 65 sheets). **Still needs Play acceptance:** `GroupTest.events` + a `bag`-tagged panel — visible at start, hidden by the scene-start line, B shows / N hides, `M` warns once for a missing tag, and a sheet inside the panel registers on reveal.
+
+- [x] `Actions.cs` — `ActionVerb.ShowGroup`/`HideGroup`; parse `show group <tag>` / `hide group <tag>` **before** the generic `show`/`hide` cases (`Actions.cs:663–689`). The tag is a bare word (Flax `show group bag`), not quoted.
+- [x] `EventRuntime.cs` — `SetGroupVisible(tag, on)` over a runtime `Dictionary<string, List<GameObject>>`:
+  - [x] seed from `World.ActorsWithTag(tag)` while the group is still active;
+  - [x] **retain** members across `hide group` (the engine's `FindGameObjectsWithTag` is active-only, so a hidden panel cannot be found again);
+  - [x] `SetActive(on)` on each member (children follow);
+  - [x] on `show`, walk the revealed subtree (`Transform.childCount`/`GetChild` + `GetComponent<EventSheet>()`) and `EventManager.Register` each sheet found — an inactive-at-start panel never ran `Awake`;
+  - [x] warn once when the tag matches nothing (Flax warns).
+- [x] Caveat to document: a panel authored **inactive at scene start** cannot be discovered by the engine; author panels active and hide them with `hide group` on `when scene starts`, or add a small registration component later.
+- [x] Decide whether hidden actors' sheets keep ticking. Today `Alive` only checks `Actor != null` (`EventRuntime.cs:502`), so a hidden panel still runs timers/keys; Flax's world queries skip inactive actors. Pick one and document it (recommended: skip trigger polling for `!activeInHierarchy`).
 - [ ] Acceptance: panel active at start → `hide group bag` hides it; `show group bag` restores it; a missing tag logs once; a sheet inside the panel registers on reveal.
 
 ##### 32a-2 — Focus (logical model only)
@@ -1338,7 +1340,7 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 
 ##### 32c-2 — Button pressed / released (test-dependent)
 
-**Status: DONE (code/parse) — 2026-12-08.** Appended `ButtonPressed`/`ButtonReleased` (`TriggerTypes.cs`); `Triggers.cs` classifies `when <thing> is pressed`/`is released` before the generic key shape when the subject is not a key per `KeyNames.TryNormalize` (`W`/`Space`/`1` stay key presses); `EventRuntime.WireButtonTriggers` wires `Button.onClick` for named and `me`/`my` buttons and broadcasts ButtonPressed → Clicked → ButtonReleased to every sheet, with `Matches` filtering by name/`Other` (so `when <thing> is clicked` now answers UI buttons too; the 3D raycast poll is unchanged). Misty has no pressed state, so press and release are raised together on the completed click — there is no held form — and a disabled button never fires `onClick`. Verified headlessly: 11 classification checks pass (keys stay keys, `RestartButton`/`me` are buttons, player/control-group forms unchanged) and `SheetSweep` is clean (64 sheets, 0 unreadable). **Still needs Play acceptance:** a scene with a real `RestartButton` — pressed/clicked/released once per click, disabled silent. `ButtonsTest.events` gained pressed/released blocks.
+**Status: DONE (code/parse) — 2026-12-08.** Appended `ButtonPressed`/`ButtonReleased` (`TriggerTypes.cs`); `Triggers.cs` classifies `when <thing> is pressed`/`is released` before the generic key shape when the subject is not a key per `KeyNames.TryNormalize` (`W`/`Space`/`1` stay key presses); `EventRuntime.WireButtonTriggers` wires `Button.onClick` for named and `me`/`my` buttons and broadcasts ButtonPressed → Clicked → ButtonReleased to every sheet, with `Matches` filtering by name/`Other` (so `when <thing> is clicked` now answers UI buttons too; the 3D raycast poll is unchanged). Misty has no pressed state, so press and release are raised together on the completed click — there is no held form — and a disabled button never fires `onClick`. Verified headlessly: 11 classification checks pass (keys stay keys, `RestartButton`/`me` are buttons, player/control-group forms unchanged) and `SheetSweep` is clean (64 sheets, 0 unreadable). **Play acceptance passed 2026-12-08:** the log showed `ButtonsTest: Restart pressed` → `Restart clicked` → `Restart released` in order (the `EventManager.SceneName` warning belongs to the sheet's own `restart scene` body, not the click path). `ButtonsTest.events` gained pressed/released blocks.
 
 - [x] Correct the shape to Flax's `when <thing> is pressed` / `is released`; do **not** add a numeric `button <n>` form.
 - [x] `TriggerTypes.cs` — `TriggerKind.ButtonPressed`, `TriggerKind.ButtonReleased`.
@@ -1346,7 +1348,7 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 - [x] `EventRuntime.cs` — wire `Button.onClick` for every button named by a sheet. On click: raise `ButtonPressed`; then raise `ButtonReleased` on the same frame or latch it to the next mouse-up. This approximates Flax's press/release because Misty's `Button` exposes no `IsPressed` (`MistyEngine.cs:1692–1699`).
 - [x] Also route `when <thing> is clicked` through the same UI `onClick`; today `Clicked` is a 3D raycast only (`EventRuntime.cs:1470`, `1635`), so a UI Button answers neither `clicked` nor `pressed`.
 - [x] **Gate:** `AddListener` passed in Play 2026-12-08 (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`); this subtask can use UI `onClick`.
-- [ ] Acceptance (only if listeners fire): `RestartButton is pressed` fires once per click; `is released` fires once; a disabled button stays silent.
+- [x] Acceptance (only if listeners fire): `RestartButton is pressed` fires once per click; `is released` fires once; a disabled button stays silent. **Passed in Play 2026-12-08** (pressed → clicked → released logged in order).
 
 ##### 32c-3 — Row / slot clicks (generalize `GridSlotClicked`)
 
@@ -1876,7 +1878,7 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 - [x] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`) — **passed 2026-12-08** (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`). Grid slot clicks and every action button route through `onClick`; no 3D-collider fallback needed.
 - [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
 - [x] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (code/parse landed 2026-12-08; Play acceptance pending).
-- [ ] 32a-1 G�� `show group` / `hide group` for the panel. Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
+- [x] 32a-1 G�� `show group` / `hide group` for the panel (code landed 2026-12-08; Play acceptance pending). Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
 
 **Subtasks**
 - [ ] 59a **ItemData port** (Task_FPS Phase 6 Part A/B): load `ItemData.events` through the shared `DataTable`; fields `<Base>Slot`, `<Base>Damage`, `<Base>Armor`, `<Base>ItemLevel`, `<Base>Width`, `<Base>Height` (default 1+�1), `<Base>MaxStack` (default 1), `<Base>Value` (clamped at 0). `Parser/DataTable.cs:11` already names it; the port has no loader. Without this there is no per-item data to inspect.
@@ -1888,7 +1890,7 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 
 **Limitations to document**
 - **UI hover/tooltip is engine-blocked** (Task 32 deferred section): `when <thing> is hovered` is a 3D raycast only, and `set tooltip of` logs one warning. An adventure can fake hover on 3D hotspots or on logical focus (`32a-2`), not on Canvas controls.
-- `show`/`hide <actor>` is one-way today (active-only lookup) until 32a-1; a panel authored inactive at start cannot be discovered.
+- `show`/`hide <actor>` stays one-way for a lone actor (active-only lookup); the group verbs retain members instead (32a-1); a panel authored inactive at start cannot be discovered.
 - `ItemData` in Flax carries stats, not prose or art; descriptions/icons are **new data**, not a pure port.
 - Inspecting is sheet-driven text until 59b; there is no engine "examine" concept.
 
@@ -1958,7 +1960,7 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 - [x] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`) — **passed 2026-12-08** (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`). Grid slot clicks and every action button route through `onClick`; no 3D-collider fallback needed.
 - [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
 - [x] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (code/parse landed 2026-12-08; Play acceptance pending).
-- [ ] 32a-1 G�� `show group` / `hide group` for the panel. Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
+- [x] 32a-1 G�� `show group` / `hide group` for the panel (code landed 2026-12-08; Play acceptance pending). Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
 
 **Subtasks**
 - [ ] 59a **ItemData port** (Task_FPS Phase 6 Part A/B): load `ItemData.events` through the shared `DataTable`; fields `<Base>Slot`, `<Base>Damage`, `<Base>Armor`, `<Base>ItemLevel`, `<Base>Width`, `<Base>Height` (default 1+�1), `<Base>MaxStack` (default 1), `<Base>Value` (clamped at 0). `Parser/DataTable.cs:11` already names it; the port has no loader. Without this there is no per-item data to inspect.
@@ -1970,7 +1972,7 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 
 **Limitations to document**
 - **UI hover/tooltip is engine-blocked** (Task 32 deferred section): `when <thing> is hovered` is a 3D raycast only, and `set tooltip of` logs one warning. An adventure can fake hover on 3D hotspots or on logical focus (`32a-2`), not on Canvas controls.
-- `show`/`hide <actor>` is one-way today (active-only lookup) until 32a-1; a panel authored inactive at start cannot be discovered.
+- `show`/`hide <actor>` stays one-way for a lone actor (active-only lookup); the group verbs retain members instead (32a-1); a panel authored inactive at start cannot be discovered.
 - `ItemData` in Flax carries stats, not prose or art; descriptions/icons are **new data**, not a pure port.
 - Inspecting is sheet-driven text until 59b; there is no engine "examine" concept.
 
