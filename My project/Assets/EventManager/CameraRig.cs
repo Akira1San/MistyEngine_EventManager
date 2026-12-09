@@ -207,6 +207,16 @@ public sealed class CameraRig
            Math.Abs(panX - appliedPanX) > 0.0000001 ||
            Math.Abs(panZ - appliedPanZ) > 0.0000001;
 
+    /// <summary>
+    /// True when arming has to place the camera: the rig's zoom or focus differs from what the scene
+    /// camera was showing when it was measured (zoom 1 at the measured focus). A scene can author
+    /// `CameraPanX` / `CameraPanZ` (or `CameraZoom`) and then call `camera free` to move the view to
+    /// that spot; without this the arm would mark the camera as already placed and never go there.
+    /// </summary>
+    public static bool NeedsArmPlace(double zoom, double panX, double panZ,
+        double measuredFocusX, double measuredFocusZ)
+        => NeedsApply(zoom, panX, panZ, DefaultZoom, measuredFocusX, measuredFocusZ);
+
     /// <summary>True when the sheet set this global, so a default does not hide its value.</summary>
     public static bool HasGlobal(EventVariables variables, string name)
         => variables != null && variables.HasGlobal(name);

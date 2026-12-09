@@ -72,6 +72,9 @@ public partial class EventRuntime
         freeCamera.PanZ = CameraRig.ReadGlobal(globals, CameraRig.PanZVariable, 0);
 
         Camera cam = Camera.main;
+        bool measured = false;
+        double measuredFocusX = 0;
+        double measuredFocusZ = 0;
         if (cam != null)
         {
             Vector3 p = cam.transform.position;
@@ -99,16 +102,25 @@ public partial class EventRuntime
                 freeCamera.PanX = focusX;
             if (!CameraRig.HasGlobal(globals, CameraRig.PanZVariable))
                 freeCamera.PanZ = focusZ;
+
+            measured = true;
+            measuredFocusX = focusX;
+            measuredFocusZ = focusZ;
         }
 
         freeCameraArmed = true;
         freeCameraWritten = false;
-        // Arming measured the camera where it stands, so it needs no placement: the next tick that
-        // actually changes the zoom or the focus is the first one that moves it.
-        freeCameraAppliedZoom = freeCamera.Zoom;
-        freeCameraAppliedPanX = freeCamera.PanX;
-        freeCameraAppliedPanZ = freeCamera.PanZ;
+        // What the camera shows right now is the measured focus at zoom 1. If the rig's zoom or focus
+        // differs from that — a sheet authored `CameraPanX` / `CameraPanZ` or `CameraZoom` before
+        // `camera free` — place the camera once so the view really goes there. Otherwise the arm
+        // leaves it alone, so an idle rig cannot undo `shake` or `look at`.
+        freeCameraAppliedZoom = measured ? CameraRig.DefaultZoom : freeCamera.Zoom;
+        freeCameraAppliedPanX = measured ? measuredFocusX : freeCamera.PanX;
+        freeCameraAppliedPanZ = measured ? measuredFocusZ : freeCamera.PanZ;
         WriteFreeCameraGlobals(true);
+        if (CameraRig.NeedsArmPlace(freeCamera.Zoom, freeCamera.PanX, freeCamera.PanZ,
+                freeCameraAppliedPanX, freeCameraAppliedPanZ))
+            ApplyFreeCamera();
     }
 
     /// <summary>

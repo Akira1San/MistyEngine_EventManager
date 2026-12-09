@@ -1897,6 +1897,12 @@ public static class Program
             CameraRig.NeedsApply(1, 0, -2, 1, 0, 0) &&
             !CameraRig.NeedsApply(0.85, 0, 0, 0.85, 0, 0));
 
+        Check("arming places the camera only when the authored focus or zoom differs from the view",
+            !CameraRig.NeedsArmPlace(1, 5, -2, 5, -2) &&
+            CameraRig.NeedsArmPlace(1, 40, -2, 5, -2) &&
+            CameraRig.NeedsArmPlace(1, 5, 30, 5, -2) &&
+            CameraRig.NeedsArmPlace(2, 5, -2, 5, -2));
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
