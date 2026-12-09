@@ -618,6 +618,10 @@ public partial class EventRuntime
         // the frame the vision moved.
         TickFog();
 
+        // Panels (61b): the minimap draws last frame's settled fog and terrain, throttled — the
+        // snapshot walks every cell, so it does not run each tick.
+        TickMinimap(delta);
+
         // Player slots (13.7g): each `Player1` / `Player2` sheet actor is bound to its slot and
         // `Player<n> Score` is polled, so `when player 2 score changes` answers a direct write too.
         TickPlayers();

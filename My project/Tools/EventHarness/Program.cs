@@ -1729,6 +1729,32 @@ public static class Program
             Math.Abs(panelX - 126.5) < 0.001 && Math.Abs(backX - 3) < 0.0001 && Math.Abs(backZ) < 0.0001);
 
 
+        // ---- 61b: the view's pure helpers (cell layout, dot colours) ----
+        Minimap.CellCenter(0, 0, 4, 8, 100, 50, out double c00x, out double c00z);
+        Minimap.CellCenter(3, 3, 4, 8, 100, 50, out double c33x, out double c33z);
+        Check("cell 0 sits at the panel's west and north edge, the last cell at the other corner",
+            Math.Abs(c00x - 97) < 0.0001 && Math.Abs(c00z - 53) < 0.0001 &&
+            Math.Abs(c33x - 103) < 0.0001 && Math.Abs(c33z - 47) < 0.0001);
+        Check("the local player's dot is blue, an enemy's is red, a selected dot is yellow",
+            Minimap.UnitTint(0, false).B > Minimap.UnitTint(0, false).R &&
+            Minimap.UnitTint(1, false).R > Minimap.UnitTint(1, false).B &&
+            Minimap.UnitTint(1, true).R == 1f && Minimap.UnitTint(1, true).G == 0.9f);
+        Check("one colour keeps one hash and a different colour a different one",
+            Minimap.TintHash(Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true })) !=
+                Minimap.TintHash(Minimap.TintOf(new MinimapCell { Fog = FogState.Visible })) &&
+            Minimap.TintHash(Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true })) ==
+                Minimap.TintHash(Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true })));
+        Misty.Color waterColour = Minimap.ToColour(Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true }));
+        Check("the tint converts to an engine colour with full alpha",
+            Math.Abs(waterColour.b - 0.55f) < 0.0001 && Math.Abs(waterColour.r - 0.12f) < 0.0001 &&
+            waterColour.a == 1f);
+        Check("the minimap draws every 0.2 seconds, not every tick",
+            EventRuntime.MinimapUpdateSeconds == 0.2 &&
+            EventRuntime.MinimapPanelName == "Minimap" &&
+            EventRuntime.MinimapCellTemplateName == "MinimapCell" &&
+            EventRuntime.MinimapDotTemplateName == "MinimapDot");
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

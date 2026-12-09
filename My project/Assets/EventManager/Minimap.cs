@@ -214,6 +214,40 @@ public static class Minimap
     }
 
     /// <summary>
+    /// The world point at the middle of one panel cell, for a view that lays cells flat on the
+    /// ground: column 0 is the panel's west edge and row 0 its north edge, so row 0 is at +Z.
+    /// </summary>
+    public static void CellCenter(int column, int row, int columns, double side,
+        double centerX, double centerZ, out double worldX, out double worldZ)
+    {
+        int grid = columns > 0 ? columns : DefaultGrid;
+        double cell = (side > 0 ? side : DefaultExtent * 2) / grid;
+        worldX = centerX - side * 0.5 + (column + 0.5) * cell;
+        worldZ = centerZ + side * 0.5 - (row + 0.5) * cell;
+    }
+
+    /// <summary>The dot colour: blue for the local player (0), red for anyone else, white when
+    /// selected — Flax's unit colours from <c>Bridge/MinimapView.cs:75</c>.</summary>
+    public static MinimapColour UnitTint(int player, bool selected)
+    {
+        if (selected)
+            return new MinimapColour(1f, 0.9f, 0.3f);
+        return player == 0
+            ? new MinimapColour(0.35f, 0.75f, 1f)
+            : new MinimapColour(1f, 0.4f, 0.35f);
+    }
+
+    /// <summary>An engine colour, for a view that sets <c>renderer.material.color</c>.</summary>
+    public static Misty.Color ToColour(MinimapColour colour)
+        => new Misty.Color(colour.R, colour.G, colour.B, 1f);
+
+    /// <summary>A number that changes when the colour changes, so a view can skip unchanged cells.</summary>
+    public static int TintHash(MinimapColour colour)
+        => (int)System.Math.Round(colour.R * 255) |
+           ((int)System.Math.Round(colour.G * 255) << 8) |
+           ((int)System.Math.Round(colour.B * 255) << 16);
+
+    /// <summary>
     /// One minimap frame: terrain and fog sampled per cell, the units still visible to the local
     /// player, and where the main camera is looking. <paramref name="terrain"/> is what makes a
     /// marked water cell read as water; without one every cell is land and nothing tints blue.
