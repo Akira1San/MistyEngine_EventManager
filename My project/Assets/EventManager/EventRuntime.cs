@@ -4167,12 +4167,18 @@ public partial class EventRuntime
                 break;
             case ActionVerb.ZoomCamera:
             {
-                if (freeCameraArmed && freeCamera != null)
+                if (freeCameraArmed)
                 {
                     // Armed, zoom scales the camera's height and depth, never the field of view.
-                    double notches = spec.Dir == "in" ? 1 : spec.Dir == "out" ? -1
-                        : spec.HasNumber ? spec.Number : 1;
-                    freeCamera.Zoom = CameraRig.WheelZoom(freeCamera.Zoom, notches);
+                    // Positive moves closer; `camera zoom in` / `out` step by ZoomStep.
+                    double zoom = freeZoom;
+                    if (spec.HasNumber)
+                        zoom = CameraRig.ZoomBy(zoom, spec.Number);
+                    else if (spec.Dir == "out")
+                        zoom = CameraRig.ZoomedOut(zoom);
+                    else
+                        zoom = CameraRig.ZoomedIn(zoom);
+                    freeZoom = zoom;
                     break;
                 }
                 Camera cam = Camera.main;
@@ -4191,18 +4197,17 @@ public partial class EventRuntime
             }
             case ActionVerb.PanCamera:
             {
-                if (freeCameraArmed && freeCamera != null)
+                if (freeCameraArmed)
                 {
-                    // Armed, a pan moves the rig's focus, or the rig would undo it next tick.
-                    double amount = spec.HasNumber ? spec.Number : 1.0;
-                    if (spec.Dir == "left")
-                        freeCamera.PanX -= amount;
-                    else if (spec.Dir == "right")
-                        freeCamera.PanX += amount;
-                    else if (spec.Dir == "forward")
-                        freeCamera.PanZ += amount;
-                    else
-                        freeCamera.PanZ -= amount;
+                    // Armed, a pan moves the rig's focus, or the rig would undo it next tick. A bare
+                    // `pan camera left` moves a tenth of a second's worth, as the source does.
+                    if (!CameraRig.TryDirection(spec.Dir, out double dirX, out double dirZ))
+                        break;
+                    double distance = spec.HasNumber ? spec.Number : CameraRig.DefaultPanSpeed / 10.0;
+                    CameraRig.Step(freePanX, freePanZ, dirX, dirZ, distance,
+                        out double x, out double z);
+                    freePanX = x;
+                    freePanZ = z;
                     break;
                 }
                 Camera cam = Camera.main;

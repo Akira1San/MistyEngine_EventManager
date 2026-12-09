@@ -2,27 +2,25 @@ using System;
 using Game;
 
 /// <summary>
-/// The RTS free camera (Flax Task 26, sub-slice 60a), ported from <c>Runtime/CameraRig.cs</c> without
-/// the Flax types: the zoom rule and the four globals a sheet reads and writes. No engine types live
-/// here, so the harness drives it; the tick that moves the real camera is
-/// <c>EventRuntime.Camera.cs</c>.
+/// The RTS free camera (Flax Task 26, sub-slices 60a/60b), ported from <c>Runtime/CameraRig.cs</c>:
+/// zoom clamps, the zoomed height and depth, the pan speed that scales with zoom, edge and key pan,
+/// and the pan step. No engine types live here, so the harness drives it; the tick that moves the
+/// real camera is <c>EventRuntime.Camera.cs</c>.
 ///
-/// <b>Zoom</b> is the camera's height as a multiple of the height it was authored at, which is
-/// Flax's rule: 0.25 to 4 times that height, with a floor so a tall camera cannot sink below the
-/// ground. A small zoom brings the camera closer, a large one pulls it back. Zoom scales the height
-/// <b>and</b> the depth behind the focus point — never the field of view — so the view keeps its
-/// pitch and the ground keeps its true shape.
+/// <b>Zoom</b> is the source's rule: 1 is the framing the scene authored, and a <b>larger</b> zoom
+/// brings the camera <b>closer</b>. 0.25 is the furthest out and 4 the closest in. Zoom divides the
+/// height and the depth (<see cref="ScaleFor"/>) — never the field of view — so the view keeps its
+/// pitch and the ground keeps its true shape. <c>camera zoom in</c> and the wheel add
+/// <see cref="ZoomStep"/>; <c>zoom camera by &lt;n&gt;</c> adds n.
 ///
-/// The source names the deeper rules this slice does not port yet: <c>PanSpeedFor</c>,
-/// <c>EdgeDirection</c> and <c>KeyDirection</c> arrive with edge and key pan (60b), and the pitch
-/// framing with 60c.
+/// <b>Units:</b> Flax is centimetre-based; this port uses metres. The source's <c>MinHeight</c> 30
+/// and <c>DefaultPanSpeed</c> 600 become <b>0.3 m</b> and <b>6 m/s</b>. Pixels (the edge band) are a
+/// count and are unchanged.
 ///
-/// <b>Globals</b>: <c>CameraZoom</c> (default 1), <c>CameraFree</c> (1 while the rig drives the
-/// camera), <c>CameraPanX</c> / <c>CameraPanZ</c> (the ground point the camera looks at, default 0),
-/// and from 60b <c>CameraEdgePan</c> (on unless 0), <c>CameraEdgeThickness</c> (12 px) and
-/// <c>CameraPanSpeed</c> (8 m/s at zoom 1).
+/// <b>Globals</b>: <c>CameraZoom</c>, <c>CameraFree</c>, <c>CameraPanX</c> / <c>CameraPanZ</c>,
+/// <c>CameraEdgePan</c>, <c>CameraEdgeThickness</c> and <c>CameraPanSpeed</c>.
 /// </summary>
-public sealed class CameraRig
+public static class CameraRig
 {
     public const string ZoomVariable = "CameraZoom";
     public const string FreeVariable = "CameraFree";
@@ -32,117 +30,151 @@ public sealed class CameraRig
     public const string EdgeThicknessVariable = "CameraEdgeThickness";
     public const string PanSpeedVariable = "CameraPanSpeed";
 
+    /// <summary>As authored: the camera sits at the scene's own height and depth.</summary>
     public const double DefaultZoom = 1.0;
+
+    /// <summary>Furthest out: the source's 0.25, which is four times the authored offsets.</summary>
     public const double MinZoom = 0.25;
+
+    /// <summary>Closest in: a quarter of the authored offsets.</summary>
     public const double MaxZoom = 4.0;
 
-    /// <summary>No zoom goes below this height, so the camera cannot end up in the ground.</summary>
-    public const double MinHeight = 0.5;
+    /// <summary>One wheel notch, or <c>camera zoom in</c>.</summary>
+    public const double ZoomStep = 0.1;
 
-    /// <summary>The height multiplier of one wheel notch towards the ground.</summary>
-    public const double WheelStep = 0.85;
-
-    /// <summary>How close to a screen edge the pointer starts a pan, in pixels, when nothing sets it.</summary>
+    /// <summary>How many pixels from a screen edge count as "at the edge".</summary>
     public const double DefaultEdgeThickness = 12;
 
-    /// <summary>Pan speed at zoom 1, in metres per second, when nothing sets it.</summary>
-    public const double DefaultPanSpeed = 8;
+    /// <summary>Metres a free camera pans per second at zoom 1 (the source's 600 cm).</summary>
+    public const double DefaultPanSpeed = 6;
 
-    public double Zoom = DefaultZoom;
-    public double PanX;
-    public double PanZ;
+    /// <summary>Never let zoom push the camera into the floor, in metres (the source's 30 cm).</summary>
+    public const double MinHeight = 0.3;
 
-    /// <summary>The camera's height above the ground at zoom 1, in metres.</summary>
-    public double BaseHeight = 1.0;
-
-    /// <summary>How far behind the focus point the camera stands at zoom 1, in metres.</summary>
-    public double BaseDepth;
-
-    /// <summary>A zoom is always inside 0.25 to 4, so a bad global cannot lose the camera.</summary>
     public static double ClampZoom(double zoom)
     {
-        if (double.IsNaN(zoom))
+        if (zoom < MinZoom)
+            return MinZoom;
+        if (zoom > MaxZoom)
+            return MaxZoom;
+        return zoom;
+    }
+
+    /// <summary>The zoom this game uses right now (1 when never set).</summary>
+    public static double ZoomFrom(EventVariables variables)
+    {
+        if (variables == null || !variables.HasGlobal(ZoomVariable))
             return DefaultZoom;
-        return zoom < MinZoom ? MinZoom : zoom > MaxZoom ? MaxZoom : zoom;
+        return ClampZoom(variables.GetGlobal(ZoomVariable).AsNumber());
     }
 
-    /// <summary>The camera's height for a zoom, never under <see cref="MinHeight"/>.</summary>
+    /// <summary><c>zoom camera by &lt;n&gt;</c>: positive moves closer, negative further out.</summary>
+    public static double ZoomBy(double zoom, double delta)
+        => ClampZoom(ClampZoom(zoom) + delta);
+
+    /// <summary><c>camera zoom in</c>.</summary>
+    public static double ZoomedIn(double zoom) => ZoomBy(zoom, ZoomStep);
+
+    /// <summary><c>camera zoom out</c>.</summary>
+    public static double ZoomedOut(double zoom) => ZoomBy(zoom, -ZoomStep);
+
+    /// <summary>Multiplier for the camera's height and depth offsets: smaller when zoomed in.</summary>
+    public static double ScaleFor(double zoom) => 1.0 / ClampZoom(zoom);
+
+    /// <summary>The height the camera sits above its focus at this zoom, never into the floor.</summary>
     public static double HeightFor(double baseHeight, double zoom)
-        => Math.Max(MinHeight, baseHeight * ClampZoom(zoom));
+    {
+        if (baseHeight <= 0)
+            return baseHeight; // a scene that authored no height keeps none
+        double height = baseHeight * ScaleFor(zoom);
+        // The floor is MinHeight, but never above the height the scene authored: a scene that sits
+        // its camera low keeps its framing instead of being pushed up.
+        return height < MinHeight ? Math.Min(baseHeight, MinHeight) : height;
+    }
 
-    /// <summary>How far behind the focus point the camera stands for a zoom.</summary>
-    public static double DepthFor(double baseDepth, double zoom)
-        => Math.Max(0, baseDepth * ClampZoom(zoom));
+    /// <summary>The depth offset at this zoom (negative: behind the focus).</summary>
+    public static double DepthFor(double baseDepth, double zoom) => baseDepth * ScaleFor(zoom);
 
     /// <summary>
-    /// The zoom after <paramref name="notches"/> wheel steps. Positive steps come closer (a smaller
-    /// height), negative steps pull back, and the result stays inside the clamps.
-    /// </summary>
-    public static double WheelZoom(double zoom, double notches)
-    {
-        if (Math.Abs(notches) < 0.0001)
-            return ClampZoom(zoom);
-        return ClampZoom(ClampZoom(zoom) * Math.Pow(WheelStep, notches));
-    }
-
-    /// <summary>Edge pan is on unless a sheet turned it off (`CameraEdgePan 0`).</summary>
-    public static bool EdgePanEnabled(EventVariables variables)
-        => ReadGlobal(variables, EdgePanVariable, 1) != 0;
-
-    /// <summary>How close to a screen edge the pointer starts a pan, in pixels.</summary>
-    public static double EdgeThicknessOf(EventVariables variables)
-    {
-        double pixels = ReadGlobal(variables, EdgeThicknessVariable, DefaultEdgeThickness);
-        return pixels > 0 ? pixels : DefaultEdgeThickness;
-    }
-
-    /// <summary>The pan speed at zoom 1, in metres per second.</summary>
-    public static double PanSpeedOf(EventVariables variables)
-    {
-        double speed = ReadGlobal(variables, PanSpeedVariable, DefaultPanSpeed);
-        return speed > 0 ? speed : DefaultPanSpeed;
-    }
-
-    /// <summary>
-    /// Pan speed for a zoom (60b): a closer camera pans slower, and a pulled-back one faster, both in
-    /// step with the height it shows, so the view moves the same amount of ground per second either
-    /// way. Flax's <c>PanSpeedFor</c>.
+    /// How far the free camera pans per second while zoomed in. Zooming in shrinks what is on screen,
+    /// so the camera crosses the ground more slowly and a nudge stays a nudge.
     /// </summary>
     public static double PanSpeedFor(double baseSpeed, double zoom)
-        => Math.Max(0, baseSpeed) * ClampZoom(zoom);
+    {
+        double speed = baseSpeed <= 0 ? DefaultPanSpeed : baseSpeed;
+        return speed * ScaleFor(zoom);
+    }
 
-    /// <summary>
-    /// Where a pointer near a screen edge asks the view to pan, in world XZ (x right, z forward).
-    /// The pointer's coordinates are <c>Input.mousePosition</c>'s: pixels from the bottom left, so the
-    /// top edge is +Z. False when the pointer is away from every edge. <paramref name="thickness"/> is
-    /// cut to half the screen, so a huge band cannot swallow the whole view.
-    /// </summary>
-    public static bool EdgeDirection(double mouseX, double mouseY, double screenWidth,
-        double screenHeight, double thickness, out double dx, out double dz)
+    /// <summary>The ground direction a written pan word means (<c>left</c>, <c>right</c>,
+    /// <c>forward</c>/<c>up</c>, <c>backward</c>/<c>back</c>/<c>down</c>). The camera has no yaw in
+    /// this project, so screen forward is world +Z and screen right is world +X.</summary>
+    public static bool TryDirection(string written, out double dx, out double dz)
     {
         dx = 0;
         dz = 0;
-        if (screenWidth <= 0 || screenHeight <= 0 || thickness <= 0)
+        if (string.IsNullOrWhiteSpace(written))
             return false;
-        double band = Math.Min(thickness, Math.Min(screenWidth, screenHeight) * 0.5);
-        if (mouseX <= band)
-            dx -= 1;
-        else if (mouseX >= screenWidth - band)
-            dx += 1;
-        if (mouseY >= screenHeight - band)
-            dz += 1;
-        else if (mouseY <= band)
-            dz -= 1;
-        return dx != 0 || dz != 0;
+        switch (written.Trim().ToLowerInvariant())
+        {
+            case "left":
+                dx = -1;
+                return true;
+            case "right":
+                dx = 1;
+                return true;
+            case "forward":
+            case "up":
+                dz = 1;
+                return true;
+            case "backward":
+            case "back":
+            case "down":
+                dz = -1;
+                return true;
+            default:
+                return false;
+        }
     }
 
     /// <summary>
-    /// <see cref="EdgeDirection"/> with the map taken out of it: a pointer that is over the minimap
-    /// panel, a cell or a dot never pans the view, so using the map cannot slide the ground away
-    /// under the pointer (61c/60b). Everything else is the edge rule unchanged.
+    /// Which way a pointer parked near a screen edge should pan the ground, as a unit vector. Both
+    /// edges at once pan along the diagonal at no extra speed. The source reads screen Y growing
+    /// downward; Misty's <c>Input.mousePosition</c> Y grows upward, so the two Y tests are swapped —
+    /// the top of the screen pans +Z either way.
     /// </summary>
-    public static bool EdgePanDirection(double mouseX, double mouseY, double screenWidth,
-        double screenHeight, double thickness, bool overMinimap, out double dx, out double dz)
+    public static bool EdgeDirection(double mouseX, double mouseY, double width, double height,
+        double thickness, out double dx, out double dz)
+    {
+        dx = 0;
+        dz = 0;
+        if (width <= 0 || height <= 0)
+            return false;
+        if (thickness <= 0)
+            thickness = DefaultEdgeThickness;
+
+        if (mouseX < thickness)
+            dx = -1;
+        else if (mouseX > width - thickness)
+            dx = 1;
+        if (mouseY > height - thickness)
+            dz = 1;
+        else if (mouseY < thickness)
+            dz = -1;
+
+        if (dx == 0 && dz == 0)
+            return false;
+        double length = Math.Sqrt(dx * dx + dz * dz);
+        dx /= length;
+        dz /= length;
+        return true;
+    }
+
+    /// <summary>
+    /// <see cref="EdgeDirection"/> with the map taken out of it: a pointer over the minimap panel, a
+    /// cell or a dot never pans the view, so using the map cannot slide the ground under the pointer.
+    /// </summary>
+    public static bool EdgePanDirection(double mouseX, double mouseY, double width, double height,
+        double thickness, bool overMinimap, out double dx, out double dz)
     {
         if (overMinimap)
         {
@@ -150,72 +182,35 @@ public sealed class CameraRig
             dz = 0;
             return false;
         }
-        return EdgeDirection(mouseX, mouseY, screenWidth, screenHeight, thickness, out dx, out dz);
+        return EdgeDirection(mouseX, mouseY, width, height, thickness, out dx, out dz);
     }
 
-    /// <summary>
-    /// The pan direction the held keys ask for, in world XZ. Forward is +Z and the left key moves
-    /// -X, so the direction depends only on the keys, not on which way the camera faces (that is
-    /// 60d's camera-relative work). False when no key is held or two opposite keys cancel out.
-    /// </summary>
-    public static bool KeyDirection(bool left, bool right, bool forward, bool back,
+    /// <summary>The direction the held pan keys ask for, combining whatever is down.</summary>
+    public static bool KeyDirection(bool left, bool right, bool forward, bool backward,
         out double dx, out double dz)
     {
-        dx = 0;
-        dz = 0;
-        if (left)
-            dx -= 1;
-        if (right)
-            dx += 1;
-        if (forward)
-            dz += 1;
-        if (back)
-            dz -= 1;
-        return dx != 0 || dz != 0;
-    }
-
-    /// <summary>
-    /// Turns a pan direction into a unit one, so a diagonal pans at the same speed as an edge and a
-    /// corner does not go faster than a side.
-    /// </summary>
-    public static void NormalizeDirection(ref double dx, ref double dz)
-    {
+        dx = (right ? 1 : 0) - (left ? 1 : 0);
+        dz = (forward ? 1 : 0) - (backward ? 1 : 0);
+        if (dx == 0 && dz == 0)
+            return false;
         double length = Math.Sqrt(dx * dx + dz * dz);
-        if (length < 0.0001)
-        {
-            dx = 0;
-            dz = 0;
-            return;
-        }
         dx /= length;
         dz /= length;
+        return true;
     }
 
-    /// <summary>How far to pan this frame, in metres — speed times the frame time.</summary>
-    public static double Step(double speed, double delta)
-        => speed > 0 && delta > 0 ? speed * delta : 0;
-
-    /// <summary>
-    /// True when the camera has to be placed again: the zoom or the focus moved since the rig last
-    /// placed it. A tick where nothing moved leaves the transform alone, so a `shake`, a `look at` or
-    /// any other code that moves the camera is not undone by an idle rig — which matters because a
-    /// scene may call `camera free` only to drop a follow and never touch the wheel at all.
-    /// </summary>
-    public static bool NeedsApply(double zoom, double panX, double panZ,
-        double appliedZoom, double appliedPanX, double appliedPanZ)
-        => Math.Abs(zoom - appliedZoom) > 0.0000001 ||
-           Math.Abs(panX - appliedPanX) > 0.0000001 ||
-           Math.Abs(panZ - appliedPanZ) > 0.0000001;
-
-    /// <summary>
-    /// True when arming has to place the camera: the rig's zoom or focus differs from what the scene
-    /// camera was showing when it was measured (zoom 1 at the measured focus). A scene can author
-    /// `CameraPanX` / `CameraPanZ` (or `CameraZoom`) and then call `camera free` to move the view to
-    /// that spot; without this the arm would mark the camera as already placed and never go there.
-    /// </summary>
-    public static bool NeedsArmPlace(double zoom, double panX, double panZ,
-        double measuredFocusX, double measuredFocusZ)
-        => NeedsApply(zoom, panX, panZ, DefaultZoom, measuredFocusX, measuredFocusZ);
+    /// <summary>Moves the pan focus, normalising a diagonal so it is no faster than a straight pan.</summary>
+    public static void Step(double focusX, double focusZ, double dx, double dz, double distance,
+        out double x, out double z)
+    {
+        x = focusX;
+        z = focusZ;
+        if (distance == 0 || (dx == 0 && dz == 0))
+            return;
+        double length = Math.Sqrt(dx * dx + dz * dz);
+        x = focusX + dx / length * distance;
+        z = focusZ + dz / length * distance;
+    }
 
     /// <summary>True when the sheet set this global, so a default does not hide its value.</summary>
     public static bool HasGlobal(EventVariables variables, string name)
@@ -240,4 +235,21 @@ public sealed class CameraRig
     /// <summary>True while a sheet says the rig drives the camera (`CameraFree 1`).</summary>
     public static bool Free(EventVariables variables)
         => ReadGlobal(variables, FreeVariable, 0) != 0;
+
+    /// <summary>Edge pan is on unless a sheet turned it off (`CameraEdgePan 0`).</summary>
+    public static bool EdgePanEnabled(EventVariables variables)
+        => ReadGlobal(variables, EdgePanVariable, 1) != 0;
+
+    /// <summary>
+    /// True when the camera has to be placed again: the zoom or the focus moved since the rig last
+    /// placed it. A tick where nothing moved leaves the transform alone, so a `shake`, a `look at` or
+    /// any other code that moves the camera is not undone by an idle rig — which matters because a
+    /// scene may call `camera free` only to drop a follow and never touch the wheel at all. (This
+    /// gate is a port decision: the source places the camera every tick.)
+    /// </summary>
+    public static bool NeedsApply(double zoom, double panX, double panZ,
+        double appliedZoom, double appliedPanX, double appliedPanZ)
+        => Math.Abs(zoom - appliedZoom) > 0.0000001 ||
+           Math.Abs(panX - appliedPanX) > 0.0000001 ||
+           Math.Abs(panZ - appliedPanZ) > 0.0000001;
 }

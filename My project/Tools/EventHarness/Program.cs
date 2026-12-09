@@ -1817,125 +1817,101 @@ public static class Program
         quietVars.SetGlobal("MinimapText", ValueBox.OfNumber(0));
         Check("MinimapText 0 turns the text mode off", !Minimap.TextEnabled(quietVars));
 
-        // ---- 60a: the free camera's zoom rule and its four globals ----
-        Check("the zoom stays between a quarter and four times the authored height",
+        // ---- 60a: zoom (larger = closer), height and depth scaling, the globals ----
+        Check("the zoom stays between a quarter and four times the authored framing",
             CameraRig.ClampZoom(0.1) == 0.25 && CameraRig.ClampZoom(9) == 4 &&
-            CameraRig.ClampZoom(1) == 1 && CameraRig.ClampZoom(double.NaN) == 1);
-        Check("zoom scales the height and the depth, not the view",
-            CameraRig.HeightFor(10, 0.5) == 5 && CameraRig.DepthFor(8, 0.5) == 4 &&
-            CameraRig.HeightFor(10, 1) == 10 && CameraRig.DepthFor(0, 0.5) == 0);
-        Check("a zoomed-in camera never sinks under the floor height",
-            CameraRig.HeightFor(1, 0.25) == CameraRig.MinHeight &&
-            CameraRig.HeightFor(100, 0.25) == 25);
-        Check("a wheel notch closer lowers the camera and a notch back raises it",
-            Math.Abs(CameraRig.WheelZoom(1, 1) - 0.85) < 0.0001 &&
-            Math.Abs(CameraRig.WheelZoom(1, -1) - 1 / 0.85) < 0.0001 &&
-            CameraRig.WheelZoom(0.25, 5) == 0.25 && CameraRig.WheelZoom(4, -5) == 4);
+            CameraRig.ClampZoom(1) == 1 && CameraRig.MinZoom == 0.25 && CameraRig.MaxZoom == 4);
+        Check("zoom camera by adds its step, and in comes closer than out",
+            Math.Abs(CameraRig.ZoomBy(1, 0.1) - 1.1) < 0.0001 &&
+            Math.Abs(CameraRig.ZoomedIn(1) - 1.1) < 0.0001 &&
+            Math.Abs(CameraRig.ZoomedOut(1) - 0.9) < 0.0001 &&
+            CameraRig.ZoomBy(4, 5) == 4 && CameraRig.ZoomBy(0.25, -5) == 0.25 &&
+            Math.Abs(CameraRig.ZoomStep - 0.1) < 0.0001);
+        Check("zoom divides the height and the depth, so a larger zoom comes closer",
+            CameraRig.HeightFor(10, 1) == 10 && CameraRig.HeightFor(10, 2) == 5 &&
+            CameraRig.HeightFor(10, 0.5) == 20 && CameraRig.DepthFor(-6, 2) == -3 &&
+            CameraRig.DepthFor(-6, 0.5) == -12);
+        Check("the height floor never pushes a scene camera that sits low up",
+            CameraRig.HeightFor(1, 4) == CameraRig.MinHeight &&
+            CameraRig.HeightFor(0.2, 4) == 0.2 && CameraRig.HeightFor(0, 4) == 0);
+        Check("a closer camera pans slower, and a bad speed falls back to the default",
+            Math.Abs(CameraRig.PanSpeedFor(6, 1) - 6) < 0.0001 &&
+            Math.Abs(CameraRig.PanSpeedFor(6, 2) - 3) < 0.0001 &&
+            Math.Abs(CameraRig.PanSpeedFor(0, 1) - CameraRig.DefaultPanSpeed) < 0.0001 &&
+            Math.Abs(CameraRig.DefaultPanSpeed - 6) < 0.0001);
         var rigVars = new EventVariables();
         Check("the camera globals read their defaults before anything sets them",
-            CameraRig.ReadGlobal(rigVars, CameraRig.ZoomVariable, 1) == 1 &&
+            CameraRig.ZoomFrom(rigVars) == 1 &&
             CameraRig.ReadGlobal(rigVars, CameraRig.PanXVariable, 0) == 0 && !CameraRig.Free(rigVars));
         CameraRig.WriteGlobal(rigVars, CameraRig.ZoomVariable, 2);
         CameraRig.WriteGlobal(rigVars, CameraRig.PanXVariable, -3);
         CameraRig.WriteGlobal(rigVars, CameraRig.FreeVariable, 1);
         Check("a written camera global reads back, and CameraFree 1 arms it",
-            CameraRig.ReadGlobal(rigVars, CameraRig.ZoomVariable, 1) == 2 &&
-            CameraRig.ReadGlobal(rigVars, CameraRig.PanXVariable, 0) == -3 && CameraRig.Free(rigVars) &&
-            CameraRig.HasGlobal(rigVars, CameraRig.PanZVariable) == false);
+            CameraRig.ZoomFrom(rigVars) == 2 &&
+            CameraRig.ReadGlobal(rigVars, CameraRig.PanXVariable, 0) == -3 && CameraRig.Free(rigVars));
         CameraRig.WriteGlobal(rigVars, CameraRig.FreeVariable, 0);
         Check("CameraFree 0 lets the rig go", !CameraRig.Free(rigVars));
 
-        // ---- 60b: edge pan and key pan, both scaled by the zoom ----
-        Check("a closer camera pans slower and a pulled-back one faster",
-            CameraRig.PanSpeedFor(8, 1) == 8 && CameraRig.PanSpeedFor(8, 0.5) == 4 &&
-            CameraRig.PanSpeedFor(8, 4) == 32 && CameraRig.PanSpeedFor(8, 10) == 32);
-        Check("a pan step is speed times frame time and nothing when either is zero",
-            CameraRig.Step(6, 0.5) == 3 && CameraRig.Step(6, 0) == 0 && CameraRig.Step(0, 1) == 0);
-        Check("the middle of the screen does not pan, an edge does, a corner goes both ways",
+        // ---- 60b: edge pan and key pan, both unit directions ----
+        CameraRig.Step(3, 4, 1, 0, 5, out double stepX, out double stepZ);
+        CameraRig.Step(3, 4, 1, 1, 10, out double diagX, out double diagZ);
+        Check("a pan step moves the focus and a diagonal goes no further than a side",
+            stepX == 8 && stepZ == 4 &&
+            Math.Abs(diagX - (3 + 7.0710678)) < 0.0001 &&
+            Math.Abs(diagZ - (4 + 7.0710678)) < 0.0001);
+        Check("the middle of the screen does not pan, an edge does, a corner pans both ways",
             !CameraRig.EdgeDirection(400, 300, 800, 600, 12, out _, out _) &&
             CameraRig.EdgeDirection(4, 300, 800, 600, 12, out double leftX, out double leftZ) &&
             leftX == -1 && leftZ == 0 &&
+            CameraRig.EdgeDirection(400, 596, 800, 600, 12, out double topX, out double topZ) &&
+            topX == 0 && topZ == 1 &&
             CameraRig.EdgeDirection(796, 596, 800, 600, 12, out double cornerX, out double cornerZ) &&
-            cornerX == 1 && cornerZ == 1 &&
-            CameraRig.EdgeDirection(400, 4, 800, 600, 12, out double lowX, out double lowZ) &&
-            lowX == 0 && lowZ == -1);
-        Check("a zero band never pans and a huge band is cut to half the screen",
-            !CameraRig.EdgeDirection(4, 300, 800, 600, 0, out _, out _) &&
-            CameraRig.EdgeDirection(300, 300, 800, 600, 900, out _, out _) &&
-            !CameraRig.EdgeDirection(400, 350, 800, 600, 12, out _, out _));
-        double diagonalX = 1, diagonalZ = 1;
-        CameraRig.NormalizeDirection(ref diagonalX, ref diagonalZ);
-        Check("a diagonal direction is unit length, so a corner pans no faster than an edge",
-            Math.Abs(diagonalX - 0.70710678) < 0.0001 && Math.Abs(diagonalZ - 0.70710678) < 0.0001);
-        Check("held pan keys give a direction, opposite keys cancel, forward is +Z",
+            Math.Abs(cornerX - 0.70710678) < 0.0001 && Math.Abs(cornerZ - 0.70710678) < 0.0001);
+        Check("a zero thickness falls back to the default band instead of never panning",
+            CameraRig.EdgeDirection(4, 300, 800, 600, 0, out double zeroX, out double zeroZ) &&
+            zeroX == -1 && zeroZ == 0);
+        Check("held pan keys give a unit direction, opposite keys cancel, forward is +Z",
             CameraRig.KeyDirection(false, false, true, false, out double forwardX, out double forwardZ) &&
             forwardX == 0 && forwardZ == 1 &&
             !CameraRig.KeyDirection(true, true, false, false, out _, out _) &&
             CameraRig.KeyDirection(true, false, true, false, out double keyX, out double keyZ) &&
-            keyX == -1 && keyZ == 1);
-        var panVars = new EventVariables();
-        bool panDefaults = CameraRig.EdgePanEnabled(panVars) &&
-            CameraRig.EdgeThicknessOf(panVars) == 12 && CameraRig.PanSpeedOf(panVars) == 8;
-        CameraRig.WriteGlobal(panVars, CameraRig.EdgePanVariable, 0);
-        CameraRig.WriteGlobal(panVars, CameraRig.EdgeThicknessVariable, 0);
-        CameraRig.WriteGlobal(panVars, CameraRig.PanSpeedVariable, 0);
-        Check("edge pan is on by default, and a bad band or speed falls back to the default",
-            panDefaults && !CameraRig.EdgePanEnabled(panVars) &&
-            CameraRig.EdgeThicknessOf(panVars) == 12 && CameraRig.PanSpeedOf(panVars) == 8);
-
+            Math.Abs(keyX + 0.70710678) < 0.0001 && Math.Abs(keyZ - 0.70710678) < 0.0001);
+        Check("a pan word names its ground direction, and anything else names none",
+            CameraRig.TryDirection("left", out double wordX, out double wordZ) &&
+            wordX == -1 && wordZ == 0 &&
+            CameraRig.TryDirection("forward", out _, out double forwardWordZ) && forwardWordZ == 1 &&
+            CameraRig.TryDirection("back", out _, out double backWordZ) && backWordZ == -1 &&
+            !CameraRig.TryDirection("sideways", out _, out _));
         Check("a pointer over the minimap never pans the view, even at a screen corner",
             !CameraRig.EdgePanDirection(4, 4, 800, 600, 12, true, out double overMapX, out double overMapZ) &&
             overMapX == 0 && overMapZ == 0 &&
             CameraRig.EdgePanDirection(4, 4, 800, 600, 12, false, out double offMapX, out double offMapZ) &&
-            offMapX == -1 && offMapZ == -1 &&
+            Math.Abs(offMapX + 0.70710678) < 0.0001 && Math.Abs(offMapZ + 0.70710678) < 0.0001 &&
             !CameraRig.EdgePanDirection(400, 300, 800, 600, 12, false, out _, out _));
-
         Check("the rig places the camera only when the zoom or the focus moved",
             !CameraRig.NeedsApply(1, 0, 0, 1, 0, 0) &&
             CameraRig.NeedsApply(2, 0, 0, 1, 0, 0) &&
             CameraRig.NeedsApply(1, 3, 0, 1, 0, 0) &&
-            CameraRig.NeedsApply(1, 0, -2, 1, 0, 0) &&
-            !CameraRig.NeedsApply(0.85, 0, 0, 0.85, 0, 0));
+            CameraRig.NeedsApply(1, 0, -2, 1, 0, 0));
 
-        Check("arming places the camera only when the authored focus or zoom differs from the view",
-            !CameraRig.NeedsArmPlace(1, 5, -2, 5, -2) &&
-            CameraRig.NeedsArmPlace(1, 40, -2, 5, -2) &&
-            CameraRig.NeedsArmPlace(1, 5, 30, 5, -2) &&
-            CameraRig.NeedsArmPlace(2, 5, -2, 5, -2));
-
-        // ---- 60c: framing — the pitch clamp and the back offset that centres the target ----
-        Check("the pitch stays between 1 and 90 degrees",
+        // ---- 60c: framing, the pitch clamp, the centred depth and the straight-down mode ----
+        Check("the pitch stays between 1 and 90 degrees, with 45 as the default view",
             CameraFraming.ClampPitch(0) == 1 && CameraFraming.ClampPitch(120) == 90 &&
-            CameraFraming.ClampPitch(45) == 45 && CameraFraming.ClampPitch(double.NaN) == 60);
-        Check("the back offset is height divided by the tangent of the pitch",
+            CameraFraming.ClampPitch(45) == 45 && CameraFraming.DefaultPitch == 45);
+        Check("the back offset is height over the tangent of the pitch",
             Math.Abs(CameraFraming.BackOffset(10, 45) - 10) < 0.0001 &&
             Math.Abs(CameraFraming.BackOffset(10, 60) - 10 / Math.Tan(Math.PI / 3)) < 0.0001 &&
-            CameraFraming.BackOffset(0, 45) == 0 && CameraFraming.BackOffset(-4, 45) == 0);
+            CameraFraming.BackOffset(-4, 45) == 0);
         Check("90 degrees is straight down, with no back offset, and 89.9 is not",
             CameraFraming.StraightDown(90) && !CameraFraming.StraightDown(89.9) &&
-            CameraFraming.BackOffset(10, 90) == 0 && CameraFraming.BackOffset(10, 120) == 0);
-        CameraState framed = CameraState.For(3, 4, 10, 10, 45, 0, -1);
-        framed.LookDirection(out double frameDirX, out double frameDirY, out double frameDirZ);
-        Check("a 45 degree camera stands behind the focus and looks down at it",
-            Math.Abs(framed.EyeX - 3) < 0.0001 && Math.Abs(framed.EyeY - 10) < 0.0001 &&
-            Math.Abs(framed.EyeZ - (-6)) < 0.0001 && framed.LookX == 3 && framed.LookZ == 4 &&
-            !framed.StraightDown && Math.Abs(frameDirX) < 0.0001 &&
-            Math.Abs(frameDirY + 0.70710678) < 0.0001 && Math.Abs(frameDirZ - 0.70710678) < 0.0001);
-        CameraState overhead = CameraState.For(3, 4, 10, 10, 90, 0, -1);
-        overhead.LookDirection(out double downX, out double downY, out double downZ);
-        Check("a 90 degree camera sits above the focus and looks straight down",
-            overhead.StraightDown && overhead.EyeX == 3 && overhead.EyeY == 10 && overhead.EyeZ == 4 &&
-            Math.Abs(downX) < 0.0001 && downY == -1 && Math.Abs(downZ) < 0.0001);
-        var frameVars = new EventVariables();
-        bool noFraming = !CameraFraming.HasAuthoring(frameVars) &&
-            CameraFraming.ReadPitch(frameVars) == 60 && CameraFraming.ReadHeight(frameVars) == 12;
-        CameraRig.WriteGlobal(frameVars, CameraFraming.PitchVariable, 200);
-        CameraRig.WriteGlobal(frameVars, CameraFraming.HeightVariable, -5);
-        Check("framing is only read when a scene authored it, and a bad value is clamped",
-            noFraming && CameraFraming.HasAuthoring(frameVars) &&
-            CameraFraming.ReadPitch(frameVars) == 90 && CameraFraming.ReadHeight(frameVars) == 0);
-
-
+            CameraFraming.BackOffset(10, 90) < 1e-9 && CameraFraming.BackOffset(10, 120) < 1e-9 &&
+            Math.Abs(CameraFraming.CenteredDepth(10, 90)) < 1e-9);
+        Check("the depth that centres the target is negative, because the camera sits behind it",
+            Math.Abs(CameraFraming.CenteredDepth(10, 45) + 10) < 0.0001 &&
+            Math.Abs(CameraFraming.CenteredDepth(12, 60) + 12 / Math.Tan(Math.PI / 3)) < 0.0001);
+        CameraPoint point = new CameraPoint(1, 2, 3).Plus(new CameraPoint(2, 3, 4)).Scaled(2);
+        Check("a camera point adds and scales, and zero is the origin",
+            point.X == 6 && point.Y == 10 && point.Z == 14 && CameraPoint.Zero.X == 0);
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

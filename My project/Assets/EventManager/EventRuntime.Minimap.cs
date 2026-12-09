@@ -187,12 +187,12 @@ public partial class EventRuntime
         MinimapPanTargetX = x;
         MinimapPanTargetZ = z;
         followTarget = null;
-        if (freeCameraArmed && freeCamera != null)
+        if (freeCameraArmed)
         {
             // The free camera (60a) owns the transform, so the pan moves its focus instead; the rig
             // puts the camera there on its next tick.
-            freeCamera.PanX = x;
-            freeCamera.PanZ = z;
+            freePanX = x;
+            freePanZ = z;
             ApplyFreeCamera();
             return;
         }

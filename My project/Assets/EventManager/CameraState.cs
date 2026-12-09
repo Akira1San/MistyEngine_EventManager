@@ -1,70 +1,31 @@
 using System;
 
 /// <summary>
-/// One camera placement in plain numbers (Flax's <c>Runtime/CameraState.cs</c>): where the eye is, the
-/// ground point it looks at, and the pitch that framed it. The bridge turns it into a transform;
-/// nothing here touches the engine, so the harness checks the geometry directly.
+/// An engine-free point in camera space (Flax Task 26, sub-slice 60c), ported from
+/// <c>Runtime/CameraState.cs</c>: the shape the camera rules use so they stay testable, which the
+/// bridge turns into a world position when it places the real camera.
 ///
-/// The eye is the focus plus the back offset along the flat direction the camera stands in, at the
-/// framed height. At 90 degrees the back offset is zero, so the eye is straight above the focus and
-/// <see cref="StraightDown"/> says the bridge should use a straight-down rotation instead of a look
-/// direction (a look straight down has no roll to choose).
+/// The source's <c>CameraState</c> class also owns which verb places the camera (follow, snap, aim,
+/// first person or free). That ownership port belongs with the follow work (60d); this file carries
+/// the point only, so the camera rules here have no engine types.
 /// </summary>
-public struct CameraState
+public struct CameraPoint
 {
-    public double EyeX;
-    public double EyeY;
-    public double EyeZ;
-    public double LookX;
-    public double LookY;
-    public double LookZ;
+    public double X;
+    public double Y;
+    public double Z;
 
-    /// <summary>The pitch in degrees, clamped to 1 to 90.</summary>
-    public double Pitch;
-
-    /// <summary>True at 90 degrees, where the camera is straight above the focus.</summary>
-    public bool StraightDown;
-
-    /// <summary>
-    /// A placement for a focus point, a height, a depth and a pitch. <paramref name="backX"/> and
-    /// <paramref name="backZ"/> are the unit flat direction from the focus back towards the camera.
-    /// </summary>
-    public static CameraState For(double focusX, double focusZ, double height, double depth,
-        double pitch, double backX, double backZ)
+    public CameraPoint(double x, double y, double z)
     {
-        double p = CameraFraming.ClampPitch(pitch);
-        bool straightDown = CameraFraming.StraightDown(p);
-        double back = straightDown ? 0 : Math.Max(0, depth);
-        return new CameraState
-        {
-            EyeX = focusX + backX * back,
-            EyeY = Math.Max(0, height),
-            EyeZ = focusZ + backZ * back,
-            LookX = focusX,
-            LookY = 0,
-            LookZ = focusZ,
-            Pitch = p,
-            StraightDown = straightDown,
-        };
+        X = x;
+        Y = y;
+        Z = z;
     }
 
-    /// <summary>The unit direction the camera looks in — what the bridge feeds to a look call, and
-    /// what a test reads to see that a 90 degree camera looks straight down.</summary>
-    public void LookDirection(out double dx, out double dy, out double dz)
-    {
-        dx = LookX - EyeX;
-        dy = LookY - EyeY;
-        dz = LookZ - EyeZ;
-        double length = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-        if (length < 0.0001)
-        {
-            dx = 0;
-            dy = -1;
-            dz = 0;
-            return;
-        }
-        dx /= length;
-        dy /= length;
-        dz /= length;
-    }
+    public static readonly CameraPoint Zero = new CameraPoint(0, 0, 0);
+
+    public CameraPoint Scaled(double by) => new CameraPoint(X * by, Y * by, Z * by);
+
+    public CameraPoint Plus(CameraPoint other)
+        => new CameraPoint(X + other.X, Y + other.Y, Z + other.Z);
 }
