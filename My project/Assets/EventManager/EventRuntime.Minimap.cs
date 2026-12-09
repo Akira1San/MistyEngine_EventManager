@@ -186,7 +186,9 @@ public partial class EventRuntime
         MinimapHasPanTarget = true;
         MinimapPanTargetX = x;
         MinimapPanTargetZ = z;
-        followTarget = null;
+        // A map click takes the camera: every follow, snap and aim is released (60d).
+        if (cameraState != null)
+            cameraState.Release();
         if (freeCameraArmed)
         {
             // The free camera (60a) owns the transform, so the pan moves its focus instead; the rig

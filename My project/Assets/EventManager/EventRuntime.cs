@@ -242,8 +242,18 @@ public partial class EventRuntime
     private float musicFadeStart, musicFadeTarget, musicFadeDuration, musicFadeElapsed;
     private bool musicDucked;
     private float musicDuckAmount, musicDuckRestoreAt;
-    private GameObject followTarget;
-    private Vector3 followOffset;
+    /// <summary>Which verb owns the camera (60d): follow, snap, aim or free, and the offsets they
+    /// keep. Created on first use so a scene with no camera verbs pays nothing.</summary>
+    private CameraState cameraState;
+    public CameraState CameraOwners
+    {
+        get
+        {
+            if (cameraState == null)
+                cameraState = new CameraState();
+            return cameraState;
+        }
+    }
     private float shakeStrength;
     private double shakeEnd;
     private double shakeDuration;
@@ -635,7 +645,7 @@ public partial class EventRuntime
         TickMinimapInput();
         TickSelection(delta);
 
-        TickCamera();
+        TickCamera(delta);
         // The free camera (60a) moves the scene camera after the follow and the shake, so the rig has
         // the last word while it is armed.
         TickFreeCamera(delta);
@@ -2988,6 +2998,19 @@ public partial class EventRuntime
                 if (go == null)
                     break;
                 Vector3 dir = DirVector(spec.Dir);
+                // `Move Relative To Camera` (60d): the four planar words follow the view's heading
+                // instead of the body's facing, so A/D strafe. Up/down and other words keep the
+                // actor-relative answer.
+                Camera view = Camera.main;
+                if (view != null && MoveRelative(context, go))
+                {
+                    Vector3 forward = view.transform.forward;
+                    if (CameraRelative.TryHeading(forward.x, forward.y, forward.z,
+                            out double headingX, out double headingZ) &&
+                        CameraRelative.TryResolve(spec.Dir, headingX, headingZ,
+                            out double relativeX, out double relativeZ))
+                        dir = new Vector3((float)relativeX, 0f, (float)relativeZ);
+                }
                 // Stance × pace: a crouch halves the pace, a sprint multiplies it (Flax
                 // PaceSpeedFactor), so a crouched sprint is 0.5 × 2 and neither word cheats.
                 float speedFactor = PaceSpeedFactor(context, go);
@@ -4123,28 +4146,57 @@ public partial class EventRuntime
             }
             case ActionVerb.CameraFollow:
             {
-                followTarget = ResolveActor(context, spec.Thing);
+                // `camera follows <thing>` (60d): the offset is the shot the scene authored, captured
+                // now, and the tick eases the camera into it. Following releases the snap and the
+                // aim, and gives the camera back from free-pan mode.
+                GameObject target = ResolveActor(context, spec.Thing);
                 Camera cam = Camera.main;
-                if (followTarget != null && cam != null)
-                    followOffset = spec.HasOffset
-                        ? new Vector3(spec.OffsetX, spec.OffsetY, spec.OffsetZ)
-                        : cam.transform.position - followTarget.transform.position;
+                if (target != null)
+                {
+                    CameraPoint offset = spec.HasOffset
+                        ? new CameraPoint(spec.OffsetX, spec.OffsetY, spec.OffsetZ)
+                        : cam != null
+                            ? new CameraPoint(cam.transform.position.x - target.transform.position.x,
+                                cam.transform.position.y - target.transform.position.y,
+                                cam.transform.position.z - target.transform.position.z)
+                            : CameraPoint.Zero;
+                    CameraOwners.Follow(target, offset);
+                    DisarmFreeCamera(context);
+                }
                 break;
             }
             case ActionVerb.CameraLooksAt:
             {
                 GameObject target = ResolveActor(context, spec.Thing);
                 Camera cam = Camera.main;
-                if (cam != null && target != null)
-                    cam.transform.LookAt(target.transform.position);
+                if (target != null)
+                {
+                    // The aim keeps tracking each tick and releases a follow; it also stops free pan.
+                    CameraOwners.LookAt(target);
+                    if (cam != null)
+                        cam.transform.LookAt(target.transform.position);
+                    DisarmFreeCamera(context);
+                }
                 break;
             }
             case ActionVerb.CameraAt:
             {
+                // `camera at <thing>` keeps a live aim next to the snap, and uses the authored top-down
+                // offset and pitch so a snapped shot matches the follow framing (the source's rule).
                 GameObject target = ResolveActor(context, spec.Thing);
                 Camera cam = Camera.main;
-                if (cam != null && target != null)
-                    cam.transform.position = target.transform.position;
+                if (target != null)
+                {
+                    EventVariables globals = sheetsControllerVariables;
+                    double height = CameraRig.ReadGlobal(globals, CameraFraming.HeightVariable, 0);
+                    double depth = CameraRig.ReadGlobal(globals, CameraFraming.DepthVariable, 0);
+                    double pitch = CameraFraming.ClampPitch(
+                        CameraRig.ReadGlobal(globals, CameraFraming.PitchVariable, CameraFraming.DefaultPitch));
+                    CameraOwners.SnapTo(target, new CameraPoint(0, height, depth));
+                    if (cam != null)
+                        cam.transform.rotation = Quaternion.Euler((float)pitch, 0f, 0f);
+                    DisarmFreeCamera(context);
+                }
                 break;
             }
             case ActionVerb.CameraSwitch:
@@ -4157,12 +4209,14 @@ public partial class EventRuntime
                     if (cur != null && cur != next)
                         cur.enabled = false;
                     next.enabled = true;
+                    // The switched camera is fully in control: every target goes (source rule).
+                    CameraOwners.Release();
                 }
                 break;
             }
             case ActionVerb.CameraFree:
-                followTarget = null;
-                // The RTS free camera (60a) takes the camera over: height and depth from now on.
+                // `camera free` releases every target and arms the rig: height and depth from now on.
+                CameraOwners.Release();
                 ArmCameraRig();
                 break;
             case ActionVerb.ZoomCamera:
@@ -5290,13 +5344,41 @@ public partial class EventRuntime
         }
     }
 
-    private void TickCamera()
+    /// <summary>
+    /// The camera's own tick (60d): a dead subject is forgotten, then the verb that owns the position
+    /// places the camera. `camera at` snaps to the actor with its captured offset; `camera follows`
+    /// eases <c>1 - exp(-damping * dt)</c> of the gap each tick, scaled by the zoom, so the camera
+    /// trails a moving subject and settles into its authored shot when it stops. Free-pan mode owns
+    /// the position itself and is placed by its own tick.
+    /// </summary>
+    private void TickCamera(double delta)
     {
         Camera cam = Camera.main;
         if (cam == null)
             return;
-        if (followTarget != null)
-            cam.transform.position = followTarget.transform.position + followOffset;
+        if (cameraState != null)
+        {
+            cameraState.ForgetDead(target => target is GameObject go && go == null);
+            if (!freeCameraArmed && cameraState.FollowTarget is GameObject follow && follow != null)
+            {
+                double scale = CameraRig.ScaleFor(CameraRig.ZoomFrom(sheetsControllerVariables));
+                Vector3 want = follow.transform.position + new Vector3(
+                    (float)cameraState.FollowOffset.X,
+                    (float)(cameraState.FollowOffset.Y * scale),
+                    (float)(cameraState.FollowOffset.Z * scale));
+                double alpha = CameraFollow.Alpha(
+                    CameraFollow.DampingFrom(sheetsControllerVariables), delta);
+                if (alpha >= 1.0)
+                    cam.transform.position = want;
+                else if (alpha > 0.0)
+                    cam.transform.position += (want - cam.transform.position) * (float)alpha;
+            }
+            else if (!freeCameraArmed && cameraState.AtTarget is GameObject at && at != null)
+            {
+                cam.transform.position = at.transform.position + new Vector3(
+                    (float)cameraState.AtOffset.X, (float)cameraState.AtOffset.Y, (float)cameraState.AtOffset.Z);
+            }
+        }
         if (Time < shakeEnd)
         {
             float f = (float)((shakeEnd - Time) / shakeDuration);
@@ -5309,6 +5391,19 @@ public partial class EventRuntime
             cam.transform.position -= shakeOffset;
             shakeOffset = Vector3.zero;
         }
+    }
+
+    /// <summary>
+    /// True when the acting sheet set the `Move Relative To Camera` flag — `set my MoveRelative to 1`
+    /// (or the full name). It turns `move forward/back/left/right` into a view-relative walk (60d).
+    /// </summary>
+    private static bool MoveRelative(EventContext context, GameObject actor)
+    {
+        EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
+        if (variables == null || actor == null)
+            return false;
+        return ClickSelect.IsSelectableFlag(variables, actor, CameraRelative.FlagName) ||
+               ClickSelect.IsSelectableFlag(variables, actor, "Move Relative To Camera");
     }
 
     private void TickAnimations(double delta)

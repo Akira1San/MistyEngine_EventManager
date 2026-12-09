@@ -68,6 +68,18 @@ public partial class EventRuntime
     public bool CameraRigLive => freeCameraArmed && Camera.main != null;
 
     /// <summary>
+    /// Leaves free-pan mode: a follow, snap, aim or switch owns the camera again. The source writes
+    /// `CameraFree 0` so a sheet sees it; this writes it to the acting sheet and the controller.
+    /// </summary>
+    private void DisarmFreeCamera(EventContext context)
+    {
+        freeCameraArmed = false;
+        if (context != null && context.Sheet != null)
+            CameraRig.WriteGlobal(context.Sheet.Variables, CameraRig.FreeVariable, 0);
+        CameraRig.WriteGlobal(sheetsControllerVariables, CameraRig.FreeVariable, 0);
+    }
+
+    /// <summary>
     /// `camera free` arms the rig (60a): it reads the globals the scene authored — zoom, focus, height,
     /// depth, pitch — and measures whatever the scene left alone, so arming changes nothing on screen.
     /// From then on the wheel and `zoom camera by` scale the height and depth, the pan globals move the

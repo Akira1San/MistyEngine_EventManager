@@ -1912,6 +1912,79 @@ public static class Program
         CameraPoint point = new CameraPoint(1, 2, 3).Plus(new CameraPoint(2, 3, 4)).Scaled(2);
         Check("a camera point adds and scales, and zero is the origin",
             point.X == 6 && point.Y == 10 && point.Z == 14 && CameraPoint.Zero.X == 0);
+
+        // ---- 60d: follow easing, camera-relative move, camera stateOwnership ----
+        Check("a follow closes the gap frame-rate independently, and 0 snaps",
+            CameraFollow.Alpha(6, 0) == 0 && CameraFollow.Alpha(0, 0.1) == 1 &&
+            CameraFollow.Alpha(-2, 0.1) == 1 &&
+            Math.Abs(CameraFollow.Alpha(6, 1.0 / 6.0) - (1 - Math.Exp(-1))) < 0.0001);
+        double firstHalf = CameraFollow.Alpha(6, 0.05);
+        double twoHalves = 1 - (1 - firstHalf) * (1 - firstHalf);
+        Check("two half ticks close the same gap as one full tick",
+            Math.Abs(twoHalves - CameraFollow.Alpha(6, 0.1)) < 0.0001);
+        Check("the follow keeps the shot the scene authored, and damping defaults to 6",
+            CameraFollow.Offset(new CameraPoint(3, 4, 5), new CameraPoint(1, 1, 1)).X == 2 &&
+            CameraFollow.Offset(new CameraPoint(3, 4, 5), new CameraPoint(1, 1, 1)).Y == 3 &&
+            CameraFollow.Offset(new CameraPoint(3, 4, 5), new CameraPoint(1, 1, 1)).Z == 4 &&
+            CameraFollow.DampingFrom(null) == 6 && CameraFollow.DefaultDamping == 6);
+        var dampingVars = new EventVariables();
+        dampingVars.SetGlobal("CameraFollowDamping", ValueBox.OfNumber(3));
+        Check("a sheet's damping wins over the default", CameraFollow.DampingFrom(dampingVars) == 3);
+
+        Check("a view heading is flat and unit length, and a straight-down view has none",
+            CameraRelative.TryHeading(2, -9, 0, out double headingX, out double headingZ) &&
+            Math.Abs(headingX - 1) < 0.0001 && Math.Abs(headingZ) < 0.0001 &&
+            !CameraRelative.TryHeading(0, -1, 0, out _, out _));
+        Check("move words follow the view: forward, back, and the two strafes",
+            CameraRelative.TryResolve("forward", 0, 1, out double fwdX, out double fwdZ) &&
+            fwdX == 0 && fwdZ == 1 &&
+            CameraRelative.TryResolve("back", 0, 1, out double backDirX, out double backDirZ) &&
+            backDirX == 0 && backDirZ == -1 &&
+            CameraRelative.TryResolve("right", 0, 1, out double rightX, out double rightZ) &&
+            rightX == 1 && rightZ == 0 &&
+            CameraRelative.TryResolve("left", 0, 1, out double leftDirX, out double leftDirZ) &&
+            leftDirX == -1 && leftDirZ == 0 &&
+            !CameraRelative.TryResolve("up", 0, 1, out _, out _));
+        CameraRelative.TryResolve("forward", 1, 0, out double eastX, out double eastZ);
+        CameraRelative.TryResolve("left", 1, 0, out double northX, out double northZ);
+        Check("facing east, forward walks east and left strafes north",
+            eastX == 1 && eastZ == 0 && northX == 0 && northZ == 1);
+
+        var stateOwner = new CameraState();
+        bool stateIdle = stateOwner.PositionFor(false) == CameraState.PositionSource.None &&
+            !stateOwner.OwnsPosition(false) && stateOwner.FreeOwns(true) && !stateOwner.FreeOwns(false);
+        stateOwner.Follow(new object(), new CameraPoint(0, 5, -5));
+        bool stateFollowed = stateOwner.PositionFor(true) == CameraState.PositionSource.Follow &&
+            stateOwner.PositionFor(false) == CameraState.PositionSource.Follow &&
+            !stateOwner.FreeOwns(true);
+        stateOwner.LookAt(new object());
+        bool stateAimClearedFollow = stateOwner.FollowTarget == null && stateOwner.LookAtTarget != null &&
+            stateOwner.PositionFor(false) == CameraState.PositionSource.None;
+        stateOwner.SnapTo(new object(), new CameraPoint(0, 8, -8));
+        bool stateSnapKeptAim = stateOwner.PositionFor(false) == CameraState.PositionSource.At &&
+            stateOwner.AtTarget != null && stateOwner.LookAtTarget != null && stateOwner.FollowTarget == null &&
+            !stateOwner.FreeOwns(true);
+        stateOwner.Follow(new object(), CameraPoint.Zero);
+        bool stateFollowClearedAim = stateOwner.LookAtTarget == null && stateOwner.AtTarget == null;
+        stateOwner.Release();
+        bool stateReleased = stateOwner.FollowTarget == null && stateOwner.AtTarget == null &&
+            stateOwner.LookAtTarget == null && stateOwner.PositionFor(false) == CameraState.PositionSource.None;
+        Check("the camera has one position owner, and each verb clears what it must not fight",
+            stateIdle && stateFollowed && stateAimClearedFollow && stateSnapKeptAim &&
+            stateFollowClearedAim && stateReleased);
+        var stateFollowActor = new object();
+        var stateAtActor = new object();
+        var stateAimActor = new object();
+        var stateForget = new CameraState();
+        stateForget.SnapTo(stateAtActor, CameraPoint.Zero);
+        stateForget.LookAt(stateAimActor);
+        stateForget.ForgetDead(target => ReferenceEquals(target, stateAimActor));
+        Check("a dead aim is forgotten on its own, without losing the snap",
+            stateForget.AtTarget != null && stateForget.LookAtTarget == null);
+        stateForget.LookAt(stateAimActor);
+        stateForget.ForgetDead(target => ReferenceEquals(target, stateAtActor));
+        Check("a dead snap is forgotten and the aim that is still alive stays",
+            stateForget.AtTarget == null && stateForget.LookAtTarget != null);
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

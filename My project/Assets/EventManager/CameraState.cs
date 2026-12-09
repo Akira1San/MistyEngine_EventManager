@@ -4,10 +4,6 @@ using System;
 /// An engine-free point in camera space (Flax Task 26, sub-slice 60c), ported from
 /// <c>Runtime/CameraState.cs</c>: the shape the camera rules use so they stay testable, which the
 /// bridge turns into a world position when it places the real camera.
-///
-/// The source's <c>CameraState</c> class also owns which verb places the camera (follow, snap, aim,
-/// first person or free). That ownership port belongs with the follow work (60d); this file carries
-/// the point only, so the camera rules here have no engine types.
 /// </summary>
 public struct CameraPoint
 {
@@ -28,4 +24,116 @@ public struct CameraPoint
 
     public CameraPoint Plus(CameraPoint other)
         => new CameraPoint(X + other.X, Y + other.Y, Z + other.Z);
+}
+
+/// <summary>
+/// The camera's ownership rules (Flax sub-slice 60d), ported from the <c>CameraState</c> class in
+/// <c>Runtime/CameraState.cs</c>: three position sources compete for the camera — <c>camera follows</c>,
+/// <c>camera at</c> and <c>camera free</c> — and an aim (<c>camera looks at</c>) can run alongside a
+/// position source, so each verb clears exactly what it must not fight with. No engine types live
+/// here: targets are plain handles, and the bridge decides liveness with <see cref="ForgetDead"/>.
+///
+/// <b>Not ported:</b> the source's first-person slot (this port has no first-person camera rig yet) and
+/// its shake state (the port's own <c>TickCamera</c> shake stands in). Both are noted in <c>tasks.md</c>.
+/// </summary>
+public sealed class CameraState
+{
+    /// <summary>What places the camera this tick, in priority order.</summary>
+    public enum PositionSource
+    {
+        /// <summary>No verb owns the camera; it stays where the scene authored it.</summary>
+        None,
+        /// <summary><c>camera follows &lt;thing&gt;</c>.</summary>
+        Follow,
+        /// <summary><c>camera at &lt;thing&gt;</c>.</summary>
+        At,
+        /// <summary><c>camera free</c>, steered by the panning input.</summary>
+        Free,
+    }
+
+    /// <summary>Actor the camera keeps centred (<c>camera follows &lt;thing&gt;</c>).</summary>
+    public object FollowTarget;
+    /// <summary>Offset from the followed actor, captured when the follow started.</summary>
+    public CameraPoint FollowOffset;
+
+    /// <summary>Actor the camera snaps to each tick (<c>camera at &lt;thing&gt;</c>).</summary>
+    public object AtTarget;
+    /// <summary>Top-down offset applied to the snapped actor, captured when the snap started.</summary>
+    public CameraPoint AtOffset;
+
+    /// <summary>Actor the camera aims at (<c>camera looks at &lt;thing&gt;</c>).</summary>
+    public object LookAtTarget;
+
+    /// <summary>Which word places the camera right now. A follow outranks a snap (they clear each
+    /// other, so this is a safety net), and free-pan only owns the camera when nothing else does.</summary>
+    public PositionSource PositionFor(bool freeArmed)
+    {
+        if (FollowTarget != null)
+            return PositionSource.Follow;
+        if (AtTarget != null)
+            return PositionSource.At;
+        return freeArmed ? PositionSource.Free : PositionSource.None;
+    }
+
+    public bool OwnsPosition(bool freeArmed) => PositionFor(freeArmed) != PositionSource.None;
+
+    /// <summary>True when free-pan mode is what places the camera: it is armed and no follow, snap
+    /// or aim has taken the camera back.</summary>
+    public bool FreeOwns(bool freeArmed)
+        => freeArmed && FollowTarget == null && AtTarget == null && LookAtTarget == null;
+
+    /// <summary><c>camera follows &lt;thing&gt;</c>: takes the position and releases both the snap
+    /// and the aim — following and aiming must not fight each tick.</summary>
+    public void Follow(object target, CameraPoint offset)
+    {
+        FollowTarget = target;
+        FollowOffset = offset;
+        AtTarget = null;
+        AtOffset = CameraPoint.Zero;
+        LookAtTarget = null;
+    }
+
+    /// <summary><c>camera at &lt;thing&gt;</c>: takes the position and releases the follow, but keeps a
+    /// live aim — position and aim are separate.</summary>
+    public void SnapTo(object target, CameraPoint offset)
+    {
+        AtTarget = target;
+        AtOffset = offset;
+        FollowTarget = null;
+    }
+
+    /// <summary><c>camera looks at &lt;thing&gt;</c>: takes the aim and releases the follow so the aim
+    /// is not overwritten each tick.</summary>
+    public void LookAt(object target)
+    {
+        LookAtTarget = target;
+        FollowTarget = null;
+    }
+
+    /// <summary>Drops every target the caller reports as gone. Each slot is forgotten on its own:
+    /// losing the followed actor must not silently cancel an aim that still has a live target.</summary>
+    public void ForgetDead(Func<object, bool> dead)
+    {
+        if (dead == null)
+            return;
+        if (FollowTarget != null && dead(FollowTarget))
+            FollowTarget = null;
+        if (AtTarget != null && dead(AtTarget))
+            AtTarget = null;
+        if (LookAtTarget != null && dead(LookAtTarget))
+            LookAtTarget = null;
+    }
+
+    /// <summary><c>camera free</c> / <c>camera switch</c> / teardown: every target goes, so the next
+    /// verb starts from a clean camera.</summary>
+    public void Release()
+    {
+        FollowTarget = null;
+        FollowOffset = CameraPoint.Zero;
+        AtTarget = null;
+        AtOffset = CameraPoint.Zero;
+        LookAtTarget = null;
+    }
+
+    public void Reset() => Release();
 }
