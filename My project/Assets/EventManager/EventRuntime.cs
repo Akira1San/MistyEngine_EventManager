@@ -264,6 +264,11 @@ public partial class EventRuntime
     private readonly HashSet<string> knownCursors = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<GameObject, Inventory> inventories = new Dictionary<GameObject, Inventory>();
     private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();
+    /// <summary>What each wearer has in each equip slot (Part F): actor → slot variable
+    /// (`RingSlot`) → worn item name. The recorded slot is checked before the `my &lt;Slot&gt;Slot`
+    /// variable a sheet write or a restored save left behind, mirroring Flax.</summary>
+    private readonly Dictionary<GameObject, Dictionary<string, string>> slotItems =
+        new Dictionary<GameObject, Dictionary<string, string>>();
     /// <summary>Vendor shelves remembered per runtime (Part D): canonical item name → stock
     /// left, -1 for unlimited. Dropped when `VendorData.events` reloads (see `VendorStock`).</summary>
     private readonly Dictionary<string, int> vendorStock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -2739,12 +2744,29 @@ public partial class EventRuntime
         }
         if (statement is EquipNode equip)
         {
+            // `equip <thing>` (Part F): take one carried instance from the bag, swap out whatever
+            // occupies its slot (the base's `<Base>Slot` data decides it) and record the worn
+            // item in the wearer's `my <Slot>Slot` variable — `my WeaponSlot` for a weapon. An
+            // item with no base row keeps the old behaviour: it leaves the bag, no slot written.
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
+                int index = equip.Index < 0 ? 0 : equip.Index;
+                if (bag.CountOf(equip.Thing) <= index)
+                {
+                    WarnOnce("equip-missing:" + equip.Thing,
+                        "`equip " + equip.Thing + "` was refused \u2014 I am not carrying one.");
+                    return false;
+                }
                 TakeBagItem(context.Me, equip.Thing);
+                string slotVariable = SlotOf(context.Sheet.Variables, equip.Thing);
+                string displaced = slotVariable.Length == 0 ? ""
+                    : DisplaceSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
+                if (slotVariable.Length > 0)
+                    SetEquippedSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
                 NotifyBagChanged(context.Me);
-                Debug.Log("EventRuntime: equip " + equip.Thing + " on " + context.Me.name);
+                Debug.Log("EventRuntime: equip " + equip.Thing + " on " + context.Me.name +
+                          (displaced.Length > 0 ? " (back to bag: " + displaced + ")" : ""));
             }
             return false;
         }
@@ -2753,6 +2775,8 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
+                // `drop` unequips first (Flax): a worn item dropped leaves its slot empty.
+                ClearEquippedSlot(context.Sheet.Variables, context.Me, drop.Thing);
                 TakeBagItem(context.Me, drop.Thing);
                 NotifyBagChanged(context.Me);
             }
@@ -4585,6 +4609,88 @@ public partial class EventRuntime
             bag.GridModel.RemoveOne(thing);
         bag.FillGrid();
         return true;
+    }
+
+    /// <summary>The slot an item goes in, as the wearer variable that holds it — `my RingSlot`
+    /// for a ring (Part F). "" for an item with no `ItemData.events` base, which keeps a
+    /// hand-authored item's pre-F9 behaviour.</summary>
+    public string SlotOf(EventVariables variables, string thing)
+    {
+        return EquipSlots.VariableFor(variables, thing);
+    }
+
+    /// <summary>
+    /// What <paramref name="wearer"/> has in that slot right now, or "". The recorded slot is
+    /// checked first, then the variable a `my &lt;Slot&gt;Slot` write (or a restored save) left
+    /// behind. An unworn slot reads empty with no read-before-set warning (the Part F fix).
+    /// </summary>
+    public string EquippedInSlot(EventVariables variables, GameObject wearer, string slotVariable)
+    {
+        if (string.IsNullOrEmpty(slotVariable) || wearer == null)
+            return "";
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, string> map) &&
+            map.TryGetValue(slotVariable, out string held) && !string.IsNullOrEmpty(held))
+            return held;
+        return variables != null && variables.HasLocal(wearer, slotVariable)
+            ? variables.GetLocal(wearer, slotVariable).AsText()
+            : "";
+    }
+
+    /// <summary>Records what the wearer now wears in a slot and writes `my &lt;Slot&gt;Slot`.</summary>
+    public void SetEquippedSlot(EventVariables variables, GameObject wearer, string slotVariable, string thing)
+    {
+        if (string.IsNullOrEmpty(slotVariable) || wearer == null)
+            return;
+        if (!slotItems.TryGetValue(wearer, out Dictionary<string, string> map))
+        {
+            map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            slotItems[wearer] = map;
+        }
+        map[slotVariable] = thing;
+        if (variables != null)
+            variables.SetLocal(wearer, slotVariable, ValueBox.OfText(thing));
+    }
+
+    /// <summary>
+    /// Clears a slot variable that still holds <paramref name="thing"/> — `drop` calls it, so a
+    /// ring taken off leaves `my RingSlot` empty. A slot already holding another item is left
+    /// alone. (Bag takes do not call this: removing a bag copy must not unwear the worn one.)
+    /// </summary>
+    public void ClearEquippedSlot(EventVariables variables, GameObject wearer, string thing)
+    {
+        string slotVariable = SlotOf(variables, thing);
+        if (slotVariable.Length == 0 || wearer == null)
+            return;
+        if (!string.Equals(EquippedInSlot(variables, wearer, slotVariable), thing,
+                StringComparison.OrdinalIgnoreCase))
+            return;
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, string> map))
+            map.Remove(slotVariable);
+        if (variables != null)
+            variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
+    }
+
+    /// <summary>
+    /// Takes whatever is in a slot off before the new item goes on: the item returns to the bag
+    /// (auto-placed). Returns the displaced item's name, or "" when the slot was free or already
+    /// held this name. Deviations from Flax F9: no stat give-back and no `gets unequipped` push
+    /// (the port has no affix/stat system or equip triggers yet — tracked with F9 remainder);
+    /// instances are names here, so a same-named re-equip is the indistinguishable case Flax
+    /// handles by identity.
+    /// </summary>
+    private string DisplaceSlot(EventVariables variables, GameObject wearer, string slotVariable, string incoming)
+    {
+        string previous = EquippedInSlot(variables, wearer, slotVariable);
+        if (previous.Length == 0)
+            return "";
+        if (string.Equals(previous, incoming, StringComparison.OrdinalIgnoreCase))
+            return "";
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, string> map))
+            map.Remove(slotVariable);
+        if (variables != null)
+            variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
+        BagAdd(wearer, variables, previous);
+        return previous;
     }
 
     /// <summary>The money pool's name (Part D): `my Credits` unless the project sets the

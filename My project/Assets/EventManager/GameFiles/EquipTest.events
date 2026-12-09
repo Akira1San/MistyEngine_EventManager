@@ -1,0 +1,48 @@
+# EquipTest.events (Task 59d Part F Play acceptance) — equip slots against ItemData.events.
+#
+# Attach to an always-active root actor (point the scene's Driver at EquipTest for this
+# test). Reuses GridPanel labels: GridItemName shows the slot read named in each block,
+# GridItemDesc shows the second read. `print` lines are literal diagnostics.
+#
+# Keys: 1 buy+equip Sword (WeaponSlot), 2 buy+equip Ring (RingSlot, WeaponSlot unchanged),
+#       3 buy+equip Ring again (same-name re-equip), 4 drop Ring (RingSlot clears),
+#       5 equip Sword (not carried, refused).
+# Expected: 1 -> WeaponSlot "Sword"; 2 -> RingSlot "Ring", WeaponSlot still "Sword";
+# 3 -> RingSlot "Ring", bag items no Ring; 4 -> RingSlot empty; 5 -> refusal warning.
+
+when scene starts
+  print "EquipTest: starting with 500 credits"
+  set my Credits to 500
+  set text of GridItemName to "EquipTest ready"
+  set text of GridItemDesc to my WeaponSlot
+
+when 1 is pressed
+  print "EquipTest: buy and equip Sword"
+  buy Sword
+  equip Sword
+  set text of GridItemName to my WeaponSlot
+  set text of GridItemDesc to my bag items
+
+when 2 is pressed
+  print "EquipTest: buy and equip Ring"
+  buy Ring
+  equip Ring
+  set text of GridItemName to my RingSlot
+  set text of GridItemDesc to my WeaponSlot
+
+when 3 is pressed
+  print "EquipTest: buy and equip Ring again"
+  buy Ring
+  equip Ring
+  set text of GridItemName to my RingSlot
+  set text of GridItemDesc to my bag items
+
+when 4 is pressed
+  print "EquipTest: drop Ring"
+  drop Ring
+  set text of GridItemName to my RingSlot
+  set text of GridItemDesc to my AmuletSlot
+
+when 5 is pressed
+  print "EquipTest: equip Sword (not carried)"
+  equip Sword
