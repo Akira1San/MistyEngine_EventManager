@@ -267,8 +267,24 @@ public partial class EventRuntime
     /// <summary>What each wearer has in each equip slot (Part F): actor → slot variable
     /// (`RingSlot`) → worn item name. The recorded slot is checked before the `my &lt;Slot&gt;Slot`
     /// variable a sheet write or a restored save left behind, mirroring Flax.</summary>
-    private readonly Dictionary<GameObject, Dictionary<string, string>> slotItems =
-        new Dictionary<GameObject, Dictionary<string, string>>();
+    private readonly Dictionary<GameObject, Dictionary<string, WornSlot>> slotItems =
+        new Dictionary<GameObject, Dictionary<string, WornSlot>>();
+
+    /// <summary>One worn item: its bag name and the actor carrying its roll (null for a plain
+    /// name-only hand-authored item).</summary>
+    private sealed class WornSlot
+    {
+        public string Name = "";
+        public GameObject Actor;
+    }
+
+    /// <summary>Rolled affixes per item actor + applied-stat records (affix slice).</summary>
+    private readonly ItemAffixes affixes = new ItemAffixes();
+
+    /// <summary>Carried item actors per owner per bag name, in bag order (affix slice; Flax's
+    /// side table over the same name→count bag — counts stay the truth, actors ride along).</summary>
+    private readonly Dictionary<GameObject, Dictionary<string, List<GameObject>>> bagItems =
+        new Dictionary<GameObject, Dictionary<string, List<GameObject>>>();
     /// <summary>Vendor shelves remembered per runtime (Part D): canonical item name → stock
     /// left, -1 for unlimited. Dropped when `VendorData.events` reloads (see `VendorStock`).</summary>
     private readonly Dictionary<string, int> vendorStock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -580,6 +596,15 @@ public partial class EventRuntime
 
     public void Remove(SheetInstance sheet)
     {
+        // A destroyed wearer takes its applied affix records with it (its own variables are
+        // gone); a destroyed item actor forgets its roll and hands back any worn stats.
+        affixes.ForgetWearer(sheet.Actor);
+        if (sheet.Actor != null)
+        {
+            bagItems.Remove(sheet.Actor);
+            slotItems.Remove(sheet.Actor);
+            affixes.Forget(sheet.Variables, sheet.Actor);
+        }
         Sheets.Remove(sheet);
         // A removed actor must not stay selected or inside a control group, or a group recall
         // would order a body that no longer exists.
@@ -1449,18 +1474,34 @@ public partial class EventRuntime
         // A hidden actor's sheet keeps its queued pushes but runs no triggers while inactive
         // (Task 32a-1): they fire on reveal instead of being spent unseen.
         if (sheet.Actor != null && !sheet.Actor.activeInHierarchy)
+        {
+            foreach (PushSignal held in sheet.PushQueue)
+                if (held.Kind == TriggerKind.Equipped || held.Kind == TriggerKind.Unequipped ||
+                    held.Kind == TriggerKind.Dropped)
+                    Debug.Log("EventManager: equip edge " + held.Kind + " held on sheet \"" + sheet.Source +
+                              "\" (actor inactive in hierarchy)");
             return;
+        }
         int pending = sheet.PushQueue.Count;
         for (int k = 0; k < pending; k++)
         {
             PushSignal signal = sheet.PushQueue.Dequeue();
+            bool equipEdge = signal.Kind == TriggerKind.Equipped || signal.Kind == TriggerKind.Unequipped ||
+                             signal.Kind == TriggerKind.Dropped;
+            bool fired = false;
             for (int i = 0; i < sheet.Triggers.Count; i++)
             {
                 if (sheet.FiredThisTick[i])
                     continue;
                 if (Matches(sheet, sheet.Triggers[i], signal))
+                {
                     RunEvent(sheet, i, signal);
+                    fired = true;
+                }
             }
+            if (equipEdge)
+                Debug.Log("EventManager: equip edge " + signal.Kind + " on sheet \"" + sheet.Source +
+                          "\" " + (fired ? "fired" : "matched nothing"));
         }
     }
 
@@ -1851,13 +1892,6 @@ public partial class EventRuntime
                 case TriggerKind.AnimHits:
                     fired = PollAnimHits(sheet, i, trigger);
                     break;
-            case TriggerKind.Equipped:
-            case TriggerKind.Unequipped:
-            case TriggerKind.Dropped:
-                // Item-sheet edges (F9 remainder): routed only to sheets using this item's
-                // source (see RaiseEquipEdge), so the push itself is the match. Trigger
-                // conditions still evaluate below, with the wearer as `me`.
-                break;
             case TriggerKind.Clicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName);
                     break;
@@ -2289,6 +2323,13 @@ public partial class EventRuntime
                 if (!string.IsNullOrEmpty(trigger.RequireName) && !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.Equipped:
+            case TriggerKind.Unequipped:
+            case TriggerKind.Dropped:
+                // Item-sheet edges (F9 remainder): routed only to sheets using this item's
+                // source (see RaiseEquipEdge), so the push itself is the match. Trigger
+                // conditions still evaluate below, with the wearer as `me`.
+                break;
             case TriggerKind.Clicked:
             case TriggerKind.ButtonPressed:
             case TriggerKind.ButtonReleased:
@@ -2671,7 +2712,7 @@ public partial class EventRuntime
                     Inventory bag = InventoryOf(context.Me);
                     if (bag != null)
                     {
-                        BagAdd(context.Me, context.Sheet.Variables, thing);
+                        BagAdd(context.Me, context.Sheet.Variables, thing, true, BagItemFor(context, thing));
                         Debug.Log("EventManager: added to bag: " + thing + " (bag now \"" + bag.BagText() + "\")");
                         NotifyBagChanged(context.Me);
                     }
@@ -2716,7 +2757,7 @@ public partial class EventRuntime
                     return false;
                 }
                 // The cell was chosen here, so the bag add must not auto-place a second time.
-                BagAdd(context.Me, context.Sheet.Variables, addInv.Thing, false);
+                BagAdd(context.Me, context.Sheet.Variables, addInv.Thing, false, BagItemFor(context, addInv.Thing));
                 NotifyBagChanged(context.Me);
             }
             return false;
@@ -2765,12 +2806,13 @@ public partial class EventRuntime
                         "`equip " + equip.Thing + "` was refused \u2014 I am not carrying one.");
                     return false;
                 }
-                TakeBagItem(context.Me, equip.Thing);
+                TakeBagItem(context.Me, equip.Thing, index, out GameObject taken);
                 string slotVariable = SlotOf(context.Sheet.Variables, equip.Thing);
                 string displaced = slotVariable.Length == 0 ? ""
                     : DisplaceSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
+                affixes.Apply(context.Sheet.Variables, context.Me, equip.Thing, taken);
                 if (slotVariable.Length > 0)
-                    SetEquippedSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
+                    SetEquippedSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing, taken);
                 RaiseEquipEdge(equip.Thing, context.Me, TriggerKind.Equipped);
                 NotifyBagChanged(context.Me);
                 Debug.Log("EventRuntime: equip " + equip.Thing + " on " + context.Me.name +
@@ -2791,6 +2833,7 @@ public partial class EventRuntime
                 {
                     if (worn)
                     {
+                        affixes.Remove(context.Sheet.Variables, context.Me, drop.Thing);
                         ClearEquippedSlot(context.Sheet.Variables, context.Me, drop.Thing);
                         RaiseEquipEdge(drop.Thing, context.Me, TriggerKind.Unequipped);
                     }
@@ -4597,12 +4640,13 @@ public partial class EventRuntime
     /// set of cells, not two. A grid with no room never refuses the bag — the item is carried
     /// and one warning says it is not shown yet. Also rebuilds the flat stack view.
     /// </summary>
-    private void BagAdd(GameObject owner, EventVariables variables, string thing, bool placeInGrid = true)
+    private void BagAdd(GameObject owner, EventVariables variables, string thing, bool placeInGrid = true, GameObject itemActor = null)
     {
         Inventory bag = InventoryOf(owner);
         if (bag == null || string.IsNullOrEmpty(thing))
             return;
         bag.Add(thing);
+        TrackBagItem(owner, thing, itemActor);
         if (placeInGrid)
         {
             GridInventory grid = GridOf(bag, variables);
@@ -4622,13 +4666,75 @@ public partial class EventRuntime
     /// </summary>
     private bool TakeBagItem(GameObject owner, string thing, bool syncGrid = true)
     {
+        return TakeBagItem(owner, thing, 0, out _, syncGrid);
+    }
+
+    /// <summary>
+    /// Takes the index-th (0-based) <paramref name="thing"/> out of the bag (count and carried
+    /// instance), reporting which actor it came from — `equip Ring 2` asks for index 1, so two
+    /// rings are told apart. A count above the tracked actors (name-only adds) still decrements,
+    /// with no actor at that place to report beyond the scene actor of that name.
+    /// </summary>
+    private bool TakeBagItem(GameObject owner, string thing, int index, out GameObject item, bool syncGrid = true)
+    {
+        item = null;
         Inventory bag = InventoryOf(owner);
         if (bag == null || !bag.Remove(thing))
             return false;
+        if (index < 0)
+            index = 0;
+        if (owner != null && bagItems.TryGetValue(owner, out Dictionary<string, List<GameObject>> byName) &&
+            byName.TryGetValue(thing, out List<GameObject> carried) && carried.Count > 0 &&
+            index < carried.Count)
+        {
+            item = carried[index];
+            carried.RemoveAt(index);
+            if (carried.Count == 0)
+                byName.Remove(thing);
+        }
+        if (item == null)
+            item = World.FindActor(thing) as GameObject;
         if (syncGrid && bag.GridModel != null)
             bag.GridModel.RemoveOne(thing);
         bag.FillGrid();
         return true;
+    }
+
+    private void TrackBagItem(GameObject owner, string thing, GameObject itemActor)
+    {
+        if (owner == null || itemActor == null || string.IsNullOrEmpty(thing))
+            return;
+        if (!bagItems.TryGetValue(owner, out Dictionary<string, List<GameObject>> byName))
+        {
+            byName = new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
+            bagItems[owner] = byName;
+        }
+        if (!byName.TryGetValue(thing, out List<GameObject> carried))
+        {
+            carried = new List<GameObject>();
+            byName[thing] = carried;
+        }
+        carried.Add(itemActor);
+    }
+
+    /// <summary>The actor a bag name refers to right now: `me`/`other` resolve through the
+    /// context, anything else is the scene actor of that name — or a stamped rolled actor whose
+    /// base matches, when the plain name resolves to the template instead of the clone.</summary>
+    private GameObject BagItemFor(EventContext context, string thing)
+    {
+        if (context == null || string.IsNullOrEmpty(thing))
+            return null;
+        GameObject found = ResolveActor(context, thing);
+        if (found != null && affixes.HasRoll(found))
+            return found;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            GameObject actor = Sheets[s].Actor;
+            ItemRoll roll = affixes.RollFor(actor);
+            if (roll != null && string.Equals(roll.Base, thing, StringComparison.OrdinalIgnoreCase))
+                return actor;
+        }
+        return found;
     }
 
     /// <summary>The slot an item goes in, as the wearer variable that holds it — `my RingSlot`
@@ -4648,25 +4754,25 @@ public partial class EventRuntime
     {
         if (string.IsNullOrEmpty(slotVariable) || wearer == null)
             return "";
-        if (slotItems.TryGetValue(wearer, out Dictionary<string, string> map) &&
-            map.TryGetValue(slotVariable, out string held) && !string.IsNullOrEmpty(held))
-            return held;
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, WornSlot> map) &&
+            map.TryGetValue(slotVariable, out WornSlot held) && !string.IsNullOrEmpty(held.Name))
+            return held.Name;
         return variables != null && variables.HasLocal(wearer, slotVariable)
             ? variables.GetLocal(wearer, slotVariable).AsText()
             : "";
     }
 
     /// <summary>Records what the wearer now wears in a slot and writes `my &lt;Slot&gt;Slot`.</summary>
-    public void SetEquippedSlot(EventVariables variables, GameObject wearer, string slotVariable, string thing)
+    public void SetEquippedSlot(EventVariables variables, GameObject wearer, string slotVariable, string thing, GameObject actor = null)
     {
         if (string.IsNullOrEmpty(slotVariable) || wearer == null)
             return;
-        if (!slotItems.TryGetValue(wearer, out Dictionary<string, string> map))
+        if (!slotItems.TryGetValue(wearer, out Dictionary<string, WornSlot> map))
         {
-            map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            map = new Dictionary<string, WornSlot>(StringComparer.OrdinalIgnoreCase);
             slotItems[wearer] = map;
         }
-        map[slotVariable] = thing;
+        map[slotVariable] = new WornSlot { Name = thing, Actor = actor };
         if (variables != null)
             variables.SetLocal(wearer, slotVariable, ValueBox.OfText(thing));
     }
@@ -4684,7 +4790,7 @@ public partial class EventRuntime
         if (!string.Equals(EquippedInSlot(variables, wearer, slotVariable), thing,
                 StringComparison.OrdinalIgnoreCase))
             return;
-        if (slotItems.TryGetValue(wearer, out Dictionary<string, string> map))
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, WornSlot> map))
             map.Remove(slotVariable);
         if (variables != null)
             variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
@@ -4693,8 +4799,8 @@ public partial class EventRuntime
     /// <summary>
     /// Takes whatever is in a slot off before the new item goes on: the item returns to the bag
     /// (auto-placed). Returns the displaced item's name, or "" when the slot was free or already
-    /// held this name. Deviations from Flax F9: no stat give-back and no `gets unequipped` push
-    /// (the port has no affix/stat system or equip triggers yet — tracked with F9 remainder);
+    /// held this name. The displaced instance's recorded stats are taken back first (affix
+    /// slice), then the instance itself returns to the bag under its own actor.
     /// instances are names here, so a same-named re-equip is the indistinguishable case Flax
     /// handles by identity.
     /// </summary>
@@ -4705,11 +4811,17 @@ public partial class EventRuntime
             return "";
         if (string.Equals(previous, incoming, StringComparison.OrdinalIgnoreCase))
             return "";
-        if (slotItems.TryGetValue(wearer, out Dictionary<string, string> map))
+        GameObject previousActor = null;
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, WornSlot> map) &&
+            map.TryGetValue(slotVariable, out WornSlot worn))
+        {
+            previousActor = worn.Actor;
             map.Remove(slotVariable);
+        }
+        affixes.Remove(variables, wearer, previous);
         if (variables != null)
             variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
-        BagAdd(wearer, variables, previous);
+        BagAdd(wearer, variables, previous, true, previousActor);
         RaiseEquipEdge(previous, wearer, TriggerKind.Unequipped);
         return previous;
     }
@@ -4729,11 +4841,14 @@ public partial class EventRuntime
     /// sheet's own actor (dropped).</summary>
     private void RaiseEquipEdge(string thing, GameObject wearerOverride, TriggerKind kind)
     {
+        int queued = 0;
+        var sources = new List<string>();
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance target = Sheets[s];
             if (!Alive(target) || target.PushQueue == null)
                 continue;
+            sources.Add(target.Source + (target.Program == null ? " (no program)" : ""));
             if (!string.Equals(target.Source, thing, StringComparison.OrdinalIgnoreCase))
                 continue;
             target.PushQueue.Enqueue(new PushSignal
@@ -4742,7 +4857,10 @@ public partial class EventRuntime
                 Name = thing,
                 MeOverride = wearerOverride,
             });
+            queued++;
         }
+        Debug.Log("EventManager: equip edge " + kind + " for \"" + thing + "\" queued on " + queued +
+                  " sheet(s) [sources: " + string.Join(", ", sources) + "]");
     }
 
     /// <summary>The money pool's name (Part D): `my Credits` unless the project sets the
@@ -4886,7 +5004,7 @@ public partial class EventRuntime
             return;
         }
         // The cell was chosen here, so the bag add must not auto-place a second time.
-        BagAdd(context.Me, context.Sheet.Variables, item, false);
+        BagAdd(context.Me, context.Sheet.Variables, item, false, BagItemFor(context, item));
         SetMoney(context.Sheet.Variables, context.Me, money - price);
         if (stock > 0)
         {
@@ -5386,6 +5504,8 @@ public partial class EventRuntime
                 StampBullet(context, clone, weapon, pellets > 1);
             else if (isBullet)
                 SetCloneVariable(context, clone, "shooter", ValueBox.OfText(dest.name));
+            else if (!string.IsNullOrEmpty(spec.Rarity))
+                StampRolledItem(context, clone, templateName, spec);
             // A building with a rally point sends what spawns at it walking (13.7c-5's last half,
             // Flax `ApplyRally`). Every other spot answers null and costs one lookup.
             ApplySpawnRally(context, dest, clone);
@@ -5394,6 +5514,31 @@ public partial class EventRuntime
         // sheet remembering a `play sound` line. One sound per shot, not one per pellet.
         if (weapon != null && !string.IsNullOrEmpty(weapon.Sound))
             EmitShotSound(weapon.Sound, spawnAt);
+    }
+
+    /// <summary>
+    /// `spawn Ring at me rarity "Rare" level 5` (affix slice): rolls the base with that rarity,
+    /// remembers the roll on the clone and stamps the rolled stats onto it as its own `my`
+    /// variables (plus `my ItemName` = the display name), so the clone's sheet — and the
+    /// wearer, once equipped — reads real numbers. No rarity verb on a bullet spawn: bullets
+    /// keep their weapon stamping above.
+    /// </summary>
+    private void StampRolledItem(EventContext context, GameObject clone, string baseName, ActionSpec spec)
+    {
+        double level = spec.Level > 0 ? spec.Level : 1;
+        ItemRoll roll = ItemGenerator.Roll(context.Sheet.Variables, baseName, spec.Rarity, level);
+        if (roll == null)
+        {
+            WarnOnce("spawn-rarity:" + spec.Rarity + ":" + baseName,
+                "`spawn " + baseName + " ... rarity \"" + spec.Rarity + "\"` found no such rarity (known: " +
+                string.Join(", ", AffixData.RarityNames(context.Sheet.Variables)) +
+                ") or no item base named " + baseName + " \u2014 the clone is unrolled.");
+            return;
+        }
+        affixes.Stamp(clone, roll);
+        foreach (ItemStat stat in roll.Stats)
+            SetCloneVariable(context, clone, stat.Stat, ValueBox.OfNumber(stat.Value));
+        SetCloneVariable(context, clone, "ItemName", ValueBox.OfText(roll.DisplayName));
     }
 
     /// <summary>
