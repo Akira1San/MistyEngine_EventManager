@@ -4868,12 +4868,15 @@ public partial class EventRuntime
         }
     }
 
-    /// <summary>Paints the 2-D inventory block (Task 59d, dimming Task 59c-Part C): the item's
-    /// name (with its stack count) on its top-left cell, covered cells blank and their slot
-    /// image dimmed grey (Flax tints the covered slots the same dimmed picture), every other
-    /// cell back to normal. A block with no authored slots is skipped. The flat `fill grid`
-    /// painter above is the older one-cell-per-stack list and is untouched — two blocks, one
-    /// owner each.</summary>
+    /// <summary>Paints the 2-D inventory block (Task 59d, dimming Task 59c-Part C, icons Task
+    /// 59e): the item's name (with its stack count) on its top-left cell, covered cells blank and
+    /// their slot image dimmed grey (Flax tints the covered slots the same dimmed picture), every
+    /// other cell back to normal. Item icons are pre-authored `Icon&lt;ItemName&gt;` Image children of
+    /// the cell (source image set in the editor — the C# `Image` API has no texture setter, so
+    /// show/hide is the runtime mechanism): the top-left cell shows its item's icon and hides the
+    /// cell's other icon children; covered and empty cells hide them all. A block with no authored
+    /// slots is skipped. The flat `fill grid` painter above is the
+    /// older one-cell-per-stack list and is untouched — two blocks, one owner each.</summary>
     private static readonly Color CoveredCellColor = new Color(0.45f, 0.45f, 0.45f, 1f);
     private static readonly Color NormalCellColor = new Color(1f, 1f, 1f, 1f);
 
@@ -4890,19 +4893,21 @@ public partial class EventRuntime
             GameObject go = FindSlotActor(block, slot);
             if (go == null)
                 continue;
+            GridItem item = grid.ItemAt(slot - 1);
+            bool topLeft = item != null && item.Y * grid.Width + item.X == slot - 1;
             Text label = go.GetComponentInChildren<Text>();
             if (label != null)
-            {
-                GridItem item = grid.ItemAt(slot - 1);
-                bool topLeft = item != null && item.Y * grid.Width + item.X == slot - 1;
                 label.text = topLeft ? DisplayGridItem(item) : "";
-            }
             Image image = go.GetComponent<Image>();
             if (image != null)
+                image.color = item != null && !topLeft ? CoveredCellColor : NormalCellColor;
+            Transform cell = go.transform;
+            for (int c = 0; c < cell.childCount; c++)
             {
-                GridItem covering = grid.ItemAt(slot - 1);
-                bool covered = covering != null && covering.Y * grid.Width + covering.X != slot - 1;
-                image.color = covered ? CoveredCellColor : NormalCellColor;
+                GameObject child = cell.GetChild(c).gameObject;
+                if (child.name.StartsWith("Icon", StringComparison.OrdinalIgnoreCase))
+                    child.SetActive(topLeft &&
+                        string.Equals(child.name, "Icon" + item.Name, StringComparison.OrdinalIgnoreCase));
             }
         }
     }
