@@ -214,6 +214,27 @@ public static class Minimap
     }
 
     /// <summary>
+    /// True when a cell is worth drawing. Never-seen ground is not drawn at all: the dark already
+    /// says nothing is known there, so a clone for it would cost an actor and a material for no
+    /// information. This is the rule that keeps the view's clone pool small.
+    /// </summary>
+    public static bool IsDrawn(MinimapCell cell) => cell.Fog != FogState.Unexplored;
+
+    /// <summary>How many cells of a snapshot are drawn — one clone each, and no more.</summary>
+    public static int DrawnCount(MinimapSnapshot snapshot)
+    {
+        if (snapshot == null || snapshot.Cells == null)
+            return 0;
+        int drawn = 0;
+        for (int i = 0; i < snapshot.Cells.Length; i++)
+        {
+            if (IsDrawn(snapshot.Cells[i]))
+                drawn++;
+        }
+        return drawn;
+    }
+
+    /// <summary>
     /// The world point at the middle of one panel cell, for a view that lays cells flat on the
     /// ground: column 0 is the panel's west edge and row 0 its north edge, so row 0 is at +Z.
     /// </summary>

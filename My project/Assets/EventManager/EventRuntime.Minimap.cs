@@ -19,17 +19,23 @@ using Misty;
 /// <item><c>MinimapDot</c> — a small flat quad (or a disc) for one unit. Also hidden.</item>
 /// </list>
 ///
-/// <b>What it does:</b> every <see cref="UpdateSeconds"/> it builds one snapshot and draws it. A cell
-/// clone is coloured from <see cref="Minimap.TintOf"/>, so marked water is blue, remembered ground is
-/// dim and never-seen ground stays dark. Only cells whose colour changed are written to the material,
-/// because setting a colour copies through the native API. A dot is placed at its unit's point and
-/// coloured by <see cref="Minimap.UnitTint"/>: blue for the local player, red for anyone else, and
-/// brighter when selected. Clones are made once and reused; a grid that shrinks hides the extras.
+/// <b>What it does:</b> every <see cref="MinimapUpdateSeconds"/> it builds one snapshot and draws it.
+/// <b>Only seen ground is drawn</b> (<see cref="Minimap.IsDrawn"/>): never-seen cells are simply not
+/// drawn, so the clone pool holds one clone per explored or visible cell, not one per grid square —
+/// a 32×32 panel over a dark map draws nothing at all. Each drawn cell is coloured from
+/// <see cref="Minimap.TintOf"/>, so marked water is blue and remembered ground is dim. Only a cell
+/// whose colour changed writes to its material, because setting a colour copies through the native
+/// API. A dot is placed at its unit's point and coloured by <see cref="Minimap.UnitTint"/>: blue for
+/// the local player, red for anyone else, and yellow when selected.
 ///
-/// <b>Globals it reads</b> (all from <see cref="Minimap"/>): <c>Minimap</c> (0 hides the drawn
-/// cells and dots),
-/// <c>MinimapGrid</c>, <c>MinimapExtent</c>. <c>MinimapSize</c> is not used by the world panel — the
-/// panel's own scale is its size.
+/// <b>The pool:</b> clones are made once and reused. A clone is handed to a cell when the fog first
+/// shows it and handed back when the fog forgets it, so a map that stays explored keeps its clones
+/// alive and a cell that goes dark costs nothing. The pool only grows, never shrinks, and never past
+/// one clone per grid square.
+///
+/// <b>Globals it reads</b> (all from <see cref="Minimap"/>): <c>Minimap</c> (0 hides the drawn cells
+/// and dots), <c>MinimapGrid</c>, <c>MinimapExtent</c>. <c>MinimapSize</c> is not used by the world
+/// panel — the panel's own scale is its size.
 /// </summary>
 public partial class EventRuntime
 {
@@ -47,12 +53,24 @@ public partial class EventRuntime
     {
         public GameObject Panel;
         public float Side;
-        public int Columns;
+        public int Grid;
         public float CellSize;
-        public GameObject[] Cells = new GameObject[0];
-        public Renderer[] CellRenderers = new Renderer[0];
-        /// <summary>Each cell's last colour, as a hash, so only changed cells write a material.</summary>
-        public int[] CellTint = new int[0];
+
+        /// <summary>The cell template, found once and kept.</summary>
+        public GameObject CellTemplate;
+        public bool CellTemplateMissing;
+
+        /// <summary>Every cell clone ever made, reused: one per cell the fog has shown so far.</summary>
+        public readonly List<GameObject> CellClones = new List<GameObject>();
+        public readonly List<Renderer> CellRenderers = new List<Renderer>();
+        /// <summary>Each clone's last colour, as a hash, so only changed clones write a material.</summary>
+        public readonly List<int> CellTint = new List<int>();
+        /// <summary>Clones no cell holds, ready to be handed out again.</summary>
+        public readonly Stack<int> FreeCellSlots = new Stack<int>();
+        /// <summary>Grid index (row * Grid + column) → the clone that draws it. Only seen cells
+        /// have an entry, which is what keeps the pool small.</summary>
+        public readonly Dictionary<int, int> SlotOfCell = new Dictionary<int, int>();
+
         public readonly List<GameObject> Dots = new List<GameObject>();
         public readonly List<Renderer> DotRenderers = new List<Renderer>();
         /// <summary>The dot template, found once and kept — it is the same actor every update.</summary>
@@ -71,6 +89,12 @@ public partial class EventRuntime
 
     /// <summary>The last frame's snapshot, or null before the first one. Read-only for tests.</summary>
     public MinimapSnapshot MinimapFrame { get; private set; }
+
+    /// <summary>How many cell clones exist — one per cell the fog has shown, at most one per square.</summary>
+    public int MinimapCellClones => minimapView != null ? minimapView.CellClones.Count : 0;
+
+    /// <summary>How many cell clones are drawing a cell right now.</summary>
+    public int MinimapCellsDrawn => minimapView != null ? minimapView.SlotOfCell.Count : 0;
 
     /// <summary>
     /// The minimap tick. Runs after the fog tick, so cells answer the vision grid this frame. Cheap
@@ -102,8 +126,15 @@ public partial class EventRuntime
             side = (float)(Minimap.ExtentFrom(globals) * 2);
         int grid = Minimap.GridFrom(globals);
 
-        if (minimapView.Cells.Length != grid * grid || Math.Abs(minimapView.Side - side) > 0.0001f)
-            BuildMinimapCells(grid, side);
+        if (minimapView.Grid != grid)
+        {
+            // A new grid changes what a cell index means, so the old assignment cannot be kept.
+            HideAllCellClones();
+            minimapView.SlotOfCell.Clear();
+            minimapView.Grid = grid;
+        }
+        if (Math.Abs(minimapView.Side - side) > 0.0001f)
+            ResizeCellClones(side);
 
         Vector3 center = panel.transform.position;
         MinimapFrame = Minimap.Build(globals, Terrain, Fog, 0, center.x, center.z, side, side,
@@ -113,102 +144,158 @@ public partial class EventRuntime
         DrawMinimapDots();
     }
 
-    /// <summary>Makes (or remakes) one cell clone per grid square, sized to fit the panel.</summary>
-    private void BuildMinimapCells(int grid, float side)
+    /// <summary>Finds the cell template once, and warns once if the scene has none.</summary>
+    private bool EnsureCellTemplate()
     {
-        GameObject template = GameObject.Find(MinimapCellTemplateName);
-        if (template == null)
+        if (minimapView.CellTemplate == null && !minimapView.CellTemplateMissing)
         {
-            if (warnedActions.Add("minimap-cell:" + MinimapCellTemplateName))
-                Debug.Log("EventRuntime: the minimap needs an actor called \"" + MinimapCellTemplateName +
-                          "\" — one flat quad it clones per cell. Put it in the scene, hidden if you like.");
-            minimapView.Cells = new GameObject[0];
-            minimapView.CellRenderers = new Renderer[0];
-            minimapView.CellTint = new int[0];
-            return;
+            minimapView.CellTemplate = GameObject.Find(MinimapCellTemplateName);
+            if (minimapView.CellTemplate == null)
+            {
+                minimapView.CellTemplateMissing = true;
+                if (warnedActions.Add("minimap-cell:" + MinimapCellTemplateName))
+                    Debug.Log("EventRuntime: the minimap needs an actor called \"" + MinimapCellTemplateName +
+                              "\" — one flat quad it clones per seen cell. Put it in the scene, hidden if you like.");
+            }
         }
-
-        if (!template.activeSelf)
-            template.SetActive(true);
-
-        foreach (GameObject old in minimapView.Cells)
-        {
-            if (old != null)
-                old.SetActive(false);
-        }
-
-        Vector3 templateScale = template.transform.localScale;
-        float cellSize = side / grid;
-        minimapView.Cells = new GameObject[grid * grid];
-        minimapView.CellRenderers = new Renderer[grid * grid];
-        minimapView.CellTint = new int[grid * grid];
-        minimapView.Columns = grid;
-        minimapView.Side = side;
-        minimapView.CellSize = cellSize;
-
-        for (int i = 0; i < minimapView.Cells.Length; i++)
-        {
-            GameObject clone = Misty.Object.Instantiate(template, template.transform.position, template.transform.rotation);
-            clone.name = MinimapCellTemplateName + " " + i;
-            clone.transform.localScale = new Vector3(cellSize, templateScale.y, cellSize);
-            Renderer renderer = clone.GetComponent<Renderer>();
-            if (renderer != null)
-                renderer.enabled = true;
-            minimapView.Cells[i] = clone;
-            minimapView.CellRenderers[i] = renderer;
-            minimapView.CellTint[i] = int.MinValue;
-        }
-
-        // The template itself is the stamp, not a cell: hide it so only the clones show.
-        template.SetActive(false);
+        return minimapView.CellTemplate != null;
     }
 
-    /// <summary>Colours every cell from its snapshot entry, writing only the changed ones.</summary>
+    /// <summary>
+    /// Draws the seen cells and nothing else: the fog decides which cells get a clone. A cell that
+    /// goes dark gives its clone back to the pool; a seen cell that has none takes a free one, or a
+    /// new one, and keeps it. Nothing is written when the colour did not change.
+    /// </summary>
     private void DrawMinimapCells()
     {
         MinimapSnapshot frame = MinimapFrame;
         if (frame == null || minimapView == null)
             return;
-
-        if (minimapView.Cells.Length == 0)
+        if (!EnsureCellTemplate())
             return;
+
         GameObject panel = minimapView.Panel;
         Vector3 origin = panel.transform.position;
         origin.y += MinimapCellLift;
+        float cellSize = minimapView.CellSize;
+        Vector3 templateScale = minimapView.CellTemplate.transform.localScale;
 
-        int columns = Math.Min(frame.Columns, minimapView.Columns);
-        int rows = Math.Min(frame.Rows, columns);
-        for (int row = 0; row < minimapView.Columns; row++)
+        // Give back the clones of cells the fog has forgotten — they are hidden and can be reused.
+        if (minimapView.SlotOfCell.Count > 0)
         {
-            for (int column = 0; column < minimapView.Columns; column++)
+            var forgotten = new List<int>();
+            foreach (KeyValuePair<int, int> pair in minimapView.SlotOfCell)
             {
-                int index = row * minimapView.Columns + column;
-                GameObject cell = minimapView.Cells[index];
+                int column = pair.Key % minimapView.Grid;
+                int row = pair.Key / minimapView.Grid;
+                if (!Minimap.IsDrawn(frame.CellAt(column, row)))
+                    forgotten.Add(pair.Key);
+            }
+            foreach (int index in forgotten)
+            {
+                int slot = minimapView.SlotOfCell[index];
+                minimapView.SlotOfCell.Remove(index);
+                minimapView.FreeCellSlots.Push(slot);
+                GameObject clone = minimapView.CellClones[slot];
+                if (clone != null)
+                    clone.SetActive(false);
+            }
+        }
+
+        for (int row = 0; row < minimapView.Grid; row++)
+        {
+            for (int column = 0; column < minimapView.Grid; column++)
+            {
+                MinimapCell sample = frame.CellAt(column, row);
+                if (!Minimap.IsDrawn(sample))
+                    continue;
+
+                int index = row * minimapView.Grid + column;
+                if (!minimapView.SlotOfCell.TryGetValue(index, out int slot))
+                {
+                    slot = TakeCellSlot(cellSize, templateScale);
+                    minimapView.SlotOfCell[index] = slot;
+                    minimapView.CellTint[slot] = int.MinValue;
+                }
+
+                GameObject cell = minimapView.CellClones[slot];
                 if (cell == null)
                     continue;
 
-                if (column >= columns || row >= rows)
-                {
-                    cell.SetActive(false);
-                    continue;
-                }
-
-                Minimap.CellCenter(column, row, minimapView.Columns,
+                Minimap.CellCenter(column, row, minimapView.Grid,
                     minimapView.Side, origin.x, origin.z, out double x, out double z);
                 cell.transform.position = new Vector3((float)x, origin.y, (float)z);
                 if (!cell.activeSelf)
                     cell.SetActive(true);
 
-                MinimapCell sample = frame.CellAt(column, row);
                 int tint = Minimap.TintHash(Minimap.TintOf(sample));
-                if (tint == minimapView.CellTint[index])
+                if (tint == minimapView.CellTint[slot])
                     continue;
-                minimapView.CellTint[index] = tint;
-                Renderer renderer = minimapView.CellRenderers[index];
+                minimapView.CellTint[slot] = tint;
+                Renderer renderer = minimapView.CellRenderers[slot];
                 if (renderer != null)
                     renderer.material.color = Minimap.ToColour(Minimap.TintOf(sample));
             }
         }
+    }
+
+    /// <summary>Gives out a clone: a freed one, or a new one if the pool has none left.</summary>
+    private int TakeCellSlot(float cellSize, Vector3 templateScale)
+    {
+        if (minimapView.FreeCellSlots.Count > 0)
+            return minimapView.FreeCellSlots.Pop();
+
+        GameObject template = minimapView.CellTemplate;
+        bool wasActive = template.activeSelf;
+        if (!wasActive)
+            template.SetActive(true);
+
+        GameObject clone = Misty.Object.Instantiate(template, template.transform.position,
+            template.transform.rotation);
+        clone.name = MinimapCellTemplateName + " " + minimapView.CellClones.Count;
+        clone.transform.localScale = new Vector3(cellSize, templateScale.y, cellSize);
+        Renderer renderer = clone.GetComponent<Renderer>();
+        if (renderer != null)
+            renderer.enabled = true;
+
+        // The template is the stamp, not a cell: hide it again so only clones show.
+        if (!wasActive)
+            template.SetActive(false);
+
+        minimapView.CellClones.Add(clone);
+        minimapView.CellRenderers.Add(renderer);
+        minimapView.CellTint.Add(int.MinValue);
+        return minimapView.CellClones.Count - 1;
+    }
+
+    /// <summary>Sizes every cell clone to fit a panel of <paramref name="side"/> metres.</summary>
+    private void ResizeCellClones(float side)
+    {
+        minimapView.Side = side;
+        if (minimapView.Grid <= 0)
+            return;
+        float cellSize = side / minimapView.Grid;
+        minimapView.CellSize = cellSize;
+        Vector3 templateScale = minimapView.CellTemplate != null
+            ? minimapView.CellTemplate.transform.localScale
+            : Vector3.one;
+        for (int i = 0; i < minimapView.CellClones.Count; i++)
+        {
+            GameObject clone = minimapView.CellClones[i];
+            if (clone != null)
+                clone.transform.localScale = new Vector3(cellSize, templateScale.y, cellSize);
+        }
+    }
+
+    /// <summary>Hides every cell clone — a grid change makes them mean nothing.</summary>
+    private void HideAllCellClones()
+    {
+        foreach (GameObject clone in minimapView.CellClones)
+        {
+            if (clone != null)
+                clone.SetActive(false);
+        }
+        minimapView.FreeCellSlots.Clear();
     }
 
     /// <summary>Places one dot per unit the local player can see, and hides the spare clones.</summary>
@@ -240,14 +327,13 @@ public partial class EventRuntime
         origin.y += MinimapCellLift * 2f;
         float dotSize = minimapView.CellSize * 0.6f;
         Vector3 templateScale = template.transform.localScale;
-        if (!template.activeSelf)
-            template.SetActive(true);
 
         for (int i = 0; i < frame.Units.Count; i++)
         {
             while (minimapView.Dots.Count <= i)
             {
-                GameObject clone = Misty.Object.Instantiate(template, template.transform.position, template.transform.rotation);
+                GameObject clone = Misty.Object.Instantiate(template, template.transform.position,
+                    template.transform.rotation);
                 clone.name = MinimapDotTemplateName + " " + minimapView.Dots.Count;
                 clone.transform.localScale = new Vector3(dotSize, templateScale.y, dotSize);
                 Renderer renderer = clone.GetComponent<Renderer>();
@@ -309,14 +395,16 @@ public partial class EventRuntime
         return units;
     }
 
-    /// <summary>Shows or hides the cells and dots together — what `Minimap 0` does. The panel actor
-    /// is left alone, so turning the panel back on needs no scene reload.</summary>
+    /// <summary>Shows or hides the drawn cells and dots together — what `Minimap 0` does. The panel
+    /// actor is left alone, so turning the panel back on needs no scene reload. A cell clone that
+    /// is showing is one the fog has shown, so they all come back with it.</summary>
     private void SetMinimapShown(bool on)
     {
         if (minimapView == null)
             return;
-        foreach (GameObject cell in minimapView.Cells)
+        foreach (int slot in minimapView.SlotOfCell.Values)
         {
+            GameObject cell = minimapView.CellClones[slot];
             if (cell != null)
                 cell.SetActive(on);
         }

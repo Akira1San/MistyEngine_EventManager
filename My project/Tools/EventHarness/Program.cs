@@ -1763,6 +1763,19 @@ public static class Program
             Math.Abs(midPanelX - 4) < 0.0001 && Math.Abs(midPanelY - 4) < 0.0001);
 
 
+        // ---- 61b: only seen cells get a clone, so the pool stays small ----
+        Check("never-seen ground is not drawn, seen ground is",
+            !Minimap.IsDrawn(new MinimapCell { Fog = FogState.Unexplored }) &&
+            Minimap.IsDrawn(new MinimapCell { Fog = FogState.Explored }) &&
+            Minimap.IsDrawn(new MinimapCell { Fog = FogState.Visible, Water = true }));
+        MinimapSnapshot seenMap = Minimap.Build(mapVars, mapTerrain, mapFog, 0, 0, 0, 4, 4, null);
+        int seenDrawn = Minimap.DrawnCount(seenMap);
+        Check("a small lit patch draws far fewer cells than the grid holds",
+            seenDrawn > 0 && seenDrawn < seenMap.Cells.Length / 4 &&
+            Minimap.DrawnCount(waterMap) == seenDrawn &&
+            Minimap.DrawnCount(null) == 0);
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
