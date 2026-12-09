@@ -656,6 +656,22 @@ public static class Conditions
             node.Right = ReadValue(words, valueIndex + 2, toExclusive);
             return node;
         }
+        // `greater than` / `less than` — the same comparisons in Flax's other words (its
+        // shipped Inventory.events gates on `HeldCell is greater than 0`). Without the alias
+        // the line degrades to an equality against the value `greater` reads as (0), which is
+        // always true against an unset variable — the gate silently never gates.
+        if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "greater" && words[valueIndex + 1].Text == "than")
+        {
+            node.Kind = ConditionKind.Higher;
+            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
+            return node;
+        }
+        if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "less" && words[valueIndex + 1].Text == "than")
+        {
+            node.Kind = ConditionKind.Lower;
+            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
+            return node;
+        }
         node.Kind = ConditionKind.Equal;
         node.Right = ReadValue(words, valueIndex, toExclusive);
         return node;
