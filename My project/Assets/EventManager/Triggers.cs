@@ -444,6 +444,17 @@ public static class TriggerClassifier
                 return new TriggerDescriptor { Kind = TriggerKind.AnimHits, RequireName = animName, Marker = trigger[3].Text };
         }
 
+        // `when buff "<name>" starts` / `... ends` (38c) — the push goes only to the buffed
+        // actor's sheet, so the buff name is all that is matched. Read before the generic
+        // `<var> changes` / `becomes` shapes so `buff` is never taken for a variable.
+        if (baseEnd == 3 && Is(words, 0, "buff") && trigger[1].Type == TokenType.Str &&
+            (Is(words, 2, "starts") || Is(words, 2, "ends")))
+            return new TriggerDescriptor
+            {
+                Kind = Is(words, 2, "starts") ? TriggerKind.BuffStarts : TriggerKind.BuffEnds,
+                RequireName = trigger[1].Text,
+            };
+
         // ---- The order queue's edges (13.7c-3) ----
         // `when order completes` answers every order; `when attack-move order completes` names one,
         // because the push `OrderManager` raises carries the order's canonical name. `when queued

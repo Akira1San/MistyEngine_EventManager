@@ -119,6 +119,22 @@ public static class HealthManager
         return TryStat(name, out _);
     }
 
+    /// <summary>True when the actor already holds this stat under any spelling (`Health`,
+    /// `health`, `Max Health`) — what a buff asks before it captures a base (38c).</summary>
+    public static bool Exists(EventVariables variables, object actor, string stat)
+    {
+        if (variables == null || actor == null)
+            return false;
+        return HasAny(variables, actor, Candidate(TryStat(stat, out string canonical) ? canonical : stat));
+    }
+
+    /// <summary>The spelling the sheet already uses for this stat, else
+    /// <paramref name="fallback"/> — so a buff writes `my Max Health` back where the sheet wrote it.</summary>
+    public static string ExistingSpelling(EventVariables variables, object actor, string stat, string fallback)
+    {
+        return ExistingName(variables, actor, TryStat(stat, out string canonical) ? canonical : stat, fallback);
+    }
+
     /// <summary>The stat's current value, read from whichever spelling the sheet used
     /// (<c>my Health</c> or <c>my health</c>). Never warns; a missing stat is 0.</summary>
     public static double Read(EventVariables variables, object actor, string stat)

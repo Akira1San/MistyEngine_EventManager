@@ -1985,6 +1985,131 @@ public static class Program
         stateForget.ForgetDead(target => ReferenceEquals(target, stateAtActor));
         Check("a dead snap is forgotten and the aim that is still alive stays",
             stateForget.AtTarget == null && stateForget.LookAtTarget != null);
+        // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
+        Check("a buff's time-left name is built the source's way",
+            Buffs.TimeLeftName("stim") == "buff stim time left" &&
+            Buffs.TryReadTimeLeft("buff stim time left", out string buffRead) && buffRead == "stim");
+        Check("a plain variable is not a time-left read", !Buffs.TryReadTimeLeft("Speed", out _));
+        Check("health stats keep one spelling for a buff", Buffs.CanonicalStat("hp") == "Health" &&
+            Buffs.CanonicalStat("Max Health") == "MaxHealth" && Buffs.CanonicalStat("Speed") == "Speed");
+
+        var buffVars = new EventVariables();
+        var buffed = new object();
+        buffVars.SetLocal(buffed, "Speed", ValueBox.OfNumber(5));
+        var table = new Buffs();
+        var stim = new BuffInstance { Name = "Stim", Duration = 8, Remaining = 8 };
+        stim.Modifiers.Add(new BuffModifier { Stat = "Speed", Amount = 40, HasAmount = true });
+        bool buffAdded = table.Add(buffVars, buffed, stim, out bool buffStarted);
+        Check("add buff writes base + amount and records the base",
+            buffAdded && buffStarted &&
+            buffVars.GetLocal(buffed, "Speed").AsNumber() == 45 &&
+            buffVars.GetLocal(buffed, "BaseSpeed").AsNumber() == 5 &&
+            table.IsActive(buffed, "stim") && table.CountOf(buffed, "stim") == 1 &&
+            table.TimeLeft(buffed, "stim") == 8);
+
+        bool refreshed = table.Add(buffVars, buffed, stim, out bool refreshStarted);
+        Check("refresh restarts the timer, keeps one copy and reports no start",
+            refreshed && !refreshStarted && table.CountOf(buffed, "stim") == 1 &&
+            buffVars.GetLocal(buffed, "Speed").AsNumber() == 45);
+
+        var stack = new BuffInstance { Name = "Stim", Duration = 8, Remaining = 8, Rule = BuffRule.Stack };
+        stack.Modifiers.Add(new BuffModifier { Stat = "Speed", Amount = 5, HasAmount = true });
+        bool stacked = table.Add(buffVars, buffed, stack, out bool stackStarted);
+        Check("stack runs a second copy and adds its modifiers",
+            stacked && stackStarted && table.CountOf(buffed, "stim") == 2 &&
+            buffVars.GetLocal(buffed, "Speed").AsNumber() == 50);
+
+        var ignore = new BuffInstance { Name = "Stim", Duration = 8, Remaining = 8, Rule = BuffRule.Ignore };
+        ignore.Modifiers.Add(new BuffModifier { Stat = "Speed", Amount = 100, HasAmount = true });
+        Check("ignore refuses while the buff runs",
+            !table.Add(buffVars, buffed, ignore, out _) && table.CountOf(buffed, "stim") == 2);
+
+        var multiplyVars = new EventVariables();
+        var hastened = new object();
+        multiplyVars.SetLocal(hastened, "Speed", ValueBox.OfNumber(4));
+        var multiplyTable = new Buffs();
+        var haste = new BuffInstance { Name = "haste", Duration = 4, Remaining = 4 };
+        haste.Modifiers.Add(new BuffModifier { Stat = "Speed", Multiplier = 1.5, HasMultiplier = true });
+        haste.Modifiers.Add(new BuffModifier { Stat = "Speed", Amount = 10, HasAmount = true });
+        multiplyTable.Add(multiplyVars, hastened, haste, out _);
+        Check("a buff multiplies before it adds: base x 1.5 + 10",
+            multiplyVars.GetLocal(hastened, "Speed").AsNumber() == 16);
+
+        var statVars = new EventVariables();
+        var wounded = new object();
+        statVars.SetLocal(wounded, "Max Health", ValueBox.OfNumber(40));
+        statVars.SetLocal(wounded, "BaseSpeed", ValueBox.OfNumber(3));
+        var statTable = new Buffs();
+        var armour = new BuffInstance { Name = "rally", Duration = 5, Remaining = 5 };
+        armour.Modifiers.Add(new BuffModifier { Stat = "Max Health", Amount = 20, HasAmount = true });
+        statTable.Add(statVars, wounded, armour, out _);
+        Check("a buff canonicalises its stat wherever the sheet spelled it",
+            HealthManager.Read(statVars, wounded, "MaxHealth") == 60 &&
+            statVars.GetLocal(wounded, "Max Health").AsNumber() == 60);
+
+        var endVars = new EventVariables();
+        var healed = new object();
+        endVars.SetLocal(healed, "Speed", ValueBox.OfNumber(5));
+        endVars.SetLocal(healed, "BaseSpeed", ValueBox.OfNumber(3));
+        var endTable = new Buffs();
+        var shortBuff = new BuffInstance { Name = "stim", Duration = 2, Remaining = 2 };
+        shortBuff.Modifiers.Add(new BuffModifier { Stat = "Speed", Amount = 40, HasAmount = true });
+        endTable.Add(endVars, healed, shortBuff, out _);
+        List<BuffEnd> ended = endTable.Tick(2.5);
+        Check("a buff that runs out is reported, and its stats go back",
+            ended.Count == 1 && ended[0].Name == "stim" &&
+            endVars.GetLocal(healed, "Speed").AsNumber() == 5 &&
+            endVars.GetLocal(healed, "BaseSpeed").AsNumber() == 3 &&
+            !endTable.IsActive(healed, "stim"));
+
+        var goneVars = new EventVariables();
+        var buffedPlain = new object();
+        goneVars.SetLocal(buffedPlain, "Speed", ValueBox.OfNumber(5));
+        var goneTable = new Buffs();
+        var goneBuff = new BuffInstance { Name = "stim", Duration = 2, Remaining = 2 };
+        goneBuff.Modifiers.Add(new BuffModifier { Stat = "Speed", Amount = 40, HasAmount = true });
+        goneTable.Add(goneVars, buffedPlain, goneBuff, out _);
+        bool removed = goneTable.Remove(buffedPlain, "stim");
+        Check("remove buff puts the stat back and drops the base it wrote",
+            removed && goneVars.GetLocal(buffedPlain, "Speed").AsNumber() == 5 &&
+            !goneVars.HasLocal(buffedPlain, "BaseSpeed") && !goneTable.Remove(buffedPlain, "stim"));
+
+        var permanentTable = new Buffs();
+        var passiveVars = new EventVariables();
+        var passiveActor = new object();
+        passiveVars.SetLocal(passiveActor, "Armor", ValueBox.OfNumber(1));
+        var passive = new BuffInstance { Name = "Iron Skin", Permanent = true };
+        passive.Modifiers.Add(new BuffModifier { Stat = "Armor", Amount = 2, HasAmount = true });
+        permanentTable.Add(passiveVars, passiveActor, passive, out _);
+        List<BuffEnd> neverEnded = permanentTable.Tick(1000);
+        Check("a permanent buff never ticks down",
+            neverEnded.Count == 0 && permanentTable.IsActive(passiveActor, "Iron Skin") &&
+            passiveVars.GetLocal(passiveActor, "Armor").AsNumber() == 3);
+
+        var buffSheet = Parse("when scene starts\n" +
+            "  add buff \"stim\" to me for 8 seconds stack adding 40 to my Speed and multiplying my Speed by 1.5\n" +
+            "  remove buff \"stim\" from me\n");
+        var addNode = buffSheet.Events[0].Body[0].Statement as BuffNode;
+        var removeNode = buffSheet.Events[0].Body[1].Statement as BuffNode;
+        Check("add buff parses the name, target, duration, rule and both modifiers",
+            addNode != null && !addNode.Remove && addNode.Name == "stim" && addNode.Target == "me" &&
+            addNode.Rule == BuffRule.Stack && addNode.Modifiers.Count == 2 &&
+            !addNode.Modifiers[0].Multiply && addNode.Modifiers[0].Stat == "Speed" &&
+            addNode.Modifiers[1].Multiply && addNode.Modifiers[1].Stat == "Speed");
+        Check("remove buff parses its target", removeNode != null && removeNode.Remove &&
+            removeNode.Name == "stim" && removeNode.Target == "me");
+
+        bool durationRefused = false;
+        try
+        {
+            Parse("when scene starts\n  add buff \"stim\" to me adding 40 to my Speed\n");
+        }
+        catch (ParseException)
+        {
+            durationRefused = true;
+        }
+        Check("a buff line without a duration fails at load", durationRefused);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

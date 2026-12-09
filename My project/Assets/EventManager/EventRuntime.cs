@@ -178,6 +178,13 @@ public class EventContext
                 : "";
             return ValueBox.OfNumber(WeaponData.ReadAmmo(this, held));
         }
+        // `my "stim" time left` — seconds left on a buff (38c). The parser builds the variable
+        // as `buff stim time left`, so a name that is not the time-left shape falls through.
+        if (Game.Buffs.TryReadTimeLeft(name, out string buffName))
+        {
+            double left = Runtime != null ? Runtime.Buffs.TimeLeft(Me, buffName) : 0;
+            return ValueBox.OfNumber(left);
+        }
         // `my "reload" cooldown` / `my "stim" cooldown` — seconds left on a shared timer.
         if (Cooldowns.TryReadVariable(name, out string timer))
         {
@@ -596,6 +603,10 @@ public partial class EventRuntime
 
     public void Remove(SheetInstance sheet)
     {
+        // A death or despawn ends the actor's buffs and puts every stat they touched back, so a
+        // respawned actor does not start with a stim still running (38c).
+        if (sheet != null)
+            buffs.Clear(sheet.Actor);
         // A destroyed wearer takes its applied affix records with it (its own variables are
         // gone); a destroyed item actor forgets its roll and hands back any worn stats.
         affixes.ForgetWearer(sheet.Actor);
@@ -699,6 +710,9 @@ public partial class EventRuntime
         TickAnimPlays(snapshot, delta);
         // Scaled like every other event clock, so `set time scale` pauses a reload too.
         cooldowns.Tick(delta);
+        // Buffs (38c) expire on the same scaled clock and raise their ends before the drain, so
+        // `when buff "stim" ends` runs on the tick the timer ran out.
+        TickBuffs(delta);
 
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
@@ -2391,6 +2405,13 @@ public partial class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.BuffStarts:
+            case TriggerKind.BuffEnds:
+                // `when buff "stim" starts` names the buff; the push already reached only the
+                // buffed actor's sheet, so nothing else is filtered (38c).
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             case TriggerKind.OrderStarts:
             case TriggerKind.OrderCompletes:
                 // `when order completes` names no order and answers every one; `when attack-move
@@ -3164,6 +3185,11 @@ public partial class EventRuntime
             // generic "action not supported yet" node warning.
             if (warnedActions.Add("tooltip"))
                 Debug.Log("EventRuntime: \"set tooltip of " + tooltip.Thing + "\" is not supported in this Misty build — there is no tooltip or hover API");
+            return false;
+        }
+        if (statement is BuffNode buffWord)
+        {
+            ExecuteBuff(context, buffWord);
             return false;
         }
         if (statement is RawActionNode raw)

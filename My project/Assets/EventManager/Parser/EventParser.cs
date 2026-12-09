@@ -2134,14 +2134,10 @@ namespace Game
             // not `add <value> to <variable>` with a variable called "row".
             if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "row")
                 return ParseAddListRow(line);
-            // `add buff "stim" to me for 8 seconds` is a buff word (Task 27 Part C), not the
+            // `add buff "stim" to me for 8 seconds` is a buff word (Task 38c), not the
             // `add <value> to <variable>` statement.
             if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "buff")
-            {
-                var buffRaw = new RawActionNode { Line = line.Line };
-                buffRaw.Words.AddRange(words);
-                return buffRaw;
-            }
+                return ParseBuff(line, false);
             // `add order to queue` is an RTS order action (Task 18 Part E), not the
             // `add <value> to <variable>` statement.
             if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "order")
@@ -2523,17 +2519,155 @@ namespace Game
             return true;
         }
 
+        /// <summary>
+        /// `add buff "stim" to me for 8 seconds adding 40 to my Speed and multiplying my Speed
+        /// by 1.5` / `remove buff "stim" from me` (Task 38c, Flax `ActionWords.AddBuff` /
+        /// `RemoveBuff`). The duration is required, so a line without `for <n> seconds` fails at
+        /// load instead of silently taking the manager's default.
+        /// </summary>
+        private StatementNode ParseBuff(BodyLineNode line, bool remove)
+        {
+            var words = line.Words;
+            var node = new BuffNode { Line = line.Line, Remove = remove };
+            int index = 2;
+            if (index >= words.Count || words[index].Type != TokenType.Str)
+                throw new ParseException(
+                    remove
+                        ? "a buff has a quoted name — `remove buff \"stim\" from me`"
+                        : "a buff has a quoted name — `add buff \"stim\" to me for 8 seconds adding 40 to my Speed`",
+                    line.Line);
+            node.Name = words[index].Text;
+            index++;
+            bool sawDuration = false;
+
+            while (index < words.Count)
+            {
+                Token word = words[index];
+                if (word.Type != TokenType.Word)
+                    throw new ParseException(
+                        "`" + word.Text + "` does not belong here — a buff line uses `to`, `for <n> seconds`, " +
+                        "`refresh`/`stack`/`ignore`, `adding <n> to my <stat>` and `multiplying my <stat> by <n>`",
+                        word.Line);
+
+                if (word.Text == "and")
+                {
+                    index++;
+                    continue;
+                }
+                if (word.Text == "to" || word.Text == "from")
+                {
+                    if (index + 1 >= words.Count || words[index + 1].Type != TokenType.Word)
+                        throw new ParseException("`" + word.Text + "` needs a target after it — `" + word.Text + " me`", word.Line);
+                    node.Target = words[index + 1].Text;
+                    index += 2;
+                    continue;
+                }
+                if (remove)
+                    throw new ParseException(
+                        "`remove buff` only names the buff and the actor — `remove buff \"stim\" from me`",
+                        word.Line);
+                if (word.Text == "for")
+                {
+                    index++;
+                    node.Duration = ReadValue(words, ref index, line.Line);
+                    if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "seconds")
+                        throw new ParseException("the duration needs `seconds` after it — `for 8 seconds`", line.Line);
+                    index++;
+                    sawDuration = true;
+                    continue;
+                }
+                if (word.Text == "refresh")
+                {
+                    node.Rule = BuffRule.Refresh;
+                    index++;
+                    continue;
+                }
+                if (word.Text == "stack")
+                {
+                    node.Rule = BuffRule.Stack;
+                    index++;
+                    continue;
+                }
+                if (word.Text == "ignore")
+                {
+                    node.Rule = BuffRule.Ignore;
+                    index++;
+                    continue;
+                }
+                if (word.Text == "adding")
+                {
+                    index++;
+                    var modifier = new BuffModifierWord
+                    {
+                        Multiply = false,
+                        Value = ReadValue(words, ref index, line.Line),
+                    };
+                    if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
+                        throw new ParseException("`adding` says what it changes — `adding 40 to my Speed`", line.Line);
+                    index++;
+                    if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "my")
+                        throw new ParseException("a buff changes this actor's own stat — `adding 40 to my Speed`", line.Line);
+                    index++;
+                    int statStart = index;
+                    while (index < words.Count && words[index].Type == TokenType.Word && words[index].Text != "and")
+                        index++;
+                    if (index == statStart)
+                        throw new ParseException("`adding` needs the stat to change — `adding 40 to my Speed`", line.Line);
+                    modifier.Stat = BuffStatText(words, statStart, index);
+                    node.Modifiers.Add(modifier);
+                    continue;
+                }
+                if (word.Text == "multiplying")
+                {
+                    index++;
+                    if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "my")
+                        throw new ParseException(
+                            "a buff changes this actor's own stat — `multiplying my Speed by 1.5`", line.Line);
+                    index++;
+                    int statStart = index;
+                    while (index < words.Count && words[index].Type == TokenType.Word && words[index].Text != "by")
+                        index++;
+                    if (index == statStart || index >= words.Count || words[index].Text != "by")
+                        throw new ParseException("`multiplying` needs its factor — `multiplying my Speed by 1.5`", line.Line);
+                    string stat = BuffStatText(words, statStart, index);
+                    index++;
+                    node.Modifiers.Add(new BuffModifierWord
+                    {
+                        Stat = stat,
+                        Multiply = true,
+                        Value = ReadValue(words, ref index, line.Line),
+                    });
+                    continue;
+                }
+                throw new ParseException(
+                    "`" + word.Text + "` is not a buff word — use `for <n> seconds`, `refresh`/`stack`/`ignore`, " +
+                    "`adding <n> to my <stat>` or `multiplying my <stat> by <n>`",
+                    word.Line);
+            }
+
+            if (!remove && !sawDuration)
+                throw new ParseException(
+                    "an `add buff` line needs a duration — `add buff \"stim\" to me for 8 seconds adding 40 to my Speed`",
+                    line.Line);
+            return node;
+        }
+
+        /// <summary>The stat words a buff modifier names, joined so `my Max Health` stays one stat.</summary>
+        private static string BuffStatText(List<Token> words, int from, int toExclusive)
+        {
+            var parts = new List<string>();
+            for (int i = from; i < toExclusive && i < words.Count; i++)
+                parts.Add(words[i].Text);
+            return string.Join(" ", parts);
+        }
+
         private StatementNode ParseRemove(BodyLineNode line)
         {
             var words = line.Words;
             int index = 1;
-            // `remove buff "stim" from me` ends a buff (Task 27 Part C).
+            // `remove buff "stim" from me` ends a buff (Task 38c).
             if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "buff")
-            {
-                var buffRaw = new RawActionNode { Line = line.Line };
-                buffRaw.Words.AddRange(words);
-                return buffRaw;
-            }
+                return ParseBuff(line, true);
             // `remove Sword from my inventory slot 3` — one item out of the 2-D grid
             // (Task_FPS Phase 6 Part B). The slot is the cell a click on the grid names.
             if (words.Count >= 5 && words[1].Type == TokenType.Word &&

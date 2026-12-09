@@ -4,13 +4,10 @@ using System.Collections.Generic;
 namespace Game
 {
     // ---- MVP compile stubs for game systems the parser textually references ----
-    // These systems (buffs, cursors, RTS selection/production, health, dialogue choices,
+    // These systems (cursors, RTS selection/production, health, dialogue choices,
     // players/bindings) are v2 scope. The parser only uses them as variable-name constants,
     // so empty shells keep EventParser compiling without pulling in real runtime code.
-    public static class Buffs
-    {
-        public static string TimeLeftName(string name) => "buff time left " + name;
-    }
+    // `Buffs` is a real class now (38c): it builds `buff <name> time left` and answers the value.
     public static class GameFile { public const string Variable = "game file"; }
     public static class EventRuntime
     {

@@ -137,6 +137,13 @@ public enum TriggerKind
     /// <summary>`when me gets dropped` — this item left the bag (or the wearer) for the ground;
     /// `me` is the item's own actor again. Flax's default for any other `gets &lt;word&gt;`.</summary>
     Dropped,
+    /// <summary>`when buff "&lt;name&gt;" starts` (38c) — pushed to the buffed actor's sheet when a
+    /// fresh copy begins; the applier rides along in `other`. A refresh does not re-fire it.
+    /// Appended last so no saved enum value moves.</summary>
+    BuffStarts,
+    /// <summary>`when buff "&lt;name&gt;" ends` — the timer ran out or `remove buff` ended it, with
+    /// the stats already restored.</summary>
+    BuffEnds,
 }
 
 public class TriggerDescriptor

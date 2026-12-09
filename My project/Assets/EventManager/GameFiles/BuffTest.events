@@ -1,0 +1,29 @@
+when scene starts
+  set my Speed to 5
+  print "BuffTest: 1 stim / 2 refresh / 3 multiply / 4 remove / 5 read time left"
+
+when 1 is pressed
+  add buff "stim" to me for 8 seconds adding 40 to my Speed
+  print "stim started"
+
+when 2 is pressed
+  add buff "stim" to me for 8 seconds refresh adding 40 to my Speed
+  print "stim refreshed"
+
+when 3 is pressed
+  add buff "haste" to me for 4 seconds multiplying my Speed by 1.5 and adding 10 to my Speed
+  print "haste started"
+
+when 4 is pressed
+  remove buff "stim" from me
+  print "stim removed"
+
+when 5 is pressed
+  set TimeLeft to my "stim" time left
+  print "read the stim time left"
+
+when buff "stim" starts
+  print "buff stim starts, from the applier in other"
+
+when buff "stim" ends
+  print "buff stim ends, stats are back"

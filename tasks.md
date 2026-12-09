@@ -1542,7 +1542,15 @@ The word list the port already ships (`Parser/WordRegistry.cs`) was copied from 
 
 **38c — Buffs & debuffs** (Flax Task 27 Part C)
 
-**Status: NOT PORTED — parser stub only.** `Parser/SystemStubs.cs` declares `static class Buffs { TimeLeftName }`, so a sheet that says `my "stim" time left` compiles and reads nothing. That stub also builds the **wrong** name (`buff time left stim`); the source builds `buff stim time left` (`Buffs.TimeLeftPrefix` + name + `Buffs.TimeLeftSuffix`). Delete the stub and write the real class in the same change, or the parser and the reader disagree.
+**Status: DONE (code) 2026-12-09.** New `Buffs.cs` ports `Runtime/Buffs.cs` (the rule, the instance, the aggregate and the read-backs), and `EventRuntime.Buffs.cs` runs the word: `add buff` / `remove buff` resolve the target, evaluate the modifiers, apply the rule and raise `BuffStarts` only for a fresh copy, `BuffEnds` on removal and on expiry. The time used is the scaled event clock (`TickBuffs` right after `cooldowns.Tick`), so `set time scale` slows a buff too. The wrong `Buffs` stub in `Parser/SystemStubs.cs` is deleted, so `my "stim" time left` now builds `buff stim time left` and `EventContext.ReadMy` answers it from the manager. **Play not run:** no sheet actor has a buff test scene, so the numbers are arithmetic-verified only.
+
+**Port notes**
+- The words parse in `Parser/EventParser.ParseBuff` into a `BuffNode` (name, target, rule, duration value, modifiers), not in `Actions.cs`, so a missing `for <n> seconds` is a load error — the source requires the duration and this port now says so at parse time. `adding`/`multiplying` values may be any value the language reads (`40`, `my Reach`).
+- **One store per sheet.** `Buffs` records the `EventVariables` an actor's buff was added with and writes every stat through it, because Flax's single game-wide store does not exist here. `Clear(actor)` runs in `EventRuntime.Remove` (death/despawn), and `Reset()` is the scene-restart hook.
+- `Buffs.Remove(actor, name)` and `Tick(dt)` take no store (they use the recorded one), unlike the source's `(variables, …)` parameters; the rest of the manager matches the source.
+- Health stats are captured and written through `HealthManager` (`Exists` / `ExistingSpelling` are the two small additions), so a buff that names `MaxHealth` changes a sheet's `my Max Health` and puts the same spelling back afterwards.
+- Harness: 15 checks (time-left name and read-back, default duration, base capture, refresh/stack/ignore, `base × multiplier + amount`, canonical stat, expiry restore, sheet's own `BaseSpeed` restored, remove, permanent, both parse shapes, missing-duration error). `SheetSweep`: 77 sheets, 497 action lines, 0 unreadable.
+- Not ported: nothing from `Runtime/Buffs.cs` is left out; `Permanent` and `Source` are kept for 39's skill passives and for `other` in `when buff … starts`.
 
 What the source does (read `Runtime/Buffs.cs` before writing this):
 - `BuffRule` — `Refresh` (default; the running copy takes the newest numbers on a fresh timer and no start is reported), `Stack` (a second copy runs alongside, so its modifiers add up), `Ignore` (refused while one is running; `Add` returns false).
@@ -1567,7 +1575,7 @@ Triggers: `when buff "<name>" starts` / `when buff "<name>" ends`, pushed to the
 
 Misty deviation: globals and locals live per sheet (`SheetInstance.Variables`), so the manager must write through the buffed actor's own store (`VariablesFor`, as 13.7d research does) — Flax had one store for the whole game.
 
-- Files: new `Buffs.cs` (manager + `BuffCommands`), delete the stub from `Parser/SystemStubs.cs`, `EventRuntime.cs` (`Buffs` field, tick position next to the other timers, `ReadMy` for the time-left name), `Actions.cs` (`AddBuff` / `RemoveBuff` verbs and their two parse shapes — the parser already routes `add buff` / `remove buff` to a raw action), `TriggerTypes.cs` / `Triggers.cs` (`BuffStarts`, `BuffEnds`), `GameFiles/BuffTest.events`.
+- Files: new `Buffs.cs` (manager) and `EventRuntime.Buffs.cs` (the word, the tick, the push), `Parser/Ast.cs` (`BuffNode`), `Parser/EventParser.cs` (`ParseBuff` for both shapes), `Parser/SystemStubs.cs` (the wrong stub is deleted), `EventRuntime.cs` (`Buffs` read by `ReadMy`, the tick, `Remove`), `TriggerTypes.cs` / `Triggers.cs` / `EventRuntime.Matches` (`BuffStarts`, `BuffEnds`), `HealthManager.cs` (`Exists`, `ExistingSpelling`), `GameFiles/BuffTest.events`, harness checks.
 - Acceptance (`BuffTest.events`): press a key → `add buff "stim" to me for 8 seconds adding 40 to my Speed`; print shows `my Speed` at base + 40 and `my BaseSpeed` at the base; a second press under `refresh` restarts the timer without a second start print; `multiplying my Speed by 1.5 and adding 10 to my Speed` gives `base × 1.5 + 10`; when the timer runs out `my Speed` is back and `my BaseSpeed` is gone; `when buff "stim" ends` prints once.
 
 ---

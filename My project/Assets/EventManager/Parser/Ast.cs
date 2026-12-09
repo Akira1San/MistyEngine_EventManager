@@ -375,6 +375,23 @@ namespace Game
         public List<Token> Words = new List<Token>();
     }
 
+    /// <summary>
+    /// <c>add buff "&lt;name&gt;" [to &lt;target&gt;] for &lt;n&gt; seconds [refresh|stack|ignore]
+    /// [adding &lt;n&gt; to my &lt;stat&gt;] [and multiplying my &lt;stat&gt; by &lt;n&gt;]</c> or
+    /// <c>remove buff "&lt;name&gt;" [from &lt;target&gt;]</c> — the buff word (Task 38c). The
+    /// duration is required for `add`, so a line without `for &lt;n&gt; seconds` fails at load.
+    /// </summary>
+    public class BuffNode : StatementNode
+    {
+        public bool Remove;
+        public string Name = "";
+        /// <summary>The actor written after `to` / `from`; empty means `me`.</summary>
+        public string Target = "";
+        public BuffRule Rule = BuffRule.Refresh;
+        public ValueNode Duration = new NumberValue();
+        public List<BuffModifierWord> Modifiers = new List<BuffModifierWord>();
+    }
+
     /// <summary><c>play step sound "&lt;material&gt;"</c>: looks up the sheet's material→clip map,
     /// plays the mapped clip once per cooldown interval.</summary>
     public class PlayStepSoundNode : StatementNode
