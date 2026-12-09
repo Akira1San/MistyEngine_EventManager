@@ -39,9 +39,9 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
-    public const string MinimapPanelName = "Minimap";
-    public const string MinimapCellTemplateName = "MinimapCell";
-    public const string MinimapDotTemplateName = "MinimapDot";
+    public const string MinimapPanelName = Minimap.PanelName;
+    public const string MinimapCellTemplateName = Minimap.CellTemplateName;
+    public const string MinimapDotTemplateName = Minimap.DotTemplateName;
 
     /// <summary>How often the panel redraws, in seconds — the snapshot walks every cell.</summary>
     public const double MinimapUpdateSeconds = 0.2;
@@ -95,6 +95,95 @@ public partial class EventRuntime
 
     /// <summary>How many cell clones are drawing a cell right now.</summary>
     public int MinimapCellsDrawn => minimapView != null ? minimapView.SlotOfCell.Count : 0;
+
+    /// <summary>True when the pointer went down on the panel: the selection and order layers skip
+    /// that click, so a map click cannot select or order the ground behind the panel.</summary>
+    private bool minimapAtePointer;
+
+    /// <summary>True between a press on the panel and the button's release — the held-button pan.</summary>
+    private bool minimapPanHeld;
+
+    /// <summary>True once a panel click has moved the camera, and where it asked to look (world m).</summary>
+    public bool MinimapHasPanTarget { get; private set; }
+    public double MinimapPanTargetX { get; private set; }
+    public double MinimapPanTargetZ { get; private set; }
+
+    /// <summary>
+    /// The click half (61c): a press on the panel, or a drag that started on it, maps the hit back to
+    /// a map point with <see cref="Minimap.PanelClickTarget"/> and moves the camera over that point,
+    /// keeping its height and its look direction. Flax's drag-to-pan on the panel is this held-button
+    /// pan: hold the button and the view follows the pointer across the map.
+    ///
+    /// A click that hits the panel, a cell clone or a dot is used up here. Any other click is left
+    /// alone, so selecting and ordering work as they did. With no panel in the scene this costs one
+    /// name lookup on the press frame and nothing else.
+    /// </summary>
+    private void TickMinimapInput()
+    {
+        minimapAtePointer = false;
+        bool pressed = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1);
+        bool held = Input.GetMouseButton(0) || Input.GetMouseButton(1);
+        if (!pressed && !(minimapPanHeld && held))
+        {
+            // A release ends the pan; no click is used up.
+            if (!held)
+                minimapPanHeld = false;
+            return;
+        }
+
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+        GameObject panel = minimapView != null ? minimapView.Panel : null;
+        if (panel == null || !panel.activeSelf)
+        {
+            if (!pressed)
+                return;
+            panel = GameObject.Find(MinimapPanelName);
+            if (panel == null)
+                return;
+        }
+
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+        if (!Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
+            return;
+        if (hit.collider == null || !Minimap.IsPanelActor(hit.collider.gameObject.name))
+            return;
+
+        minimapAtePointer = true;
+        minimapPanHeld = held;
+
+        EventVariables globals = sheetsControllerVariables;
+        Vector3 centre = panel.transform.position;
+        float side = panel.transform.localScale.x;
+        if (side <= 0.01f)
+            side = (float)(Minimap.ExtentFrom(globals) * 2);
+        if (!Minimap.PanelClickTarget(hit.point.x, hit.point.z, centre.x, centre.z, side,
+                Minimap.ExtentFrom(globals), out double x, out double z))
+            return;
+        PanCameraTo(x, z);
+    }
+
+    /// <summary>
+    /// Moves the camera in XZ so it stands over <paramref name="x"/>, <paramref name="z"/>, keeping
+    /// its height and rotation. A manual pan wins over `camera follows`, because the follow would put
+    /// the camera straight back, so the follow is cleared here as `camera free` clears it.
+    /// </summary>
+    private void PanCameraTo(double x, double z)
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+        MinimapHasPanTarget = true;
+        MinimapPanTargetX = x;
+        MinimapPanTargetZ = z;
+        followTarget = null;
+        Vector3 position = cam.transform.position;
+        if (Math.Abs(position.x - x) < 0.0001 && Math.Abs(position.z - z) < 0.0001)
+            return;
+        cam.transform.position = new Vector3((float)x, position.y, (float)z);
+    }
 
     /// <summary>
     /// The minimap tick. Runs after the fog tick, so cells answer the vision grid this frame. Cheap

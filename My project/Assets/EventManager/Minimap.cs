@@ -100,6 +100,12 @@ public static class Minimap
     public const string SizeVariable = "MinimapSize";
     public const string GridVariable = "MinimapGrid";
 
+    /// <summary>The scene actors the view and the click look for (61b/61c): the panel itself, the
+    /// cell template it clones and the dot template it clones.</summary>
+    public const string PanelName = "Minimap";
+    public const string CellTemplateName = "MinimapCell";
+    public const string DotTemplateName = "MinimapDot";
+
     /// <summary>World half-size the panel covers by default, in metres (Flax's 2000 cm).</summary>
     public const double DefaultExtent = 20;
 
@@ -168,6 +174,53 @@ public static class Minimap
     /// <summary>True when a panel point is inside the panel's square.</summary>
     public static bool InPanel(double panelX, double panelY, double panelSize)
         => panelX >= 0 && panelY >= 0 && panelX <= panelSize && panelY <= panelSize;
+
+    /// <summary>
+    /// A raycast hit on the world panel → the map point it shows. The panel's side is
+    /// <paramref name="side"/> metres on screen while the map covers <c>2 * extent</c> metres, so the
+    /// hit is scaled by that ratio about the panel's centre. The mapping assumes the panel lies flat
+    /// and faces up with no rotation, which is how the view lays its cells out.
+    /// </summary>
+    public static void PanelPointToWorld(double hitX, double hitZ, double centerX, double centerZ,
+        double side, double extent, out double x, out double z)
+    {
+        double span = extent > 0 ? extent : DefaultExtent;
+        double width = side > 0 ? side : span * 2;
+        double scale = span * 2 / width;
+        x = centerX + (hitX - centerX) * scale;
+        z = centerZ + (hitZ - centerZ) * scale;
+    }
+
+    /// <summary>
+    /// The pan target for a click on the panel: the map point under the hit, kept inside the map
+    /// square, so a slightly-off hit cannot ask for a point the map does not cover. False when the
+    /// hit was outside the panel, which means it was not a panel click at all.
+    /// </summary>
+    public static bool PanelClickTarget(double hitX, double hitZ, double centerX, double centerZ,
+        double side, double extent, out double x, out double z)
+    {
+        double span = extent > 0 ? extent : DefaultExtent;
+        double width = side > 0 ? side : span * 2;
+        bool inside = Math.Abs(hitX - centerX) <= width * 0.5 + 0.0001 &&
+                      Math.Abs(hitZ - centerZ) <= width * 0.5 + 0.0001;
+        PanelPointToWorld(hitX, hitZ, centerX, centerZ, side, span, out x, out z);
+        x = Math.Max(centerX - span, Math.Min(centerX + span, x));
+        z = Math.Max(centerZ - span, Math.Min(centerZ + span, z));
+        return inside;
+    }
+
+    /// <summary>
+    /// True for the panel and the clones the view makes of its templates. A click on any of them
+    /// belongs to the map: it must not select, and it must not order the ground behind the panel.
+    /// </summary>
+    public static bool IsPanelActor(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+            return false;
+        return name == PanelName ||
+               name.StartsWith(CellTemplateName, StringComparison.Ordinal) ||
+               name.StartsWith(DotTemplateName, StringComparison.Ordinal);
+    }
 
     /// <summary>
     /// The world rectangle a drag on the panel covers. Either corner may come first, and a drag

@@ -630,7 +630,9 @@ public partial class EventRuntime
         PollChoiceKeys();
         TickCursorArt();
         // The RTS selection reads keys 1-0 (and, in 13.7a part B, the mouse) before the pushes are
-        // drained, so a control group recall reaches `when selection changes` this same tick.
+        // drained, so a control group recall reaches `when selection changes` this same tick. The
+        // minimap's click (61c) runs first, so a click on the panel never reaches them.
+        TickMinimapInput();
         TickSelection(delta);
 
         TickCamera();

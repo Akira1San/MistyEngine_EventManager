@@ -1775,6 +1775,21 @@ public static class Program
             Minimap.DrawnCount(waterMap) == seenDrawn &&
             Minimap.DrawnCount(null) == 0);
 
+        // ---- 61c: a click on the panel maps back to a map point, and the camera pans there ----
+        Minimap.PanelClickTarget(96, 54, 100, 50, 8, 20, out double westNorthX, out double westNorthZ);
+        Check("a click on the panel's west-north corner asks for the map's west-north corner",
+            Math.Abs(westNorthX - 80) < 0.0001 && Math.Abs(westNorthZ - 70) < 0.0001);
+        Minimap.PanelClickTarget(100, 50, 100, 50, 8, 20, out double middleX, out double middleZ);
+        Check("a click on the panel's middle asks for the map's middle",
+            Math.Abs(middleX - 100) < 0.0001 && Math.Abs(middleZ - 50) < 0.0001);
+        bool offPanel = Minimap.PanelClickTarget(110, 50, 100, 50, 8, 20, out double clampedX, out double clampedZ);
+        Check("a click off the panel is not a panel click and its target stays inside the map",
+            !offPanel && Math.Abs(clampedX - 120) < 0.0001 && Math.Abs(clampedZ - 50) < 0.0001);
+        Check("the panel and its clones count as panel actors, other actors do not",
+            Minimap.IsPanelActor("Minimap") && Minimap.IsPanelActor("MinimapCell 3") &&
+            Minimap.IsPanelActor("MinimapDot 0") && !Minimap.IsPanelActor("Barracks") &&
+            !Minimap.IsPanelActor("MinimapFrame") && !Minimap.IsPanelActor(""));
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

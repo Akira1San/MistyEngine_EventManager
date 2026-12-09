@@ -670,6 +670,10 @@ public partial class EventRuntime
     {
         if (!Input.GetMouseButtonDown(1))
             return;
+        // A right click on the minimap panel pans the camera (61c); it does not order the ground
+        // hidden behind the panel.
+        if (minimapAtePointer)
+            return;
         Camera cam = Camera.main;
         if (cam == null)
             return;
