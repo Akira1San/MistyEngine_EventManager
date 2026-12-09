@@ -128,10 +128,12 @@ public partial class EventRuntime
 
         if (minimapView.Grid != grid)
         {
-            // A new grid changes what a cell index means, so the old assignment cannot be kept.
+            // A new grid changes what a cell index means, so the old assignment cannot be kept. The
+            // clones stay in the pool, free to be handed out again, and are resized for the new grid.
             HideAllCellClones();
             minimapView.SlotOfCell.Clear();
             minimapView.Grid = grid;
+            ResizeCellClones(side);
         }
         if (Math.Abs(minimapView.Side - side) > 0.0001f)
             ResizeCellClones(side);
@@ -287,15 +289,19 @@ public partial class EventRuntime
         }
     }
 
-    /// <summary>Hides every cell clone — a grid change makes them mean nothing.</summary>
+    /// <summary>Hides every cell clone and gives every one of them back to the pool — a grid change
+    /// makes the old assignment meaningless, but the clones themselves are still good, so they go on
+    /// the free list rather than being dropped. Nothing is created until the free list runs out.</summary>
     private void HideAllCellClones()
     {
-        foreach (GameObject clone in minimapView.CellClones)
+        minimapView.FreeCellSlots.Clear();
+        for (int i = 0; i < minimapView.CellClones.Count; i++)
         {
+            GameObject clone = minimapView.CellClones[i];
             if (clone != null)
                 clone.SetActive(false);
+            minimapView.FreeCellSlots.Push(i);
         }
-        minimapView.FreeCellSlots.Clear();
     }
 
     /// <summary>Places one dot per unit the local player can see, and hides the spare clones.</summary>
