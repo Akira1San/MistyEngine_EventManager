@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game;
 using Misty;
 
@@ -20,6 +21,16 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
+    /// <summary>The footprint a flying building claimed, so its landing can be checked (27c-4).</summary>
+    private class FlightFootprint
+    {
+        public string Building = "";
+        public double Size;
+    }
+
+    private readonly Dictionary<GameObject, FlightFootprint> flightFootprints =
+        new Dictionary<GameObject, FlightFootprint>();
+
     /// <summary>
     /// The height `fly … at &lt;n&gt;` ends at: the written number, or the variable it names read
     /// when the word runs, clamped at 0 so a negative altitude lands rather than sinking the actor.
@@ -74,6 +85,50 @@ public partial class EventRuntime
 
         EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
         double height = ResolveFlyHeight(spec, context.Resolve);
+
+        // A building that flies claims and checks its footprint (27c-4's last piece). Going up, it
+        // claims the ground it is over, so a site placed under it is refused; coming down (`at 0`)
+        // it runs `TryLandFlight` at the spot it is landing on, and a spot another building already
+        // holds refuses the landing — it stays up and raises `when path blocked` with the name
+        // `land`, the same edge a lifted building's refused landing raises.
+        if (IsBuildingActor(me))
+        {
+            if (height > 0)
+            {
+                if (!flightFootprints.ContainsKey(me))
+                {
+                    EventVariables claimVars = variables;
+                    double recorded = Construction.GridSizeOf(me);
+                    double size = recorded > 0
+                        ? recorded
+                        : ConstructionManager.ResolveGridSize(claimVars, false, 0);
+                    Construction.TryReserveCells(me, BuildingNameOf(me), claimVars,
+                        me.transform.position.x, me.transform.position.z, size);
+                    flightFootprints[me] = new FlightFootprint
+                    {
+                        Building = BuildingNameOf(me),
+                        Size = size,
+                    };
+                }
+            }
+            else if (flightFootprints.TryGetValue(me, out FlightFootprint footprint))
+            {
+                if (!Construction.TryLandFlight(me, footprint.Building, variables, spot.x, spot.z, footprint.Size))
+                {
+                    RaisePush(me, new PushSignal
+                    {
+                        Kind = TriggerKind.PathBlocked,
+                        Name = "land",
+                        Other = me,
+                    });
+                    if (warnedActions.Add("fly-land-taken:" + me.name))
+                        Debug.Log("EventRuntime: \"" + me.name + "\" cannot land there \u2014 another building holds that ground, so it stays up.");
+                    return;
+                }
+                flightFootprints.Remove(me);
+            }
+        }
+
         if (variables != null)
         {
             variables.SetLocal(me, AltitudeVariable, ValueBox.OfNumber(height));

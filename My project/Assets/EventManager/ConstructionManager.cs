@@ -287,6 +287,40 @@ namespace Game
             return _sizes.TryGetValue(actor, out double size) ? size : 0;
         }
 
+        /// <summary>
+        /// The landing dry run for a building that flew (27c-4): release the cells it claimed while
+        /// it was up, refuse when someone else holds the ground it is coming down on, else reserve
+        /// that ground. A refused landing puts the old claim back, so the building is exactly as it
+        /// was — still up, still holding what it held. Pure (no engine types), so the harness drives
+        /// it. A building that never claimed anything simply asks and takes the new ground.
+        /// </summary>
+        public bool TryLandFlight(object actor, string building, EventVariables variables,
+                                  double x, double z, double size)
+        {
+            if (actor == null || size <= 0)
+                return false;
+
+            // Remember the claim so a refusal can undo the release below.
+            var claimed = new List<(int X, int Z)>();
+            foreach (KeyValuePair<(int X, int Z), object> pair in _cells)
+                if (ReferenceEquals(pair.Value, actor))
+                    claimed.Add(pair.Key);
+            double previousSize = GridSizeOf(actor);
+
+            ReleaseCells(actor);
+            if (CanReserveCells(actor, building, variables, x, z, size))
+            {
+                TryReserveCells(actor, building, variables, x, z, size);
+                return true;
+            }
+
+            for (int i = 0; i < claimed.Count; i++)
+                _cells[claimed[i]] = actor;
+            if (previousSize > 0)
+                _sizes[actor] = previousSize;
+            return false;
+        }
+
         /// <summary>Removes every cell owned by <paramref name="actor"/>.</summary>
         public void ReleaseCells(object actor)
         {

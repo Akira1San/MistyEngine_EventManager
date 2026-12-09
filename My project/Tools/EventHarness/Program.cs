@@ -1667,6 +1667,32 @@ public static class Program
             airFog.StateAt(0, 50, 50) == FogState.Visible);
 
 
+        // ---- 27c-4's last piece: a flight claims and checks its footprint ----
+        var flyVars = new EventVariables();
+        var flyGrid = new ConstructionManager();
+        var flyBuilding = new object();
+        var flySquatter = new object();
+        ResourceManager.Reset();
+        Check("a flying building claims the ground under it",
+            flyGrid.TryReserveCells(flyBuilding, "Barracks", flyVars, 0, 0, 1) &&
+            flyGrid.OwnsCells(flyBuilding) &&
+            !flyGrid.CanReserveCells(flySquatter, "Barracks", flyVars, 0, 0, 1));
+        flyGrid.TryReserveCells(flySquatter, "Barracks", flyVars, 4, 0, 1);
+        Check("landing on ground another building took is refused, and the old claim stays",
+            !flyGrid.TryLandFlight(flyBuilding, "Barracks", flyVars, 4, 0, 1) &&
+            flyGrid.OwnsCells(flyBuilding) &&
+            flyGrid.CanReserveCells(flySquatter, "Barracks", flyVars, 4, 0, 1) &&
+            !flyGrid.CanReserveCells(flySquatter, "Barracks", flyVars, 0, 0, 1));
+        Check("landing on free ground re-claims it",
+            flyGrid.TryLandFlight(flyBuilding, "Barracks", flyVars, 10, 0, 1) &&
+            flyGrid.OwnsCells(flyBuilding) &&
+            !flyGrid.CanReserveCells(flySquatter, "Barracks", flyVars, 10, 0, 1));
+        flyGrid.ReleaseCells(flyBuilding);
+        Check("a building that never claimed anything still lands",
+            flyGrid.TryLandFlight(flyBuilding, "Barracks", flyVars, 20, 0, 1) &&
+            !flyGrid.CanReserveCells(flySquatter, "Barracks", flyVars, 20, 0, 1));
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
