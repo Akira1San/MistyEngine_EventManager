@@ -167,6 +167,9 @@ public class EventManager : MonoBehaviour
         // Item bases are data for the same reason (59a): slot/damage/armor/value and the grid
         // footprint fields exist before any sheet inspects an item.
         ItemData.LoadData(programs.TryGetValue(ItemData.FileName, out ProgramFile itemData) ? itemData : null);
+        // Vendor prices are data for the same reason (Part D): buy/sell read the row (or the
+        // base's Value) before any sheet trades.
+        VendorData.LoadData(programs.TryGetValue(VendorData.FileName, out ProgramFile vendorData) ? vendorData : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -237,6 +240,8 @@ public class EventManager : MonoBehaviour
                     ResourceManager.LoadData(program);
                 else if (string.Equals(key, ItemData.FileName, StringComparison.OrdinalIgnoreCase))
                     ItemData.LoadData(program);
+                else if (string.Equals(key, VendorData.FileName, StringComparison.OrdinalIgnoreCase))
+                    VendorData.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

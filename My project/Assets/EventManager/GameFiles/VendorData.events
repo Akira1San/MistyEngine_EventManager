@@ -1,0 +1,23 @@
+# --- VendorData.events (Task_FPS Phase 6 Part D: vendor prices) ---
+#
+# One row per item a vendor trades, in the same `<Item><Field>` style ItemData.events uses:
+#   <Item>Buy     what the vendor charges for one (`buy Sword`)
+#   <Item>Sell    what the vendor pays for one (`sell Sword`)
+#   <Item>Stock   how many it has; leave it out for unlimited, write 0 for a shelf that is empty
+#
+# A price here is the default the words use: `buy Sword for 40 credits` pays the line's number
+# instead, and an item with no row here falls back to its own `<Base>Value` in ItemData.events.
+# HOW IT LOADS: read by name — VendorData.events — when events load and on hot reload, beside
+# ItemData.events, WeaponData.events and EnemyTypes.events.
+
+when game starts
+  set SwordBuy to 120
+  set SwordSell to 55
+
+  set CrateBuy to 150
+  set CrateSell to 70
+  # One crate on the shelf, so a second buy is refused until the vendor is restocked.
+  set CrateStock to 1
+
+  set RingBuy to 60
+  set RingSell to 25

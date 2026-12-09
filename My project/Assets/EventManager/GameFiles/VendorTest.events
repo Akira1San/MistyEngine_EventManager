@@ -1,0 +1,53 @@
+# VendorTest.events (Task 59d Part D Play acceptance) — buy/sell against VendorData.events.
+#
+# Attach to an always-active root actor (point the scene's Driver at VendorTest for this
+# test, then back to GridTest/InventoryDemo). Reuses the GridPanel scene: GridItemName shows
+# the last trade, GridItemDesc shows `my Credits` after it. Prints are literal diagnostics.
+#
+# Keys: 1 buy Sword (120), 2 buy Crate (150, stock 1), 3 sell Sword (55),
+#       4 buy Amulet for 10 credits, 5 sell Ring (not carried), 6 spend all credits.
+# Expected walk: start 300 -> buy Sword 180 -> buy Crate 30 -> buy Crate refused (stock)
+# -> sell Sword 85 -> buy Amulet-for-10 75 -> sell Ring refused (not carried)
+# -> 6 sets 0 -> buy Sword refused (broke).
+
+when scene starts
+  print "VendorTest: starting with 300 credits"
+  set my Credits to 300
+  set text of GridItemName to "VendorTest ready"
+  set text of GridItemDesc to my Credits
+
+when 1 is pressed
+  print "VendorTest: buy Sword"
+  buy Sword
+  set text of GridItemName to "buy Sword above"
+  set text of GridItemDesc to my Credits
+
+when 2 is pressed
+  print "VendorTest: buy Crate"
+  buy Crate
+  set text of GridItemName to "buy Crate above"
+  set text of GridItemDesc to my Credits
+
+when 3 is pressed
+  print "VendorTest: sell Sword"
+  sell Sword
+  set text of GridItemName to "sell Sword above"
+  set text of GridItemDesc to my Credits
+
+when 4 is pressed
+  print "VendorTest: buy Amulet for 10 credits"
+  buy Amulet for 10 credits
+  set text of GridItemName to "buy Amulet above"
+  set text of GridItemDesc to my Credits
+
+when 5 is pressed
+  print "VendorTest: sell Ring (not carried)"
+  sell Ring
+  set text of GridItemName to "sell Ring above"
+  set text of GridItemDesc to my Credits
+
+when 6 is pressed
+  print "VendorTest: spend all credits"
+  set my Credits to 0
+  set text of GridItemName to "credits spent"
+  set text of GridItemDesc to my Credits

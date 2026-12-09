@@ -264,6 +264,10 @@ public partial class EventRuntime
     private readonly HashSet<string> knownCursors = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<GameObject, Inventory> inventories = new Dictionary<GameObject, Inventory>();
     private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();
+    /// <summary>Vendor shelves remembered per runtime (Part D): canonical item name → stock
+    /// left, -1 for unlimited. Dropped when `VendorData.events` reloads (see `VendorStock`).</summary>
+    private readonly Dictionary<string, int> vendorStock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    private int vendorStockVersion = -1;
     private readonly Dictionary<string, List<string>> lists = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
     private readonly ChoiceManager choices = new ChoiceManager();
     private double lastTickTime;
@@ -2891,6 +2895,16 @@ public partial class EventRuntime
             }
             return false;
         }
+        if (statement is BuyNode buy)
+        {
+            ExecuteBuy(context, buy);
+            return false;
+        }
+        if (statement is SellNode sell)
+        {
+            ExecuteSell(context, sell);
+            return false;
+        }
         if (statement is CombineNode combine)
         {
             DoCombine(context, combine.First, combine.Second, combine.HasTarget ? combine.Target : "");
@@ -4571,6 +4585,186 @@ public partial class EventRuntime
             bag.GridModel.RemoveOne(thing);
         bag.FillGrid();
         return true;
+    }
+
+    /// <summary>The money pool's name (Part D): `my Credits` unless the project sets the
+    /// `CurrencyName` global, so a game about gold or caps renames it once. Read without a
+    /// read-before-set warning, like the grid's size and block name.</summary>
+    public const string CurrencyVariable = "CurrencyName";
+    public const string DefaultCurrency = "Credits";
+
+    public static string CurrencyNameOf(EventVariables variables)
+    {
+        if (variables != null && variables.HasGlobal(CurrencyVariable))
+        {
+            string currency = variables.GetGlobal(CurrencyVariable).AsText();
+            if (!string.IsNullOrEmpty(currency))
+                return currency;
+        }
+        return DefaultCurrency;
+    }
+
+    /// <summary>This actor's money in the acting sheet's store, 0 when the pool was never
+    /// written — a fresh player is broke, not missing a variable, so no warning fires.</summary>
+    private static double MoneyOf(EventVariables variables, GameObject actor)
+    {
+        if (variables == null || actor == null)
+            return 0;
+        string currency = CurrencyNameOf(variables);
+        return variables.HasLocal(actor, currency)
+            ? variables.GetLocal(actor, currency).AsNumber() : 0;
+    }
+
+    private static void SetMoney(EventVariables variables, GameObject actor, double amount)
+    {
+        if (variables == null || actor == null)
+            return;
+        variables.SetLocal(actor, CurrencyNameOf(variables),
+            ValueBox.OfNumber(amount < 0 ? 0 : amount));
+    }
+
+    /// <summary>
+    /// How many of an item the vendor still has: its `Stock` row, -1 for unlimited. The shelf
+    /// is remembered per runtime, so one purchase stays bought — until `VendorData.events`
+    /// loads again, which drops every remembered shelf back to the file's numbers.
+    /// </summary>
+    private int VendorStock(EventVariables variables, string item)
+    {
+        SyncVendorStock();
+        if (string.IsNullOrEmpty(item))
+            return -1;
+        if (vendorStock.TryGetValue(item, out int known))
+            return known;
+        bool hasRow = VendorData.TryGet(variables, item, out VendorRow row);
+        int stock = hasRow ? row.Stock : -1;
+        vendorStock[hasRow ? row.Name : item] = stock;
+        return stock;
+    }
+
+    /// <summary>Drops the remembered shelves when `VendorData.events` was reloaded, so the
+    /// numbers come from the file again instead of from the last shopping trip.</summary>
+    private void SyncVendorStock()
+    {
+        if (vendorStockVersion == VendorData.Version)
+            return;
+        vendorStock.Clear();
+        vendorStockVersion = VendorData.Version;
+    }
+
+    /// <summary>
+    /// The price a vendor row or an item base names (Part D): the row's `Buy` / `Sell`, then
+    /// the base's `Value`. False when neither exists, so the word can say what to write
+    /// instead of silently trading for nothing.
+    /// </summary>
+    private static bool TryDataPrice(EventVariables variables, string item, bool buying, out double price)
+    {
+        price = 0;
+        if (VendorData.TryGet(variables, item, out VendorRow row))
+        {
+            double named = buying ? row.Buy : row.Sell;
+            if (named > 0)
+            {
+                price = named;
+                return true;
+            }
+        }
+        if (ItemData.TryGet(variables, item, out ItemBase basis) && basis.Value > 0)
+        {
+            price = basis.Value;
+            return true;
+        }
+        return false;
+    }
+
+    private static string DescribeMoney(double amount)
+    {
+        double rounded = Math.Round(amount);
+        return Math.Abs(amount - rounded) < 0.0001
+            ? ((long)rounded).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : amount.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>`buy Sword` (Part D): the line's `for`, else the vendor row's `Buy`, else the
+    /// base's `Value`; money comes from `my Credits` and the item goes in with auto-place.
+    /// Every refusal — no price, empty stock, too little money, no room — happens before
+    /// anything changes, so a refused purchase costs nothing.</summary>
+    private void ExecuteBuy(EventContext context, BuyNode node)
+    {
+        string item = node.Thing;
+        double price;
+        if (node.HasPrice)
+            price = node.Price;
+        else if (!TryDataPrice(context.Sheet.Variables, item, true, out price))
+        {
+            WarnOnce("buy-noprice:" + item,
+                "`buy " + item + "` has no price \u2014 set `" + item + "Buy` in `VendorData.events`, give the base a `" +
+                item + "Value`, or write `buy " + item + " for 120 credits`.");
+            return;
+        }
+        int stock = VendorStock(context.Sheet.Variables, item);
+        if (stock == 0)
+        {
+            WarnOnce("buy-stock:" + item, "`buy " + item + "` was refused \u2014 the vendor has none left.");
+            return;
+        }
+        string currency = CurrencyNameOf(context.Sheet.Variables);
+        double money = MoneyOf(context.Sheet.Variables, context.Me);
+        if (money < price)
+        {
+            WarnOnce("buy-poor:" + item,
+                "`buy " + item + "` costs " + DescribeMoney(price) + " " + currency + " and I have " +
+                DescribeMoney(money) + " \u2014 nothing was bought.");
+            return;
+        }
+        Inventory bag = InventoryOf(context.Me);
+        if (bag == null)
+            return;
+        GridInventory grid = GridOf(bag, context.Sheet.Variables);
+        ItemData.Footprint(context.Sheet.Variables, item, out int fw, out int fh, out int fmax);
+        if (!grid.TryAutoPlace(item, fw, fh, fmax, out _))
+        {
+            WarnOnce("buy-room:" + item,
+                "`buy " + item + "` was refused \u2014 " + GridInventory.Describe(grid.LastRefusal) + ". Nothing was paid.");
+            return;
+        }
+        // The cell was chosen here, so the bag add must not auto-place a second time.
+        BagAdd(context.Me, context.Sheet.Variables, item, false);
+        SetMoney(context.Sheet.Variables, context.Me, money - price);
+        if (stock > 0)
+        {
+            string key = VendorData.TryGet(context.Sheet.Variables, item, out VendorRow bought)
+                ? bought.Name : item;
+            vendorStock[key] = stock - 1;
+        }
+        NotifyBagChanged(context.Me);
+    }
+
+    /// <summary>`sell Sword` (Part D): one carried item leaves bag and cell together and the
+    /// price is paid into `my Credits`. The price is the line's `for`, else the vendor row's
+    /// `Sell`, else the base's `Value`; nothing carried means nothing paid.</summary>
+    private void ExecuteSell(EventContext context, SellNode node)
+    {
+        string item = node.Thing;
+        double price;
+        if (node.HasPrice)
+            price = node.Price;
+        else if (!TryDataPrice(context.Sheet.Variables, item, false, out price))
+        {
+            WarnOnce("sell-noprice:" + item,
+                "`sell " + item + "` has no price \u2014 set `" + item + "Sell` in `VendorData.events`, give the base a `" +
+                item + "Value`, or write `sell " + item + " for 55 credits`.");
+            return;
+        }
+        Inventory bag = InventoryOf(context.Me);
+        if (bag == null || !bag.Has(item))
+        {
+            WarnOnce("sell-none:" + item, "`sell " + item + "` was refused \u2014 I am not carrying one.");
+            return;
+        }
+        // One take removes the bag stack and its grid cell together.
+        TakeBagItem(context.Me, item);
+        SetMoney(context.Sheet.Variables, context.Me, MoneyOf(context.Sheet.Variables, context.Me) + price);
+        NotifyBagChanged(context.Me);
     }
 
     private void ShowChoice(EventContext context, string text)
