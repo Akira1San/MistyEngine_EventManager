@@ -9,55 +9,71 @@
 # hides them); grid buttons `BagGridSlot1`..`BagGridSlot8`; labels `ItemName` + `ItemDesc`;
 # a UI button named `CloseButton`. Items are filled by the demo's own lines
 # (`fill grid BagGrid from my bag` or `add <thing> to my bag` + refresh).
+#
+# The `print` lines are Play diagnostics (literal text — `print` does not evaluate values in
+# the port; the clicked item's name/description show on the ItemName/ItemDesc labels).
 
 when scene starts
   hide group bag
   set my BagOpen to 0
+  print "BagPanel: scene starts, panel hidden"
 
 when I is pressed
   if my BagOpen is 0
+    print "BagPanel: I pressed, showing bag"
     show group bag
     set my BagOpen to 1
   otherwise
+    print "BagPanel: I pressed, hiding bag"
     hide group bag
     set my BagOpen to 0
 
 when Escape is pressed
+  print "BagPanel: Escape pressed, hiding bag"
   hide group bag
   set my BagOpen to 0
 
 when CloseButton is pressed
+  print "BagPanel: CloseButton pressed, hiding bag"
   hide group bag
   set my BagOpen to 0
 
 when slot 1 of grid BagGrid is clicked
+  print "BagPanel: slot 1 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 2 of grid BagGrid is clicked
+  print "BagPanel: slot 2 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 3 of grid BagGrid is clicked
+  print "BagPanel: slot 3 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 4 of grid BagGrid is clicked
+  print "BagPanel: slot 4 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 5 of grid BagGrid is clicked
+  print "BagPanel: slot 5 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 6 of grid BagGrid is clicked
+  print "BagPanel: slot 6 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 7 of grid BagGrid is clicked
+  print "BagPanel: slot 7 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot
 
 when slot 8 of grid BagGrid is clicked
+  print "BagPanel: slot 8 clicked"
   set text of ItemName to my ClickedSlot
   set text of ItemDesc to description of my ClickedSlot

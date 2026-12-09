@@ -1,0 +1,133 @@
+# InventoryDemo.events (Task 59f) — the §59 acceptance demo sheet, in button_test.
+#
+# BagPanel wiring (hide at start, I toggles, Escape/CloseButton hide, slot inspect) plus the
+# demo script: seed the bag, add items by key, combine, use. `print` lines are Play
+# diagnostics (literal text; dynamic values show on the labels).
+#
+# Attach to an ALWAYS-ACTIVE actor (the scene's Driver) — never inside the panel: a hidden
+# sheet runs no triggers (Task 32a-1).
+#
+# Scene contract: BagPanel tagged `bag`, authored ACTIVE; buttons BagGridSlot1..8 (each with
+# a Text child) AS CHILDREN OF BagPanel — as Canvas siblings the panel's Image renders over
+# them and eats their clicks; BagList (Text), ItemName + ItemDesc (Text), UseButton /
+# CloseButton / InspectButton (Button objects only — their Text label children must NOT
+# share the name).
+#
+# Keys: I open/close, Escape close, 1 +Sword, 2 +Ring, 3 +Potion, 4 combine Blade with Hilt.
+
+when scene starts
+  print "InventoryDemo: starting"
+  set my BagOpen to 0
+  add Sword to my bag
+  add Sword to my bag
+  add Ring to my bag
+  add Blade to my bag
+  add Hilt to my bag
+  add Potion to my bag
+  fill grid BagGrid from my bag
+  set text of BagList to my bag items
+  set text of ItemName to "Bag"
+  set text of ItemDesc to "Pick a slot to inspect it."
+  hide group bag
+  print "InventoryDemo: bag seeded and grid filled"
+
+when I is pressed
+  if my BagOpen is 0
+    print "InventoryDemo: I pressed, showing bag"
+    show group bag
+    fill grid BagGrid from my bag
+    set text of BagList to my bag items
+    set my BagOpen to 1
+  otherwise
+    print "InventoryDemo: I pressed, hiding bag"
+    hide group bag
+    set my BagOpen to 0
+
+when Escape is pressed
+  print "InventoryDemo: Escape pressed, hiding bag"
+  hide group bag
+  set my BagOpen to 0
+
+when CloseButton is pressed
+  print "InventoryDemo: CloseButton pressed, hiding bag"
+  hide group bag
+  set my BagOpen to 0
+
+when 1 is pressed
+  print "InventoryDemo: key 1, +Sword"
+  add Sword to my bag
+  fill grid BagGrid from my bag
+  set text of BagList to my bag items
+
+when 2 is pressed
+  print "InventoryDemo: key 2, +Ring"
+  add Ring to my bag
+  fill grid BagGrid from my bag
+  set text of BagList to my bag items
+
+when 3 is pressed
+  print "InventoryDemo: key 3, +Potion"
+  add Potion to my bag
+  fill grid BagGrid from my bag
+  set text of BagList to my bag items
+
+when 4 is pressed
+  print "InventoryDemo: key 4, combine Blade with Hilt"
+  combine Blade with Hilt
+  fill grid BagGrid from my bag
+  set text of BagList to my bag items
+
+when slot 1 of grid BagGrid is clicked
+  print "InventoryDemo: slot 1 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 2 of grid BagGrid is clicked
+  print "InventoryDemo: slot 2 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 3 of grid BagGrid is clicked
+  print "InventoryDemo: slot 3 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 4 of grid BagGrid is clicked
+  print "InventoryDemo: slot 4 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 5 of grid BagGrid is clicked
+  print "InventoryDemo: slot 5 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 6 of grid BagGrid is clicked
+  print "InventoryDemo: slot 6 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 7 of grid BagGrid is clicked
+  print "InventoryDemo: slot 7 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when slot 8 of grid BagGrid is clicked
+  print "InventoryDemo: slot 8 clicked"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when InspectButton is pressed
+  print "InventoryDemo: InspectButton pressed, re-showing last clicked slot"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when UseButton is pressed
+  print "InventoryDemo: UseButton pressed"
+  if my bag has Potion
+    remove Potion from my bag
+    fill grid BagGrid from my bag
+    set text of BagList to my bag items
+    print "InventoryDemo: used Potion"
+  otherwise
+    print "InventoryDemo: UseButton, no Potion to use"
