@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game;
 
 /// <summary>
 /// A per-actor inventory (Task 48 Part B, MVP): a bag of item-name → count stacks, plus an
@@ -19,6 +20,20 @@ public class Inventory
     /// <summary>The 2-D grid view: slot index (row-major, 0-based) → item name. Rebuilt by
     /// <see cref="FillGrid"/>; empty until a sheet fills it.</summary>
     public readonly Dictionary<int, string> Grid = new Dictionary<int, string>();
+
+    /// <summary>
+    /// The 2-D footprint grid behind `add … to my inventory` (Task 59d; Task_FPS Phase 6
+    /// Part B). The bag above stays the truth and this is its view: the runtime keeps the two
+    /// in step at the BagAdd/TakeBagItem seam. Null until the runtime creates it (once, at the
+    /// `InventoryWidth`×`InventoryHeight` globals or the 8×5 default) — an actor nobody gave
+    /// items to never pays for one. Deviation from Flax: the port creates it on the first bag
+    /// write for any actor (Flax only for grid painters/players), which is invisible and cheap.
+    /// </summary>
+    public GridInventory GridModel;
+
+    /// <summary>The authored block name this actor's 2-D grid paints — the `InventoryGrid`
+    /// global at grid creation (default `InventoryGrid`), captured with the size.</summary>
+    public string GridBlockName;
 
     /// <summary>How many distinct stacks the bag holds (count &gt; 0).</summary>
     public int Count
@@ -122,10 +137,12 @@ public class Inventory
         return Grid.TryGetValue(oneBasedIndex - 1, out string value) ? value : "";
     }
 
-    /// <summary>Empties the bag and the grid.</summary>
+    /// <summary>Empties the bag, both grids, and the footprint model.</summary>
     public void Clear()
     {
         bag.Clear();
         Grid.Clear();
+        if (GridModel != null)
+            GridModel.Clear();
     }
 }

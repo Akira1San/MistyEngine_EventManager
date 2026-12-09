@@ -724,13 +724,22 @@ public partial class EventRuntime
                 continue;
             int slot = trigger.Slot;
             string grid = trigger.Grid;
+            bool twoD = string.Equals(grid, InventoryBlockName(sheet.Variables), StringComparison.OrdinalIgnoreCase);
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(delegate
             {
                 // An empty slot answers no click (Flax's CellClickMatches), so the body can trust
-                // `my ClickedSlot` to be a real item.
+                // `my ClickedSlot` to be a real item. On the 2-D block any covered cell answers
+                // its item; on the flat list the painted stack text decides, as before.
                 Inventory bag = InventoryOf(sheet.Actor);
-                if (bag == null || string.IsNullOrEmpty(bag.SlotText(slot)))
+                if (bag == null)
+                    return;
+                if (twoD)
+                {
+                    if (bag.GridModel == null || bag.GridModel.ItemAt(slot - 1) == null)
+                        return;
+                }
+                else if (string.IsNullOrEmpty(bag.SlotText(slot)))
                     return;
                 sheet.PushQueue.Enqueue(new PushSignal
                 {
@@ -2554,7 +2563,17 @@ public partial class EventRuntime
             if (signal.Kind == TriggerKind.GridSlotClicked)
             {
                 Inventory bag = InventoryOf(sheet.Actor);
-                string clicked = bag != null ? bag.SlotText(signal.Slot) : "";
+                string clicked = "";
+                bool twoD = bag != null && !string.IsNullOrEmpty(signal.Grid) &&
+                            string.Equals(signal.Grid, InventoryBlockName(sheet.Variables),
+                                StringComparison.OrdinalIgnoreCase);
+                if (twoD)
+                {
+                    GridItem item = bag.GridModel != null ? bag.GridModel.ItemAt(signal.Slot - 1) : null;
+                    clicked = item != null ? DisplayGridItem(item) : "";
+                }
+                else
+                    clicked = bag != null ? bag.SlotText(signal.Slot) : "";
                 sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
             }
             else if (signal.Kind == TriggerKind.RowClicked)
@@ -2633,8 +2652,7 @@ public partial class EventRuntime
                     Inventory bag = InventoryOf(context.Me);
                     if (bag != null)
                     {
-                        bag.Add(thing);
-                        bag.FillGrid();
+                        BagAdd(context.Me, context.Sheet.Variables, thing);
                         Debug.Log("EventManager: added to bag: " + thing + " (bag now \"" + bag.BagText() + "\")");
                         NotifyBagChanged(context.Me);
                     }
@@ -2656,12 +2674,8 @@ public partial class EventRuntime
         }
         if (statement is BagRemoveNode bagRemove)
         {
-            Inventory bag = InventoryOf(context.Me);
-            if (bag != null && bag.Remove(bagRemove.Thing))
-            {
-                bag.FillGrid();
+            if (TakeBagItem(context.Me, bagRemove.Thing))
                 NotifyBagChanged(context.Me);
-            }
             return false;
         }
         if (statement is AddInventoryNode addInv)
@@ -2669,8 +2683,21 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
-                bag.Add(addInv.Thing);
-                bag.FillGrid();
+                GridInventory grid = GridOf(bag, context.Sheet.Variables);
+                ItemData.Footprint(context.Sheet.Variables, addInv.Thing, out int fw, out int fh, out int fmax);
+                bool placed = addInv.HasPoint
+                    ? grid.TryPlace(addInv.Thing, addInv.PointX - 1, addInv.PointY - 1, fw, fh, fmax, out _)
+                    : grid.TryAutoPlace(addInv.Thing, fw, fh, fmax, out _);
+                if (!placed)
+                {
+                    string shape = "`add " + addInv.Thing + " to my inventory" +
+                                   (addInv.HasPoint ? " at " + addInv.PointX + "," + addInv.PointY : "") + "`";
+                    WarnOnce("addinv:" + addInv.Thing + ":" + grid.LastRefusal,
+                        shape + " was refused \u2014 " + GridInventory.Describe(grid.LastRefusal) + ".");
+                    return false;
+                }
+                // The cell was chosen here, so the bag add must not auto-place a second time.
+                BagAdd(context.Me, context.Sheet.Variables, addInv.Thing, false);
                 NotifyBagChanged(context.Me);
             }
             return false;
@@ -2680,8 +2707,25 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
-                bag.Remove(removeInv.Thing);
-                bag.ClearSlot(removeInv.Slot);
+                GridInventory grid = GridOf(bag, context.Sheet.Variables);
+                GridItem item = grid.ItemAt(removeInv.Slot - 1);
+                if (item == null)
+                {
+                    WarnOnce("removeinv-empty:" + removeInv.Slot,
+                        "slot " + removeInv.Slot + " of my inventory is empty \u2014 `remove " + removeInv.Thing +
+                        " from my inventory slot " + removeInv.Slot + "` changed nothing.");
+                    return false;
+                }
+                if (!string.Equals(item.Name, removeInv.Thing, StringComparison.OrdinalIgnoreCase))
+                {
+                    WarnOnce("removeinv-wrong:" + removeInv.Slot + ":" + removeInv.Thing,
+                        "slot " + removeInv.Slot + " of my inventory holds " + item.Name + ", not " +
+                        removeInv.Thing + " \u2014 nothing was removed.");
+                    return false;
+                }
+                grid.RemoveAt(removeInv.Slot - 1);
+                // The named cell already lost the item, so the take must not remove another one.
+                TakeBagItem(context.Me, removeInv.Thing, false);
                 NotifyBagChanged(context.Me);
             }
             return false;
@@ -2691,8 +2735,7 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
-                bag.Remove(equip.Thing);
-                bag.FillGrid();
+                TakeBagItem(context.Me, equip.Thing);
                 NotifyBagChanged(context.Me);
                 Debug.Log("EventRuntime: equip " + equip.Thing + " on " + context.Me.name);
             }
@@ -2703,8 +2746,7 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
-                bag.Remove(drop.Thing);
-                bag.FillGrid();
+                TakeBagItem(context.Me, drop.Thing);
                 NotifyBagChanged(context.Me);
             }
             return false;
@@ -2737,7 +2779,21 @@ public partial class EventRuntime
         {
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
-                FillGrid(context, fillGrid.Thing, bag);
+            {
+                string block = InventoryBlockName(context.Sheet != null ? context.Sheet.Variables : null);
+                string wanted = string.IsNullOrEmpty(fillGrid.Thing) ? "BagGrid" : fillGrid.Thing;
+                if (string.Equals(wanted, block, StringComparison.OrdinalIgnoreCase))
+                {
+                    // One block, one painter (Part C decision): the 2-D block paints itself from
+                    // the grid on every bag change, so a flat fill would only be overwritten.
+                    WarnOnce("fillgrid-2d:" + block,
+                        "`fill grid " + block + " from my bag` was refused \u2014 " + block +
+                        " is the 2-D inventory block and paints itself from the grid.");
+                    PaintGrid2D(bag);
+                }
+                else
+                    FillGrid(context, fillGrid.Thing, bag);
+            }
             return false;
         }
         if (statement is ClearGridNode clearGrid)
@@ -2745,8 +2801,20 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
-                bag.Grid.Clear();
-                PaintGrid(context, clearGrid.Thing, bag);
+                string block = InventoryBlockName(context.Sheet != null ? context.Sheet.Variables : null);
+                string wanted = string.IsNullOrEmpty(clearGrid.Thing) ? "BagGrid" : clearGrid.Thing;
+                if (string.Equals(wanted, block, StringComparison.OrdinalIgnoreCase))
+                {
+                    WarnOnce("cleargrid-2d:" + block,
+                        "`clear grid " + block + "` was refused \u2014 " + block +
+                        " is the 2-D inventory block and paints itself from the grid.");
+                    PaintGrid2D(bag);
+                }
+                else
+                {
+                    bag.Grid.Clear();
+                    PaintGrid(context, clearGrid.Thing, bag);
+                }
             }
             return false;
         }
@@ -2755,6 +2823,15 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
+                string block = InventoryBlockName(context.Sheet != null ? context.Sheet.Variables : null);
+                if (string.Equals(setSlot.Thing, block, StringComparison.OrdinalIgnoreCase))
+                {
+                    WarnOnce("setslot-2d:" + block,
+                        "`set slot … of grid " + block + "` was refused \u2014 " + block +
+                        " is the 2-D inventory block and paints itself from the grid.");
+                    PaintGrid2D(bag);
+                    return false;
+                }
                 if (setSlot.IsEmpty)
                     bag.ClearSlot(setSlot.Index);
                 else
@@ -2768,23 +2845,47 @@ public partial class EventRuntime
         }
         if (statement is HoldInventoryNode hold)
         {
-            heldCells[context.Me] = hold.Slot;
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
+            {
+                GridInventory grid = GridOf(bag, context.Sheet.Variables);
+                if (grid.ItemAt(hold.Slot - 1) == null)
+                {
+                    WarnOnce("hold-empty:" + hold.Slot,
+                        "slot " + hold.Slot + " of my inventory is empty \u2014 nothing to hold.");
+                    return false;
+                }
+                heldCells[context.Me] = hold.Slot;
+                if (context.Sheet != null && context.Sheet.Variables != null)
+                    context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(hold.Slot));
+            }
             return false;
         }
         if (statement is MoveHeldItemNode moveHeld)
         {
-            if (heldCells.TryGetValue(context.Me, out int from) && from != moveHeld.Slot)
+            Inventory bag = InventoryOf(context.Me);
+            if (bag != null)
             {
-                Inventory bag = InventoryOf(context.Me);
-                if (bag != null)
+                GridInventory grid = GridOf(bag, context.Sheet.Variables);
+                int held = heldCells.TryGetValue(context.Me, out int heldSlot) ? heldSlot : 0;
+                if (held < 1)
                 {
-                    string value = bag.SlotText(from);
-                    bag.SetSlot(moveHeld.Slot, value);
-                    bag.ClearSlot(from);
-                    PaintGrid(context, "BagGrid", bag);
+                    WarnOnce("moveheld-none:" + moveHeld.Slot,
+                        "`move held item to slot " + moveHeld.Slot + "` needs a held item first \u2014 `hold inventory slot 3`.");
+                    return false;
                 }
+                if (!grid.Move(held - 1, moveHeld.Slot - 1))
+                {
+                    WarnOnce("moveheld-refused:" + moveHeld.Slot + ":" + grid.LastRefusal,
+                        "`move held item to slot " + moveHeld.Slot + "` was refused \u2014 " +
+                        GridInventory.Describe(grid.LastRefusal) + ". It stays in slot " + held + ".");
+                    return false;
+                }
+                heldCells.Remove(context.Me);
+                if (context.Sheet != null && context.Sheet.Variables != null)
+                    context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(0));
+                PaintGrid2D(bag);
             }
-            heldCells.Remove(context.Me);
             return false;
         }
         if (statement is CombineNode combine)
@@ -4367,6 +4468,108 @@ public partial class EventRuntime
         return inventory;
     }
 
+    /// <summary>A fresh inventory's size, from these two globals (Task 59d; Task_FPS Phase 6
+    /// Part B); the defaults are the 8x5 block Part C authors.</summary>
+    public const string InventoryWidthVariable = "InventoryWidth";
+    public const string InventoryHeightVariable = "InventoryHeight";
+    public const int DefaultInventoryWidth = 8;
+    public const int DefaultInventoryHeight = 5;
+
+    /// <summary>The global naming the authored 2-D block (Task 59d): Flax defaults it to
+    /// `InventoryGrid` rather than `BagGrid`, so the flat stack list and the 2-D grid are two
+    /// blocks with one owner each and never overwrite each other.</summary>
+    public const string InventoryBlockVariable = "InventoryGrid";
+    public const string DefaultInventoryBlock = "InventoryGrid";
+
+    /// <summary>The authored 2-D block's name: the `InventoryGrid` global, or the default.
+    /// Read live (no read-before-set warning) — a project that never renames the block must
+    /// not warn for it.</summary>
+    public static string InventoryBlockName(EventVariables variables)
+    {
+        if (variables != null && variables.HasGlobal(InventoryBlockVariable))
+        {
+            string name = variables.GetGlobal(InventoryBlockVariable).AsText();
+            if (!string.IsNullOrEmpty(name))
+                return name;
+        }
+        return DefaultInventoryBlock;
+    }
+
+    /// <summary>
+    /// This actor's footprint grid, created on first use at `InventoryWidth` x
+    /// `InventoryHeight` (8x5 when the project sets neither — read only when the globals
+    /// exist, so an unset size never warns). The size and block name are read once, when the
+    /// grid is made, so a word that changes the globals later cannot reshape a grid items are
+    /// already sitting in. Deviation from Flax: the port creates the grid on the first bag
+    /// write for any actor (Flax only auto-places for grid painters/players); an 8x5 array is
+    /// invisible and the demo's actors have no separate player registry here.
+    /// </summary>
+    public GridInventory GridOf(Inventory bag, EventVariables variables)
+    {
+        if (bag == null)
+            return null;
+        if (bag.GridModel == null)
+        {
+            int width = variables != null && variables.HasGlobal(InventoryWidthVariable)
+                ? (int)Math.Round(variables.GetGlobal(InventoryWidthVariable).AsNumber()) : 0;
+            int height = variables != null && variables.HasGlobal(InventoryHeightVariable)
+                ? (int)Math.Round(variables.GetGlobal(InventoryHeightVariable).AsNumber()) : 0;
+            bag.GridModel = new GridInventory(
+                width > 0 ? width : DefaultInventoryWidth,
+                height > 0 ? height : DefaultInventoryHeight);
+            bag.GridBlockName = InventoryBlockName(variables);
+        }
+        return bag.GridModel;
+    }
+
+    private void WarnOnce(string key, string message)
+    {
+        if (warnedActions.Add(key))
+            Debug.Log("EventManager: " + message);
+    }
+
+    /// <summary>
+    /// The bag/grid seam, add half (Task 59d, Flax's Part B decision): `add … to my bag` counts
+    /// the item and auto-places it in one write, so the grid the player sees can never drift
+    /// from the bag. <paramref name="placeInGrid"/> is false only for callers that placed the
+    /// item themselves (`add … to my inventory`, `buy`, `combine`), so an item lands in one
+    /// set of cells, not two. A grid with no room never refuses the bag — the item is carried
+    /// and one warning says it is not shown yet. Also rebuilds the flat stack view.
+    /// </summary>
+    private void BagAdd(GameObject owner, EventVariables variables, string thing, bool placeInGrid = true)
+    {
+        Inventory bag = InventoryOf(owner);
+        if (bag == null || string.IsNullOrEmpty(thing))
+            return;
+        bag.Add(thing);
+        if (placeInGrid)
+        {
+            GridInventory grid = GridOf(bag, variables);
+            ItemData.Footprint(variables, thing, out int fw, out int fh, out int fmax);
+            if (!grid.TryAutoPlace(thing, fw, fh, fmax, out _))
+                WarnOnce("place:" + thing,
+                    "`add " + thing + " to my bag` carried it, but it has no cell in my inventory — " +
+                    GridInventory.Describe(grid.LastRefusal) + ". It appears when a cell frees up.");
+        }
+        bag.FillGrid();
+    }
+
+    /// <summary>
+    /// The take half of the seam: one instance leaves the bag and its grid cell together.
+    /// <paramref name="syncGrid"/> is false only for `remove … from my inventory slot &lt;n&gt;`,
+    /// whose caller already took the item off the named cell.
+    /// </summary>
+    private bool TakeBagItem(GameObject owner, string thing, bool syncGrid = true)
+    {
+        Inventory bag = InventoryOf(owner);
+        if (bag == null || !bag.Remove(thing))
+            return false;
+        if (syncGrid && bag.GridModel != null)
+            bag.GridModel.RemoveOne(thing);
+        bag.FillGrid();
+        return true;
+    }
+
     private void ShowChoice(EventContext context, string text)
     {
         ChoiceOption option = choices.Add(context.Me, World, text);
@@ -4497,12 +4700,30 @@ public partial class EventRuntime
                 Debug.Log("EventManager: combine " + first + " with " + second + " needs " + recipe.Count + " " + first + " and 1 " + second + "; I have " + bag.CountOf(first) + " and " + bag.CountOf(second));
             return;
         }
+        // Room for the output is answered on a copy of the grid first (Part E via Part B), so a
+        // refusal leaves the bag and every cell exactly as they were.
+        GridInventory grid = GridOf(bag, context.Sheet.Variables);
+        ItemData.Footprint(context.Sheet.Variables, recipe.Output, out int fw, out int fh, out int fmax);
+        GridInventory trial = grid.Copy();
         for (int i = 0; i < recipe.Count; i++)
-            bag.Remove(first);
-        bag.Remove(second);
+            trial.RemoveOne(first);
+        trial.RemoveOne(second);
+        if (!trial.TryAutoPlace(recipe.Output, fw, fh, fmax, out _))
+        {
+            if (warnedActions.Add("combine-room:" + first + "+" + second))
+                Debug.Log("EventManager: combine " + first + " with " + second + " was refused \u2014 " +
+                          GridInventory.Describe(trial.LastRefusal) + " for " + recipe.Output + ". Nothing was combined.");
+            return;
+        }
+        for (int i = 0; i < recipe.Count; i++)
+            TakeBagItem(context.Me, first);
+        TakeBagItem(context.Me, second);
         for (int i = 0; i < recipe.OutputCount; i++)
-            bag.Add(recipe.Output);
-        bag.FillGrid();
+        {
+            grid.TryAutoPlace(recipe.Output, fw, fh, fmax, out _);
+            // The cells were chosen here, so the bag add must not auto-place a second time.
+            BagAdd(context.Me, context.Sheet.Variables, recipe.Output, false);
+        }
         NotifyBagChanged(context.Me);
         Debug.Log("EventManager: combined " + first + " + " + second + " -> " + recipe.Output);
     }
@@ -4550,6 +4771,7 @@ public partial class EventRuntime
         {
             bag.FillGrid();
             PaintGrid(null, "BagGrid", bag);
+            PaintGrid2D(bag);
             FillList(null, "BagList", bag);
         }
         for (int s = 0; s < Sheets.Count; s++)
@@ -4641,6 +4863,39 @@ public partial class EventRuntime
             if (label != null)
                 label.text = bag.SlotText(slot + 1);
         }
+    }
+
+    /// <summary>Paints the 2-D inventory block (Task 59d): the item's name (with its stack
+    /// count) on its top-left cell, covered cells blank. Dimming covered cells is Part C; a
+    /// block with no authored slots is skipped. The flat `fill grid` painter above is the
+    /// older one-cell-per-stack list and is untouched — two blocks, one owner each.</summary>
+    private void PaintGrid2D(Inventory bag)
+    {
+        if (bag == null || bag.GridModel == null)
+            return;
+        string block = string.IsNullOrEmpty(bag.GridBlockName) ? DefaultInventoryBlock : bag.GridBlockName;
+        if (FindSlotActor(block, 1) == null)
+            return;
+        GridInventory grid = bag.GridModel;
+        for (int slot = 1; slot <= grid.CellCount; slot++)
+        {
+            GameObject go = FindSlotActor(block, slot);
+            if (go == null)
+                continue;
+            Text label = go.GetComponentInChildren<Text>();
+            if (label == null)
+                continue;
+            GridItem item = grid.ItemAt(slot - 1);
+            bool topLeft = item != null && item.Y * grid.Width + item.X == slot - 1;
+            label.text = topLeft ? DisplayGridItem(item) : "";
+        }
+    }
+
+    /// <summary>How one grid item reads on a cell and in `my ClickedSlot`: the name, with its
+    /// stack count when it stacks (`Sword`, `Potion x3`).</summary>
+    private static string DisplayGridItem(GridItem item)
+    {
+        return item.Count > 1 ? item.Name + " x" + item.Count : item.Name;
     }
 
     /// <summary>How many authored rows/slots a runtime list or grid paints (the same cap the grid
