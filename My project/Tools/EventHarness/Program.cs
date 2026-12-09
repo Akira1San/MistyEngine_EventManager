@@ -1817,6 +1817,34 @@ public static class Program
         quietVars.SetGlobal("MinimapText", ValueBox.OfNumber(0));
         Check("MinimapText 0 turns the text mode off", !Minimap.TextEnabled(quietVars));
 
+        // ---- 60a: the free camera's zoom rule and its four globals ----
+        Check("the zoom stays between a quarter and four times the authored height",
+            CameraRig.ClampZoom(0.1) == 0.25 && CameraRig.ClampZoom(9) == 4 &&
+            CameraRig.ClampZoom(1) == 1 && CameraRig.ClampZoom(double.NaN) == 1);
+        Check("zoom scales the height and the depth, not the view",
+            CameraRig.HeightFor(10, 0.5) == 5 && CameraRig.DepthFor(8, 0.5) == 4 &&
+            CameraRig.HeightFor(10, 1) == 10 && CameraRig.DepthFor(0, 0.5) == 0);
+        Check("a zoomed-in camera never sinks under the floor height",
+            CameraRig.HeightFor(1, 0.25) == CameraRig.MinHeight &&
+            CameraRig.HeightFor(100, 0.25) == 25);
+        Check("a wheel notch closer lowers the camera and a notch back raises it",
+            Math.Abs(CameraRig.WheelZoom(1, 1) - 0.85) < 0.0001 &&
+            Math.Abs(CameraRig.WheelZoom(1, -1) - 1 / 0.85) < 0.0001 &&
+            CameraRig.WheelZoom(0.25, 5) == 0.25 && CameraRig.WheelZoom(4, -5) == 4);
+        var rigVars = new EventVariables();
+        Check("the camera globals read their defaults before anything sets them",
+            CameraRig.ReadGlobal(rigVars, CameraRig.ZoomVariable, 1) == 1 &&
+            CameraRig.ReadGlobal(rigVars, CameraRig.PanXVariable, 0) == 0 && !CameraRig.Free(rigVars));
+        CameraRig.WriteGlobal(rigVars, CameraRig.ZoomVariable, 2);
+        CameraRig.WriteGlobal(rigVars, CameraRig.PanXVariable, -3);
+        CameraRig.WriteGlobal(rigVars, CameraRig.FreeVariable, 1);
+        Check("a written camera global reads back, and CameraFree 1 arms it",
+            CameraRig.ReadGlobal(rigVars, CameraRig.ZoomVariable, 1) == 2 &&
+            CameraRig.ReadGlobal(rigVars, CameraRig.PanXVariable, 0) == -3 && CameraRig.Free(rigVars) &&
+            CameraRig.HasGlobal(rigVars, CameraRig.PanZVariable) == false);
+        CameraRig.WriteGlobal(rigVars, CameraRig.FreeVariable, 0);
+        Check("CameraFree 0 lets the rig go", !CameraRig.Free(rigVars));
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

@@ -1,0 +1,204 @@
+using System;
+using Game;
+using Misty;
+
+/// <summary>
+/// The bridge half of the RTS free camera (Flax Task 26, sub-slice 60a): <c>camera free</c> arms
+/// <see cref="CameraRig"/> and the tick moves the scene camera from it. The rules live in
+/// <c>CameraRig.cs</c>; this file only measures the camera once, applies the height and depth each
+/// tick, and keeps the four globals in step.
+///
+/// <b>What arming measures, once:</b> the ground point under the middle of the view (the plane
+/// y = 0), the camera's height above it, and how far behind that point the camera stands. Those three
+/// are enough to move the camera without changing the picture at arm time, and they make zoom a
+/// scale of the first two rather than a field-of-view change.
+///
+/// <b>What a tick does while armed:</b> reads <c>CameraZoom</c> / <c>CameraPanX</c> /
+/// <c>CameraPanZ</c>, takes a value a sheet changed, folds in the wheel, then puts the camera at
+/// <c>focus + back * depth + up * height</c>. Height and depth scale together, so the camera's pitch
+/// stays what it was and the focus stays in the middle of the view. The rig writes the globals back,
+/// so a sheet reads the zoom and the focus it is looking at.
+///
+/// <b>FOV zoom stays:</b> `zoom camera by` still changes the field of view in a scene with no armed
+/// rig, which is all a perspective scene has. While armed it changes the height and depth instead.
+///
+/// <b>Limits:</b> the ground is taken as the plane y = 0, so a scene whose ground sits elsewhere needs
+/// 60c's framing globals. Pitch is kept, not authored, until 60c.
+/// </summary>
+public partial class EventRuntime
+{
+    private CameraRig freeCamera;
+    private bool freeCameraArmed;
+
+    /// <summary>The flat direction from the focus point back to the camera, unit length.</summary>
+    private float freeCameraBackX;
+    private float freeCameraBackZ = -1f;
+
+    /// <summary>The values this runtime last wrote, so a sheet's own write can be told apart.</summary>
+    private double freeCameraWrittenZoom;
+    private double freeCameraWrittenPanX;
+    private double freeCameraWrittenPanZ;
+    private bool freeCameraWritten;
+
+    /// <summary>True while the free camera drives the scene camera — for tests and HUDs.</summary>
+    public bool CameraRigArmed => freeCameraArmed;
+
+    /// <summary>The rig's zoom, or the default before it is armed.</summary>
+    public double CameraRigZoom => freeCamera != null ? freeCamera.Zoom : CameraRig.DefaultZoom;
+
+    /// <summary>True when a scene camera exists and the rig is driving it.</summary>
+    public bool CameraRigLive => freeCameraArmed && freeCamera != null && Camera.main != null;
+
+    /// <summary>
+    /// `camera free` arms the rig (60a): it measures the camera's height, its flat distance behind the
+    /// point it looks at, and that point, so arming changes nothing on screen. From then on the wheel
+    /// and `zoom camera by` scale the height and the depth, and the pan globals move the focus. A
+    /// sheet can also start the rig by writing `CameraFree 1`; `CameraFree 0` lets go and leaves the
+    /// camera where it stands.
+    /// </summary>
+    private void ArmCameraRig()
+    {
+        freeCamera = new CameraRig();
+
+        EventVariables globals = sheetsControllerVariables;
+        freeCamera.Zoom = CameraRig.ClampZoom(
+            CameraRig.ReadGlobal(globals, CameraRig.ZoomVariable, CameraRig.DefaultZoom));
+        freeCamera.PanX = CameraRig.ReadGlobal(globals, CameraRig.PanXVariable, 0);
+        freeCamera.PanZ = CameraRig.ReadGlobal(globals, CameraRig.PanZVariable, 0);
+
+        Camera cam = Camera.main;
+        if (cam != null)
+        {
+            Vector3 p = cam.transform.position;
+            Vector3 forward = cam.transform.forward;
+            // The ground point under the middle of the view, on the plane y = 0.
+            double t = Math.Abs(forward.y) > 0.0001f ? -p.y / forward.y : 0;
+            if (t < 0)
+                t = 0;
+            double focusX = p.x + forward.x * t;
+            double focusZ = p.z + forward.z * t;
+
+            freeCamera.BaseHeight = Math.Max(CameraRig.MinHeight, p.y);
+            double backX = p.x - focusX;
+            double backZ = p.z - focusZ;
+            double length = Math.Sqrt(backX * backX + backZ * backZ);
+            freeCamera.BaseDepth = length;
+            if (length > 0.0001)
+            {
+                freeCameraBackX = (float)(backX / length);
+                freeCameraBackZ = (float)(backZ / length);
+            }
+
+            // A focus a sheet set before `camera free` wins, so a scene can start already framed.
+            if (!CameraRig.HasGlobal(globals, CameraRig.PanXVariable))
+                freeCamera.PanX = focusX;
+            if (!CameraRig.HasGlobal(globals, CameraRig.PanZVariable))
+                freeCamera.PanZ = focusZ;
+        }
+
+        freeCameraArmed = true;
+        freeCameraWritten = false;
+        WriteFreeCameraGlobals(true);
+    }
+
+    /// <summary>
+    /// The rig's tick, run after <see cref="TickCamera"/> so it has the last word on the camera while
+    /// it is armed. With no rig it costs one check of the `CameraFree` global. The wheel zooms, a value
+    /// a sheet wrote into a global is taken before ours is written back, and then the camera is placed.
+    /// </summary>
+    private void TickFreeCamera()
+    {
+        EventVariables globals = sheetsControllerVariables;
+        if (!freeCameraArmed)
+        {
+            // A sheet may start the rig without the verb.
+            if (CameraRig.Free(globals))
+                ArmCameraRig();
+            return;
+        }
+        if (globals != null && globals.HasGlobal(CameraRig.FreeVariable) &&
+            globals.GetGlobal(CameraRig.FreeVariable).AsNumber() == 0)
+        {
+            freeCameraArmed = false;
+            return;
+        }
+
+        AdoptFreeCameraGlobals(globals);
+        if (freeCamera == null)
+            return;
+
+        float wheel = Input.mouseScrollDelta.y;
+        if (Math.Abs(wheel) > 0.0001f)
+            freeCamera.Zoom = CameraRig.WheelZoom(freeCamera.Zoom, wheel);
+
+        ApplyFreeCamera();
+        WriteFreeCameraGlobals(false);
+    }
+
+    /// <summary>Places the camera from the rig: the focus, plus the scaled back offset, plus the
+    /// scaled height. The rotation is left alone, so the pitch the scene authored is kept.</summary>
+    private void ApplyFreeCamera()
+    {
+        Camera cam = Camera.main;
+        if (cam == null || freeCamera == null)
+            return;
+        double height = CameraRig.HeightFor(freeCamera.BaseHeight, freeCamera.Zoom);
+        double depth = CameraRig.DepthFor(freeCamera.BaseDepth, freeCamera.Zoom);
+        cam.transform.position = new Vector3(
+            (float)(freeCamera.PanX + freeCameraBackX * depth),
+            (float)height,
+            (float)(freeCamera.PanZ + freeCameraBackZ * depth));
+    }
+
+    /// <summary>
+    /// Takes a zoom or focus a sheet changed since this runtime last wrote it, and leaves our own values
+    /// alone. Writing every tick would fight the sheet; comparing with the last write lets both sides
+    /// set the camera.
+    /// </summary>
+    private void AdoptFreeCameraGlobals(EventVariables globals)
+    {
+        if (globals == null || freeCamera == null || !freeCameraWritten)
+            return;
+
+        double zoom = CameraRig.ReadGlobal(globals, CameraRig.ZoomVariable, freeCameraWrittenZoom);
+        if (Math.Abs(zoom - freeCameraWrittenZoom) > 0.0001)
+            freeCamera.Zoom = CameraRig.ClampZoom(zoom);
+
+        double panX = CameraRig.ReadGlobal(globals, CameraRig.PanXVariable, freeCameraWrittenPanX);
+        if (Math.Abs(panX - freeCameraWrittenPanX) > 0.0001)
+            freeCamera.PanX = panX;
+
+        double panZ = CameraRig.ReadGlobal(globals, CameraRig.PanZVariable, freeCameraWrittenPanZ);
+        if (Math.Abs(panZ - freeCameraWrittenPanZ) > 0.0001)
+            freeCamera.PanZ = panZ;
+    }
+
+    /// <summary>Writes the rig's state back, so a sheet reads the zoom and the focus. Only changed
+    /// values are written, because a write copies through the native API; arming writes them all.</summary>
+    private void WriteFreeCameraGlobals(bool force)
+    {
+        EventVariables globals = sheetsControllerVariables;
+        if (globals == null || freeCamera == null)
+            return;
+
+        if (force)
+        {
+            CameraRig.WriteGlobal(globals, CameraRig.FreeVariable, 1);
+            CameraRig.WriteGlobal(globals, CameraRig.ZoomVariable, freeCamera.Zoom);
+        }
+        else if (Math.Abs(freeCamera.Zoom - freeCameraWrittenZoom) > 0.0000001)
+        {
+            CameraRig.WriteGlobal(globals, CameraRig.ZoomVariable, freeCamera.Zoom);
+        }
+
+        if (force || Math.Abs(freeCamera.PanX - freeCameraWrittenPanX) > 0.0000001)
+            CameraRig.WriteGlobal(globals, CameraRig.PanXVariable, freeCamera.PanX);
+        if (force || Math.Abs(freeCamera.PanZ - freeCameraWrittenPanZ) > 0.0000001)
+            CameraRig.WriteGlobal(globals, CameraRig.PanZVariable, freeCamera.PanZ);
+
+        freeCameraWrittenZoom = freeCamera.Zoom;
+        freeCameraWrittenPanX = freeCamera.PanX;
+        freeCameraWrittenPanZ = freeCamera.PanZ;
+        freeCameraWritten = true;
+    }
+}

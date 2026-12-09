@@ -636,6 +636,9 @@ public partial class EventRuntime
         TickSelection(delta);
 
         TickCamera();
+        // The free camera (60a) moves the scene camera after the follow and the shake, so the rig has
+        // the last word while it is armed.
+        TickFreeCamera();
         // RTS construction and production advance on the event clock and raise their edges before
         // the pushes are drained, so a sheet answers `when construction completes` / `when Barracks
         // finishes training Marine` on the frame it happened (13.7d). Only managers that exist are
@@ -4159,9 +4162,19 @@ public partial class EventRuntime
             }
             case ActionVerb.CameraFree:
                 followTarget = null;
+                // The RTS free camera (60a) takes the camera over: height and depth from now on.
+                ArmCameraRig();
                 break;
             case ActionVerb.ZoomCamera:
             {
+                if (freeCameraArmed && freeCamera != null)
+                {
+                    // Armed, zoom scales the camera's height and depth, never the field of view.
+                    double notches = spec.Dir == "in" ? 1 : spec.Dir == "out" ? -1
+                        : spec.HasNumber ? spec.Number : 1;
+                    freeCamera.Zoom = CameraRig.WheelZoom(freeCamera.Zoom, notches);
+                    break;
+                }
                 Camera cam = Camera.main;
                 if (cam != null)
                 {
@@ -4178,6 +4191,20 @@ public partial class EventRuntime
             }
             case ActionVerb.PanCamera:
             {
+                if (freeCameraArmed && freeCamera != null)
+                {
+                    // Armed, a pan moves the rig's focus, or the rig would undo it next tick.
+                    double amount = spec.HasNumber ? spec.Number : 1.0;
+                    if (spec.Dir == "left")
+                        freeCamera.PanX -= amount;
+                    else if (spec.Dir == "right")
+                        freeCamera.PanX += amount;
+                    else if (spec.Dir == "forward")
+                        freeCamera.PanZ += amount;
+                    else
+                        freeCamera.PanZ -= amount;
+                    break;
+                }
                 Camera cam = Camera.main;
                 if (cam != null)
                 {

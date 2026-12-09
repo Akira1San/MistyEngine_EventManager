@@ -187,6 +187,15 @@ public partial class EventRuntime
         MinimapPanTargetX = x;
         MinimapPanTargetZ = z;
         followTarget = null;
+        if (freeCameraArmed && freeCamera != null)
+        {
+            // The free camera (60a) owns the transform, so the pan moves its focus instead; the rig
+            // puts the camera there on its next tick.
+            freeCamera.PanX = x;
+            freeCamera.PanZ = z;
+            ApplyFreeCamera();
+            return;
+        }
         Vector3 position = cam.transform.position;
         if (Math.Abs(position.x - x) < 0.0001 && Math.Abs(position.z - z) < 0.0001)
             return;
