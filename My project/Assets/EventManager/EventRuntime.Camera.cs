@@ -106,7 +106,7 @@ public partial class EventRuntime
     /// it is armed. With no rig it costs one check of the `CameraFree` global. The wheel zooms, a value
     /// a sheet wrote into a global is taken before ours is written back, and then the camera is placed.
     /// </summary>
-    private void TickFreeCamera()
+    private void TickFreeCamera(double delta)
     {
         EventVariables globals = sheetsControllerVariables;
         if (!freeCameraArmed)
@@ -131,8 +131,59 @@ public partial class EventRuntime
         if (Math.Abs(wheel) > 0.0001f)
             freeCamera.Zoom = CameraRig.WheelZoom(freeCamera.Zoom, wheel);
 
+        PanFreeCamera(globals, delta);
         ApplyFreeCamera();
         WriteFreeCameraGlobals(false);
+    }
+
+    /// <summary>
+    /// Edge pan and key pan (60b). Both give a direction in world XZ, the directions are added and
+    /// made unit length, and the step is <see cref="CameraRig.PanSpeedFor"/> times the frame time — so a
+    /// zoomed-in camera pans slower and a corner pans no faster than an edge. Edge pan is on unless a
+    /// sheet sets `CameraEdgePan 0`, and the keys are WASD or the arrows.
+    /// </summary>
+    private void PanFreeCamera(EventVariables globals, double delta)
+    {
+        if (freeCamera == null)
+            return;
+        double dx = 0;
+        double dz = 0;
+
+        if (CameraRig.EdgePanEnabled(globals))
+        {
+            Camera cam = Camera.main;
+            if (cam != null && cam.pixelWidth > 0 && cam.pixelHeight > 0)
+            {
+                Vector3 mouse = Input.mousePosition;
+                if (CameraRig.EdgeDirection(mouse.x, mouse.y, cam.pixelWidth, cam.pixelHeight,
+                        CameraRig.EdgeThicknessOf(globals), out double edgeX, out double edgeZ))
+                {
+                    dx += edgeX;
+                    dz += edgeZ;
+                }
+            }
+        }
+
+        if (CameraRig.KeyDirection(
+                Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow),
+                Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow),
+                Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow),
+                Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow),
+                out double keyX, out double keyZ))
+        {
+            dx += keyX;
+            dz += keyZ;
+        }
+
+        if (dx == 0 && dz == 0)
+            return;
+        CameraRig.NormalizeDirection(ref dx, ref dz);
+        double distance = CameraRig.Step(
+            CameraRig.PanSpeedFor(CameraRig.PanSpeedOf(globals), freeCamera.Zoom), delta);
+        if (distance <= 0)
+            return;
+        freeCamera.PanX += dx * distance;
+        freeCamera.PanZ += dz * distance;
     }
 
     /// <summary>Places the camera from the rig: the focus, plus the scaled back offset, plus the

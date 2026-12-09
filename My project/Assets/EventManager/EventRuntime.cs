@@ -638,7 +638,7 @@ public partial class EventRuntime
         TickCamera();
         // The free camera (60a) moves the scene camera after the follow and the shake, so the rig has
         // the last word while it is armed.
-        TickFreeCamera();
+        TickFreeCamera(delta);
         // RTS construction and production advance on the event clock and raise their edges before
         // the pushes are drained, so a sheet answers `when construction completes` / `when Barracks
         // finishes training Marine` on the frame it happened (13.7d). Only managers that exist are

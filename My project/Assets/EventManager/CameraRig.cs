@@ -18,7 +18,9 @@ using Game;
 /// framing with 60c.
 ///
 /// <b>Globals</b>: <c>CameraZoom</c> (default 1), <c>CameraFree</c> (1 while the rig drives the
-/// camera), <c>CameraPanX</c> / <c>CameraPanZ</c> (the ground point the camera looks at, default 0).
+/// camera), <c>CameraPanX</c> / <c>CameraPanZ</c> (the ground point the camera looks at, default 0),
+/// and from 60b <c>CameraEdgePan</c> (on unless 0), <c>CameraEdgeThickness</c> (12 px) and
+/// <c>CameraPanSpeed</c> (8 m/s at zoom 1).
 /// </summary>
 public sealed class CameraRig
 {
@@ -26,6 +28,9 @@ public sealed class CameraRig
     public const string FreeVariable = "CameraFree";
     public const string PanXVariable = "CameraPanX";
     public const string PanZVariable = "CameraPanZ";
+    public const string EdgePanVariable = "CameraEdgePan";
+    public const string EdgeThicknessVariable = "CameraEdgeThickness";
+    public const string PanSpeedVariable = "CameraPanSpeed";
 
     public const double DefaultZoom = 1.0;
     public const double MinZoom = 0.25;
@@ -36,6 +41,12 @@ public sealed class CameraRig
 
     /// <summary>The height multiplier of one wheel notch towards the ground.</summary>
     public const double WheelStep = 0.85;
+
+    /// <summary>How close to a screen edge the pointer starts a pan, in pixels, when nothing sets it.</summary>
+    public const double DefaultEdgeThickness = 12;
+
+    /// <summary>Pan speed at zoom 1, in metres per second, when nothing sets it.</summary>
+    public const double DefaultPanSpeed = 8;
 
     public double Zoom = DefaultZoom;
     public double PanX;
@@ -73,6 +84,99 @@ public sealed class CameraRig
             return ClampZoom(zoom);
         return ClampZoom(ClampZoom(zoom) * Math.Pow(WheelStep, notches));
     }
+
+    /// <summary>Edge pan is on unless a sheet turned it off (`CameraEdgePan 0`).</summary>
+    public static bool EdgePanEnabled(EventVariables variables)
+        => ReadGlobal(variables, EdgePanVariable, 1) != 0;
+
+    /// <summary>How close to a screen edge the pointer starts a pan, in pixels.</summary>
+    public static double EdgeThicknessOf(EventVariables variables)
+    {
+        double pixels = ReadGlobal(variables, EdgeThicknessVariable, DefaultEdgeThickness);
+        return pixels > 0 ? pixels : DefaultEdgeThickness;
+    }
+
+    /// <summary>The pan speed at zoom 1, in metres per second.</summary>
+    public static double PanSpeedOf(EventVariables variables)
+    {
+        double speed = ReadGlobal(variables, PanSpeedVariable, DefaultPanSpeed);
+        return speed > 0 ? speed : DefaultPanSpeed;
+    }
+
+    /// <summary>
+    /// Pan speed for a zoom (60b): a closer camera pans slower, and a pulled-back one faster, both in
+    /// step with the height it shows, so the view moves the same amount of ground per second either
+    /// way. Flax's <c>PanSpeedFor</c>.
+    /// </summary>
+    public static double PanSpeedFor(double baseSpeed, double zoom)
+        => Math.Max(0, baseSpeed) * ClampZoom(zoom);
+
+    /// <summary>
+    /// Where a pointer near a screen edge asks the view to pan, in world XZ (x right, z forward).
+    /// The pointer's coordinates are <c>Input.mousePosition</c>'s: pixels from the bottom left, so the
+    /// top edge is +Z. False when the pointer is away from every edge. <paramref name="thickness"/> is
+    /// cut to half the screen, so a huge band cannot swallow the whole view.
+    /// </summary>
+    public static bool EdgeDirection(double mouseX, double mouseY, double screenWidth,
+        double screenHeight, double thickness, out double dx, out double dz)
+    {
+        dx = 0;
+        dz = 0;
+        if (screenWidth <= 0 || screenHeight <= 0 || thickness <= 0)
+            return false;
+        double band = Math.Min(thickness, Math.Min(screenWidth, screenHeight) * 0.5);
+        if (mouseX <= band)
+            dx -= 1;
+        else if (mouseX >= screenWidth - band)
+            dx += 1;
+        if (mouseY >= screenHeight - band)
+            dz += 1;
+        else if (mouseY <= band)
+            dz -= 1;
+        return dx != 0 || dz != 0;
+    }
+
+    /// <summary>
+    /// The pan direction the held keys ask for, in world XZ. Forward is +Z and the left key moves
+    /// -X, so the direction depends only on the keys, not on which way the camera faces (that is
+    /// 60d's camera-relative work). False when no key is held or two opposite keys cancel out.
+    /// </summary>
+    public static bool KeyDirection(bool left, bool right, bool forward, bool back,
+        out double dx, out double dz)
+    {
+        dx = 0;
+        dz = 0;
+        if (left)
+            dx -= 1;
+        if (right)
+            dx += 1;
+        if (forward)
+            dz += 1;
+        if (back)
+            dz -= 1;
+        return dx != 0 || dz != 0;
+    }
+
+    /// <summary>
+    /// Turns a pan direction into a unit one, so a diagonal pans at the same speed as an edge and a
+    /// corner does not go faster than a side.
+    /// </summary>
+    public static void NormalizeDirection(ref double dx, ref double dz)
+    {
+        double length = Math.Sqrt(dx * dx + dz * dz);
+        if (length < 0.0001)
+        {
+            dx = 0;
+            dz = 0;
+            return;
+        }
+        dx /= length;
+        dz /= length;
+    }
+
+    /// <summary>How far to pan this frame, in metres — speed times the frame time.</summary>
+    public static double Step(double speed, double delta)
+        => speed > 0 && delta > 0 ? speed * delta : 0;
 
     /// <summary>True when the sheet set this global, so a default does not hide its value.</summary>
     public static bool HasGlobal(EventVariables variables, string name)

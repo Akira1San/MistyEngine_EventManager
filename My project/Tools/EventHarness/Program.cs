@@ -1845,6 +1845,44 @@ public static class Program
         CameraRig.WriteGlobal(rigVars, CameraRig.FreeVariable, 0);
         Check("CameraFree 0 lets the rig go", !CameraRig.Free(rigVars));
 
+        // ---- 60b: edge pan and key pan, both scaled by the zoom ----
+        Check("a closer camera pans slower and a pulled-back one faster",
+            CameraRig.PanSpeedFor(8, 1) == 8 && CameraRig.PanSpeedFor(8, 0.5) == 4 &&
+            CameraRig.PanSpeedFor(8, 4) == 32 && CameraRig.PanSpeedFor(8, 10) == 32);
+        Check("a pan step is speed times frame time and nothing when either is zero",
+            CameraRig.Step(6, 0.5) == 3 && CameraRig.Step(6, 0) == 0 && CameraRig.Step(0, 1) == 0);
+        Check("the middle of the screen does not pan, an edge does, a corner goes both ways",
+            !CameraRig.EdgeDirection(400, 300, 800, 600, 12, out _, out _) &&
+            CameraRig.EdgeDirection(4, 300, 800, 600, 12, out double leftX, out double leftZ) &&
+            leftX == -1 && leftZ == 0 &&
+            CameraRig.EdgeDirection(796, 596, 800, 600, 12, out double cornerX, out double cornerZ) &&
+            cornerX == 1 && cornerZ == 1 &&
+            CameraRig.EdgeDirection(400, 4, 800, 600, 12, out double lowX, out double lowZ) &&
+            lowX == 0 && lowZ == -1);
+        Check("a zero band never pans and a huge band is cut to half the screen",
+            !CameraRig.EdgeDirection(4, 300, 800, 600, 0, out _, out _) &&
+            CameraRig.EdgeDirection(300, 300, 800, 600, 900, out _, out _) &&
+            !CameraRig.EdgeDirection(400, 350, 800, 600, 12, out _, out _));
+        double diagonalX = 1, diagonalZ = 1;
+        CameraRig.NormalizeDirection(ref diagonalX, ref diagonalZ);
+        Check("a diagonal direction is unit length, so a corner pans no faster than an edge",
+            Math.Abs(diagonalX - 0.70710678) < 0.0001 && Math.Abs(diagonalZ - 0.70710678) < 0.0001);
+        Check("held pan keys give a direction, opposite keys cancel, forward is +Z",
+            CameraRig.KeyDirection(false, false, true, false, out double forwardX, out double forwardZ) &&
+            forwardX == 0 && forwardZ == 1 &&
+            !CameraRig.KeyDirection(true, true, false, false, out _, out _) &&
+            CameraRig.KeyDirection(true, false, true, false, out double keyX, out double keyZ) &&
+            keyX == -1 && keyZ == 1);
+        var panVars = new EventVariables();
+        bool panDefaults = CameraRig.EdgePanEnabled(panVars) &&
+            CameraRig.EdgeThicknessOf(panVars) == 12 && CameraRig.PanSpeedOf(panVars) == 8;
+        CameraRig.WriteGlobal(panVars, CameraRig.EdgePanVariable, 0);
+        CameraRig.WriteGlobal(panVars, CameraRig.EdgeThicknessVariable, 0);
+        CameraRig.WriteGlobal(panVars, CameraRig.PanSpeedVariable, 0);
+        Check("edge pan is on by default, and a bad band or speed falls back to the default",
+            panDefaults && !CameraRig.EdgePanEnabled(panVars) &&
+            CameraRig.EdgeThicknessOf(panVars) == 12 && CameraRig.PanSpeedOf(panVars) == 8);
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
