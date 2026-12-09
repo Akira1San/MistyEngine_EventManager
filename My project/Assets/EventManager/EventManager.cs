@@ -170,6 +170,8 @@ public class EventManager : MonoBehaviour
         // Vendor prices are data for the same reason (Part D): buy/sell read the row (or the
         // base's Value) before any sheet trades.
         VendorData.LoadData(programs.TryGetValue(VendorData.FileName, out ProgramFile vendorData) ? vendorData : null);
+        // Crafting rows are data the same way (Part E): combine reads them at load/hot reload.
+        RecipeData.LoadData(programs.TryGetValue(RecipeData.FileName, out ProgramFile recipeData) ? recipeData : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -242,6 +244,8 @@ public class EventManager : MonoBehaviour
                     ItemData.LoadData(program);
                 else if (string.Equals(key, VendorData.FileName, StringComparison.OrdinalIgnoreCase))
                     VendorData.LoadData(program);
+                else if (string.Equals(key, RecipeData.FileName, StringComparison.OrdinalIgnoreCase))
+                    RecipeData.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

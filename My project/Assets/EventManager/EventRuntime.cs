@@ -4879,50 +4879,67 @@ public partial class EventRuntime
         if (bag == null)
             return;
         Debug.Log("EventManager: combine " + first + " + " + second + " (bag \"" + bag.BagText() + "\")");
-        if (!Recipes.TryFind(first, second, out Recipe recipe))
+        if (!RecipeData.TryFind(context.Sheet.Variables, first, second, out RecipeRow recipe))
         {
-            if (warnedActions.Add("combine:" + first + "+" + second))
-                Debug.Log("EventManager: combine " + first + " with " + second + " isn't a recipe (" + Recipes.KnownNames() + ")");
+            WarnOnce("combine-missing:" + first + "+" + second,
+                "`combine " + first + " with " + second + "` isn't a recipe \u2014 " +
+                RecipeData.DescribeMissing(context.Sheet.Variables, first, second));
             return;
         }
-        if (!string.IsNullOrEmpty(target) && !string.Equals(target, recipe.Output, System.StringComparison.OrdinalIgnoreCase))
+        string output = recipe.Output;
+        if (string.IsNullOrEmpty(output))
         {
-            if (warnedActions.Add("combine-target:" + first + "+" + second))
-                Debug.Log("EventManager: combine " + first + " with " + second + " makes " + recipe.Output + ", not " + target);
+            WarnOnce("combine-nooutput:" + recipe.Name,
+                "`" + recipe.Name + "With` in `RecipeData.events` names no `" + recipe.Name +
+                "Output`, so `combine " + first + " with " + second + "` makes nothing.");
             return;
         }
-        if (bag.CountOf(first) < recipe.Count || bag.CountOf(second) < 1)
+        if (!string.IsNullOrEmpty(target) && !string.Equals(target, output, StringComparison.OrdinalIgnoreCase))
         {
-            if (warnedActions.Add("combine-have:" + first + "+" + second))
-                Debug.Log("EventManager: combine " + first + " with " + second + " needs " + recipe.Count + " " + first + " and 1 " + second + "; I have " + bag.CountOf(first) + " and " + bag.CountOf(second));
+            WarnOnce("combine-target:" + first + "+" + second,
+                "`combine " + first + " with " + second + " into " + target + "` doesn't match `RecipeData.events` \u2014 " +
+                first + " with " + second + " makes " + output + ". Nothing was combined.");
             return;
         }
-        // Room for the output is answered on a copy of the grid first (Part E via Part B), so a
+        int need = recipe.Count < 1 ? 1 : recipe.Count;
+        int made = recipe.OutputCount < 1 ? 1 : recipe.OutputCount;
+        int have = bag.CountOf(first);
+        int haveSecond = bag.CountOf(second);
+        if (have < need || haveSecond < 1)
+        {
+            WarnOnce("combine-have:" + first + "+" + second,
+                "`combine " + first + " with " + second + "` needs " + need + " " + first + " and 1 " + second +
+                "; I have " + have + " " + first + " and " + haveSecond + " " + second + ". Nothing was combined.");
+            return;
+        }
+        // Room for every output is answered on a copy of the grid first (Part E via Part B), so a
         // refusal leaves the bag and every cell exactly as they were.
         GridInventory grid = GridOf(bag, context.Sheet.Variables);
-        ItemData.Footprint(context.Sheet.Variables, recipe.Output, out int fw, out int fh, out int fmax);
+        ItemData.Footprint(context.Sheet.Variables, output, out int fw, out int fh, out int fmax);
         GridInventory trial = grid.Copy();
-        for (int i = 0; i < recipe.Count; i++)
+        for (int i = 0; i < need; i++)
             trial.RemoveOne(first);
         trial.RemoveOne(second);
-        if (!trial.TryAutoPlace(recipe.Output, fw, fh, fmax, out _))
+        for (int i = 0; i < made; i++)
         {
-            if (warnedActions.Add("combine-room:" + first + "+" + second))
-                Debug.Log("EventManager: combine " + first + " with " + second + " was refused \u2014 " +
-                          GridInventory.Describe(trial.LastRefusal) + " for " + recipe.Output + ". Nothing was combined.");
+            if (trial.TryAutoPlace(output, fw, fh, fmax, out _))
+                continue;
+            WarnOnce("combine-room:" + first + "+" + second,
+                "`combine " + first + " with " + second + "` was refused \u2014 " +
+                GridInventory.Describe(trial.LastRefusal) + " for " + output + ". Nothing was combined.");
             return;
         }
-        for (int i = 0; i < recipe.Count; i++)
+        for (int i = 0; i < need; i++)
             TakeBagItem(context.Me, first);
         TakeBagItem(context.Me, second);
-        for (int i = 0; i < recipe.OutputCount; i++)
+        for (int i = 0; i < made; i++)
         {
-            grid.TryAutoPlace(recipe.Output, fw, fh, fmax, out _);
+            grid.TryAutoPlace(output, fw, fh, fmax, out _);
             // The cells were chosen here, so the bag add must not auto-place a second time.
-            BagAdd(context.Me, context.Sheet.Variables, recipe.Output, false);
+            BagAdd(context.Me, context.Sheet.Variables, output, false);
         }
         NotifyBagChanged(context.Me);
-        Debug.Log("EventManager: combined " + first + " + " + second + " -> " + recipe.Output);
+        Debug.Log("EventManager: combined " + first + " + " + second + " -> " + output);
     }
 
     private void DoUse(EventContext context, ActionSpec spec)
@@ -4935,7 +4952,7 @@ public partial class EventRuntime
             Debug.Log("EventManager: use " + spec.Thing);
             return;
         }
-        if (Recipes.TryFind(spec.Thing, spec.To, out Recipe recipe))
+        if (RecipeData.TryFind(context.Sheet.Variables, spec.Thing, spec.To, out _))
         {
             DoCombine(context, spec.Thing, spec.To, "");
             return;

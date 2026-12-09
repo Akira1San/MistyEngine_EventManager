@@ -1,0 +1,27 @@
+# --- RecipeData.events (Task_FPS Phase 6 Part E: crafting) ---
+#
+# One row per recipe, in the same `<Row><Field>` style ItemData.events uses. The row is named by
+# the item a sheet combines FIRST, so `RingWith Amulet` plus `RingOutput Crate` is
+# `combine Ring with Amulet`.
+#
+# FIELDS:
+#   <Item>With         the other ingredient (`combine <Item> with <With>`)
+#   <Item>Count        how many of `<Item>` one combine uses; 1 when left out
+#   <Item>Output       what the pair makes; a row with no Output makes nothing and says so
+#   <Item>OutputCount  how many it makes; 1 when left out
+#
+# A pair is one recipe in one order: the file has no `AmuletWith Ring` row, so
+# `combine Amulet with Ring` is refused (and says that Ring is the one that wants Amulet).
+# HOW IT LOADS: read by name — RecipeData.events — when events load and on hot reload, beside
+# ItemData.events and VendorData.events. (Port note: pairs with no row here fall back to the
+# built-in Recipes table, e.g. Blade+Hilt -> Sword in the demo.)
+
+when game starts
+  # A ring and an amulet become a crate: a 2x2 result, so the combine needs four free cells.
+  set RingWith to "Amulet"
+  set RingOutput to "Crate"
+
+  # Two swords and a ring become an amulet, which is what `<Item>Count` is for.
+  set SwordWith to "Ring"
+  set SwordCount to 2
+  set SwordOutput to "Amulet"

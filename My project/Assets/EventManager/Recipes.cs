@@ -20,7 +20,9 @@ public class Recipe
 /// The combine/use recipe table (Task 48 Part D, MVP). A recipe is data — <c>combine Blade with
 /// Hilt into Sword</c> reads this table and the sheet carries no numbers. The table is a single
 /// place to extend: <see cref="Add"/> is called at startup with the built-in examples, and a
-/// future <c>RecipeData.events</c> loader can add more rows the same way.
+/// future <c>RecipeData.events</c> loader can add more rows the same way. (Part E landed that
+/// loader: `RecipeData.events` rows now win in `RecipeData.TryFind`, and this table remains the
+/// fallback for pairs the file does not name.)
 /// </summary>
 public static class Recipes
 {
