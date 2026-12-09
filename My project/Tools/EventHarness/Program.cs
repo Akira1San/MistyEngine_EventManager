@@ -1890,6 +1890,13 @@ public static class Program
             offMapX == -1 && offMapZ == -1 &&
             !CameraRig.EdgePanDirection(400, 300, 800, 600, 12, false, out _, out _));
 
+        Check("the rig places the camera only when the zoom or the focus moved",
+            !CameraRig.NeedsApply(1, 0, 0, 1, 0, 0) &&
+            CameraRig.NeedsApply(2, 0, 0, 1, 0, 0) &&
+            CameraRig.NeedsApply(1, 3, 0, 1, 0, 0) &&
+            CameraRig.NeedsApply(1, 0, -2, 1, 0, 0) &&
+            !CameraRig.NeedsApply(0.85, 0, 0, 0.85, 0, 0));
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

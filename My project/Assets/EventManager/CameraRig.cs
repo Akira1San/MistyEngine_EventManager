@@ -195,6 +195,18 @@ public sealed class CameraRig
     public static double Step(double speed, double delta)
         => speed > 0 && delta > 0 ? speed * delta : 0;
 
+    /// <summary>
+    /// True when the camera has to be placed again: the zoom or the focus moved since the rig last
+    /// placed it. A tick where nothing moved leaves the transform alone, so a `shake`, a `look at` or
+    /// any other code that moves the camera is not undone by an idle rig — which matters because a
+    /// scene may call `camera free` only to drop a follow and never touch the wheel at all.
+    /// </summary>
+    public static bool NeedsApply(double zoom, double panX, double panZ,
+        double appliedZoom, double appliedPanX, double appliedPanZ)
+        => Math.Abs(zoom - appliedZoom) > 0.0000001 ||
+           Math.Abs(panX - appliedPanX) > 0.0000001 ||
+           Math.Abs(panZ - appliedPanZ) > 0.0000001;
+
     /// <summary>True when the sheet set this global, so a default does not hide its value.</summary>
     public static bool HasGlobal(EventVariables variables, string name)
         => variables != null && variables.HasGlobal(name);

@@ -40,6 +40,11 @@ public partial class EventRuntime
     private double freeCameraWrittenPanZ;
     private bool freeCameraWritten;
 
+    /// <summary>The zoom and focus the camera was last placed for, so an idle tick leaves it be.</summary>
+    private double freeCameraAppliedZoom;
+    private double freeCameraAppliedPanX;
+    private double freeCameraAppliedPanZ;
+
     /// <summary>True while the free camera drives the scene camera — for tests and HUDs.</summary>
     public bool CameraRigArmed => freeCameraArmed;
 
@@ -98,6 +103,11 @@ public partial class EventRuntime
 
         freeCameraArmed = true;
         freeCameraWritten = false;
+        // Arming measured the camera where it stands, so it needs no placement: the next tick that
+        // actually changes the zoom or the focus is the first one that moves it.
+        freeCameraAppliedZoom = freeCamera.Zoom;
+        freeCameraAppliedPanX = freeCamera.PanX;
+        freeCameraAppliedPanZ = freeCamera.PanZ;
         WriteFreeCameraGlobals(true);
     }
 
@@ -132,7 +142,12 @@ public partial class EventRuntime
             freeCamera.Zoom = CameraRig.WheelZoom(freeCamera.Zoom, wheel);
 
         PanFreeCamera(globals, delta);
-        ApplyFreeCamera();
+        // Only place the camera when the zoom or the focus really moved. An armed rig that is idle
+        // then leaves the transform alone, so `shake`, `look at` and any other camera code still
+        // work: a scene can call `camera free` just to drop a follow and never use the wheel.
+        if (CameraRig.NeedsApply(freeCamera.Zoom, freeCamera.PanX, freeCamera.PanZ,
+                freeCameraAppliedZoom, freeCameraAppliedPanX, freeCameraAppliedPanZ))
+            ApplyFreeCamera();
         WriteFreeCameraGlobals(false);
     }
 
@@ -218,6 +233,9 @@ public partial class EventRuntime
             (float)(freeCamera.PanX + freeCameraBackX * depth),
             (float)height,
             (float)(freeCamera.PanZ + freeCameraBackZ * depth));
+        freeCameraAppliedZoom = freeCamera.Zoom;
+        freeCameraAppliedPanX = freeCamera.PanX;
+        freeCameraAppliedPanZ = freeCamera.PanZ;
     }
 
     /// <summary>
