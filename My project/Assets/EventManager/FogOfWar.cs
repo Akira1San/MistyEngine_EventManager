@@ -26,6 +26,12 @@ namespace Game
         public double FootprintX;
         /// <summary>Half-depth of an extra rectangle revealed around the actor (buildings).</summary>
         public double FootprintZ;
+        /// <summary>
+        /// True while the actor is up in the air — a building that `lift off` raised or `fly to … at …`
+        /// flew (27c-4). An airborne actor keeps its authored footprint and its vision radius but
+        /// stops lighting the footprint cells: the ground under it is no longer covered.
+        /// </summary>
+        public bool Airborne;
     }
 
     /// <summary>
@@ -95,6 +101,23 @@ namespace Game
             info.FootprintX = Math.Max(0, footprintX);
             info.FootprintZ = Math.Max(0, footprintZ);
             EnsurePlayer(player);
+        }
+
+        /// <summary>
+        /// Marks an actor as up in the air or back on the ground (27c-4's fog piece). Nothing else
+        /// changes: the authored footprint stays stored, so landing lights the same cells again on
+        /// the next tick without the sheet repeating `my Footprint`.
+        /// </summary>
+        public void SetAirborne(object actor, bool airborne)
+        {
+            if (_actors.TryGetValue(actor, out FogActor info))
+                info.Airborne = airborne;
+        }
+
+        /// <summary>Whether that actor is currently airborne, as the grid records it.</summary>
+        public bool IsAirborne(object actor)
+        {
+            return _actors.TryGetValue(actor, out FogActor info) && info.Airborne;
         }
 
         /// <summary>Drops one actor from the visibility map.</summary>
@@ -286,7 +309,9 @@ namespace Game
                         continue;
                     if (info.Radius > 0)
                         AddCircle(current, info.X, info.Z, info.Radius);
-                    if (info.FootprintX > 0 || info.FootprintZ > 0)
+                    // A lifted or flying actor is over the ground, not on it, so its footprint lights
+                    // nothing (27c-4). A unit's vision circle still works, as Flax's did.
+                    if (!info.Airborne && (info.FootprintX > 0 || info.FootprintZ > 0))
                         AddRectangle(current, info.X, info.Z, info.FootprintX, info.FootprintZ);
                 }
                 foreach ((int X, int Z) cell in _manual[player])

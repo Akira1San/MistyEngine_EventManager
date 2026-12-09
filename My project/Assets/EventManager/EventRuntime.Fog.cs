@@ -73,6 +73,10 @@ public partial class EventRuntime
             : 0;
         Fog.SetActor(actor, player, actor.transform.position.x, actor.transform.position.z,
             radius, footprint, footprint);
+        // A building that is up — `lift off`, or `fly to … at …` — stops lighting the ground under
+        // it, and lights it again the tick after it lands (27c-4's fog piece). The check is a poll,
+        // so all three moments come right with no per-verb bookkeeping.
+        Fog.SetAirborne(actor, IsLifted(actor) || Altitude.Of(variables, actor) > 0);
     }
 
     /// <summary>

@@ -1643,6 +1643,30 @@ public static class Program
                 TriggerKind.Selected);
 
 
+        // ---- 27c-4's fog piece: a building that is up lights no ground ----
+        var airFog = new FogOfWarManager();
+        var airBuilding = new object();
+        var airRuntime = new EventRuntime(new NullEventWorld());
+        airFog.SetActor(airBuilding, 0, 0, 0, 0, 2, 2);
+        airFog.Tick(airRuntime);
+        Check("a landed building lights its footprint",
+            airFog.StateAt(0, 0, 0) == FogState.Visible && !airFog.IsAirborne(airBuilding));
+        airFog.SetAirborne(airBuilding, true);
+        airFog.Tick(airRuntime);
+        Check("a lifted building stops lighting the ground under it",
+            airFog.StateAt(0, 0, 0) == FogState.Explored && airFog.IsAirborne(airBuilding));
+        airFog.SetAirborne(airBuilding, false);
+        airFog.Tick(airRuntime);
+        Check("landing lights the same cells again without re-reading the footprint",
+            airFog.StateAt(0, 0, 0) == FogState.Visible && !airFog.IsAirborne(airBuilding));
+        var airUnit = new object();
+        airFog.SetActor(airUnit, 0, 50, 50, 2);
+        airFog.SetAirborne(airUnit, true);
+        airFog.Tick(airRuntime);
+        Check("an airborne unit keeps its vision circle",
+            airFog.StateAt(0, 50, 50) == FogState.Visible);
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
