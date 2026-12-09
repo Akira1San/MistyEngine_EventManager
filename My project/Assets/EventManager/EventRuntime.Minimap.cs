@@ -55,6 +55,11 @@ public partial class EventRuntime
         public int[] CellTint = new int[0];
         public readonly List<GameObject> Dots = new List<GameObject>();
         public readonly List<Renderer> DotRenderers = new List<Renderer>();
+        /// <summary>The dot template, found once and kept — it is the same actor every update.</summary>
+        public GameObject DotTemplate;
+        /// <summary>True once a dot template was looked for and not found, so the warning is not
+        /// repeated and the lookup is not redone each update.</summary>
+        public bool DotTemplateMissing;
     }
 
     private MinimapView minimapView;
@@ -213,16 +218,20 @@ public partial class EventRuntime
         if (frame == null || minimapView == null)
             return;
 
-        GameObject template = GameObject.Find(MinimapDotTemplateName);
-        if (template == null)
+        if (minimapView.DotTemplate == null && !minimapView.DotTemplateMissing)
         {
-            if (warnedActions.Add("minimap-dot:" + MinimapDotTemplateName))
-                Debug.Log("EventRuntime: the minimap needs an actor called \"" + MinimapDotTemplateName +
-                          "\" to mark units — one small quad it clones per unit.");
-            minimapView.Dots.Clear();
-            minimapView.DotRenderers.Clear();
-            return;
+            minimapView.DotTemplate = GameObject.Find(MinimapDotTemplateName);
+            if (minimapView.DotTemplate == null)
+            {
+                minimapView.DotTemplateMissing = true;
+                if (warnedActions.Add("minimap-dot:" + MinimapDotTemplateName))
+                    Debug.Log("EventRuntime: the minimap needs an actor called \"" + MinimapDotTemplateName +
+                              "\" to mark units — one small quad it clones per unit.");
+            }
         }
+        GameObject template = minimapView.DotTemplate;
+        if (template == null)
+            return;
 
         if (!template.activeSelf)
             template.SetActive(true);
@@ -248,14 +257,11 @@ public partial class EventRuntime
                 minimapView.DotRenderers.Add(renderer);
             }
 
+            // The unit's own world point: the snapshot dropped every unit outside the extent, and
+            // the panel is centred on that same point, so no panel mapping is needed here.
             MinimapUnit unit = frame.Units[i];
-            Minimap.WorldToPanel(unit.X, unit.Z, frame.CenterX, frame.CenterZ, frame.PanelSize,
-                frame.Extent, out double panelX, out double panelY);
-            Minimap.PanelToWorld(panelX, panelY, frame.CenterX, frame.CenterZ,
-                minimapView.Side, frame.Extent, out double worldX, out double worldZ);
-
             GameObject dot = minimapView.Dots[i];
-            dot.transform.position = new Vector3((float)worldX, origin.y, (float)worldZ);
+            dot.transform.position = new Vector3((float)unit.X, origin.y, (float)unit.Z);
             if (unit.Selected)
                 dot.transform.localScale = new Vector3(dotSize * 1.6f, templateScale.y, dotSize * 1.6f);
             else if (Math.Abs(dot.transform.localScale.x - dotSize) > 0.0001f)
