@@ -1,0 +1,79 @@
+# GridTest.events (Task 59d Play acceptance + Part C click-move) — 2-D inventory block.
+#
+# Attach to an always-active root actor (the scene's Driver). Scene contract:
+# GridPanel (active) containing InventoryGridSlot1..8 buttons (Button + Text), plus Text
+# labels GridItemName + GridItemDesc. Slots 9/10 blocks are included for when the second
+# row is authored; wiring skips actors that do not exist yet.
+#
+# Click-then-click moving (Part C): click a filled slot to inspect + hold it, then click a
+# destination cell (blank cells answer while holding) to move it there; a blocked move
+# warns once and keeps holding. One block per slot with if/otherwise on `my HeldCell`
+# (Flax authors two gated triggers per slot; the single-block form is equivalent here and
+# cannot hold-then-move in the same click).
+# `print` lines are literal diagnostics; clicked values show on the GridItem* labels.
+
+when scene starts
+  print "GridTest: starting"
+  add Crate to my inventory
+  add Sword to my inventory
+  print "GridTest: crate and sword placed"
+
+when slot 1 of grid InventoryGrid is clicked
+  print "GridTest: slot 1 clicked"
+  if my HeldCell is greater than 0
+    move held item to slot 1
+    print "GridTest: moved to slot 1 (or refused above)"
+  otherwise
+    set text of GridItemName to my ClickedSlot
+    set text of GridItemDesc to description of my ClickedSlot
+    hold inventory slot 1
+
+when slot 2 of grid InventoryGrid is clicked
+  print "GridTest: slot 2 clicked"
+  if my HeldCell is greater than 0
+    move held item to slot 2
+    print "GridTest: moved to slot 2 (or refused above)"
+  otherwise
+    set text of GridItemName to my ClickedSlot
+    set text of GridItemDesc to description of my ClickedSlot
+    hold inventory slot 2
+
+when slot 3 of grid InventoryGrid is clicked
+  print "GridTest: slot 3 clicked"
+  if my HeldCell is greater than 0
+    move held item to slot 3
+    print "GridTest: moved to slot 3 (or refused above)"
+  otherwise
+    set text of GridItemName to my ClickedSlot
+    set text of GridItemDesc to description of my ClickedSlot
+    hold inventory slot 3
+
+when slot 5 of grid InventoryGrid is clicked
+  print "GridTest: slot 5 clicked"
+  if my HeldCell is greater than 0
+    move held item to slot 5
+    print "GridTest: moved to slot 5 (or refused above)"
+  otherwise
+    set text of GridItemName to my ClickedSlot
+    set text of GridItemDesc to description of my ClickedSlot
+    hold inventory slot 5
+
+when slot 9 of grid InventoryGrid is clicked
+  print "GridTest: slot 9 clicked"
+  if my HeldCell is greater than 0
+    move held item to slot 9
+    print "GridTest: moved to slot 9 (or refused above)"
+  otherwise
+    set text of GridItemName to my ClickedSlot
+    set text of GridItemDesc to description of my ClickedSlot
+    hold inventory slot 9
+
+when slot 10 of grid InventoryGrid is clicked
+  print "GridTest: slot 10 clicked"
+  if my HeldCell is greater than 0
+    move held item to slot 10
+    print "GridTest: moved to slot 10 (or refused above)"
+  otherwise
+    set text of GridItemName to my ClickedSlot
+    set text of GridItemDesc to description of my ClickedSlot
+    hold inventory slot 10

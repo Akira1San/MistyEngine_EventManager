@@ -729,14 +729,17 @@ public partial class EventRuntime
             button.onClick.AddListener(delegate
             {
                 // An empty slot answers no click (Flax's CellClickMatches), so the body can trust
-                // `my ClickedSlot` to be a real item. On the 2-D block any covered cell answers
-                // its item; on the flat list the painted stack text decides, as before.
+                // `my ClickedSlot` to be a real item — with one exception: on the authored 2-D
+                // block a BLANK cell answers while an item is held, because the blank cell is
+                // where a click-then-click move lands (Flax's CellsAuthored rule, Part C). The
+                // flat list keeps the strict rule. `my ClickedSlot` then reads empty.
                 Inventory bag = InventoryOf(sheet.Actor);
                 if (bag == null)
                     return;
                 if (twoD)
                 {
-                    if (bag.GridModel == null || bag.GridModel.ItemAt(slot - 1) == null)
+                    bool holding = heldCells.TryGetValue(sheet.Actor, out int heldSlot) && heldSlot > 0;
+                    if (bag.GridModel == null || (bag.GridModel.ItemAt(slot - 1) == null && !holding))
                         return;
                 }
                 else if (string.IsNullOrEmpty(bag.SlotText(slot)))
@@ -4865,10 +4868,15 @@ public partial class EventRuntime
         }
     }
 
-    /// <summary>Paints the 2-D inventory block (Task 59d): the item's name (with its stack
-    /// count) on its top-left cell, covered cells blank. Dimming covered cells is Part C; a
-    /// block with no authored slots is skipped. The flat `fill grid` painter above is the
-    /// older one-cell-per-stack list and is untouched — two blocks, one owner each.</summary>
+    /// <summary>Paints the 2-D inventory block (Task 59d, dimming Task 59c-Part C): the item's
+    /// name (with its stack count) on its top-left cell, covered cells blank and their slot
+    /// image dimmed grey (Flax tints the covered slots the same dimmed picture), every other
+    /// cell back to normal. A block with no authored slots is skipped. The flat `fill grid`
+    /// painter above is the older one-cell-per-stack list and is untouched — two blocks, one
+    /// owner each.</summary>
+    private static readonly Color CoveredCellColor = new Color(0.45f, 0.45f, 0.45f, 1f);
+    private static readonly Color NormalCellColor = new Color(1f, 1f, 1f, 1f);
+
     private void PaintGrid2D(Inventory bag)
     {
         if (bag == null || bag.GridModel == null)
@@ -4883,11 +4891,19 @@ public partial class EventRuntime
             if (go == null)
                 continue;
             Text label = go.GetComponentInChildren<Text>();
-            if (label == null)
-                continue;
-            GridItem item = grid.ItemAt(slot - 1);
-            bool topLeft = item != null && item.Y * grid.Width + item.X == slot - 1;
-            label.text = topLeft ? DisplayGridItem(item) : "";
+            if (label != null)
+            {
+                GridItem item = grid.ItemAt(slot - 1);
+                bool topLeft = item != null && item.Y * grid.Width + item.X == slot - 1;
+                label.text = topLeft ? DisplayGridItem(item) : "";
+            }
+            Image image = go.GetComponent<Image>();
+            if (image != null)
+            {
+                GridItem covering = grid.ItemAt(slot - 1);
+                bool covered = covering != null && covering.Y * grid.Width + covering.X != slot - 1;
+                image.color = covered ? CoveredCellColor : NormalCellColor;
+            }
         }
     }
 
