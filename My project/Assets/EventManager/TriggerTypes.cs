@@ -127,6 +127,16 @@ public enum TriggerKind
     /// instantiated a clone and registered it, carrying the template name as `name` and the clone
     /// in `Other`. Appended last so no saved enum value moves.</summary>
     BuildingPlaced,
+    /// <summary>`when me gets equipped` — this item was just worn (F9 remainder, Phase 6 Part F):
+    /// pushed only to sheets using this item's source, with the wearer as `me`, so the item's own
+    /// sheet can apply its stats. Appended last so no saved enum value moves.</summary>
+    Equipped,
+    /// <summary>`when me gets unequipped` — this item came off (displaced by another item, or
+    /// dropped while worn), wearer still `me`.</summary>
+    Unequipped,
+    /// <summary>`when me gets dropped` — this item left the bag (or the wearer) for the ground;
+    /// `me` is the item's own actor again. Flax's default for any other `gets &lt;word&gt;`.</summary>
+    Dropped,
 }
 
 public class TriggerDescriptor
@@ -191,6 +201,9 @@ public class PushSignal
     /// is what `when Barracks construction completes` names. The actor itself is the clone, whose
     /// scene name carries a suffix, so the template lives here.</summary>
     public string Material = "";
+    /// <summary>For equip edges (F9 remainder): the wearer `me` becomes in the item sheet's body,
+    /// while the sheet itself still belongs to the item's actor. Null for ordinary pushes.</summary>
+    public object MeOverride;
 }
 
 public class PendingRun

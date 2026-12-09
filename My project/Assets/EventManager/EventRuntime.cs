@@ -1851,7 +1851,14 @@ public partial class EventRuntime
                 case TriggerKind.AnimHits:
                     fired = PollAnimHits(sheet, i, trigger);
                     break;
-                case TriggerKind.Clicked:
+            case TriggerKind.Equipped:
+            case TriggerKind.Unequipped:
+            case TriggerKind.Dropped:
+                // Item-sheet edges (F9 remainder): routed only to sheets using this item's
+                // source (see RaiseEquipEdge), so the push itself is the match. Trigger
+                // conditions still evaluate below, with the wearer as `me`.
+                break;
+            case TriggerKind.Clicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickMatches(sheet, trigger.RequireName);
                     break;
                 case TriggerKind.RightClicked:
@@ -2392,7 +2399,7 @@ public partial class EventRuntime
         }
         var context = new EventContext
         {
-            Me = sheet.Actor,
+            Me = signal.MeOverride as GameObject ?? sheet.Actor,
             Other = signal.Other,
             Runtime = this,
             Sheet = sheet,
@@ -2597,7 +2604,7 @@ public partial class EventRuntime
         }
         var context = new EventContext
         {
-            Me = sheet.Actor,
+            Me = (signal != null ? signal.MeOverride as GameObject : null) ?? sheet.Actor,
             Other = signal != null ? signal.Other : null,
             Runtime = this,
             Sheet = sheet,
@@ -2764,6 +2771,7 @@ public partial class EventRuntime
                     : DisplaceSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
                 if (slotVariable.Length > 0)
                     SetEquippedSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
+                RaiseEquipEdge(equip.Thing, context.Me, TriggerKind.Equipped);
                 NotifyBagChanged(context.Me);
                 Debug.Log("EventRuntime: equip " + equip.Thing + " on " + context.Me.name +
                           (displaced.Length > 0 ? " (back to bag: " + displaced + ")" : ""));
@@ -2775,10 +2783,22 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
-                // `drop` unequips first (Flax): a worn item dropped leaves its slot empty.
-                ClearEquippedSlot(context.Sheet.Variables, context.Me, drop.Thing);
-                TakeBagItem(context.Me, drop.Thing);
-                NotifyBagChanged(context.Me);
+                // `drop` unequips first if worn (Flax): `gets unequipped` runs with the wearer
+                // as `me`, the bag copy leaves if there is one, then `gets dropped` runs on the
+                // item's own sheet with the item as `me` again.
+                bool worn = IsEquipped(context.Sheet.Variables, context.Me, drop.Thing);
+                if (worn || bag.Has(drop.Thing))
+                {
+                    if (worn)
+                    {
+                        ClearEquippedSlot(context.Sheet.Variables, context.Me, drop.Thing);
+                        RaiseEquipEdge(drop.Thing, context.Me, TriggerKind.Unequipped);
+                    }
+                    if (bag.Has(drop.Thing))
+                        TakeBagItem(context.Me, drop.Thing);
+                    NotifyBagChanged(context.Me);
+                    RaiseEquipEdge(drop.Thing, null, TriggerKind.Dropped);
+                }
             }
             return false;
         }
@@ -4690,7 +4710,39 @@ public partial class EventRuntime
         if (variables != null)
             variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
         BagAdd(wearer, variables, previous);
+        RaiseEquipEdge(previous, wearer, TriggerKind.Unequipped);
         return previous;
+    }
+
+    /// <summary>True while <paramref name="wearer"/> wears <paramref name="thing"/> in its slot.</summary>
+    private bool IsEquipped(EventVariables variables, GameObject wearer, string thing)
+    {
+        string slotVariable = SlotOf(variables, thing);
+        return slotVariable.Length > 0 &&
+               string.Equals(EquippedInSlot(variables, wearer, slotVariable), thing,
+                   StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Queues an item-sheet edge (F9 remainder) on every sheet using this item's
+    /// source — the sheets whose `when me gets equipped` (or unequipped/dropped) block is the
+    /// item's own behaviour. `wearerOverride` becomes `me` in that body; null keeps the item
+    /// sheet's own actor (dropped).</summary>
+    private void RaiseEquipEdge(string thing, GameObject wearerOverride, TriggerKind kind)
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance target = Sheets[s];
+            if (!Alive(target) || target.PushQueue == null)
+                continue;
+            if (!string.Equals(target.Source, thing, StringComparison.OrdinalIgnoreCase))
+                continue;
+            target.PushQueue.Enqueue(new PushSignal
+            {
+                Kind = kind,
+                Name = thing,
+                MeOverride = wearerOverride,
+            });
+        }
     }
 
     /// <summary>The money pool's name (Part D): `my Credits` unless the project sets the

@@ -101,6 +101,17 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "me") && Is(words, 1, "appears"))
             return new TriggerDescriptor { Kind = TriggerKind.Appears };
 
+        // `when me gets equipped` / `gets unequipped` / `gets dropped` — item-sheet edges
+        // (F9 remainder; Flax's shape: any other `gets <word>` reads as Dropped).
+        if (baseEnd >= 3 && Is(words, 1, "gets"))
+        {
+            if (Is(words, 2, "equipped"))
+                return new TriggerDescriptor { Kind = TriggerKind.Equipped };
+            if (Is(words, 2, "unequipped"))
+                return new TriggerDescriptor { Kind = TriggerKind.Unequipped };
+            return new TriggerDescriptor { Kind = TriggerKind.Dropped };
+        }
+
         // ---- RTS selection (13.7a) ----
         // `when selection changes` — checked before the generic `<var> changes` shape below, or
         // "selection" would be watched as a variable that nothing ever writes.

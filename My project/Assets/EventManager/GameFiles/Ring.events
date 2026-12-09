@@ -1,0 +1,19 @@
+# Ring.events (F9 demo item sheet) — attach to an actor NAMED "Ring" with EventFile empty
+# (its Source is then "Ring", which is what `equip Ring` raises edges on).
+#
+# `when me gets equipped` runs with the WEARER as `me` (MeOverride), so the stat lines below
+# are the Flax pattern: the item's own sheet pushes its stats onto the wearer.
+# Port caveat: variable stores are per-sheet here (Flax has one shared store), so the Damage
+# writes land in this sheet's store and the wearer's sheet cannot read them back yet — the
+# prints are today's proof of routing; the writes become visible if stores are ever shared.
+
+when me gets equipped
+  print "RingGear: equipped"
+  set my Damage to my Damage + 3
+
+when me gets unequipped
+  print "RingGear: unequipped"
+  set my Damage to my Damage - 3
+
+when me gets dropped
+  print "RingGear: dropped"
