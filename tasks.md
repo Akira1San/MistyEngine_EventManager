@@ -970,6 +970,8 @@ The StarCraft right click, as a table rather than rules scattered through the ru
 
 **13.7d — Production / Research** (buildings; `place` / `train` / `research`; construction progress; production and research queues; the production triggers).
 
+**Source:** [Runtime/ConstructionManager.cs](../New/EventManager/EventManager/Source/Game/Runtime/ConstructionManager.cs), [Runtime/ProductionManager.cs](../New/EventManager/EventManager/Source/Game/Runtime/ProductionManager.cs), [Runtime/ResearchManager.cs](../New/EventManager/EventManager/Source/Game/Runtime/ResearchManager.cs), [GameFiles/Upgrades.events](../New/EventManager/EventManager/Source/Game/GameFiles/Upgrades.events), [Bridge/FlaxActions/FlaxActions.Placement.cs](../New/EventManager/EventManager/Source/Game/Bridge/FlaxActions/FlaxActions.Placement.cs). The per-player tech level this task writes is Task 38g; the words `cast` and `put … on cooldown` are Tasks 38e and 38d.
+
 **Status: SLICES 1–2 DONE (verified headlessly).** What runs: the three build statements (`set build progress to <n>`, `add <n> to build progress`, `set build time … to <n> seconds`, each with an optional `of <building>`); `place <building> at <target|Mouse> [on grid [by <n>]]` with the cell grid and footprints; `train <unit> at <building>` with the per-building queue, its cap and its tick; and the four edges `when construction completes` (named or bare), `when <building> starts producing|training <unit>`, `when <building> finishes training <unit>`, `when production queue is empty`; `cancel build [<building>]` / `cancel training <unit> [at <building>]`; and the research half — `research "<name>" [at <building>]`, `cancel research "<name>" [at <building>]` with the refund, the per-building research queue and its tick, the `Player2 <Upgrade>` level globals and the start / finish / empty edges. Not started: the terrain gate and the construction animation. Two items in the old task text belong elsewhere: `lift off` / `land` / `fly to … at …` are 27c-4 (this task only takes the production-pause half it exposes), and `me is airborne` already exists from the jump work.
 
 Split into three:
@@ -1490,8 +1492,24 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 
 ### 38. Combat (split into sub-tasks)
 
+**Source of truth.** These sub-tasks are ports of the Flax runtime files linked in each part. Re-read the linked file before writing any part — the words, the rules and the data-file shapes come from it, not from this list:
+
+| Area | Flax source |
+|---|---|
+| Damage, aim, typed hits | [Runtime/CombatHit.cs](../New/EventManager/EventManager/Source/Game/Runtime/CombatHit.cs), [Runtime/DamageTypes.cs](../New/EventManager/EventManager/Source/Game/Runtime/DamageTypes.cs), [Runtime/Targeting.cs](../New/EventManager/EventManager/Source/Game/Runtime/Targeting.cs), [Runtime/DamageNumbers.cs](../New/EventManager/EventManager/Source/Game/Runtime/DamageNumbers.cs) |
+| Buffs & debuffs | [Runtime/Buffs.cs](../New/EventManager/EventManager/Source/Game/Runtime/Buffs.cs) |
+| Cooldowns | [Runtime/Cooldowns.cs](../New/EventManager/EventManager/Source/Game/Runtime/Cooldowns.cs) |
+| Spells & cast | [Runtime/Spells.cs](../New/EventManager/EventManager/Source/Game/Runtime/Spells.cs), [Runtime/SpellCasting.cs](../New/EventManager/EventManager/Source/Game/Runtime/SpellCasting.cs), [Bridge/FlaxActions/FlaxActions.Spells.cs](../New/EventManager/EventManager/Source/Game/Bridge/FlaxActions/FlaxActions.Spells.cs), [GameFiles/SpellData.events](../New/EventManager/EventManager/Source/Game/GameFiles/SpellData.events) |
+| Per-player tech | [Runtime/Tech.cs](../New/EventManager/EventManager/Source/Game/Runtime/Tech.cs), [Runtime/Weapons.cs](../New/EventManager/EventManager/Source/Game/Runtime/Weapons.cs) |
+| Skills | [Runtime/SkillData.cs](../New/EventManager/EventManager/Source/Game/Runtime/SkillData.cs), [Runtime/SkillTree.cs](../New/EventManager/EventManager/Source/Game/Runtime/SkillTree.cs), [Runtime/SkillEffects.cs](../New/EventManager/EventManager/Source/Game/Runtime/SkillEffects.cs), [GameFiles/SkillTree.events](../New/EventManager/EventManager/Source/Game/GameFiles/SkillTree.events) |
+| Research | [Runtime/ResearchManager.cs](../New/EventManager/EventManager/Source/Game/Runtime/ResearchManager.cs), [GameFiles/Upgrades.events](../New/EventManager/EventManager/Source/Game/GameFiles/Upgrades.events) |
+| Words, triggers, conditions | [Runtime/ActionWords.cs](../New/EventManager/EventManager/Source/Game/Runtime/ActionWords.cs), [Runtime/Triggers.cs](../New/EventManager/EventManager/Source/Game/Runtime/Triggers.cs), [Runtime/Conditions.cs](../New/EventManager/EventManager/Source/Game/Runtime/Conditions.cs) |
+
+The word list the port already ships (`Parser/WordRegistry.cs`) was copied from the source, so its rows for `add buff`, `cast`, `put … on cooldown`, `spend skill point`, `reset skills` and the skill / cooldown / buff / tech values already describe the intended behaviour. They are promises the runtime does not keep yet: implement to those rows and do not rewrite them. Anything in an older version of this list that the source does not have (for example a `has buff` condition) is not a task — the source has no such word.
+
 **38a — Damage & aim**: `damage <target> by <n> [<type>]`, `damage area around <spot> by <n> [for radius <r>]`, `aim "<ability>" [at <thing>]` / `cancel aim`, `when aim picks`, `when <thing> health low`.
 - Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (AimPicked/HealthLow).
+- Source: [Runtime/CombatHit.cs](../New/EventManager/EventManager/Source/Game/Runtime/CombatHit.cs) (the typed hit), [Runtime/Targeting.cs](../New/EventManager/EventManager/Source/Game/Runtime/Targeting.cs) (`aim` / `cancel aim` / `when my aim picks`), [Runtime/DamageTypes.cs](../New/EventManager/EventManager/Source/Game/Runtime/DamageTypes.cs) (resistances).
 
 **38b — Weapons, ammo & reload**
 
@@ -1508,7 +1526,7 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 
 **Notes / deviations**
 - **Metres, not centimetres.** `Speed`, `Knockback`, `Blast` and `spawn … offset` all use the port's units: pistol bullet 4 m/s, shotgun 3.6, uzi 4.6, rocket 1.8, rocket blast 3.2 m, grenade 4 m, knockback ~1 m. A ported TK sheet's `offset 30` must become `offset 0.3`. Damage/rate/spread/reload/ammo are unitless and copied from Flax unchanged.
-- **No per-player tech.** Flax layered `base × Player<N><Weapon><Field>BonusMultiplier + <Field>` on every numeric field (`Tech.Scale`); the port has no `Tech` system, so `ForActor` returns the shared numbers. `Player2 PistolDamage` does nothing yet.
+- **No per-player tech on weapons yet.** Flax layered `base × Player<N><Weapon><Field>BonusMultiplier + <Field>` on every numeric field (`Tech.Scale`); the port has `Tech.cs` since 13.7d (levels only) but `Weapons.ForActor` still returns the shared numbers, so `Player2 PistolDamage` does nothing. Task 38g closes this.
 - **Bullet templates must exist in the scene.** `spawn Bullet` clones a scene object named after the held weapon's bullet type — `Bullet` (Pistol), `ShotgunPellet`, `UziBullet`, `Rocket`, `Grenade` — found with `GameObject.Find`, so the template has to be active and placed away from the action. Only `Bullet` exists (`Main.scene`); the other four need authoring before those weapons visibly fire. A missing template logs once (`spawn template not found`), not per frame.
 - **No wall impact yet.** Flax's `TK_Bullet.events` reacts with `when me touches wall`; the port has the polled `me is touching <thing>` condition but no `touches` trigger, so bullet sheets can stop at a named actor only. Adding `TriggerKind.Touches` is the follow-on.
 - **Per-sheet variable stores.** The port keeps one `EventVariables` per sheet, so stamped bullet variables (`BulletSpeed`, `Life`/`TimeLeft`, `damage`, `knockback`, `blast`, `Bounce`/`Explosive`/`Pierce`, `fromSpread`, `shooter`) are written into the clone's own store via `SheetFor(clone)`; a clone without a sheet falls back to the shooter's store.
@@ -1522,35 +1540,143 @@ Split into four; 32c-1 is safe, the rest depend on UI listeners or approximation
 
 **Acceptance** (actor with `EventSheet` `EventFile = WeaponTest`, plus a `Bullet` template in the scene): `1`/`2`/`3` → `weapon: Pistol`/`Shotgun`/`Flamer`; `4` while holding the pistol → `still holding the pistol`; `R` → `reloading…` then `reload complete` after the weapon's reload time; `Space` → a clone at 0.6 m with `my BulletSpeed`/`my damage` stamped and one round spent (`ammo my Weapon` down by 1), silent while `reloading` or empty; every 2 s on an empty weapon → `out of ammo - press R`. Shotgun entry fires six pellets across 12°; a data-only `Flamer` resolves from `WeaponData.events`.
 
-**38c — Buffs & debuffs**: `add buff "<name>" [for <s>]`, `remove buff "<name>"`, `when buff starts` / `when buff ends`; condition `has buff "<name>"`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (BuffStarts/BuffEnds).
+**38c — Buffs & debuffs** (Flax Task 27 Part C)
 
-**38d — Cooldowns**: `put "<name>" on cooldown [for <s>]`, `when "<name>" is ready`; condition `cooldown ready`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs` (CooldownReady), `TriggerTypes.cs` (CooldownReady).
+**Status: NOT PORTED — parser stub only.** `Parser/SystemStubs.cs` declares `static class Buffs { TimeLeftName }`, so a sheet that says `my "stim" time left` compiles and reads nothing. That stub also builds the **wrong** name (`buff time left stim`); the source builds `buff stim time left` (`Buffs.TimeLeftPrefix` + name + `Buffs.TimeLeftSuffix`). Delete the stub and write the real class in the same change, or the parser and the reader disagree.
 
-**38e — Spells & cast**: `cast "<spell>" [at <thing>]`, `when cast fails "<spell>"` (mana/cooldown/purse gating).
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs` (CastFailed).
+What the source does (read `Runtime/Buffs.cs` before writing this):
+- `BuffRule` — `Refresh` (default; the running copy takes the newest numbers on a fresh timer and no start is reported), `Stack` (a second copy runs alongside, so its modifiers add up), `Ignore` (refused while one is running; `Add` returns false).
+- `BuffInstance` — name, `Duration`, `Remaining`, `Permanent` (a skill passive: infinite, only `remove buff` / `reset skills` ends it), rule, source actor (handed to `when buff … starts` as `other`), and a list of `BuffModifier` (`Stat` + `Amount` or `Multiplier`; `HasAmount` / `HasMultiplier` say which).
+- `Buffs.DefaultDuration` = 8 s when a line gives no duration; a non-positive duration falls back to it.
+- **The manager owns the aggregate.** The first buff on a stat records the actor's current value as the base and writes it as `my Base<Stat>`; a sheet's own `Base<Stat>` is saved and put back at the end. Every change rewrites the stat as `base × Π multipliers + Σ amounts`, and when the last buff on that stat ends the base is written back, `Base<Stat>` is dropped (or the sheet's own restored), and a stat the actor never had is removed again. Health stats are canonicalised through `HealthManager.TryStat`, so `my Max Health` and `my MaxHealth` are one stat. A sheet that never adds a buff stores nothing and keeps hand-writing its stats.
+- `Tick(dt)` returns the `(actor, name, source)` ends so the runtime can raise `when buff … ends` **before** its push drain — the event runs in the tick the timer ran out. `Clear(actor)` on death/despawn; `Reset` on a scene restart.
+- Read-backs: `IsActive` / `CountOf` / `TimeLeft` (the longest remaining copy) / `ActiveNames` / `ActiveActors`.
+- `my "<name>" time left` is one variable the parser builds (`Buffs.TimeLeftName`) and `EventContext.ReadMy` answers from the manager before ordinary locals.
+
+Words (source `ActionWords.AddBuff` / `RemoveBuff`, rows already in `WordRegistry.cs`):
+| Line | Shape |
+|---|---|
+| `add buff "<name>" [to <target>] for <n> seconds [refresh\|stack\|ignore]` | the duration is required (a missing `for <n> seconds` is a parse error, not a default); target defaults to `me` |
+| `… adding <n> to my <stat>` | an amount modifier; `<n>` may be an expression |
+| `… multiplying my <stat> by <n>` | a multiplier modifier |
+| `remove buff "<name>" [from <target>]` | ends every copy and puts the stats back |
+
+Clauses chain with `and`. `BuffCommands.ExecuteAdd` / `ExecuteRemove` resolve the target (`me` / `other` / a named actor), evaluate the modifiers, apply the rule, and raise `BuffStarts` only when a fresh copy began (a refresh does not re-fire) or `BuffEnds` on a removal.
+
+Triggers: `when buff "<name>" starts` / `when buff "<name>" ends`, pushed to the **buffed** actor's sheet with the buff name matched and the applier in `other`. There is **no** `has buff` condition in the source — do not add one. `Buffs.IsActive` is the manager's answer if a condition is ever wanted.
+
+Misty deviation: globals and locals live per sheet (`SheetInstance.Variables`), so the manager must write through the buffed actor's own store (`VariablesFor`, as 13.7d research does) — Flax had one store for the whole game.
+
+- Files: new `Buffs.cs` (manager + `BuffCommands`), delete the stub from `Parser/SystemStubs.cs`, `EventRuntime.cs` (`Buffs` field, tick position next to the other timers, `ReadMy` for the time-left name), `Actions.cs` (`AddBuff` / `RemoveBuff` verbs and their two parse shapes — the parser already routes `add buff` / `remove buff` to a raw action), `TriggerTypes.cs` / `Triggers.cs` (`BuffStarts`, `BuffEnds`), `GameFiles/BuffTest.events`.
+- Acceptance (`BuffTest.events`): press a key → `add buff "stim" to me for 8 seconds adding 40 to my Speed`; print shows `my Speed` at base + 40 and `my BaseSpeed` at the base; a second press under `refresh` restarts the timer without a second start print; `multiplying my Speed by 1.5 and adding 10 to my Speed` gives `base × 1.5 + 10`; when the timer runs out `my Speed` is back and `my BaseSpeed` is gone; `when buff "stim" ends` prints once.
+
+---
+
+**38d — Cooldowns** (Flax Task 27 Part E)
+
+**Status: PARTLY THERE.** `Parser/Cooldowns.cs` is already copied verbatim and the runtime uses it for weapon reload (`EventRuntime.Timers`, `Cooldowns.ReloadTimer`, `Completion`). What is missing is the two words and the trigger, plus the spell's own timer entry (38e).
+
+What the source does (`Runtime/Cooldowns.cs`):
+- Seconds remaining per actor per name, names case-insensitive, so two abilities on one sheet and one ability on two units cool down independently.
+- `Start(actor, name, seconds)` refreshes rather than stacks; `seconds <= 0` clears the timer instead and counts one completion, so `for 0 seconds` reads ready at once.
+- `Ready` = `Remaining <= 0`; `Remaining`, `Count`, `Forget(actor, name)`, `Clear(actor)` on death, `Reset()` per session.
+- `Tick(dt)` walks every timer once and drops the expired ones.
+- `Completion(actor, name)` counts expiries, which is what makes `when "<name>" is ready` a **one-shot edge**: the sheet compares the count with the last one it saw, the same rule the old weapon clock used for `when reload completes`. A bare `Ready` poll would fire every tick.
+- `DisplaySeconds(remaining)` = whole seconds rounded up, for a label only; gates and progress binds keep the exact number. `IsReadout(variable)` says whether a bind's text is a countdown, so only that text is rounded.
+
+Words:
+| Line | Kind | Shape |
+|---|---|---|
+| `put "<name>" on cooldown for <n> [seconds]` | action | `ActionWords` `put` case; the name is quoted so a two-word timer stays one name; duration clamped at 0 |
+| `my "<name>" is ready` / `is not ready` | condition | `ConditionKind.CooldownReady` with `Negated`, checked **before** the generic `<var> is <value>` shape so the quoted name is never a variable |
+| `my "<name>" cooldown` | value | the parser joins it to `cooldown <name>`; `ReadMy` answers live seconds |
+| `when "<name>" is ready` / `when my "<name>" is ready` | trigger | the expiry edge from `Completion`; sits before the generic `is <value>` triggers |
+| `my <Spell>Cooldown` | value | a spell's own timer, without the quotes (`IsReadout` also rounds it) |
+
+Misty notes: `put … on cooldown` needs a body — run it on the global sheet and warn once, as Flax did. The tick already exists; keep the one-second hitch clamp the other timers use, so a long pause cannot drain every ability at once. The old `when every 1 seconds` polling keeps working (nothing is taken away).
+
+- Files: `Actions.cs` (`PutOnCooldown` + parse), `Conditions.cs` (`CooldownReady`), `TriggerTypes.cs` / `Triggers.cs`, `EventRuntime.cs` (execute + the `ReadMy` cooldown name), `GameFiles/CooldownTest.events`.
+- Acceptance (`CooldownTest.events`): a key gated on `my "stim" is ready` does its work, then `put "stim" on cooldown for 10 seconds`; `my "stim" cooldown` counts down and a second press is refused; `when "stim" is ready` prints once at the expiry (not every tick); a destroyed actor comes back ready.
+
+---
+
+**38e — Spells & cast** (Flax Task 9 E3 + Task 37 F7/F8)
+
+**Status: NOT PORTED.** `cast` parses to `ActionVerb.Cast` in the port's registry but no executor exists, and there is no spell table.
+
+Data (`Runtime/Spells.cs`, `GameFiles/SpellData.events`): a spell is a row of globals `<Spell><Field>` — `Mana` 10, `Cooldown` 1, `Damage` 10, `Blast` 0, `Element` "", `Bullet` "", `Speed` 400, `Life` 3, `Sound` "" (defaults). `SpellData.LoadData(file)` reads the file at load and on hot reload through the shared `DataTable`; `CanonicalFor` accepts a file row (any casing) or a spell that exists only as live `<Spell><Field>` globals; `TryGet` fills the stats; `KnownNames` is the help text. Load it before any `when me appears` runs, and give the port's units in metres (speed 4 m/s, blast 1.8 m) — the Flax numbers are cm.
+
+The rule (`Runtime/SpellCasting.cs`, `SpellCasting.Decide`) — five outcomes in this order, and the order matters:
+1. `UnknownSpell` — nothing defines the name.
+2. `Locked` — a skill node names this spell and the caster has not learned it (38g/39); a spell no skill names is unlocked, so a project without skills casts exactly as before.
+3. `CoolingDown` — `Cooldowns.Ready(caster, spell.Name)` is false. A refusal happens **before** the purse is touched.
+4. `NoMana` — the caster has no `my Mana` or less than `Mana`; a short purse starts **no** timer.
+5. `Cast` — the mana is already spent (bounded, through the health/pool path) and the timer already started when `Decide` returns, so asking twice in one tick spends once.
+
+The bridge (`Bridge/FlaxActions/FlaxActions.Spells.cs` `CastSpell`) only executes the verdict:
+- `UnknownSpell` → one warning that lists `SpellData.KnownNames`.
+- Any refusal → **silent on screen**; raise `when cast fails "<spell>"` on the caster's own sheet (`CastFeedback.RaiseFailed`), carrying the spell in `Name`.
+- `Cast` → play the spell's `Sound`; then, if `Bullet` is empty, raise the message `"cast <Spell>"` on the target (or the caster for a self spell) so the events decide what happens (heal, buff, teleport); otherwise clone the `Bullet` template at `me` / the target, look at an actor target, and stamp `BulletSpeed`, `Life`, `TimeLeft`, `damage` (lowercase — what `other's damage` reads), `blast`, `Element`, `Spell`, `shooter`, then attach the clone's sheet.
+
+Words: `cast "<spell>"` / `cast "<spell>" at <thing>` (quoted, so `Heal` is never mistaken for a target); `when cast fails "<name>"` (also `when my cast fails …`, with `and <condition>` as an extra condition after the name — the `and` is never part of the name); the readout `my <Spell>Cooldown`.
+
+Misty limits: the template must exist in the scene (same rule as `spawn Bullet`; a missing one warns once), sounds use the named-`AudioSource` bank (Task 17), and the mana pool must clamp through `HealthManager` (13.7f) so a heal or a spend cannot go negative.
+
+- Files: new `Spells.cs` (`SpellStats`, `SpellData`, `CastFeedback`), new `SpellCasting.cs`, `EventRuntime.cs` (`SpellCasting` wiring + the cooldown readout), `Actions.cs` (`Cast` verb + parse), `TriggerTypes.cs` / `Triggers.cs` (`CastFailed`), `EventManager.cs` (load `SpellData.events`), `GameFiles/SpellData.events`, `GameFiles/SpellTest.events`.
+- Acceptance (`SpellTest.events`): `cast "Fireball"` spends mana, plays the sound and spawns the bullet with its numbers stamped; a second press during the cooldown is refused and prints from `when cast fails "Fireball"`; `cast "Heal"` (empty `Bullet`) sends `"cast Heal"`, which the target's `when message "cast Heal" arrives` turns into `add 30 to my health`; `cast "Banana"` warns once and lists the known spells.
+
+---
 
 **38f — Loot tables**: `spawn item from "<table>" at <spot>`, `roll "<rarity>" from "<table>"` (weighted drops).
 - Files: `Actions.cs`, `EventRuntime.cs`, new `LootTable.cs`.
+- Source: [Runtime/Loot.cs](../New/EventManager/EventManager/Source/Game/Runtime/Loot.cs), [GameFiles/Loot.events](../New/EventManager/EventManager/Source/Game/GameFiles/Loot.events).
 
-**Shared files:** `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`.
+---
 
-### 39. Skills
+**38g — Per-player tech** (Flax Task 27 Part B) — **the port has no task for this, and 38b depends on it.**
 
-Split into three (the original bundled the data model, the actions and the triggers):
+**Status: PARTIAL.** `Tech.cs` exists since 13.7d and has `PlayerPrefix`, `VariableName`, `LevelOf`, `SetLevel` and both `TryReadVariableName` spellings — enough for research to raise `Player<N> <Upgrade>` and for a sheet to read it. Missing: the weapon half, so an upgrade still buffs both players' guns.
 
-#### 39a — Skill model & points
-`my skill points`, per-skill level + max, `my "<skill>" is learned` / `my "<skill>" is maxed`.
-- Files: `EventRuntime.cs` (skill store), `Conditions.cs`.
+What is missing (`Runtime/Tech.cs` + `WeaponData.Effective`):
+- `WeaponBonusName(player, weapon, field)` = `Player2 PistolDamage`; `WeaponMultiplierName(...)` = `Player2 PistolDamageBonusMultiplier`.
+- `Scale(variables, player, name, base)` = `base × multiplier + bonus`, a missing multiplier 1 and a missing bonus 0, so a player with no upgrades reads the base number.
+- `TryOverride(...)` for text and flag fields (`Player2 PistolBullet`).
+- `PlayerIndexOf(context)` — the acting unit's player: the fog entry first, then `my Player`, then 0 (the same rule the minimap and the banks use), so tech never depends on who reads it.
+- `Weapons.ForActor` applies that scope: numeric fields (`Damage`, `FireRate`, `Spread`, `Multiplier`, `Reload`, `AmmoPerShot`, `Ammo`, `Speed`, `Knockback`, `Life`, `Blast`) take the formula, `Bullet` / `Sound` / `Smoke` / `Bounce` / `Explosive` / `Pierce` take a per-player override or the base. `TryGet` stays base-only, so table reads and the unknown-weapon help do not change. `spawn Bullet` then stamps the shooter's own damage and `reload` uses the holder's reload.
+- Unit-local stats (speed, armour, range, shields) stay per unit — tech that touches them is a `set` line in the upgrade's own event, not this table.
+- Files: `Tech.cs`, `Weapons.cs`, `EventRuntime.cs` (the `ForActor` / reload call sites), `GameFiles/TechTest.events`.
+- Acceptance: give player 2 `Player2 PistolDamage 5` and confirm its bullets hit for base + 5 while player 1's hit for the base number.
 
-#### 39b — Spend / reset actions
-`spend skill point on "<skill>"`, `reset skills` (refunds points).
-- Files: `Actions.cs`, `EventRuntime.cs`.
+---
 
-#### 39c — Skill triggers
-`when skill learned "<name>"` (fires once per level gained), `when skills reset`.
-- Files: `TriggerTypes.cs`, `Triggers.cs`, `EventRuntime.cs`.
+**Shared files:** `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`/`Triggers.cs`, `Parser/WordRegistry.cs`, `GameFiles/`.
+
+### 39. Skills (Flax Task 54 Parts A–E)
+
+**Status: NOT PORTED.** The registry already lists `my skill points`, `my "<skill>" level`, `my "<skill>" is learned` / `is maxed`, `spend skill point on "<skill>"`, `reset skills`, `when skill learned "<name>"` and `when skills reset`; no code answers them.
+
+Split into three, in this order. Each one is a port of the linked file — do not invent words the source does not have.
+
+#### 39a — Skill data & levels (Flax `Runtime/SkillData.cs`, `Runtime/SkillTree.cs`)
+- Data: `SkillTree.events`, a `DataTable` of `<Skill><Field>` globals. Fields and defaults: `Cost` 1, `MaxLevel` 5, `Prereq` "", `PrereqLevel` 0, `Buff` "", `BuffAmount` 1, `Stat` "", `Spell` "". `CanonicalFor` accepts a file row (any casing) or a skill that exists only as live `<Skill><Field>` globals; `KnownSkills` merges both and sorts.
+- Level and pool: the level is a per-actor local `<Skill>Level` (`FireMasteryLevel`), the pool is `my skill points` (`SkillPoints`), both default 0. `my skill points` and `my "<skill>" level` are values the parser builds; `ReadLevel` / `ReadPoints` / `AwardPoints` read and award them.
+- `Spend(variables, actor, skill)` returns `SkillSpendResult` in this order: `UnknownSkill`, `NoPoints` (pool below `Cost`), `AtMaxLevel`, `MissingPrerequisite` (the `Prereq` skill below `PrereqLevel`). On `Success` it has already deducted **one** point and raised the level by one.
+- `IsMaxed` is true only for a defined skill with a positive `MaxLevel`, so `my "Banana" is maxed` is never true.
+- Conditions: `my "<skill>" is learned` (level ≥ 1), `my "<skill>" is maxed`, each with `is not`. They sit before the cooldown and generic `is <value>` shapes so the quoted name is never a variable.
+- Files: new `SkillData.cs` / `SkillTree.cs`, `EventManager.cs` (load `SkillTree.events`), `Conditions.cs`, `GameFiles/SkillTree.events`.
+
+#### 39b — Effects, spend & reset (Flax `Runtime/SkillEffects.cs`)
+- A learned level does up to three things, all from its row: `Stat` raised by `StatPerLevel` = 1 per level (a plain per-actor add, no clamping); `Buff` applied as a **permanent** buff (38c's `Permanent`: no clock, `when buff "<name>" starts` still fires); `Spell` unlocked by the level itself (nothing is written — `IsSpellUnlocked` reads the level, so a reset locks it again for free).
+- Every applied level is recorded per `(actor, skill, level)`; a second `Apply` for the same level is a no-op, never a double stack.
+- `spend skill point on "<skill>"` → `SkillTree.Learn`, which spends, applies the effect, then raises `when skill learned "<skill>"` **once per level** on the actor's own sheet; a fresh permanent buff also raises `BuffStarts`. A refusal (no points, at cap, missing prerequisite) is silent — the sheet gates itself with `my skill points` / `my "<skill>" is maxed`.
+- `reset skills` → `SkillTree.Reset`: clears each learned level, takes back exactly what the records added (the stat adds subtracted, the permanent buffs ended), and refunds **one point per level actually bought**. A level a sheet wrote by hand or an item added has no record: it is cleared but refunds nothing. Raises `when skills reset` once on the actor's sheet.
+- Source quirk to keep or fix deliberately: `SkillStats.BuffAmount` is read but no code uses it — a skill's buff is applied with no modifiers. Either use it (one `adding <BuffAmount> to my <Stat>` modifier per level) or say so in the registry; do not leave the field looking wired.
+- Files: new `SkillEffects.cs`, `Actions.cs` (`SpendSkillPoint`, `ResetSkills` + the two parse shapes; `reset skills` must not be read as `reset scene`), `EventRuntime.cs` (execute + the buff/skill pushes), `TriggerTypes.cs` / `Triggers.cs` (`SkillLearned`, `SkillsReset`).
+- Acceptance (`GameFiles/SkillTest.events`): `add 5 to my skill points`, `spend skill point on "Fire Mastery"` → `my "Fire Mastery" level` 1, the `Stat` up by 1, `when skill learned "Fire Mastery"` prints; a second level prints again; at `MaxLevel` a spend is refused and `my "Fire Mastery" is maxed` is true; a prerequisite node is refused until its requirement is met; `reset skills` refunds the points with a clean `my skill points`, takes back the stat and ends the passive buff.
+
+#### 39c — Skill x spell (the only cross-part rule)
+`SkillTree.IsSpellUnlocked(variables, actor, spell)` is true when no known skill names the spell, and true when at least one node that names it is at level ≥ 1 — so a `Spell` field locks the cast (38e's `Locked` outcome) until the node is learned and locks it again on reset. `SkillTree.events` ships the worked tree (`Fire Mastery` → `Fireball`, `Ice Mastery` → `Ice Armor`, cross-linked `Lightning Mastery` and `Storm Bolt`); `SpellData.events` carries the rows those nodes name (`StormBolt`).
+- Files: `SkillTree.cs` (the rule), `SpellCasting.cs` (already calls it), `GameFiles/SkillTree.events`, `GameFiles/SpellData.events`.
 
 ### 40. Save / load
 `save checkpoint`, `respawn at <thing>`, `save slot exists "<slot>"`, `save game "<slot>"` / `load game "<slot>"`, `when game saves` / `when game loads`.
@@ -1969,96 +2095,22 @@ Before this, `enemy type "Zombie"` only wrote the name into `my Type` (`EventRun
 - Acceptance: `MapTest.events` — fog reveals around a moving unit and the minimap cells recolor; a `mark water around Mouse by 3` cell tints blue on the minimap **and** blocks a ground unit's `goto`; clicking the minimap plane pans the camera there; the `Text` variant (if built) prints a grid a human can read.
 - Fidelity limit for `README.md`: no screen-space panel exists; the minimap is a world-space object a scene must place, and it is not visible unless the camera can see the plane.
 
+## RTS parity check against `tasks_RTS.md` (2026-12-09)
 
+[`New/tasks_RTS.md`](../New/tasks_RTS.md) is the Flax RTS task list ([RTS support notes](../New/Docs/rts-event-manager-support.md)). Each of its tasks now has a home here, except the ones below — these have **no task in this file**, so nothing will be built unless they are added:
 
-### 59. Adventure inventory G�� item data, inspect & icons (48g)
+| `tasks_RTS.md` task | State here |
+|---|---|
+| Task 25 — Enemy AI: brain loop, economy and workers, AI construction, AI production, army (scouting / attack timing / defence), reactive overrides, difficulty and content, game style | **missing.** The biggest gap. Needs a home as its own numbered task. |
+| Task 31 — Pathfinding and unit flow at scale (200+ units): flow fields or steering, separation, formation cost | **missing.** `Separation.cs`/`Steering` are not ported; only the single-agent NavMesh walk exists (13.7c). |
+| Task 32 — Selection feedback: a visible box around selected units and a visible drag rectangle | **missing.** 13.7a ports the hit test and says so: “Misty has no canvas and no ring art, so the selection boxes are not drawn”. |
+| Task 19 — RTS `.events` content: StarCraft-, Red Alert- and Homeworld-style example sheets | **missing.** Only the per-slice acceptance sheets (`SelectTest`, `ResourceTest`, `OrderTest`, `ProdTest`, `ResearchTest`, `FogTest`, `CombatTest`, `TwoPlayerTest`) exist. |
+| Task 20 — RTS acceptance and polish: the three demos plus cross-game comparison notes | **missing**, and it is the Play-mode pass every RTS slice still needs. |
+| Task 29 Part E — command card content | **open in both files.** `tasks_RTS.md` follow-up 5 says the buttons still train nothing and lift nothing; here 13.7d has the gates (`can train`, `queue has room`, `can research`) but no card content. |
+| Task 27 Part A — target-pick mode (`aim` / `cancel aim` / `when my aim picks`) | **missing.** Named only as part of 38a. |
+| Task 27 Part F — ability content (`Marine.events` stim, `HighTemplar.events` psi storm, `Barracks.events` research, a `bind` card) | **missing.** It needs 38c–38e and 39 first. |
 
-**Status: NOT STARTED G�� designed 2026-12-08 from the adventure-demo inventory need and the unported Flax Task_FPS Phase 6 A/B/C.** The port can add/remove/combine and paint a one-item-per-slot grid or list, but it has no per-item data, no description, no icon swap, no clickable rows, and no way to open/close a hidden panel. Real UI hover/tooltip is engine-blocked G�� do not schedule it as work.
-
-**Already working:** 48b bag/grid/list (`add`/`remove`/`my bag`/`fill grid`/`fill list`), 48d `combine`/`use`, 32.0 count fix + Flax naming + `my ClickedSlot` + empty-slot refusal + child `Text`/`InputField` lookup.
-
-**Gates (land before the inventory UI can be tested)**
-- [x] 32.0's Play test of `Button.onClick.AddListener` (`button_test.scene` + `Assets/Scripts/ButtonClickBug.cs`) — **passed 2026-12-08** (`onClick listener added`, `LMB down (input works)`, `BUTTON CLICKED`). Grid slot clicks and every action button route through `onClick`; no 3D-collider fallback needed.
-- [x] 32c-3 G�� row clicks + `my ClickedRow` (parse + wire landed; Play still gated by 32.0's AddListener, and rows need authored Buttons).
-- [x] 32c-2 G�� `when <button> is pressed` / `is released` for Inspect/Use/Drop/Close (code + Play landed 2026-12-08).
-- [x] 32a-1 G�� `show group` / `hide group` for the panel (code + Play landed 2026-12-08). Note the real blocker: `World.FindActor` is `GameObject.Find` (active-only), so a hidden panel cannot be found again; 32a-1 retains members and registers revealed sheets.
-
-**Subtasks**
-- [x] 59a **ItemData port** (Task_FPS Phase 6 Part A/B): load `ItemData.events` through the shared `DataTable`; fields `<Base>Slot`, `<Base>Damage`, `<Base>Armor`, `<Base>ItemLevel`, `<Base>Width`, `<Base>Height` (default 1+�1), `<Base>MaxStack` (default 1), `<Base>Value` (clamped at 0). `Parser/DataTable.cs:11` already names it; the port had no loader. Without this there is no per-item data to inspect. **Done (code/data) 2026-12-08:** `ItemData.cs` ported from Flax `Runtime/Items.cs` (`ItemBase` + `TryGet`/`Footprint`/`KnownNames`, grid fields clamped at 1, `Value` at 0), shipped `ItemData.events` copied (Ring/Amulet/Sword 1×2/Crate 2×2), loaded by name in `EventManager` at load and hot reload. Verified headlessly (9 checks: fields, canonical casing, unknown-item 1×1×1, live-global override, clamps) and `SheetSweep` clean (66 sheets). No consumer yet by design — Description is 59b, grid placement 59d, equip-slot application a separate slice; Flax's affix generation is not part of this port.
-- [x] 59b **Description field + lookup.** Flax's `ItemData` has **no** description or icon field. Add `<Base>Description` (and optionally `<Base>Icon`) to `ItemData.events`, then a read path G�� either `inspect <thing>` / `inspect my clicked slot`, or a value such as `description of <thing>` G�� so the sheet can show it. A few sheet-authored descriptions are an acceptable first pass. **Done (code/data) 2026-12-08:** `<Base>Description` added to `ItemData` (this port's field — Flax has none; `<Base>Icon` skipped, icons stay blocked at 59e) with shipped descriptions for Ring/Amulet/Sword/Crate. Read path chosen: the value `description of <thing>` — bare item name, or `my <var>` dynamic as 59c needs — parsed like `my bag count of` and answered in `EventContext.Read` from `ItemData.TryGet`; no base row or no Description reads empty. Registry value row added. Verified headlessly (shipped descriptions, both parse shapes, friendly missing-operand error, bare context reads; the dynamic-operand read needs the editor — fake GameObjects crash native interop headlessly) and `SheetSweep` clean (67 sheets). **Play acceptance:** `DescriptionTest.events` + a Text named `DescLabel` — `D` shows the Sword text, `E` shows `my ClickedSlot`'s (preset to Ring).
-- [x] 59c **Inspect panel/verb (text first).** Add `inspect <thing>` (or author it): `when slot <n> of grid BagGrid is clicked` G�� `set text of ItemName to my ClickedSlot` + `set text of ItemDesc to description of my ClickedSlot`. **Done (code/data) 2026-12-08:** inspect is authored, not a verb (Flax has no `inspect` word; the port's `my ClickedSlot` is already written pre-body in `RunEvent` and empty slots never fire). `GameFiles/BagPanel.events` ships the wiring: scene-start `hide group bag`, `I` toggles via `my BagOpen` if/otherwise, Escape and `CloseButton is pressed` hide, and slots 1–8 of BagGrid set ItemName/ItemDesc from `my ClickedSlot` + `description of my ClickedSlot`. One mechanism fix: `description of` now falls back from stack text (`Sword x2`) to the base name. Verified headlessly (suffix reads; BagPanel parse + GridSlotClicked/ButtonPressed classification) and `SheetSweep` clean (68 sheets). BagPanel must attach to an always-active actor — a hidden sheet runs no triggers. **Play acceptance folds into 59f:** demo scene with BagGridSlot1–8 buttons + ItemName/ItemDesc labels; click a filled slot (stacked item included) shows name + description. `look at` only faces an actor; there is no `examine` word today. Text-only is fully testable now.
-- [ ] 59d **Grid model upgrade (optional).** Port Task_FPS Phase 6 Part B `GridInventory` (footprints, `MaxStack`, `TryPlace`/`TryAutoPlace`, per-cell view) only if the adventure wants a Tetris-style bag; otherwise keep `Inventory`'s one item per slot and correct the registry row that already advertises `<Base>Width`/`<Base>Height`/`<Base>MaxStack` (`WordRegistry.cs:397`) G�� it is currently false.
-- [ ] 59e **Icons (blocked by the API).** `set image of` / sprite swap is not exposed and there is no runtime texture loading (`tasks.md:678`); `Image` has no texture setter and `set portrait of` writes text. Workaround: one pre-authored `Icon` child per item, `show`/`hide` the matching one, or stay text-only. Revisit when the engine exposes textures.
-- [ ] 59f **Acceptance demo** (folds into 48f): `InventoryDemo.events` + a panel with `BagGrid`/`BagList`, `ItemName`/`ItemDesc` labels, and Inspect/Use/Close buttons G�� add items, open/close, click a slot/row, inspect name + description, use/combine. Hover and icon art are explicitly out.
-
-**Limitations to document**
-- **UI hover/tooltip is engine-blocked** (Task 32 deferred section): `when <thing> is hovered` is a 3D raycast only, and `set tooltip of` logs one warning. An adventure can fake hover on 3D hotspots or on logical focus (`32a-2`), not on Canvas controls.
-- `show`/`hide <actor>` stays one-way for a lone actor (active-only lookup); the group verbs retain members instead (32a-1); a panel authored inactive at start cannot be discovered.
-- `ItemData` in Flax carries stats, not prose or art; descriptions/icons are **new data**, not a pure port.
-- Inspecting is sheet-driven text until 59b; there is no engine "examine" concept.
-
-**Files (expected):** `Inventory.cs`, new `ItemData.cs`/loader (or a `DataTable` read), `EventRuntime.cs`, `Actions.cs`, `Parser/EventParser.cs`, `Parser/Ast.cs`, `Parser/WordRegistry.cs`, `GameFiles/ItemData.events`, `GameFiles/InventoryDemo.events`, the inventory panel scene, `keywords.html`.
-
-**Order:** 32.0 gate G�� 32c-3 + 32c-2 G�� 32a-1 G�� 59a/59b G�� 59c G�� 59f; 59d/59e are optional/blocked.
-
-- Source: `C:\Users\plame\Documents\akira\New\Task_FPS.md` Phase 6 Parts AG��C; `tasks.md` 48b/48d for what the port already has.
-
-### 60. RTS free camera — rig, framing, edge/key pan, wheel zoom (Flax Task 26)
-
-**Status: DONE (60a–60d), ported from the Flax source at `C:/Users/plame/Documents/akira/New/EventManager/EventManager/Source/Game` (`Runtime/CameraRig.cs`, `CameraFraming.cs`, `CameraState.cs`, `CameraFollow.cs`, `CameraRelative.cs`, `Bridge/FlaxActions/FlaxActions.Camera.cs`): the rig and `camera free`, wheel and `zoom camera by` on height/depth, edge and key pan, framing via `CameraHeight`/`CameraDepth`/`CameraPitch`, follow easing, camera-relative movement and the ownership rules. Not ported: the source's first-person slot and its shake state. Still open: `RTS_Camera.events` and a Play-mode pass.** Task 28 gave the port one-shot camera verbs (`camera free`, FOV-based `zoom`, fixed `pan`, `shake`); the Flax RTS camera is a *continuous* rig that none of that covers, and `RTS_Camera.events` (`camera free` + wheel zoom) is the acceptance scene for it — **not written yet**, so the rig has no Play-mode check.
-
-**What to port** (all pure rules in Flax, no Flax types — they port nearly verbatim):
-- `Runtime/CameraRig.cs` — the free-pan state machine: zoom clamps (0.25–4× authored height, `MinHeight` floor), `HeightFor`/`DepthFor` (zoom scales height and depth, **not** FOV), `PanSpeedFor` (pan slows when zoomed in), `EdgeDirection` (mouse within `CameraEdgeThickness` px of a screen edge pans, diagonals normalized), `KeyDirection` (held pan keys), `Step` (normalized pan). State in authorable globals: `CameraZoom`, `CameraFree`, `CameraPanX`/`CameraPanZ`, `CameraEdgePan`, `CameraEdgeThickness`, `CameraPanSpeed`.
-- `Runtime/CameraFraming.cs` — `CameraHeight`/`CameraDepth`/`CameraPitch` globals, `ClampPitch` (1–90°), `BackOffset = height / tan(pitch)` so the target centers, 90° straight-down framing.
-- `Runtime/CameraState.cs` — the engine-free camera-space point the bridge converts to a real transform.
-- `Bridge/FlaxActions/FlaxActions.Camera.cs` — read this for how Flax's bridge applies the rig per tick (mouse, keys, scene camera).
-
-**Misty API (verified against `MistyEngine.cs` v0.5.0)** — everything needed exists:
-- `Camera.main`, `Camera.orthographic` + `orthographicSize` (an ortho top-down rig makes zoom = size; else scale the transform's height/depth per `CameraRig`), `Camera.fieldOfView`, `pixelWidth`/`pixelHeight`/`aspect`.
-- `transform.position` / `rotation` are writable, `Quaternion.Euler(x, y, z)` builds the pitch — the framing math applies directly.
-- `Input.mousePosition` (pixels, bottom-left), `Screen.width`/`height` → edge pan; `Input.mouseScrollDelta.y` → wheel zoom; `Input.GetKey(KeyCode.W/A/S/D/UpArrow/…)` → key pan; `Input.GetMouseButton` for drag-pan if the source has one; `Time.deltaTime` for per-second pan speed; `Cursor.lockState` if the source uses it.
-- 13.7's marquee already uses `Camera.WorldToScreenPoint`, so the click/box layer integrates without new seams.
-
-**Slices:**
-- [x] 60a — **the rig and its zoom are done.** `CameraRig.cs` holds the pure rule: `ClampZoom` (0.25–4× the authored height, so a bad global cannot lose the camera), `HeightFor`/`DepthFor` (both scale with the zoom, with a `MinHeight` = 0.5 m floor), `WheelZoom` (one notch is ×0.85, positive notches come closer), and the four globals `CameraZoom` / `CameraFree` / `CameraPanX` / `CameraPanZ` with read, write and default helpers. The bridge is `EventRuntime.Camera.cs`: `camera free` measures the ground point under the middle of the view (the plane y = 0), the camera's height above it and its flat distance behind it, so arming changes nothing on screen; each tick the rig takes a value a sheet changed in a global, folds in `Input.mouseScrollDelta.y`, places the camera at focus + back × depth + up × height and writes the globals back. Height and depth scale together, so the pitch is kept and the focus stays centred. `zoom camera by` changes height/depth while armed and keeps the old FOV path when not; `pan` moves the rig's focus while armed, or the rig would undo it; the minimap's click-to-pan (`61c`) also moves the focus while armed. A sheet can start the rig with `CameraFree 1` and let go with `CameraFree 0`, which leaves the camera where it stands. **Limits:** the ground is the plane y = 0 until 60c's framing globals; pitch is kept, not authored; no edge/key pan until 60b. **Idle ticks leave the camera alone:** the rig places the transform only when the zoom or the focus changed since the last placement (`CameraRig.NeedsApply`), because a scene may call `camera free` only to drop a follow — rewriting the transform every tick would undo `shake`, `look at` and any other camera code for a rig nobody is steering. The arm counts what the camera was showing (the measured focus at zoom 1) as placed, and places once when the authored `CameraPanX` / `CameraPanZ` / `CameraZoom` differ from it (`CameraRig.NeedsArmPlace`), so a scene can set a focus and then call `camera free` to go there.
-- [x] 60b — **edge pan and key pan are done.** `CameraRig.PanSpeedFor(baseSpeed, zoom)` multiplies the speed by the zoom, so a camera brought closer pans slower and a pulled-back one faster; `EdgeDirection` turns a pointer inside the `CameraEdgeThickness` band (12 px by default, cut to half the screen) into a world XZ direction — left edge -X, right +X, top +Z, bottom -Z, bottom-left origin as `Input.mousePosition` gives it; `KeyDirection` reads WASD or the arrows the same way, with forward as +Z; `NormalizeDirection` makes a corner pan no faster than an edge; `Step` is speed × frame time. The tick adds both directions, normalises once, and moves the rig's focus. `CameraEdgePan 0` turns edge pan off; `CameraPanSpeed` (8 m/s at zoom 1) and `CameraEdgeThickness` fall back to their defaults when a sheet sets zero or less. **Note:** the key direction is world-fixed, not relative to the camera's facing — that is 60d's `CameraRelative` work, and the defaults (12 px, 8 m/s) are chosen here because the Flax source is not on this computer. Edge pan skips a pointer that is over the minimap: the ray under the pointer is only cast when the edge rule fires, `Minimap.IsPanelActor` decides, and `CameraRig.EdgePanDirection` is the combined rule the harness checks.
-- [x] 60c — **framing is done.** `CameraFraming.cs` holds `ClampPitch` (1–90°, NaN falls back to the 60° default), `StraightDown` (90°), `BackOffset(height, pitch) = height / tan(pitch)` so the focus sits in the middle of the view, and the `CameraHeight` / `CameraDepth` / `CameraPitch` globals with read helpers and `HasAuthoring`. `CameraState.cs` carries one placement in plain numbers — eye, look point, pitch and a straight-down flag — and gives `LookDirection` for a test. The bridge in `EventRuntime.Camera.cs` builds the framing at arm time when any of the three globals exists: an authored height or depth replaces the measured one, and an authored pitch makes the depth `BackOffset(height, pitch)` and turns the camera to look at the focus. At 90° the eye is straight above the focus and the rotation is `Quaternion.Euler(90, 0, 0)`, because a look straight down has no roll to choose. Authored framing places the camera once at arm and whenever a framing global changes; with none authored the 60a behaviour is unchanged. **Defaults 12 m and 60° are this port's choice** — the Flax source is not on this computer.
-- [ ] 60d — follow easing from `Runtime/CameraFollow.cs` (`CameraFollowDamping`, `1 - exp(-damping*dt)` per tick, 0 = snap — the port's follow re-applies the offset with no damping) and the `Move Relative To Camera` flag from `Runtime/CameraRelative.cs` (`move forward` resolves against the camera's flattened heading, not the body's facing; false when the view points at its own feet).
-
-**Unit conversion:** Flax is cm — `DefaultPanSpeed` 600 cm/s → 6 m/s, `MinHeight` 30 cm → 0.3 m, `DefaultEdgeThickness` (12 px) stays as-is. Re-check every constant in `CameraRig.cs`/`CameraFraming.cs` against the ÷100 rule.
-
-- Files: new `CameraRig.cs`, `CameraFraming.cs`, `CameraState.cs`, `CameraRelative.cs` (namespace `Game`, no `Misty.*`), `CameraFollow.cs`; `EventRuntime.Camera.cs` (bridge: the per-tick apply); `Actions.cs` / `Parser/WordRegistry.cs` (only if new verb shapes come out of the Flax bridge read); `GameFiles/RTS_Camera.events` (Misty copy, cm→m).
-- Source: `Runtime/CameraRig.cs`, `Runtime/CameraFraming.cs`, `Runtime/CameraState.cs`, `Runtime/CameraFollow.cs`, `Runtime/CameraRelative.cs`, `Bridge/FlaxActions/FlaxActions.Camera.cs`, `GameFiles/RTS_Camera.events`, `GameFiles/PlayerCamera.events` (essentially empty — confirm and note that).
-- Acceptance: `RTS_Camera.events` on a scene camera — `camera free` at start, wheel zooms toward/away from the ground (height, not FOV), mouse at a screen edge pans, WASD pans, zoom-in slows the pan; `CameraZoom`/`CameraPanX` read back from a sheet; a follow scene shows damping (default 6/s) instead of a hard snap.
-
-### 61. Minimap — snapshot + world-space panel (Flax Task 24), plus the TerrainMap it reads
-
-**Status: 61a, 61b, 61c and 61d DONE (data, drawing, click-to-pan, text mode), the scene actors NOT AUTHORED.** The data half is `Minimap.cs`; the drawing half, the click and the text write are `EventRuntime.Minimap.cs`. Nothing has been seen on screen yet: the panel, cell and dot actors must be put in a scene by hand.
-
-**Misty API reality (verified against `MistyEngine.cs` v0.5.0), correcting the old "no canvas" notes:** UI controls exist (`Text`, `Image`, `Button`, `Toggle`, `Slider`, `InputField` with `color`/`fillAmount`/`raycastTarget`/`onClick`…), but they are **scene-authored only**: there is no `Canvas`/`RectTransform`/anchored-position API, no way to create a UI control from C# (no `new GameObject`, `AddComponent` can't build a UI hierarchy), and `Camera` has **no `targetTexture`/RenderTexture and no viewport rect** — so neither a canvas-drawn panel nor a picture-in-picture camera is possible. What works: `GameObject.Find` for scene-authored controls, `Object.Instantiate` of template actors, `Renderer.material.color` per clone, and a scene-authored `Text` whose `text` a script may rewrite.
-
-**Design (world-space minimap):**
-- [x] 61a — `Minimap.cs` ports the pure data: `MinimapCell` (fog + water), `MinimapUnit` (X, Z, `my Player`, selected), `MinimapSnapshot` (grid, center, extent, camera footprint rect), the `Minimap` settings (`Minimap` / `MinimapExtent` / `MinimapSize` / `MinimapGrid`), `WorldToPanel` / `PanelToWorld` / `InPanel` / `DragRect` / `InRect` and `Build` — cm→m on X/Z/extent, so `DefaultExtent` is **20 m**, not Flax's 2000 cm. `Build` reads the `TerrainMap` for `Water` and the `FogOfWarManager` for `Fog`, so a `mark water` cell is water on the panel and unexplored ground stays dark.
-- [x] 61b — **the water tint rule and the drawing view are done.** `Minimap.TintOf(MinimapCell)` is Flax's `ColourOf` (`Bridge/MinimapView.cs:160`) as plain numbers: unexplored is solid dark whatever is under it, water is blue (dimmer where only remembered), land is green. The view is `EventRuntime.Minimap.cs`, ticked after the fog tick every 0.2 s:
-  - A scene-authored panel actor `Minimap` is a flat quad facing up; its `localScale.x` is its side in metres and its position is the world point it is centred on. `MinimapCell` (one 1 m quad) and `MinimapDot` (one small quad) are templates the clones come from.
-  - **Only seen ground is drawn** (`Minimap.IsDrawn`: anything but unexplored), so the pool holds one clone per explored or visible cell, not one per square — a dark 32×32 panel draws nothing. A cell takes a clone the first time the fog shows it and gives it back when the fog forgets it, so the pool reuses clones and never passes one per square. Cells are laid flat on the panel (`Minimap.CellCenter`), sized `side / grid`, coloured from `Minimap.TintOf`; only a changed colour writes to `renderer.material.color` (compared with `Minimap.TintHash`), because each write copies through the native API. A grid change hides every clone and starts the assignment again; a panel resize just resizes the clones.
-  - Unit dots: one clone per unit the local player (player 0) can see, placed with the panel mapping and coloured by `Minimap.UnitTint` — blue for the local player, red for anyone else, yellow and bigger when selected.
-  - `Minimap 0` hides the drawn cells and dots and leaves the panel actor alone, so turning it back on needs no scene reload. `MinimapSize` is not used by the world panel; the panel's own scale is its size.
-  - **The scene still needs the three actors** — this engine cannot make them from code, so they must be authored: `Minimap`, `MinimapCell`, `MinimapDot` (the templates hidden). Until then the view finds no panel and draws nothing, with no error.
-  - Still open from 61b's Flax behaviour: a flat `Minimap` actor placed in the world (e.g. a wall plane near the map edge). Fog/terrain cells draw as clones of a small flat-quad template, one per *changed* cell, colored via `renderer.material.color` (unexplored dark, explored mid, visible bright, water blue); unit dots are clones of a dot template colored by `my Player`, bright when `me is selected`; the camera footprint is four clones at the `CameraPanX/PanZ` corners (needs 60a's pan focus) or `WorldToScreenPoint` corners of the ground plane. Pool/reuse clones; only visible+explored cells and units need markers.
-- [x] 61c — **the click half is done.** `TickMinimapInput` (in `EventRuntime.Minimap.cs`) runs just before the selection tick and ray-casts the pointer when a button goes down or a panel drag is held. A hit on the panel, a cell clone or a dot (`Minimap.IsPanelActor`) is the map's click: `Minimap.PanelClickTarget` turns the hit into the map point it shows — the panel is `side` metres on screen and the map covers `2 × extent` metres, so the hit is scaled about the panel's centre and kept inside the map square — and the camera moves over that point in XZ, keeping its height and rotation. The click is used up (`minimapAtePointer`), so the selection layer (`TickSelectionMouse`) and the right-click order (`TickOrderRightClick`) skip the same frame; without that, clicking the map would clear the selection or order the ground hidden behind the panel. Flax's drag-to-pan is the held-button pan: hold the button on the panel and the view follows the pointer. A manual pan clears `camera follows`, the way `camera free` does, because the follow would put the camera straight back. The panel must lie flat and face up with no rotation for the mapping to hold.
-- [x] 61d — **the cheap text mode is done.** `Minimap.TextGrid(MinimapSnapshot)` builds the whole map as text with no actors at all: one character per snapshot cell, rows joined by newlines, `.` for ground never seen, `#` for seen land, `~` for seen water, and a unit's letter where it stands (`@` local, `x` other, `*` selected — a unit wins over the ground under it). `DrawMinimapText` writes that string into a scene-authored `Text` actor called `MinimapText` from the same 0.2 s tick, and only when the string changed, because a write copies it through the native API. `MinimapText 0` turns the mode off. A scene with no `MinimapText` actor is not an error: the lookup happens once and the panel draws alone.
-
-**TerrainMap sub-slice (Flax Task 22 Part B — feeds both the minimap's water cells and the movement gate 13.7/27c-4 keep deferring):**
-- [x] 61e (the map and every gate it named) — `Runtime/TerrainMap.cs`: sparse land/water/air cell grid, `mark water around Mouse by 300` (→ 3 m), `CanStep(unit type)` — ground stopped by water, sea by land, air by neither; wired into `BeginOrderMove`/`StepOrderWalk`/`move` as the terrain gate 13.7d and 27c-4 had comments naming. **The water tint now reads these cells:** `Minimap.Build` samples `TerrainMap.KindAt` per panel cell and `Minimap.TintOf` paints water blue — the drawing view that would put those colours on screen is still open (61b). `mark water` needed the registry row, which now exists.
-
-- **Verified (61a/61b):** 12 new harness checks — the snapshot sampling a marked water cell as water while a far cell stays land, water tinting blue and land green, unexplored staying dark over water, remembered water dimmer than visible, no terrain map meaning no water, the 20 m / 32 / 220 defaults, a world-to-panel round trip, cell layout putting cell 0 at the panel's west and north edge, dot colours, the tint hash, the tint converting to an engine colour, the 0.2 s throttle with the three actor names, that never-seen ground is not drawn while seen ground is, and that a small lit patch draws far fewer cells than the grid holds — **455 checks, `ALL OK`**; `SheetSweep`: 69 sheets, 455 action lines, 72 conditions, 0 unset, 0 unknown, 0 unreadable, exit 0. **Not run in Play:** no panel has been authored or watched, so the clones, the colours and the animation are compile-and-arithmetic verified only; the first thing to check in the editor is that the three actors exist with those names and that the panel quad's scale is the side you want.
-
-- Files: new `Minimap.cs`, `TerrainMap.cs` (namespace `Game`, no `Misty.*`); `EventRuntime.Minimap.cs` (bridge: snapshot each tick, clone pool, click ray); action rows in `Actions.cs` + `Parser/WordRegistry.cs`; `GameFiles/MapTest.events` (Misty copy of `Map.events` semantics: one toggle block, cm→m); a `MinimapCell`/`MinimapDot` template actor pair in the acceptance scene.
-- Source: `Runtime/Minimap.cs`, `Bridge/MinimapView.cs` (behaviour to re-express, not port), `Runtime/TerrainMap.cs`, `GameFiles/Map.events`, `Bridge/FlaxActions/FlaxActions.Core.cs` (fog reads).
-- Acceptance: `MapTest.events` — fog reveals around a moving unit and the minimap cells recolor; a `mark water around Mouse by 3` cell tints blue on the minimap **and** blocks a ground unit's `goto`; clicking the minimap plane pans the camera there; the `Text` variant (if built) prints a grid a human can read.
-- Fidelity limit for `README.md`: no screen-space panel exists; the minimap is a world-space object a scene must place, and it is not visible unless the camera can see the plane.
-
+Already matched, for the record: Task 18 (A–H) → 13.7a–g; Task 21 → 13.7c; Task 22 → 57c + 61e; Task 23 → 57c + 13.7c-4; Task 24 → 61; Task 26 → 60; Task 28 → 27c-4; Task 29 Parts A–D and F → 13.7a / 13.7c-4.
 
 ## Open notes
 
