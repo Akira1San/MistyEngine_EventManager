@@ -105,6 +105,8 @@ public static class Minimap
     public const string PanelName = "Minimap";
     public const string CellTemplateName = "MinimapCell";
     public const string DotTemplateName = "MinimapDot";
+    /// <summary>The scene actor the cheap text mode (61d) writes its character grid into.</summary>
+    public const string TextActorName = "MinimapText";
 
     /// <summary>World half-size the panel covers by default, in metres (Flax's 2000 cm).</summary>
     public const double DefaultExtent = 20;
@@ -139,6 +141,8 @@ public static class Minimap
         double size = variables.GetGlobal(SizeVariable).AsNumber();
         return size > 0 ? size : DefaultSize;
     }
+
+    public const string TextVariable = "MinimapText";
 
     /// <summary>How many cells per side the panel samples.</summary>
     public static int GridFrom(EventVariables variables)
@@ -285,6 +289,61 @@ public static class Minimap
                 drawn++;
         }
         return drawn;
+    }
+
+    /// <summary>True unless a sheet turned the text mode off (`MinimapText 0`).</summary>
+    public static bool TextEnabled(EventVariables variables)
+    {
+        if (variables == null || !variables.HasGlobal(TextVariable))
+            return true;
+        return variables.GetGlobal(TextVariable).AsNumber() != 0;
+    }
+
+    /// <summary>
+    /// The cheap text mode (61d): one character per snapshot cell, rows joined by newlines — `.` for
+    /// ground never seen, `#` for seen land, `~` for seen water, and a letter for a unit that stands
+    /// in the cell: `@` for the local player, `x` for anyone else, `*` when the unit is selected. A
+    /// unit wins over the ground under it, and a later unit in the same cell wins over an earlier one.
+    /// No actors are made, so a scene can show the map with one `Text` and nothing else.
+    /// </summary>
+    public static string TextGrid(MinimapSnapshot snapshot)
+    {
+        if (snapshot == null || snapshot.Columns <= 0 || snapshot.Rows <= 0)
+            return "";
+
+        int columns = snapshot.Columns;
+        int rows = snapshot.Rows;
+        var chars = new char[columns * rows];
+        for (int row = 0; row < rows; row++)
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                MinimapCell cell = snapshot.CellAt(column, row);
+                chars[row * columns + column] =
+                    cell.Fog == FogState.Unexplored ? '.' : cell.Water ? '~' : '#';
+            }
+        }
+
+        for (int i = 0; i < snapshot.Units.Count; i++)
+        {
+            MinimapUnit unit = snapshot.Units[i];
+            WorldToPanel(unit.X, unit.Z, snapshot.CenterX, snapshot.CenterZ, columns,
+                snapshot.Extent, out double panelX, out double panelY);
+            int column = (int)Math.Floor(panelX);
+            int row = (int)Math.Floor(panelY);
+            if (column < 0 || row < 0 || column >= columns || row >= rows)
+                continue;
+            chars[row * columns + column] = unit.Selected ? '*' : unit.Player == 0 ? '@' : 'x';
+        }
+
+        var text = new System.Text.StringBuilder(columns * rows + rows);
+        for (int row = 0; row < rows; row++)
+        {
+            if (row > 0)
+                text.Append('\n');
+            text.Append(chars, row * columns, columns);
+        }
+        return text.ToString();
     }
 
     /// <summary>

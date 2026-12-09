@@ -1790,6 +1790,33 @@ public static class Program
             Minimap.IsPanelActor("MinimapDot 0") && !Minimap.IsPanelActor("Barracks") &&
             !Minimap.IsPanelActor("MinimapFrame") && !Minimap.IsPanelActor(""));
 
+        // ---- 61d: the cheap text mode, one character per cell and no actors ----
+        string waterText = Minimap.TextGrid(waterMap);
+        string[] waterLines = waterText.Split('\n');
+        Check("the text grid has one line per row and one character per cell",
+            waterLines.Length == 32 && waterLines[0].Length == 32 && waterLines[31].Length == 32);
+        Check("the text grid says unexplored, seen land and seen water apart",
+            waterLines[0][0] == '.' && waterLines[16][16] == '~');
+        string landText = Minimap.TextGrid(Minimap.Build(mapVars, null, null, 0, 0, 0, 4, 4, null));
+        Check("with no fog and no water every cell reads as seen land",
+            landText.IndexOf('#') >= 0 && landText.IndexOf('.') < 0 && landText.IndexOf('~') < 0);
+        var textUnits = new List<MinimapUnit> { new MinimapUnit(0, 0, 0, false) };
+        string[] friendlyLines = Minimap.TextGrid(
+            Minimap.Build(mapVars, null, mapFog, 0, 0, 0, 4, 4, textUnits)).Split('\n');
+        textUnits[0] = new MinimapUnit(0, 0, 1, false);
+        string[] enemyLines = Minimap.TextGrid(
+            Minimap.Build(mapVars, null, mapFog, 0, 0, 0, 4, 4, textUnits)).Split('\n');
+        textUnits[0] = new MinimapUnit(0, 0, 1, true);
+        string[] chosenLines = Minimap.TextGrid(
+            Minimap.Build(mapVars, null, mapFog, 0, 0, 0, 4, 4, textUnits)).Split('\n');
+        Check("a unit in the middle cell wins over the ground with its own letter",
+            friendlyLines[16][16] == '@' && enemyLines[16][16] == 'x' && chosenLines[16][16] == '*');
+        Check("no snapshot is an empty text, and the mode is on unless a sheet says otherwise",
+            Minimap.TextGrid(null) == "" && Minimap.TextEnabled(mapVars));
+        var quietVars = new EventVariables();
+        quietVars.SetGlobal("MinimapText", ValueBox.OfNumber(0));
+        Check("MinimapText 0 turns the text mode off", !Minimap.TextEnabled(quietVars));
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

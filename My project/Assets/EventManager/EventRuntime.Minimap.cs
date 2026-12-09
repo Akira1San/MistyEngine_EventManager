@@ -42,6 +42,7 @@ public partial class EventRuntime
     public const string MinimapPanelName = Minimap.PanelName;
     public const string MinimapCellTemplateName = Minimap.CellTemplateName;
     public const string MinimapDotTemplateName = Minimap.DotTemplateName;
+    public const string MinimapTextActorName = Minimap.TextActorName;
 
     /// <summary>How often the panel redraws, in seconds — the snapshot walks every cell.</summary>
     public const double MinimapUpdateSeconds = 0.2;
@@ -99,6 +100,13 @@ public partial class EventRuntime
     /// <summary>True when the pointer went down on the panel: the selection and order layers skip
     /// that click, so a map click cannot select or order the ground behind the panel.</summary>
     private bool minimapAtePointer;
+
+    /// <summary>The scene's text label for the cheap mode, and its last written string.</summary>
+    private Text minimapTextBox;
+    private string minimapLastText;
+
+    /// <summary>True once `MinimapText` was looked for and not found, so the lookup is not repeated.</summary>
+    private bool minimapTextMissing;
 
     /// <summary>True between a press on the panel and the button's release — the held-button pan.</summary>
     private bool minimapPanHeld;
@@ -233,6 +241,40 @@ public partial class EventRuntime
 
         DrawMinimapCells();
         DrawMinimapDots();
+        DrawMinimapText();
+    }
+
+    /// <summary>
+    /// The cheap text mode (61d): a scene-authored `Text` actor called `MinimapText` gets one
+    /// character per snapshot cell from <see cref="Minimap.TextGrid"/>, so the map can be read with
+    /// no cell or dot clones at all — the mode makes no actors, so it is the cheap one. The string is
+    /// written only when it changed, because a write copies it through the native API. `MinimapText 0`
+    /// turns the mode off. No text actor is not an error: the panel then draws alone.
+    /// </summary>
+    private void DrawMinimapText()
+    {
+        if (!Minimap.TextEnabled(sheetsControllerVariables))
+            return;
+        if (minimapTextBox == null && !minimapTextMissing)
+        {
+            GameObject go = GameObject.Find(MinimapTextActorName);
+            minimapTextBox = go != null ? go.GetComponent<Text>() : null;
+            if (minimapTextBox == null && go != null)
+                minimapTextBox = go.GetComponentInChildren<Text>();
+            if (minimapTextBox == null)
+            {
+                minimapTextMissing = true;
+                return;
+            }
+        }
+        if (minimapTextBox == null || MinimapFrame == null)
+            return;
+
+        string text = Minimap.TextGrid(MinimapFrame);
+        if (text == minimapLastText)
+            return;
+        minimapLastText = text;
+        minimapTextBox.text = text;
     }
 
     /// <summary>Finds the cell template once, and warns once if the scene has none.</summary>
