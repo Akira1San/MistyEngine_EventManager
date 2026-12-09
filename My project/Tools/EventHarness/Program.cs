@@ -1693,6 +1693,42 @@ public static class Program
             !flyGrid.CanReserveCells(flySquatter, "Barracks", flyVars, 20, 0, 1));
 
 
+        // ---- 61a/61b: the minimap reads the terrain grid, so water tints blue ----
+        var mapVars = new EventVariables();
+        var mapTerrain = new TerrainMap();
+        var mapFog = new FogOfWarManager();
+        mapFog.SetActor(new object(), 0, 0, 0, 5);
+        mapTerrain.MarkArea(0, 0, 5, UnitTypes.Ground.Water);
+        mapFog.Tick(new EventRuntime(new NullEventWorld()));
+        MinimapSnapshot waterMap = Minimap.Build(mapVars, mapTerrain, mapFog, 0, 0, 0, 4, 4, null);
+        Check("the snapshot samples a marked water cell as water",
+            waterMap.Columns == 32 && waterMap.Rows == 32 &&
+            waterMap.CellAt(16, 16).Water && waterMap.CellAt(16, 16).Fog == FogState.Visible &&
+            waterMap.CellAt(0, 0).Water == false);
+        Check("water tints blue and land tints green",
+            Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true }).B >
+                Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true }).R &&
+            Minimap.TintOf(new MinimapCell { Fog = FogState.Visible }).G >
+                Minimap.TintOf(new MinimapCell { Fog = FogState.Visible }).B);
+        Check("unexplored ground stays dark whatever is under it",
+            Minimap.TintOf(new MinimapCell { Fog = FogState.Unexplored, Water = true }).R == 0.03f &&
+            Minimap.TintOf(new MinimapCell { Fog = FogState.Unexplored }).B == 0.04f);
+        Check("remembered water is dimmer than visible water",
+            Minimap.TintOf(new MinimapCell { Fog = FogState.Explored, Water = true }).B <
+                Minimap.TintOf(new MinimapCell { Fog = FogState.Visible, Water = true }).B);
+        MinimapSnapshot noTerrainMap = Minimap.Build(mapVars, null, mapFog, 0, 0, 0, 4, 4, null);
+        Check("no terrain map means no water anywhere",
+            noTerrainMap.CellAt(16, 16).Water == false && noTerrainMap.CellAt(3, 3).Water == false);
+        Check("the panel covers 20 m by default and maps back",
+            Minimap.ExtentFrom(mapVars) == 20 &&
+            Minimap.GridFrom(mapVars) == 32 &&
+            Minimap.SizeFrom(mapVars) == 220);
+        Minimap.WorldToPanel(3, 0, 0, 0, 220, 20, out double panelX, out double panelY);
+        Minimap.PanelToWorld(panelX, panelY, 0, 0, 220, 20, out double backX, out double backZ);
+        Check("a world point survives the panel round trip",
+            Math.Abs(panelX - 126.5) < 0.001 && Math.Abs(backX - 3) < 0.0001 && Math.Abs(backZ) < 0.0001);
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
