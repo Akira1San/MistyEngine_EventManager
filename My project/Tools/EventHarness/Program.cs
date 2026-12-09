@@ -1755,6 +1755,14 @@ public static class Program
             EventRuntime.MinimapDotTemplateName == "MinimapDot");
 
 
+        // ---- 61b: a dot and a cell use the same origin and the same scale ----
+        Minimap.WorldToPanel(20, 0, 0, 0, 8, 20, out double edgePanelX, out double edgePanelY);
+        Minimap.WorldToPanel(0, 0, 0, 0, 8, 20, out double midPanelX, out double midPanelY);
+        Check("a unit at the extent edge lands on the panel's edge, one at the centre on its centre",
+            Math.Abs(edgePanelX - 8) < 0.0001 && Math.Abs(edgePanelY - 4) < 0.0001 &&
+            Math.Abs(midPanelX - 4) < 0.0001 && Math.Abs(midPanelY - 4) < 0.0001);
+
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

@@ -257,11 +257,17 @@ public partial class EventRuntime
                 minimapView.DotRenderers.Add(renderer);
             }
 
-            // The unit's own world point: the snapshot dropped every unit outside the extent, and
-            // the panel is centred on that same point, so no panel mapping is needed here.
+            // The same origin and scale the cells use: the panel is centred on the snapshot's centre
+            // (its own position) and is `side` metres wide, while the snapshot samples `2 * extent`
+            // metres — those two only match when the panel's scale equals twice the extent, so the
+            // unit point is mapped onto the panel rather than dropped in at its raw world point.
             MinimapUnit unit = frame.Units[i];
+            Minimap.WorldToPanel(unit.X, unit.Z, frame.CenterX, frame.CenterZ,
+                minimapView.Side, frame.Extent, out double dotPanelX, out double dotPanelY);
             GameObject dot = minimapView.Dots[i];
-            dot.transform.position = new Vector3((float)unit.X, origin.y, (float)unit.Z);
+            dot.transform.position = new Vector3(
+                (float)(origin.x - minimapView.Side * 0.5 + dotPanelX), origin.y,
+                (float)(origin.z + minimapView.Side * 0.5 - dotPanelY));
             if (unit.Selected)
                 dot.transform.localScale = new Vector3(dotSize * 1.6f, templateScale.y, dotSize * 1.6f);
             else if (Math.Abs(dot.transform.localScale.x - dotSize) > 0.0001f)
