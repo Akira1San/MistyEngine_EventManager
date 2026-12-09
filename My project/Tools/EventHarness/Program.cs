@@ -1903,6 +1903,38 @@ public static class Program
             CameraRig.NeedsArmPlace(1, 5, 30, 5, -2) &&
             CameraRig.NeedsArmPlace(2, 5, -2, 5, -2));
 
+        // ---- 60c: framing — the pitch clamp and the back offset that centres the target ----
+        Check("the pitch stays between 1 and 90 degrees",
+            CameraFraming.ClampPitch(0) == 1 && CameraFraming.ClampPitch(120) == 90 &&
+            CameraFraming.ClampPitch(45) == 45 && CameraFraming.ClampPitch(double.NaN) == 60);
+        Check("the back offset is height divided by the tangent of the pitch",
+            Math.Abs(CameraFraming.BackOffset(10, 45) - 10) < 0.0001 &&
+            Math.Abs(CameraFraming.BackOffset(10, 60) - 10 / Math.Tan(Math.PI / 3)) < 0.0001 &&
+            CameraFraming.BackOffset(0, 45) == 0 && CameraFraming.BackOffset(-4, 45) == 0);
+        Check("90 degrees is straight down, with no back offset, and 89.9 is not",
+            CameraFraming.StraightDown(90) && !CameraFraming.StraightDown(89.9) &&
+            CameraFraming.BackOffset(10, 90) == 0 && CameraFraming.BackOffset(10, 120) == 0);
+        CameraState framed = CameraState.For(3, 4, 10, 10, 45, 0, -1);
+        framed.LookDirection(out double frameDirX, out double frameDirY, out double frameDirZ);
+        Check("a 45 degree camera stands behind the focus and looks down at it",
+            Math.Abs(framed.EyeX - 3) < 0.0001 && Math.Abs(framed.EyeY - 10) < 0.0001 &&
+            Math.Abs(framed.EyeZ - (-6)) < 0.0001 && framed.LookX == 3 && framed.LookZ == 4 &&
+            !framed.StraightDown && Math.Abs(frameDirX) < 0.0001 &&
+            Math.Abs(frameDirY + 0.70710678) < 0.0001 && Math.Abs(frameDirZ - 0.70710678) < 0.0001);
+        CameraState overhead = CameraState.For(3, 4, 10, 10, 90, 0, -1);
+        overhead.LookDirection(out double downX, out double downY, out double downZ);
+        Check("a 90 degree camera sits above the focus and looks straight down",
+            overhead.StraightDown && overhead.EyeX == 3 && overhead.EyeY == 10 && overhead.EyeZ == 4 &&
+            Math.Abs(downX) < 0.0001 && downY == -1 && Math.Abs(downZ) < 0.0001);
+        var frameVars = new EventVariables();
+        bool noFraming = !CameraFraming.HasAuthoring(frameVars) &&
+            CameraFraming.ReadPitch(frameVars) == 60 && CameraFraming.ReadHeight(frameVars) == 12;
+        CameraRig.WriteGlobal(frameVars, CameraFraming.PitchVariable, 200);
+        CameraRig.WriteGlobal(frameVars, CameraFraming.HeightVariable, -5);
+        Check("framing is only read when a scene authored it, and a bad value is clamped",
+            noFraming && CameraFraming.HasAuthoring(frameVars) &&
+            CameraFraming.ReadPitch(frameVars) == 90 && CameraFraming.ReadHeight(frameVars) == 0);
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

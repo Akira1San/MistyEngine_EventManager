@@ -45,6 +45,14 @@ public partial class EventRuntime
     private double freeCameraAppliedPanX;
     private double freeCameraAppliedPanZ;
 
+    /// <summary>The authored framing (60c), or null when the scene authored none of its globals.</summary>
+    private CameraFraming freeFraming;
+
+    /// <summary>The framing the camera was last placed for.</summary>
+    private double freeFramingAppliedHeight;
+    private double freeFramingAppliedDepth;
+    private double freeFramingAppliedPitch;
+
     /// <summary>True while the free camera drives the scene camera — for tests and HUDs.</summary>
     public bool CameraRigArmed => freeCameraArmed;
 
@@ -108,17 +116,46 @@ public partial class EventRuntime
             measuredFocusZ = focusZ;
         }
 
+        // Framing (60c): a scene that authored `CameraHeight`, `CameraDepth` or `CameraPitch` gets a
+        // framed camera. The authored height and depth replace the measured ones, and the pitch puts
+        // the focus in the middle of the view. With none of them the rig keeps the measured height,
+        // depth and rotation, which is what 60a did.
+        freeFraming = null;
+        if (CameraFraming.HasAuthoring(globals))
+        {
+            freeFraming = new CameraFraming
+            {
+                HasHeight = CameraRig.HasGlobal(globals, CameraFraming.HeightVariable),
+                HasDepth = CameraRig.HasGlobal(globals, CameraFraming.DepthVariable),
+                HasPitch = CameraRig.HasGlobal(globals, CameraFraming.PitchVariable),
+            };
+            if (freeFraming.HasHeight)
+                freeCamera.BaseHeight = Math.Max(CameraRig.MinHeight, CameraFraming.ReadHeight(globals));
+            if (freeFraming.HasDepth)
+                freeCamera.BaseDepth = CameraFraming.ReadDepth(globals);
+            freeFraming.Height = freeCamera.BaseHeight;
+            freeFraming.Depth = freeCamera.BaseDepth;
+            freeFraming.Pitch = freeFraming.HasPitch
+                ? CameraFraming.ReadPitch(globals)
+                : CameraFraming.DefaultPitch;
+        }
+
         freeCameraArmed = true;
         freeCameraWritten = false;
         // What the camera shows right now is the measured focus at zoom 1. If the rig's zoom or focus
         // differs from that — a sheet authored `CameraPanX` / `CameraPanZ` or `CameraZoom` before
         // `camera free` — place the camera once so the view really goes there. Otherwise the arm
-        // leaves it alone, so an idle rig cannot undo `shake` or `look at`.
+        // leaves it alone, so an idle rig cannot undo `shake` or `look at`. Authored framing always
+        // places once, because it sets the rotation as well as the position.
         freeCameraAppliedZoom = measured ? CameraRig.DefaultZoom : freeCamera.Zoom;
         freeCameraAppliedPanX = measured ? measuredFocusX : freeCamera.PanX;
         freeCameraAppliedPanZ = measured ? measuredFocusZ : freeCamera.PanZ;
+        freeFramingAppliedHeight = freeFraming != null ? freeFraming.Height : 0;
+        freeFramingAppliedDepth = freeFraming != null ? freeFraming.Depth : 0;
+        freeFramingAppliedPitch = freeFraming != null ? freeFraming.Pitch : 0;
         WriteFreeCameraGlobals(true);
-        if (CameraRig.NeedsArmPlace(freeCamera.Zoom, freeCamera.PanX, freeCamera.PanZ,
+        if (freeFraming != null ||
+            CameraRig.NeedsArmPlace(freeCamera.Zoom, freeCamera.PanX, freeCamera.PanZ,
                 freeCameraAppliedPanX, freeCameraAppliedPanZ))
             ApplyFreeCamera();
     }
@@ -146,6 +183,7 @@ public partial class EventRuntime
         }
 
         AdoptFreeCameraGlobals(globals);
+        AdoptFramingGlobals(globals);
         if (freeCamera == null)
             return;
 
@@ -158,7 +196,8 @@ public partial class EventRuntime
         // then leaves the transform alone, so `shake`, `look at` and any other camera code still
         // work: a scene can call `camera free` just to drop a follow and never use the wheel.
         if (CameraRig.NeedsApply(freeCamera.Zoom, freeCamera.PanX, freeCamera.PanZ,
-                freeCameraAppliedZoom, freeCameraAppliedPanX, freeCameraAppliedPanZ))
+                freeCameraAppliedZoom, freeCameraAppliedPanX, freeCameraAppliedPanZ) ||
+            FramingChanged())
             ApplyFreeCamera();
         WriteFreeCameraGlobals(false);
     }
@@ -240,14 +279,63 @@ public partial class EventRuntime
         if (cam == null || freeCamera == null)
             return;
         double height = CameraRig.HeightFor(freeCamera.BaseHeight, freeCamera.Zoom);
-        double depth = CameraRig.DepthFor(freeCamera.BaseDepth, freeCamera.Zoom);
-        cam.transform.position = new Vector3(
-            (float)(freeCamera.PanX + freeCameraBackX * depth),
-            (float)height,
-            (float)(freeCamera.PanZ + freeCameraBackZ * depth));
+        // With a pitch, the depth comes from the framing rule; without one, the depth is whatever the
+        // scene or the camera had, scaled by the zoom.
+        double depth = freeFraming != null && freeFraming.HasPitch
+            ? CameraFraming.BackOffset(height, freeFraming.Pitch)
+            : CameraRig.DepthFor(freeCamera.BaseDepth, freeCamera.Zoom);
+
+        if (freeFraming != null)
+        {
+            CameraState state = CameraState.For(freeCamera.PanX, freeCamera.PanZ, height, depth,
+                freeFraming.Pitch, freeCameraBackX, freeCameraBackZ);
+            cam.transform.position = new Vector3((float)state.EyeX, (float)state.EyeY, (float)state.EyeZ);
+            if (state.StraightDown)
+                cam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            else
+                cam.transform.LookAt(new Vector3((float)state.LookX, (float)state.LookY, (float)state.LookZ));
+        }
+        else
+        {
+            cam.transform.position = new Vector3(
+                (float)(freeCamera.PanX + freeCameraBackX * depth),
+                (float)height,
+                (float)(freeCamera.PanZ + freeCameraBackZ * depth));
+        }
         freeCameraAppliedZoom = freeCamera.Zoom;
         freeCameraAppliedPanX = freeCamera.PanX;
         freeCameraAppliedPanZ = freeCamera.PanZ;
+        freeFramingAppliedHeight = freeFraming != null ? freeFraming.Height : 0;
+        freeFramingAppliedDepth = freeFraming != null ? freeFraming.Depth : 0;
+        freeFramingAppliedPitch = freeFraming != null ? freeFraming.Pitch : 0;
+    }
+
+    /// <summary>
+    /// Takes the framing a sheet changed since the camera was last placed. Framing is authored, not
+    /// written back: the globals are the scene's, and the rig only reads them.
+    /// </summary>
+    private void AdoptFramingGlobals(EventVariables globals)
+    {
+        if (freeFraming == null || globals == null)
+            return;
+        if (freeFraming.HasHeight && CameraRig.HasGlobal(globals, CameraFraming.HeightVariable))
+            freeFraming.Height = Math.Max(CameraRig.MinHeight, CameraFraming.ReadHeight(globals));
+        if (freeFraming.HasDepth && CameraRig.HasGlobal(globals, CameraFraming.DepthVariable))
+            freeFraming.Depth = CameraFraming.ReadDepth(globals);
+        if (freeFraming.HasPitch && CameraRig.HasGlobal(globals, CameraFraming.PitchVariable))
+            freeFraming.Pitch = CameraFraming.ReadPitch(globals);
+        freeCamera.BaseHeight = freeFraming.HasHeight ? freeFraming.Height : freeCamera.BaseHeight;
+        freeCamera.BaseDepth = freeFraming.HasDepth ? freeFraming.Depth : freeCamera.BaseDepth;
+    }
+
+    /// <summary>True when a framing value moved since the camera was last placed.</summary>
+    private bool FramingChanged()
+    {
+        if (freeFraming == null)
+            return false;
+        return Math.Abs(freeFraming.Height - freeFramingAppliedHeight) > 0.0001 ||
+               Math.Abs(freeFraming.Depth - freeFramingAppliedDepth) > 0.0001 ||
+               Math.Abs(freeFraming.Pitch - freeFramingAppliedPitch) > 0.0001;
     }
 
     /// <summary>
