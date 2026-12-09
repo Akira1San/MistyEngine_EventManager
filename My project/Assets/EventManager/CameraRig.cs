@@ -137,6 +137,23 @@ public sealed class CameraRig
     }
 
     /// <summary>
+    /// <see cref="EdgeDirection"/> with the map taken out of it: a pointer that is over the minimap
+    /// panel, a cell or a dot never pans the view, so using the map cannot slide the ground away
+    /// under the pointer (61c/60b). Everything else is the edge rule unchanged.
+    /// </summary>
+    public static bool EdgePanDirection(double mouseX, double mouseY, double screenWidth,
+        double screenHeight, double thickness, bool overMinimap, out double dx, out double dz)
+    {
+        if (overMinimap)
+        {
+            dx = 0;
+            dz = 0;
+            return false;
+        }
+        return EdgeDirection(mouseX, mouseY, screenWidth, screenHeight, thickness, out dx, out dz);
+    }
+
+    /// <summary>
     /// The pan direction the held keys ask for, in world XZ. Forward is +Z and the left key moves
     /// -X, so the direction depends only on the keys, not on which way the camera faces (that is
     /// 60d's camera-relative work). False when no key is held or two opposite keys cancel out.

@@ -155,8 +155,14 @@ public partial class EventRuntime
             if (cam != null && cam.pixelWidth > 0 && cam.pixelHeight > 0)
             {
                 Vector3 mouse = Input.mousePosition;
-                if (CameraRig.EdgeDirection(mouse.x, mouse.y, cam.pixelWidth, cam.pixelHeight,
-                        CameraRig.EdgeThicknessOf(globals), out double edgeX, out double edgeZ))
+                double thickness = CameraRig.EdgeThicknessOf(globals);
+                // The pointer over the map is not an edge of the ground: skip it, or the view would
+                // slide while someone reads or clicks the panel. The ray is only cast when the edge
+                // rule fires, which is a narrow band.
+                bool overMap = CameraRig.EdgeDirection(mouse.x, mouse.y, cam.pixelWidth,
+                    cam.pixelHeight, thickness, out _, out _) && PointerOverMinimap(cam, mouse);
+                if (CameraRig.EdgePanDirection(mouse.x, mouse.y, cam.pixelWidth, cam.pixelHeight,
+                        thickness, overMap, out double edgeX, out double edgeZ))
                 {
                     dx += edgeX;
                     dz += edgeZ;
@@ -184,6 +190,19 @@ public partial class EventRuntime
             return;
         freeCamera.PanX += dx * distance;
         freeCamera.PanZ += dz * distance;
+    }
+
+    /// <summary>
+    /// True when the pointer is over the minimap panel, a cell clone or a dot — the actors a click
+    /// belongs to (61c). Edge pan skips those, so using the map never pans the view.
+    /// </summary>
+    private static bool PointerOverMinimap(Camera cam, Vector3 mouse)
+    {
+        Ray ray = cam.ScreenPointToRay(mouse);
+        RaycastHit hit;
+        if (!Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
+            return false;
+        return hit.collider != null && Minimap.IsPanelActor(hit.collider.gameObject.name);
     }
 
     /// <summary>Places the camera from the rig: the focus, plus the scaled back offset, plus the

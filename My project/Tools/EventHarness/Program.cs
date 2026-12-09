@@ -1883,6 +1883,13 @@ public static class Program
             panDefaults && !CameraRig.EdgePanEnabled(panVars) &&
             CameraRig.EdgeThicknessOf(panVars) == 12 && CameraRig.PanSpeedOf(panVars) == 8);
 
+        Check("a pointer over the minimap never pans the view, even at a screen corner",
+            !CameraRig.EdgePanDirection(4, 4, 800, 600, 12, true, out double overMapX, out double overMapZ) &&
+            overMapX == 0 && overMapZ == 0 &&
+            CameraRig.EdgePanDirection(4, 4, 800, 600, 12, false, out double offMapX, out double offMapZ) &&
+            offMapX == -1 && offMapZ == -1 &&
+            !CameraRig.EdgePanDirection(400, 300, 800, 600, 12, false, out _, out _));
+
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
