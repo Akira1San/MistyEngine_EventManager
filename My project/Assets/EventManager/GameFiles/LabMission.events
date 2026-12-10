@@ -1,0 +1,67 @@
+# ---------------- LabMission.events (task 41 sample: one small mission) ----------------
+# A mission told in objectives and the tracker, shaped like Flax's `Quests.events` but small
+# enough to read: two objectives, one completes, one fails, and `Z` prints the tracker.
+#
+# HOW IT USES THE WORDS
+#   * `set objective "<id>" to "<text>"` stages an objective and its tracker row.
+#   * `complete objective "<id>"` / `fail objective "<id>"` are the only transitions, and each
+#     happens once, so a held key cannot finish the same objective twice.
+#   * The pending objectives paint the list `ObjectiveList` on their own (rows
+#     `ObjectiveListRow1`, `ObjectiveListRow2`, ...), so nothing here adds a row by hand.
+#   * Each objective owns two globals: `Objective_<Id>_Text` and `Objective_<Id>_State`
+#     (0 pending, 1 complete, 2 failed). The tracker print below reads `_State`, so it shows
+#     what the tracker shows and drops a row the moment it leaves pending.
+#
+# HOW A REAL MISSION HOOKS IN
+#   A door or a key sends a message instead of a key press:
+#       when me touches Door
+#         send message "reached_lab" to LabMission
+#   then this sheet replaces `when Y is pressed` with `when message "reached_lab" arrives`.
+#   The keys here are the test driver, as in Flax's `QuestsTest.events`.
+#
+# KEYS
+#   Y  complete "reach_lab"
+#   J  fail "find_key" and set MissionState to "failed"
+#   Z  print the tracker: every objective still pending
+
+# ---- the mission is staged on every scene start; a run already won keeps its state ----
+when scene starts
+  set MissionState to "active"
+  set objective "reach_lab" to "Reach the lab"
+  set objective "find_key" to "Find the lab key"
+  print "LabMission: two objectives staged — Y completes one, J fails the other, Z prints the tracker"
+
+when Y is pressed
+  complete objective "reach_lab"
+  print "LabMission: the lab is reached"
+
+when J is pressed
+  fail objective "find_key"
+  set MissionState to "failed"
+  print "LabMission: the alarm was raised"
+
+# ---- print the tracker: one line per objective that is still pending ----
+# The gate reads the objective's own state global, so a row disappears here at the same
+# moment it disappears from `ObjectiveList`. Only the pending state prints.
+when Z is pressed
+  print "LabMission tracker:"
+
+when Z is pressed
+  Objective_reachlab_State is 0
+  print "  To do: Reach the lab"
+
+when Z is pressed
+  Objective_findkey_State is 0
+  print "  To do: Find the lab key"
+
+# ---- the two edges, one spelled plain and one with `my` ----
+when objective "reach_lab" is completed
+  print "LabMission: Reach the lab is completed"
+
+when my objective "find_key" is failed
+  print "LabMission: Find the lab key is failed"
+
+# ---- the success gate; a failure blocks it, so this line never says done after J ----
+when all objectives are completed
+  set MissionState to "complete"
+  print "LabMission: every objective is complete"

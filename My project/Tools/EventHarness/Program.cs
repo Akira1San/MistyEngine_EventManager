@@ -2853,6 +2853,14 @@ public static class Program
             objFail.Kind == TriggerKind.ObjectiveFailed && objFail.RequireName == "find_key" &&
             objAll.Kind == TriggerKind.AllObjectivesCompleted);
 
+        // The shipped LabMission sheet prints the tracker by gating on each objective's own
+        // state global, so that gate has to read the variable Quests writes and not a literal.
+        ConditionNode trackerGate = Conditions.Parse(Body(@"when Z is pressed
+  Objective_reachlab_State is 0")[0].Words);
+        Check("the tracker print reads the objective state global",
+            trackerGate.Kind == ConditionKind.Equal &&
+            trackerGate.Target.Name == "Objective_reachlab_State");
+
         // ---- 40e: the save/load words, the condition, the triggers and the coordinator ----
         ActionSpec saveGame = Actions.Parse(Raw("save game"));
         ActionSpec saveGameSlot = Actions.Parse(Raw("save game to \"slot1\""));
