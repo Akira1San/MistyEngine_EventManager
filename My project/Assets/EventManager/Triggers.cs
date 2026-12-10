@@ -607,6 +607,13 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "dialogue") && Is(words, 1, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.DialogueEnds };
 
+        // `when game saves` / `when game loads` (40e): raised on every sheet after the work is
+        // done, with the slot name on the signal.
+        if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "saves"))
+            return new TriggerDescriptor { Kind = TriggerKind.GameSaves };
+        if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "loads"))
+            return new TriggerDescriptor { Kind = TriggerKind.GameLoads };
+
         if (baseEnd == 3 && Is(words, 0, "my") && Is(words, 1, "bag") && Is(words, 2, "changes"))
             return new TriggerDescriptor { Kind = TriggerKind.BagChanges };
 

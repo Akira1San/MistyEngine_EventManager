@@ -3647,6 +3647,16 @@ public partial class EventRuntime
                 Warp(context.Sheet, context.Me, at.transform.position);
                 break;
             }
+            case ActionVerb.SaveGame:
+            case ActionVerb.Autosave:
+                SaveGameWord(spec, context);
+                break;
+            case ActionVerb.LoadGame:
+                LoadGameWord(spec, context);
+                break;
+            case ActionVerb.DeleteSave:
+                DeleteSaveWord(spec);
+                break;
             case ActionVerb.SaveCheckpoint:
             {
                 // `save checkpoint` (40a, Flax `SaveCheckpoint`): the runtime cannot read a

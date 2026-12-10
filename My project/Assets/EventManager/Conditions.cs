@@ -24,6 +24,8 @@ public enum ConditionKind
     BagHas,
     Hears,
     Capturing,
+    /// <summary>`save slot exists "&lt;slot&gt;"` (40e) — a file on disk, not an actor.
+    SaveSlotExists,
     PlayerNear,
     PlayerPressed,
     PlayerHeld,
@@ -224,6 +226,17 @@ public static class Conditions
                 node.Kind = ConditionKind.Chance;
                 node.Percent = percent;
             }
+            return node;
+        }
+
+        // `save slot exists "slot1"` (40e). Read before the generic `<thing> exists` shape, which
+        // would take "save slot" for an actor name.
+        if (toExclusive - first == 4 && words[first].Text == "save" &&
+            words[first + 1].Text == "slot" && words[first + 2].Text == "exists" &&
+            words[first + 3].Type == TokenType.Str)
+        {
+            node.Kind = ConditionKind.SaveSlotExists;
+            node.Thing = words[first + 3].Text;
             return node;
         }
 
@@ -813,6 +826,8 @@ public static class Conditions
             }
             case ConditionKind.Capturing:
                 return EventRuntime.Capturing;
+            case ConditionKind.SaveSlotExists:
+                return SaveGames.SlotExists(node.Thing);
             case ConditionKind.PlayerNear:
             {
                 if (context.Me == null)

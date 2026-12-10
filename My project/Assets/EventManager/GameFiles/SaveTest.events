@@ -1,20 +1,28 @@
-# 40a — the checkpoint and the respawn warp.
-# Attach this sheet to the Player actor and place two empty markers named `Checkpoint` and
-# `Checkpoint2`. `save checkpoint` writes this actor's own pose as four per-actor variables, and a
-# sheet reads them back itself (`print my CheckpointX`), exactly as `Platformer.events` does.
-# `respawn at` does NOT read those variables: it warps to the named actor's place, through the same
-# reset `teleport` uses. Health, state and animation stay this sheet's business.
-when scene starts
-  print "SaveTest: C = save checkpoint / R = respawn at Checkpoint2 / N = respawn at Nowhere"
+when S is pressed
+  save game to "slot1"
+  print "SaveTest: saving slot1"
+
+when L is pressed
+  load game from "slot1"
+
+when A is pressed
+  autosave
+
+when D is pressed
+  delete save "autosave"
 
 when C is pressed
-  save checkpoint
-  print "SaveTest: checkpoint saved at"
-  print my CheckpointX
+  if save slot exists "slot1"
+    print "SaveTest: slot1 exists"
+  otherwise
+    print "SaveTest: slot1 is gone"
+  if save slot exists "nope"
+    print "SaveTest: BUG - nope exists"
+  otherwise
+    print "SaveTest: nope is gone"
 
-when R is pressed
-  respawn at Checkpoint2
-  print "SaveTest: respawned at Checkpoint2"
+when game saves
+  print "SaveTest: the game saved"
 
-when N is pressed
-  respawn at Nowhere
+when game loads
+  print "SaveTest: the game loaded"

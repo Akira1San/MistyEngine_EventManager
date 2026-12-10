@@ -39,6 +39,9 @@ public class EventManager : MonoBehaviour
         Runtime = new EventRuntime(World);
         Runtime.SceneName = SceneName;
         folder = ResolveGameFilesFolder();
+        // Saves live at <project root>/Saves, beside Assets, so the words have a folder before
+        // any sheet can ask for one (40e).
+        SaveGames.ProjectFolder = ResolveProjectFolder(folder);
         Runtime.LoadDialogues(folder);
     }
 
@@ -302,6 +305,23 @@ public class EventManager : MonoBehaviour
         if (e is LexException lex)
             return name + ":" + lex.Line;
         return name;
+    }
+
+    /// <summary>The project root, three levels above the GameFiles folder. Empty when it cannot
+    /// be found, so the save words say "there is nowhere to keep saves" instead of throwing.</summary>
+    private static string ResolveProjectFolder(string gameFilesFolder)
+    {
+        if (string.IsNullOrEmpty(gameFilesFolder))
+            return "";
+        try
+        {
+            string root = Path.GetFullPath(Path.Combine(gameFilesFolder, "..", "..", ".."));
+            return Directory.Exists(root) ? root : "";
+        }
+        catch (Exception)
+        {
+            return "";
+        }
     }
 
     private static string ResolveGameFilesFolder()

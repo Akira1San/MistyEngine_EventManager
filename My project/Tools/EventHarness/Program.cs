@@ -2777,6 +2777,102 @@ public static class Program
             !rootTable.Has(staleRoot) && rootTable.Roots().Count == 1 &&
             !rootTable.Has(staleRoot));
 
+        // ---- 40e: the save/load words, the condition, the triggers and the coordinator ----
+        ActionSpec saveGame = Actions.Parse(Raw("save game"));
+        ActionSpec saveGameSlot = Actions.Parse(Raw("save game to \"slot1\""));
+        ActionSpec saveGameBad = Actions.Parse(Raw("save game slot1"));
+        ActionSpec autosaveSpec = Actions.Parse(Raw("autosave"));
+        ActionSpec autosaveBad = Actions.Parse(Raw("autosave now"));
+        ActionSpec loadGame = Actions.Parse(Raw("load game"));
+        ActionSpec loadGameSlot = Actions.Parse(Raw("load game from \"slot1\""));
+        ActionSpec deleteSave = Actions.Parse(Raw("delete save \"slot1\""));
+        ActionSpec deleteSaveBad = Actions.Parse(Raw("delete save"));
+        Check("the save and load words parse with and without a slot",
+            saveGame.Verb == ActionVerb.SaveGame && saveGame.Thing == "" &&
+            saveGameSlot.Verb == ActionVerb.SaveGame && saveGameSlot.Thing == "slot1" &&
+            loadGame.Verb == ActionVerb.LoadGame && loadGame.Thing == "" &&
+            loadGameSlot.Verb == ActionVerb.LoadGame && loadGameSlot.Thing == "slot1" &&
+            deleteSave.Verb == ActionVerb.DeleteSave && deleteSave.Thing == "slot1");
+        Check("autosave is its own word with the fixed slot",
+            autosaveSpec.Verb == ActionVerb.Autosave && autosaveSpec.Thing == SaveFile.AutosaveSlot);
+        Check("a save word with the wrong shape is unknown",
+            saveGameBad.Verb == ActionVerb.Unknown && autosaveBad.Verb == ActionVerb.Unknown &&
+            deleteSaveBad.Verb == ActionVerb.Unknown);
+        Check("save checkpoint and load bindings keep their own verbs",
+            Actions.Parse(Raw("save checkpoint")).Verb == ActionVerb.SaveCheckpoint &&
+            Actions.Parse(Raw("load bindings")).Verb == ActionVerb.LoadBindings);
+
+        ConditionNode slotNode = Conditions.Parse(Cond("save slot exists \"slot1\""));
+        Check("the save slot condition names its slot",
+            slotNode.Kind == ConditionKind.SaveSlotExists && slotNode.Thing == "slot1");
+
+        TriggerDescriptor savesTrigger = TriggerClassifier.Classify(Triggers("game saves"));
+        TriggerDescriptor loadsTrigger = TriggerClassifier.Classify(Triggers("game loads"));
+        Check("the two save triggers are their own edges",
+            savesTrigger.Kind == TriggerKind.GameSaves && loadsTrigger.Kind == TriggerKind.GameLoads);
+
+        string gameRoot = Path.Combine(Path.GetTempPath(), "eventharness-games-" + Guid.NewGuid().ToString("N"));
+        string previousSaveFolder = SaveGames.ProjectFolder;
+        try
+        {
+            Directory.CreateDirectory(gameRoot);
+            SaveGames.ProjectFolder = gameRoot;
+            SaveScene gameScene = new SaveScene { Name = "Level1" };
+            var gameVars = new EventVariables();
+            gameVars.SetGlobal("Gold", ValueBox.OfNumber(12));
+
+            SaveGames.Result saved = SaveGames.Save("Slot 1", gameVars, gameScene, new SaveSnapshotHooks
+            {
+                CaptureActors = () => new List<SaveActor> { new SaveActor { Actor = "Hero", Source = "Player" } },
+            });
+            Check("save game writes the slot under its normalized name",
+                saved.Outcome == SaveGames.Outcome.Saved && saved.Slot == "slot-1" && saved.Ok);
+            Check("the save slot condition sees the file and not a missing one",
+                SaveGames.SlotExists("Slot 1") && !SaveGames.SlotExists("nope"));
+
+            var loadVars = new EventVariables();
+            var loadBridge = new StubSaveBridge();
+            var loadedActors = new List<SaveActor>();
+            SaveGames.Result loaded = SaveGames.Load("slot-1", loadVars, new ItemAffixes(), loadBridge,
+                new SaveSnapshotHooks { RestoreActors = records => loadedActors.AddRange(records) });
+            Check("load game puts the globals and the actors back",
+                loaded.Outcome == SaveGames.Outcome.Loaded && loaded.Ok &&
+                loadVars.GetGlobal("Gold").AsNumber() == 12 && loadedActors.Count == 1);
+
+            Check("a slot with no file is Missing, not an error",
+                SaveGames.Load("nope", new EventVariables(), new ItemAffixes(), loadBridge).Outcome == SaveGames.Outcome.Missing);
+
+            File.WriteAllText(SaveFile.PathFor(gameRoot, "broken"), "{nope");
+            Check("a damaged slot is Damaged",
+                SaveGames.Load("broken", new EventVariables(), new ItemAffixes(), loadBridge).Outcome == SaveGames.Outcome.Damaged);
+
+            SaveGames.Result deletedOnce = SaveGames.Delete("slot-1");
+            Check("delete save removes the slot and says so",
+                deletedOnce.Outcome == SaveGames.Outcome.Deleted && deletedOnce.Ok && !SaveGames.SlotExists("slot-1"));
+            Check("deleting a gone slot is Missing",
+                SaveGames.Delete("slot-1").Outcome == SaveGames.Outcome.Missing);
+
+            SaveGames.Save("again", gameVars, gameScene);
+            SaveGames.Result refused = SaveGames.Load("again", new EventVariables(), new ItemAffixes(),
+                new StubSaveBridge { CanLoad = false });
+            Check("a save whose scene is gone is refused, not half-loaded",
+                refused.Outcome == SaveGames.Outcome.Refused && !refused.Ok);
+
+            SaveGames.ProjectFolder = "";
+            Check("with no project folder every word fails with a sentence",
+                SaveGames.Save("x", gameVars, gameScene).Outcome == SaveGames.Outcome.Failed &&
+                SaveGames.Delete("x").Outcome == SaveGames.Outcome.Failed &&
+                SaveGames.Load("x", new EventVariables(), new ItemAffixes(), null).Outcome == SaveGames.Outcome.Failed);
+        }
+        finally
+        {
+            SaveGames.ProjectFolder = previousSaveFolder;
+            if (Directory.Exists(gameRoot))
+            {
+                try { Directory.Delete(gameRoot, true); } catch (IOException) { }
+            }
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

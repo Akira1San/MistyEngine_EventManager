@@ -157,6 +157,13 @@ public enum TriggerKind
     SkillLearned,
     /// <summary>`when skills reset` / `when my skills reset` — the actor's tree was cleared.</summary>
     SkillsReset,
+    /// <summary>`when game saves` — raised on every sheet after a slot was written, with the
+    /// normalized slot name in <see cref="PushSignal.Name"/> (port task 40e). Appended last so no
+    /// saved enum value moves.</summary>
+    GameSaves,
+    /// <summary>`when game loads` — raised on every sheet after a slot was fully restored.
+    /// Appended last so no saved enum value moves.</summary>
+    GameLoads,
 }
 
 public class TriggerDescriptor

@@ -161,6 +161,14 @@ public enum ActionVerb
     /// <summary>`respawn at &lt;thing&gt;` — the same warp as `teleport`, to the named actor's place
     /// (Flax `ActionVerb.Respawn`).</summary>
     Respawn,
+    /// <summary>`save game` / `save game to "&lt;slot&gt;"` — the whole run into a slot (40e).</summary>
+    SaveGame,
+    /// <summary>`autosave` — the fixed autosave slot (40e).</summary>
+    Autosave,
+    /// <summary>`load game` / `load game from "&lt;slot&gt;"` — puts a slot back (40e).</summary>
+    LoadGame,
+    /// <summary>`delete save "&lt;slot&gt;"` — removes one slot file (40e).</summary>
+    DeleteSave,
 }
 
 public class ActionSpec
@@ -1297,6 +1305,24 @@ public static class Actions
             }
 
             case "save":
+                // `save game` / `save game to "slot"` (40e) — the whole run into a slot. Read
+                // before `save checkpoint`, because both start with `save`.
+                if (IsWord(words, 1, "game"))
+                {
+                    if (words.Count == 2)
+                        spec.Verb = ActionVerb.SaveGame;
+                    else if (words.Count == 4 && IsWord(words, 2, "to") && IsStr(words, 3))
+                    {
+                        spec.Verb = ActionVerb.SaveGame;
+                        spec.Thing = words[3].Text;
+                    }
+                    else
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                    }
+                    break;
+                }
                 // `save checkpoint` writes this actor's own pose (40a). `save stats` and
                 // `save bindings` never reach here as actions: the parser makes them statement
                 // lines `save` still reads, and `save bindings` keeps its own verb below.
@@ -1376,7 +1402,57 @@ public static class Actions
                 }
                 break;
 
+            case "autosave":
+                // `autosave` stands alone and always writes the fixed slot (40e), so a checkpoint
+                // can never overwrite a save the player made on purpose.
+                if (words.Count == 1)
+                {
+                    spec.Verb = ActionVerb.Autosave;
+                    spec.Thing = SaveFile.AutosaveSlot;
+                }
+                else
+                {
+                    spec.Verb = ActionVerb.Unknown;
+                    spec.Leftover = Join(words, 0, words.Count);
+                }
+                break;
+
+            case "delete":
+                // `delete save "slot"` (40e) removes a slot file, not a scene actor.
+                if (IsWord(words, 1, "save"))
+                {
+                    if (words.Count == 3 && IsStr(words, 2))
+                    {
+                        spec.Verb = ActionVerb.DeleteSave;
+                        spec.Thing = words[2].Text;
+                    }
+                    else
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                    }
+                }
+                break;
+
             case "load":
+                // `load game` / `load game from "slot"` (40e), before `load bindings` and
+                // `load scene`.
+                if (IsWord(words, 1, "game"))
+                {
+                    if (words.Count == 2)
+                        spec.Verb = ActionVerb.LoadGame;
+                    else if (words.Count == 4 && IsWord(words, 2, "from") && IsStr(words, 3))
+                    {
+                        spec.Verb = ActionVerb.LoadGame;
+                        spec.Thing = words[3].Text;
+                    }
+                    else
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                    }
+                    break;
+                }
                 if (IsWord(words, 1, "bindings"))
                 {
                     spec.Verb = ActionVerb.LoadBindings;
