@@ -5,6 +5,7 @@
 // so a missing check here means the code did not compile, not that the run was skipped.
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Game;
 
 public static class Program
@@ -2409,6 +2410,122 @@ public static class Program
         Check("save bindings keeps its own verb", saveBindingsSpec.Verb == ActionVerb.SaveBindings);
         Check("save on its own is still unknown", Actions.Parse(Raw("save")).Verb == ActionVerb.Unknown);
 
+        // ---- 40b: the save slot file (Flax SaveFile) ----
+        string saveRoot = Path.Combine(Path.GetTempPath(), "eventharness-saves-" + Guid.NewGuid().ToString("N"));
+        string saveFolder = SaveFile.SaveFolder(saveRoot);
+        try
+        {
+            Check("a slot name normalizes", SaveFile.NormalizeSlot("My Slot!") == "my-slot");
+            Check("a blank slot is the default slot", SaveFile.NormalizeSlot("  ") == SaveFile.DefaultSlot);
+            Check("an unsafe slot stays inside Saves",
+                SaveFile.PathFor(saveRoot, "../slot1").StartsWith(saveFolder + Path.DirectorySeparatorChar));
+            Check("a slot file carries the extension", SaveFile.FileNameFor("Slot 1") == "slot-1.json");
+
+            var save = new SaveData();
+            save.Scene.Name = "Level1";
+            save.Scene.Additive.Add("Hud");
+            save.Globals.Add(SaveVariable.FromBox("Zed", ValueBox.OfText("hello \"there\"\n")));
+            save.Globals.Add(SaveVariable.FromBox("Alpha", ValueBox.OfNumber(3.5)));
+            save.Globals.Add(SaveVariable.FromBox("Flag", ValueBox.OfBoolean(true)));
+            save.Globals.Add(SaveVariable.FromBox("Empty", null));
+            var savedActor = new SaveActor { Source = "Player", Actor = "Hero", State = "idle", Player = 1 };
+            savedActor.Variables.Add(SaveVariable.FromBox("Health", ValueBox.OfNumber(7)));
+            var savedBag = new SaveBagEntry { Thing = "Potion", Count = 2 };
+            savedBag.Instances.Add("Potion1");
+            savedActor.Bag.Add(savedBag);
+            savedActor.Equipped.Add("Sword");
+            savedActor.Transform.Position = new SaveVector { X = 1, Y = 2, Z = -3 };
+            save.Actors.Add(savedActor);
+            save.Spawned.Add(new SaveSpawned { Kind = SaveSpawned.KindClone, Source = "Enemy", Name = "Enemy2" });
+            var savedRoll = new SaveItemRoll { Actor = "Ring1", Base = "Ring", DisplayName = "Fiery Ring" };
+            savedRoll.Stats.Add(new SaveItemStat { Stat = "Strength", Value = 2 });
+            savedRoll.Affixes.Add("Fiery");
+            save.Items.Add(savedRoll);
+            save.Rng.Seed = 42;
+
+            SaveFile.Write(saveRoot, "My Slot!", save);
+            Check("a written slot exists under its normalized name",
+                SaveFile.Exists(saveRoot, "my-slot") && Directory.GetFiles(saveFolder).Length == 1);
+
+            SaveFileResult slot = SaveFile.TryRead(saveRoot, "my-slot");
+            Check("a written save reads back Ok", slot.Status == SaveFileStatus.Ok && slot.Loaded && !slot.HasWarning);
+            Check("a save says what wrote it",
+                slot.Data.Format == SaveFile.FormatName && slot.Data.Version == SaveFile.SchemaVersion &&
+                slot.Data.Slot == "my-slot" && slot.Data.SavedAt.Length > 0);
+            Check("a number stays a number",
+                Saved(slot.Data, "Alpha") != null && Saved(slot.Data, "Alpha").Kind == "number" &&
+                Saved(slot.Data, "Alpha").Number == 3.5);
+            Check("a text stays text, escapes kept",
+                Saved(slot.Data, "Zed") != null && Saved(slot.Data, "Zed").Kind == "text" &&
+                Saved(slot.Data, "Zed").Text == "hello \"there\"\n");
+            Check("a boolean stays a boolean",
+                Saved(slot.Data, "Flag") != null && Saved(slot.Data, "Flag").Kind == "boolean" &&
+                Saved(slot.Data, "Flag").Boolean);
+            Check("an unset variable stays none",
+                Saved(slot.Data, "Empty") != null && Saved(slot.Data, "Empty").Kind == "none" &&
+                Saved(slot.Data, "Empty").ToBox().IsNone());
+            Check("globals are written in name order",
+                slot.Data.Globals.Count == 4 && slot.Data.Globals[0].Name == "Alpha" &&
+                slot.Data.Globals[1].Name == "Empty" && slot.Data.Globals[2].Name == "Flag" &&
+                slot.Data.Globals[3].Name == "Zed");
+            Check("the scene, actor, spawned and item sections survive",
+                slot.Data.Scene.Name == "Level1" && slot.Data.Scene.Additive.Count == 1 &&
+                slot.Data.Scene.Additive[0] == "Hud" && slot.Data.Actors.Count == 1 &&
+                slot.Data.Actors[0].Actor == "Hero" && slot.Data.Actors[0].State == "idle" &&
+                slot.Data.Actors[0].Player == 1 && slot.Data.Actors[0].Transform.Position.Z == -3 &&
+                slot.Data.Actors[0].Bag.Count == 1 && slot.Data.Actors[0].Bag[0].Count == 2 &&
+                slot.Data.Actors[0].Bag[0].Instances[0] == "Potion1" && slot.Data.Actors[0].Equipped[0] == "Sword" &&
+                slot.Data.Spawned.Count == 1 && slot.Data.Spawned[0].Kind == SaveSpawned.KindClone &&
+                slot.Data.Items.Count == 1 && slot.Data.Items[0].Stats[0].Stat == "Strength" &&
+                slot.Data.Items[0].Affixes[0] == "Fiery" && slot.Data.Rng.Seed == 42);
+            Check("the same globals write the same bytes",
+                SaveFile.Serialize(save) == SaveFile.Serialize(save) &&
+                SaveFile.Serialize(save).Contains("\"format\": \"event-manager-save\""));
+
+            Check("a missing slot is Missing, not failed",
+                SaveFile.TryRead(saveRoot, "nope").Status == SaveFileStatus.Missing);
+
+            string slotPath = SaveFile.PathFor(saveRoot, "my-slot");
+            string slotText = File.ReadAllText(slotPath);
+            File.WriteAllText(SaveFile.PathFor(saveRoot, "broken"),
+                "{\"format\": \"event-manager-save\", \"version\": 1, \"globals\": [");
+            SaveFileResult broken = SaveFile.TryRead(saveRoot, "broken");
+            Check("a truncated file is Corrupt and carries no data",
+                broken.Status == SaveFileStatus.Corrupt && broken.Data == null && broken.Message.Length > 0);
+
+            File.WriteAllText(SaveFile.PathFor(saveRoot, "newer"),
+                slotText.Replace("\"version\": 1", "\"version\": 99"));
+            SaveFileResult newer = SaveFile.TryRead(saveRoot, "newer");
+            Check("a newer schema is refused and left unread",
+                newer.Status == SaveFileStatus.NewerVersion && newer.Data == null && !newer.Loaded);
+
+            File.WriteAllText(SaveFile.PathFor(saveRoot, "foreign"),
+                slotText.Replace("event-manager-save", "some-other-tool"));
+            Check("an unknown format is Corrupt",
+                SaveFile.TryRead(saveRoot, "foreign").Status == SaveFileStatus.Corrupt);
+
+            File.WriteAllText(SaveFile.PathFor(saveRoot, "older"),
+                slotText.Replace("\"version\": 1", "\"version\": 0"));
+            SaveFileResult older = SaveFile.TryRead(saveRoot, "older");
+            Check("an older schema loads with a warning",
+                older.Status == SaveFileStatus.OlderVersion && older.Loaded && older.HasWarning &&
+                older.Data.Globals.Count == 4);
+
+            SaveFile.Write(saveRoot, "my-slot", new SaveData());
+            Check("a second write to one slot replaces its file",
+                Directory.GetFiles(saveFolder, "my-slot.*").Length == 1 && !File.Exists(slotPath + ".tmp"));
+            Check("delete removes the slot file",
+                SaveFile.Delete(saveRoot, "my-slot") && !SaveFile.Exists(saveRoot, "my-slot"));
+            Check("deleting a gone slot says it was gone", !SaveFile.Delete(saveRoot, "my-slot"));
+        }
+        finally
+        {
+            if (Directory.Exists(saveRoot))
+            {
+                try { Directory.Delete(saveRoot, true); } catch (IOException) { }
+            }
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
@@ -2454,6 +2571,14 @@ public static class Program
         foreach (BodyLineNode line in Body(source))
             if (line.Statement is SetControlGroupNode group)
                 return group;
+        return null;
+    }
+
+    private static SaveVariable Saved(SaveData data, string name)
+    {
+        foreach (SaveVariable variable in data.Globals)
+            if (variable != null && variable.Name == name)
+                return variable;
         return null;
     }
 

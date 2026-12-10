@@ -1717,7 +1717,7 @@ Split into three, in this order. Each one is a port of the linked file — do no
 
 ### 40. Save / load (Flax Task 30 Parts A–E, Task 36 Part F)
 
-**Status: PARTLY PORTED — 40a is done; 40b–40e are not started.** Reviewed against the Flax source on 2026-12-10 and split into five parts. The words are already in `Parser/WordRegistry.cs` (save game 261, autosave 262, load game 263, delete save 264, both triggers 265–266, the value 267, `save checkpoint` 290, respawn 291); **only `save checkpoint` and `respawn at` have code (40a) — nothing answers the save/load words yet**. The old brief named seven shapes, missed `autosave` and `delete save`, and did not say that they sit on a save system of about 1,940 lines in seven Flax files, so the task is now five parts. This is also the port's first file I/O: nothing under `My project/Assets` reads or writes a file today. **Play was not run:** no save has been written or restored in the editor.
+**Status: PARTLY PORTED — 40a and 40b are done; 40c–40e are not started.** Reviewed against the Flax source on 2026-12-10 and split into five parts. The words are already in `Parser/WordRegistry.cs` (save game 261, autosave 262, load game 263, delete save 264, both triggers 265–266, the value 267, `save checkpoint` 290, respawn 291); **only `save checkpoint` and `respawn at` have code (40a) — nothing answers the save/load words yet**. The old brief named seven shapes, missed `autosave` and `delete save`, and did not say that they sit on a save system of about 1,940 lines in seven Flax files, so the task is now five parts. This is also the port's first file I/O: nothing under `My project/Assets` reads or writes a file today. **Play was not run:** no save has been written or restored in the editor.
 
 **What the source has (port in this order)**
 
@@ -1760,6 +1760,17 @@ Split into three, in this order. Each one is a port of the linked file — do no
 - Files: new `Checkpoints.cs`; `Actions.cs` (new `SaveCheckpoint` and `Respawn` verbs + parse; the registry rows exist already), `EventRuntime.cs` (the warp, shared with `teleport`).
 
 #### 40b — The slot file (Flax `Runtime/SaveFile.cs`)
+
+**Status: DONE (code) 2026-12-10.** New engine-free `SaveFile.cs` (slot API, sections, read/write/delete, statuses) and `Parser/MiniJson.cs` (the JSON reader/writer). **No words call it yet** — 40e wires `save game` / `load game` / `autosave` / `delete save`; nothing has been saved in Play.
+
+**Port notes**
+- JSON is written and read by our own `MiniJson` (no package, no `System.Text.Json`), as decided for 40b. Numbers are invariant; whole numbers are written without a decimal point. The reader is strict JSON (no comments, no trailing commas), and a damaged text returns a sentence, never an exception.
+- Keys keep the source names and order: `format`, `version`, `slot`, `savedAt`, `scene`, `globals`, `actors`, `spawned`, `items`, `rng`. The sections are filled by 40c/40d; 40b only fixes their shape.
+- `NormalizeSlot` lowercases and turns every run of anything else into one `-` (`"My Slot!"` → `my-slot`, `"../slot1"` → `slot1`). The source kept spaces and used `_`; the port's rule is the one `tasks.md` asked for, and it keeps two spellings of one slot from making two files.
+- `Serialize` sorts globals by name (case-insensitive, then exact) so the same globals write the same bytes. `Write` stamps the slot and `savedAt`, writes `<slot>.json.tmp`, then replaces the slot in one move, so a crash cannot leave a half-written file.
+- Statuses: `Ok`, `Missing`, `Corrupt`, `NewerVersion`, `OlderVersion`. The source's fifth status is kept: an older schema loads with `HasWarning`. A newer one returns no `Data`, so nothing is half-applied.
+- Harness: 23 checks (slot normalization and containment, extension, write/read round trip with every section, each variable kind, sorted globals, identical bytes, missing slot, truncated file, version 99, unknown format, version 0, one file per slot, `.tmp` gone, delete twice).
+
 - `SaveData` sections, exactly as the source names them in JSON: `format` (fixed string, so an unrelated JSON file is never loaded), `version`, `slot`, `savedAt` (ISO-8601 UTC), `scene` (name, additive overlays, `levelName`, `levelNumber`), `globals`, `actors`, `spawned`, `items`, `rng` (`seed`). Missing sections are repaired on read, so a hand-edited or partial file never needs a null check.
 - `SaveVariable` keeps the value's kind (`number`, `text`, `boolean`, `none`) so a number stays a number through the round trip. Globals are sorted by name, so two runs that set the same globals write byte-identical files.
 - Slot API: `SaveFolder`, `PathFor`, `FileNameFor`, `NormalizeSlot`, `Exists` (the condition uses it), `Delete`, `Write`, `TryRead`. Statuses: `Ok`, `Missing`, `Corrupt`, `NewerVersion` (older is `Ok` plus a warning), each with one sentence a player can act on.
