@@ -144,6 +144,10 @@ public enum TriggerKind
     /// <summary>`when buff "&lt;name&gt;" ends` — the timer ran out or `remove buff` ended it, with
     /// the stats already restored.</summary>
     BuffEnds,
+    /// <summary>`when "&lt;name&gt;" is ready` / `when my "&lt;name&gt;" is ready` (38d) — the expiry
+    /// edge of a shared named timer, polled against `Cooldowns.Completion` so it fires once per
+    /// expiry instead of every tick. Appended last so no saved enum value moves.</summary>
+    CooldownReady,
 }
 
 public class TriggerDescriptor

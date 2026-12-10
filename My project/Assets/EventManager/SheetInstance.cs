@@ -19,6 +19,9 @@ public class SheetInstance
     /// <summary>`when reload completes`: the reload timer's completion count this event has
     /// already answered, so each finished reload fires it once.</summary>
     public int[] ReloadSeen;
+    /// <summary>`when "&lt;name&gt;" is ready` (38d): the timer's completion count this event has
+    /// already answered, so each expiry fires it once rather than every ready tick.</summary>
+    public int[] CooldownSeen;
     public double AnchorTime;
     public string CurrentState = "";
     public bool Airborne;

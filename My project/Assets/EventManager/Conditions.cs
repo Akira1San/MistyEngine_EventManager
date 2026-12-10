@@ -73,6 +73,9 @@ public enum ConditionKind
     /// <summary>`can research "&lt;name&gt;"` — the acting building could start that upgrade right
     /// now, which is the answer `research` refuses with (13.7d).</summary>
     CanResearchUpgrade,
+    /// <summary>`my "&lt;name&gt;" is ready` / `... is not ready` — a shared named timer has run
+    /// out, or was never started (38d).</summary>
+    CooldownReady,
 }
 
 public class ConditionNode
@@ -361,6 +364,24 @@ public static class Conditions
                 node.Kind = ConditionKind.AmmoIs;
                 node.Thing = Join(words, first + 1, ammoIs);
                 node.Right = ReadValue(words, ammoIs + 1, toExclusive);
+                return node;
+            }
+        }
+
+        // `my "stim" is ready` / `my "stim" is not ready` — a shared named timer (38d). Read
+        // before the generic `<var> is <value>` shape, so the quoted name is never a variable.
+        if (toExclusive - first >= 4 && words[first].Text == "my" &&
+            words[first + 1].Type == TokenType.Str && words[first + 2].Text == "is")
+        {
+            int at = first + 3;
+            bool readyNegated = at < toExclusive && words[at].Text == "not";
+            if (readyNegated)
+                at++;
+            if (at == toExclusive - 1 && words[at].Text == "ready")
+            {
+                node.Kind = ConditionKind.CooldownReady;
+                node.Thing = words[first + 1].Text;
+                node.Negated = readyNegated;
                 return node;
             }
         }
@@ -841,6 +862,13 @@ public static class Conditions
                 bool reloading = context.Runtime != null && context.Runtime.Timers != null &&
                                  context.Runtime.Timers.Remaining(context.Me, Game.Cooldowns.ReloadTimer) > 0;
                 return node.Negated ? !reloading : reloading;
+            }
+            case ConditionKind.CooldownReady:
+            {
+                // A timer that was never started is ready, so a sheet needs no setup line.
+                bool ready = context.Runtime == null || context.Runtime.Timers == null ||
+                             context.Runtime.Timers.Ready(context.Me, node.Thing);
+                return node.Negated ? !ready : ready;
             }
             case ConditionKind.UnitIs:
             {

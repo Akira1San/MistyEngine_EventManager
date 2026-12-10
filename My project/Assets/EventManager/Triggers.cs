@@ -250,6 +250,15 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "level") && (Is(words, 1, "complete") || Is(words, 1, "completes")))
             return new TriggerDescriptor { Kind = TriggerKind.LevelComplete };
 
+        // `when "stim" is ready` / `when my "stim" is ready` (38d) — the expiry edge of a shared
+        // named timer. Read before the generic `is` shapes so the quoted name is never a variable
+        // and `ready` is never read as a key.
+        if (baseEnd == 3 && trigger[0].Type == TokenType.Str && Is(words, 1, "is") && Is(words, 2, "ready"))
+            return new TriggerDescriptor { Kind = TriggerKind.CooldownReady, RequireName = trigger[0].Text };
+        if (baseEnd == 4 && Is(words, 0, "my") && trigger[1].Type == TokenType.Str &&
+            Is(words, 2, "is") && Is(words, 3, "ready"))
+            return new TriggerDescriptor { Kind = TriggerKind.CooldownReady, RequireName = trigger[1].Text };
+
         // `when reload completes` — the held weapon's reload timer ran out (Task 38b). Read
         // before the generic shapes so `reload` is never taken for a variable.
         if (baseEnd == 2 && Is(words, 0, "reload") && Is(words, 1, "completes"))

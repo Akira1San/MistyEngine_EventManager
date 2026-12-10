@@ -1,0 +1,21 @@
+when scene starts
+  print "CooldownTest: 1 stim / 2 read cooldown / 3 read spell cooldown"
+
+when 1 is pressed
+  my "stim" is ready
+  put "stim" on cooldown for 5 seconds
+  print "stim used"
+
+when 2 is pressed
+  set Left to my "stim" cooldown
+  print "read the stim cooldown"
+
+when 3 is pressed
+  set Left to my FireballCooldown
+  print "read the spell cooldown"
+
+when "stim" is ready
+  print "stim is ready again"
+
+when my "Fireball" is ready
+  print "spell ready"

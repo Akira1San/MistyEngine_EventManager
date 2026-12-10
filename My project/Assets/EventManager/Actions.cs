@@ -145,6 +145,9 @@ public enum ActionVerb
     /// <summary>`mark <kind> at <spot>` / `mark <kind> around <spot> by <n>` — paint the terrain
     /// grid that `place`, `land` and walking read (22b).</summary>
     MarkTerrain,
+    /// <summary>`put "&lt;name&gt;" on cooldown for &lt;n&gt; [seconds]` — start a shared named timer
+    /// on the acting unit (38d).</summary>
+    PutOnCooldown,
 }
 
 public class ActionSpec
@@ -169,6 +172,11 @@ public class ActionSpec
     /// <c>SpawnOffset</c> / <c>HasSpawnOffset</c>).</summary>
     public bool HasSpawnOffset;
     public double SpawnOffset;
+    /// <summary>`spawn … rarity "Rare"` — roll the spawned item with this rarity's affixes
+    /// (affix slice; empty for an unrolled spawn).</summary>
+    public string Rarity = "";
+    /// <summary>`spawn … level 12` — the item level the roll is made at; 1 when unwritten.</summary>
+    public double Level = 1;
     /// <summary>`goto … facing forward` — the body turns onto its walk heading (Flax
     /// <c>OngoingMove.FaceForward</c>).</summary>
     public bool Facing;
@@ -278,6 +286,19 @@ public static class Actions
                     index += 1 + spotUsed;
                     continue;
                 }
+            }
+            if (IsWord(words, index, "rarity") && index + 1 < words.Count &&
+                words[index + 1].Type == TokenType.Str)
+            {
+                spec.Rarity = words[index + 1].Text;
+                index += 2;
+                continue;
+            }
+            if (IsWord(words, index, "level") && IsNumber(words, index + 1))
+            {
+                spec.Level = words[index + 1].Number;
+                index += 2;
+                continue;
             }
             if (IsWord(words, index, "offset"))
             {
@@ -1392,6 +1413,22 @@ public static class Actions
                         bool hasOut = k < words.Count && IsWord(words, k, "out");
                         spec.Easing = hasIn && hasOut ? "ease in out" : hasIn ? "ease in" : "ease out";
                     }
+                }
+                break;
+            }
+
+            case "put":
+            {
+                // `put "stim" on cooldown for 10 seconds` (Task 38d). The name is quoted, so a
+                // two-word timer stays one name; `for 0 seconds` is allowed and leaves it ready.
+                if (IsStr(words, 1) && IsWord(words, 2, "on") && IsWord(words, 3, "cooldown") &&
+                    IsWord(words, 4, "for") && words.Count >= 6)
+                {
+                    spec.Verb = ActionVerb.PutOnCooldown;
+                    spec.Thing = words[1].Text;
+                    ReadAmount(words, 5, spec);
+                    if (!spec.HasNumber && spec.AmountNode == null)
+                        spec.Verb = ActionVerb.Unknown;
                 }
                 break;
             }

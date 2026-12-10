@@ -1582,7 +1582,14 @@ Misty deviation: globals and locals live per sheet (`SheetInstance.Variables`), 
 
 **38d — Cooldowns** (Flax Task 27 Part E)
 
-**Status: PARTLY THERE.** `Parser/Cooldowns.cs` is already copied verbatim and the runtime uses it for weapon reload (`EventRuntime.Timers`, `Cooldowns.ReloadTimer`, `Completion`). What is missing is the two words and the trigger, plus the spell's own timer entry (38e).
+**Status: DONE (code) 2026-12-09.** `Parser/Cooldowns.cs` already matched the source; this change adds the words around it: `put "<name>" on cooldown for <n> [seconds]` (`ActionVerb.PutOnCooldown`), the condition `my "<name>" is ready` / `is not ready` (`ConditionKind.CooldownReady`), the trigger `when "<name>" is ready` / `when my "<name>" is ready` (polled on `Completion`, so it fires once per expiry), and the value reads `my "<name>" cooldown` (already there) and `my <Spell>Cooldown`. Only the spell's own timer entry is left, and that is 38e. **Play not run:** the acceptance sheet needs a scene actor with `CooldownTest`.
+
+**Port notes**
+- `put` is an ordinary raw action, so it parses in `Actions.Parse`; a missing `for` leaves the verb Unknown and warns once at run time instead of failing at load. A negative duration is clamped to 0 in the executor, which clears the timer and counts one completion (the source's rule).
+- `put` on a global sheet (no actor) warns once and times nothing, as Flax did.
+- `my <Spell>Cooldown` falls back to the timer named `<Spell>` only when the sheet has no local of that name, so a sheet may still keep its own variable. `bind` rounding already goes through `Cooldowns.IsReadout`.
+- The `when "<name>" is ready` poll keeps its own seen count per event (`SheetInstance.CooldownSeen`), the same shape `when reload completes` uses; a timer that was never started never fires it.
+- Harness: 9 checks (never-started ready, start, tick, expiry counts one completion, ready does not count again, `for 0 seconds`, the `put` parse, both condition forms, both trigger forms). `SheetSweep`: 78 sheets, 504 action lines, 79 conditions, 0 unreadable.
 
 What the source does (`Runtime/Cooldowns.cs`):
 - Seconds remaining per actor per name, names case-insensitive, so two abilities on one sheet and one ability on two units cool down independently.
@@ -1603,7 +1610,7 @@ Words:
 
 Misty notes: `put … on cooldown` needs a body — run it on the global sheet and warn once, as Flax did. The tick already exists; keep the one-second hitch clamp the other timers use, so a long pause cannot drain every ability at once. The old `when every 1 seconds` polling keeps working (nothing is taken away).
 
-- Files: `Actions.cs` (`PutOnCooldown` + parse), `Conditions.cs` (`CooldownReady`), `TriggerTypes.cs` / `Triggers.cs`, `EventRuntime.cs` (execute + the `ReadMy` cooldown name), `GameFiles/CooldownTest.events`.
+- Files: `Actions.cs` (`PutOnCooldown` + parse), `Conditions.cs` (`CooldownReady` parse + eval), `TriggerTypes.cs` / `Triggers.cs` / `SheetInstance.cs` / `EventRuntime.cs` (the polled edge and the execute case), `EventRuntime.cs` (`ReadMy` for `my "<name>" cooldown` and `my <Spell>Cooldown`), `GameFiles/CooldownTest.events`, harness checks.
 - Acceptance (`CooldownTest.events`): a key gated on `my "stim" is ready` does its work, then `put "stim" on cooldown for 10 seconds`; `my "stim" cooldown` counts down and a second press is refused; `when "stim" is ready` prints once at the expiry (not every tick); a destroyed actor comes back ready.
 
 ---

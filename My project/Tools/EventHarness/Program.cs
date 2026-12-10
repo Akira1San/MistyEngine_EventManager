@@ -2110,6 +2110,47 @@ public static class Program
         }
         Check("a buff line without a duration fails at load", durationRefused);
 
+        // ---- 38d: named cooldown timers (Flax Runtime/Cooldowns.cs) ----
+        var timerTable = new Cooldowns();
+        var ability = new object();
+        Check("a timer that was never started is ready",
+            timerTable.Ready(ability, "stim") && timerTable.Remaining(ability, "stim") == 0);
+        timerTable.Start(ability, "Stim", 10);
+        Check("put on cooldown starts counting down",
+            !timerTable.Ready(ability, "stim") && timerTable.Remaining(ability, "Stim") == 10);
+        timerTable.Tick(4);
+        Check("a timer loses the tick's time", timerTable.Remaining(ability, "stim") == 6);
+        timerTable.Tick(7);
+        Check("an expired timer reads ready and counts one completion",
+            timerTable.Ready(ability, "stim") && timerTable.Completion(ability, "stim") == 1);
+        timerTable.Tick(5);
+        Check("a ready timer does not count again", timerTable.Completion(ability, "stim") == 1);
+        timerTable.Start(ability, "stim", 0);
+        Check("for 0 seconds reads ready at once and counts a completion",
+            timerTable.Ready(ability, "stim") && timerTable.Completion(ability, "stim") == 2);
+
+        var cdSheet = Parse("when 1 is pressed\n  put \"stim\" on cooldown for 10 seconds\n");
+        var cdRaw = cdSheet.Events[0].Body[0].Statement as RawActionNode;
+        ActionSpec cdSpec = cdRaw != null ? Actions.Parse(cdRaw.Words) : new ActionSpec();
+        Check("put parses a quoted name and its duration",
+            cdSpec.Verb == ActionVerb.PutOnCooldown && cdSpec.Thing == "stim" &&
+            cdSpec.HasNumber && cdSpec.Number == 10);
+
+        var readySheet = Parse("when 1 is pressed\n  my \"stim\" is ready\n  my \"stim\" is not ready\n");
+        ConditionNode readyNode = Conditions.Parse(readySheet.Events[0].Body[0].Words);
+        ConditionNode notReadyNode = Conditions.Parse(readySheet.Events[0].Body[1].Words);
+        Check("my \"<name>\" is ready reads a named timer",
+            readyNode.Kind == ConditionKind.CooldownReady && readyNode.Thing == "stim" && !readyNode.Negated &&
+            notReadyNode.Kind == ConditionKind.CooldownReady && notReadyNode.Thing == "stim" && notReadyNode.Negated);
+
+        TriggerDescriptor readyTrigger = TriggerClassifier.Classify(
+            Parse("when \"stim\" is ready\n  print \"ready\"\n").Events[0].Trigger);
+        TriggerDescriptor myReadyTrigger = TriggerClassifier.Classify(
+            Parse("when my \"stim\" is ready\n  print \"ready\"\n").Events[0].Trigger);
+        Check("when \"<name>\" is ready is its own edge",
+            readyTrigger.Kind == TriggerKind.CooldownReady && readyTrigger.RequireName == "stim" &&
+            myReadyTrigger.Kind == TriggerKind.CooldownReady && myReadyTrigger.RequireName == "stim");
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

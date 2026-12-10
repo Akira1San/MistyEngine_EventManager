@@ -191,6 +191,16 @@ public class EventContext
             double left = Runtime != null && Runtime.Timers != null ? Runtime.Timers.Remaining(Me, timer) : 0;
             return ValueBox.OfNumber(left);
         }
+        // `my FireballCooldown` — a spell's own timer without the quotes (38d, the readout 38e
+        // starts). A local of that name wins, so a sheet may still keep its own variable.
+        if (name.Length > "Cooldown".Length &&
+            name.EndsWith("Cooldown", System.StringComparison.OrdinalIgnoreCase) &&
+            !(Sheet != null && Sheet.Variables.HasLocal(Me, name)))
+        {
+            string spell = name.Substring(0, name.Length - "Cooldown".Length);
+            double left = Runtime != null && Runtime.Timers != null ? Runtime.Timers.Remaining(Me, spell) : 0;
+            return ValueBox.OfNumber(left);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 
@@ -741,6 +751,7 @@ public partial class EventRuntime
         sheet.LastFire = new double[count];
         sheet.Watch = new WatchState[count];
         sheet.ReloadSeen = new int[count];
+        sheet.CooldownSeen = new int[count];
         sheet.ArrivalContacts = new HashSet<object>[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
@@ -904,6 +915,7 @@ public partial class EventRuntime
         sheet.LastFire = new double[count];
         sheet.Watch = new WatchState[count];
         sheet.ReloadSeen = new int[count];
+        sheet.CooldownSeen = new int[count];
         sheet.ArrivalContacts = new HashSet<object>[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
@@ -1785,6 +1797,19 @@ public partial class EventRuntime
                     if (completed <= sheet.ReloadSeen[i])
                         break;
                     sheet.ReloadSeen[i] = completed;
+                    fired = true;
+                    break;
+                }
+                case TriggerKind.CooldownReady:
+                {
+                    // The completion count is the edge: `when "stim" is ready` answers once per
+                    // timer that ran out, not every tick it sits ready (38d).
+                    if (sheet.CooldownSeen == null || i >= sheet.CooldownSeen.Length)
+                        break;
+                    int done = cooldowns.Completion(sheet.Actor, trigger.RequireName);
+                    if (done <= sheet.CooldownSeen[i])
+                        break;
+                    sheet.CooldownSeen[i] = done;
                     fired = true;
                     break;
                 }
@@ -4502,6 +4527,27 @@ public partial class EventRuntime
                     double amount = spec.HasNumber ? spec.Number : 1.0;
                     cam.transform.position += d * (float)amount;
                 }
+                break;
+            }
+            case ActionVerb.PutOnCooldown:
+            {
+                // `put "stim" on cooldown for 10 seconds` (38d): one shared named timer, the
+                // same table `cast` and `reload` use. A body is needed, so a global sheet is told
+                // once instead of silently timing nothing.
+                if (string.IsNullOrEmpty(spec.Thing))
+                    break;
+                if (context.Me == null)
+                {
+                    if (warnedActions.Add("put cooldown"))
+                        Debug.Log("EventRuntime: `put … on cooldown` needs an actor — run it on the unit's own sheet.");
+                    break;
+                }
+                double seconds = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.HasNumber ? spec.Number : 0;
+                if (seconds < 0)
+                    seconds = 0;
+                Timers.Start(context.Me, spec.Thing, seconds);
                 break;
             }
             case ActionVerb.ShakeCamera:
