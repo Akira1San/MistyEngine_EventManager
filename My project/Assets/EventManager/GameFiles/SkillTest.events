@@ -1,0 +1,32 @@
+when scene starts
+  add 5 to my skill points
+  print "SkillTest: 1 Fire Mastery / 2 Storm Bolt / 3 reset / 4 read the tree"
+
+when 1 is pressed
+  spend skill point on "Fire Mastery"
+
+when 2 is pressed
+  spend skill point on "Storm Bolt"
+
+when 3 is pressed
+  reset skills
+
+when 4 is pressed
+  set Level to my "Fire Mastery" level
+  set Points to my skill points
+  print "read the tree"
+
+when skill learned "Fire Mastery"
+  print "fire mastery learned"
+
+when skill learned "Storm Bolt"
+  print "storm bolt learned"
+
+when skills reset
+  print "tree reset"
+
+when buff "burn" starts
+  print "burn passive on"
+
+when cast fails "StormBolt"
+  print "storm bolt is locked"

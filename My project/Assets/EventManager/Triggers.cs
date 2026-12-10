@@ -250,6 +250,15 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "level") && (Is(words, 1, "complete") || Is(words, 1, "completes")))
             return new TriggerDescriptor { Kind = TriggerKind.LevelComplete };
 
+        // `when skill learned "Fire Mastery"` / `when skills reset` / `when my skills reset`
+        // (39b). Read before the generic shapes so `skill` is never a variable or a key.
+        if (baseEnd == 3 && Is(words, 0, "skill") && Is(words, 1, "learned") && trigger[2].Type == TokenType.Str)
+            return new TriggerDescriptor { Kind = TriggerKind.SkillLearned, RequireName = trigger[2].Text };
+        if (baseEnd == 2 && Is(words, 0, "skills") && Is(words, 1, "reset"))
+            return new TriggerDescriptor { Kind = TriggerKind.SkillsReset };
+        if (baseEnd == 3 && Is(words, 0, "my") && Is(words, 1, "skills") && Is(words, 2, "reset"))
+            return new TriggerDescriptor { Kind = TriggerKind.SkillsReset };
+
         // `when cast fails "Fireball"` / `when my cast fails "Fireball"` (38e) — pushed to the
         // caster's own sheet on a refusal. Read before the generic shapes so `cast` is never a key.
         if (baseEnd == 3 && Is(words, 0, "cast") && Is(words, 1, "fails") && trigger[2].Type == TokenType.Str)

@@ -160,6 +160,9 @@ public class EventManager : MonoBehaviour
         // Spell rows are data for the same reason (38e): `cast` must know a spell's mana,
         // cooldown and projectile before the first key press.
         SpellData.LoadData(programs.TryGetValue(SpellData.FileName, out ProgramFile spellData) ? spellData : null);
+        // The skill tree is data too (39a): `spend skill point` reads a node's cost, cap,
+        // prerequisite and effect before any sheet runs.
+        SkillData.LoadData(programs.TryGetValue(SkillData.FileName, out ProgramFile skillData) ? skillData : null);
         // Typed enemy stats and the attack matchups are data for the same reason: they have to
         // exist before any actor's `me appears` runs (13.7f).
         EnemyTypes.LoadData(programs.TryGetValue("EnemyTypes", out ProgramFile enemyTypes) ? enemyTypes : null);
@@ -241,6 +244,8 @@ public class EventManager : MonoBehaviour
                     WeaponData.LoadData(program);
                 else if (string.Equals(key, SpellData.FileName, StringComparison.OrdinalIgnoreCase))
                     SpellData.LoadData(program);
+                else if (string.Equals(key, SkillData.FileName, StringComparison.OrdinalIgnoreCase))
+                    SkillData.LoadData(program);
                 else if (string.Equals(key, "EnemyTypes", StringComparison.OrdinalIgnoreCase))
                     EnemyTypes.LoadData(program);
                 else if (string.Equals(key, "Matchups", StringComparison.OrdinalIgnoreCase))

@@ -131,8 +131,7 @@ namespace Game
         /// <summary>No <c>SpellData.events</c> entry and no <c>&lt;Spell&gt;&lt;Field&gt;</c> global names it.</summary>
         UnknownSpell,
 
-        /// <summary>A skill node names this spell and the caster has not learned it yet (39).
-        /// Nothing produces this outcome until the skill table is ported.</summary>
+        /// <summary>A skill node names this spell and the caster has not learned it yet (39c).</summary>
         Locked,
 
         /// <summary>The caster's own timer for this spell is still running.</summary>
@@ -162,8 +161,8 @@ namespace Game
     /// the second answer is <see cref="CastOutcome.CoolingDown"/>. The order matters: a cooling
     /// spell is refused before the purse is touched, and a short purse starts no timer.
     ///
-    /// Flax checked <see cref="CastOutcome.Locked"/> between the spell lookup and the timer; this
-    /// port has no skill table yet, so nothing is locked and the would-be outcome is skipped.
+    /// A spell locked by a skill node (39c) is refused before the purse is touched, the way Flax
+    /// ordered it: `unknown`, `locked`, `cooling down`, `no mana`, `cast`.
     /// </summary>
     public static class SpellCasting
     {
@@ -176,6 +175,14 @@ namespace Game
             if (!SpellData.TryGet(variables, spellName ?? "", out SpellStats spell))
                 return decision;
             decision.Spell = spell;
+
+            // A spell a skill node names is locked until that node is learned (39c). A spell no
+            // skill names is unlocked, so a project without skill trees casts as before.
+            if (!SkillTree.IsSpellUnlocked(variables, caster, spell.Name))
+            {
+                decision.Outcome = CastOutcome.Locked;
+                return decision;
+            }
 
             // A refusal is normal play: the spell is cooling on this caster.
             if (cooldowns != null && !cooldowns.Ready(caster, spell.Name))
@@ -204,7 +211,8 @@ namespace Game
     /// </summary>
     public static class CastFeedback
     {
-        /// <summary>Raises the caster's `when cast fails "&lt;spell&gt;"` for one refused cast.
+        /// <summary>Raises the caster's `when cast fails "&lt;spell&gt;"` for one refused cast —
+        /// a cooling timer, a short purse or a spell a skill has not unlocked yet.
         /// The type is qualified because `Game` has a parser-only `EventRuntime` stub.</summary>
         public static void RaiseFailed(global::EventRuntime runtime, object caster, string spell)
         {

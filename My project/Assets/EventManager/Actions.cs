@@ -151,6 +151,10 @@ public enum ActionVerb
     /// <summary>`cast "&lt;spell&gt;" [at &lt;thing&gt;]` — spend mana, start the spell's timer and
     /// send its projectile or message (38e).</summary>
     Cast,
+    /// <summary>`spend skill point on "&lt;skill&gt;"` — buy one level of a skill tree node (39b).</summary>
+    SpendSkillPoint,
+    /// <summary>`reset skills` — refund the tree and take back what its levels added (39b).</summary>
+    ResetSkills,
 }
 
 public class ActionSpec
@@ -1419,6 +1423,24 @@ public static class Actions
                 }
                 break;
             }
+
+            case "spend":
+            {
+                // `spend skill point on "Fire Mastery"` (Task 39b).
+                if (IsWord(words, 1, "skill") && IsWord(words, 2, "point") && IsWord(words, 3, "on") &&
+                    IsStr(words, 4))
+                {
+                    spec.Verb = ActionVerb.SpendSkillPoint;
+                    spec.Thing = words[4].Text;
+                }
+                break;
+            }
+
+            case "reset":
+                // `reset skills` (Task 39b) must not be read as `reset scene`.
+                if (IsWord(words, 1, "skills"))
+                    spec.Verb = ActionVerb.ResetSkills;
+                break;
 
             case "cast":
             {

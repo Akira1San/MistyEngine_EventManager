@@ -1683,7 +1683,14 @@ What is missing (`Runtime/Tech.cs` + `WeaponData.Effective`):
 
 ### 39. Skills (Flax Task 54 Parts A–E)
 
-**Status: NOT PORTED.** The registry already lists `my skill points`, `my "<skill>" level`, `my "<skill>" is learned` / `is maxed`, `spend skill point on "<skill>"`, `reset skills`, `when skill learned "<name>"` and `when skills reset`; no code answers them.
+**Status: DONE (code) 2026-12-09.** New `SkillData.cs`, `SkillTree.cs`, `SkillEffects.cs` port the three Flax files, and `EventRuntime.Skills.cs` runs `spend skill point on "<skill>"` (learn, apply, raise `when skill learned`) and `reset skills` (refund, revert, raise `when skills reset`). `my skill points`, `my "<skill>" level`, `my "<skill>" is learned` / `is maxed`, and the cast lock (`CastOutcome.Locked`) all read the tree. `SkillTree.events` loads at load and on hot reload. **Play not run:** no scene has a `SkillTest` actor.
+
+**Port notes**
+- `SkillData.FileName` is `SkillTree`, and the table matches a written name against a run-together row (`"Fire Mastery"` finds `FireMastery`), the rule the port's `DataTable.CanonicalRow` already had. Levels are stored as `<Row>Level` (`FireMasteryLevel`), the pool as `SkillPoints`.
+- `BuffAmount`: the source read it and never used it. This port uses it as one `adding <BuffAmount> to my <Stat>` modifier on the node's permanent buff, so the field is wired. A level therefore gives `+1` from `Stat` and `BuffAmount` from its passive; `SkillTest.events` shows both.
+- **Deviation from the source in `reset skills`:** the source reverted each level in turn (buff first, then the stat add), which subtracted from a stat its own buff had already removed and could leave a negative. This port reverts all the recorded stat adds first, then ends all the recorded buffs, and matches a record's skill name with or without spaces.
+- `spend` refuses silently (`UnknownSkill`, `NoPoints`, `AtMaxLevel`, `MissingPrerequisite`, in that order) so a button gates itself with `my skill points` / `my "<skill>" is maxed`.
+- Harness: 13 checks (row read-back and defaults, unknown skill, no points, a spend that applies stat + permanent buff, `BuffAmount` on the buff, no double apply, missing prerequisite, the second level, maxed, the spell lock and its release, reset refunds and reverts, a hand-set level, both action shapes, both conditions, both triggers). `SheetSweep`: 83 sheets, 524 action lines, 0 unreadable.
 
 Split into three, in this order. Each one is a port of the linked file — do not invent words the source does not have.
 

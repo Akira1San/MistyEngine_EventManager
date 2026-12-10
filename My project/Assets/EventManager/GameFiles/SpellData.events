@@ -38,6 +38,17 @@ when game starts
   set FrostboltLife to 2
   set FrostboltSound to "fireball"
 
+  # --- StormBolt: the spell `Storm Bolt` unlocks (39c) ---
+  set StormBoltMana to 18
+  set StormBoltCooldown to 2.5
+  set StormBoltDamage to 28
+  set StormBoltBlast to 2
+  set StormBoltElement to "lightning"
+  set StormBoltBullet to "Fireball"
+  set StormBoltSpeed to 5.2
+  set StormBoltLife to 2.5
+  set StormBoltSound to "fireball"
+
   # --- Heal: no projectile, the message branch does the work ---
   set HealMana to 15
   set HealCooldown to 2

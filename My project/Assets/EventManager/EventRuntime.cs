@@ -178,6 +178,13 @@ public class EventContext
                 : "";
             return ValueBox.OfNumber(WeaponData.ReadAmmo(this, held));
         }
+        // `my "Fire Mastery" level` — this actor's level in a skill node (39a). The parser
+        // builds the name as `skill level <name>`, so it is answered from the tree.
+        const string skillLevelPrefix = "skill level ";
+        if (name != null && Sheet != null &&
+            name.StartsWith(skillLevelPrefix, System.StringComparison.OrdinalIgnoreCase))
+            return ValueBox.OfNumber(SkillTree.ReadLevel(Sheet.Variables, Me,
+                name.Substring(skillLevelPrefix.Length)));
         // `my "stim" time left` — seconds left on a buff (38c). The parser builds the variable
         // as `buff stim time left`, so a name that is not the time-left shape falls through.
         if (Game.Buffs.TryReadTimeLeft(name, out string buffName))
@@ -617,9 +624,13 @@ public partial class EventRuntime
     public void Remove(SheetInstance sheet)
     {
         // A death or despawn ends the actor's buffs and puts every stat they touched back, so a
-        // respawned actor does not start with a stim still running (38c).
+        // respawned actor does not start with a stim still running (38c). Its skill records go
+        // too, without reverting a second time (39b).
         if (sheet != null)
+        {
             buffs.Clear(sheet.Actor);
+            skillEffects.Forget(sheet.Actor);
+        }
         // A destroyed wearer takes its applied affix records with it (its own variables are
         // gone); a destroyed item actor forgets its roll and hands back any worn stats.
         affixes.ForgetWearer(sheet.Actor);
@@ -2432,6 +2443,13 @@ public partial class EventRuntime
             case TriggerKind.AnimStarts:
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
+                break;
+            case TriggerKind.SkillLearned:
+                // `when skill learned "Fire Mastery"` names the skill the point bought (39b).
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.SkillsReset:
                 break;
             case TriggerKind.CastFailed:
                 // `when cast fails "Fireball"` names the spell the refusal carried (38e).
@@ -4539,6 +4557,12 @@ public partial class EventRuntime
             }
             case ActionVerb.Cast:
                 ExecuteCast(context, spec);
+                break;
+            case ActionVerb.SpendSkillPoint:
+                ExecuteSpendSkillPoint(context, spec);
+                break;
+            case ActionVerb.ResetSkills:
+                ExecuteResetSkills(context);
                 break;
             case ActionVerb.PutOnCooldown:
             {

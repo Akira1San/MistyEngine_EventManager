@@ -149,9 +149,14 @@ public enum TriggerKind
     /// expiry instead of every tick. Appended last so no saved enum value moves.</summary>
     CooldownReady,
     /// <summary>`when cast fails "&lt;spell&gt;"` / `when my cast fails "&lt;spell&gt;"` (38e) —
-    /// pushed to the caster's own sheet when `cast` is refused (a live timer or a short mana
-    /// pool). Appended last so no saved enum value moves.</summary>
+    /// pushed to the caster's own sheet when `cast` is refused (a live timer, a short mana pool
+    /// or a skill-locked spell). Appended last so no saved enum value moves.</summary>
     CastFailed,
+    /// <summary>`when skill learned "&lt;name&gt;"` (39b) — one push per level bought, on the
+    /// actor that spent the point. Appended last so no saved enum value moves.</summary>
+    SkillLearned,
+    /// <summary>`when skills reset` / `when my skills reset` — the actor's tree was cleared.</summary>
+    SkillsReset,
 }
 
 public class TriggerDescriptor

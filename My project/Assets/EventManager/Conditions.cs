@@ -76,6 +76,10 @@ public enum ConditionKind
     /// <summary>`my "&lt;name&gt;" is ready` / `... is not ready` — a shared named timer has run
     /// out, or was never started (38d).</summary>
     CooldownReady,
+    /// <summary>`my "&lt;skill&gt;" is learned` — the node is at level 1 or more (39a).</summary>
+    SkillLearned,
+    /// <summary>`my "&lt;skill&gt;" is maxed` — the node sits at its `MaxLevel` (39a).</summary>
+    SkillMaxed,
 }
 
 public class ConditionNode
@@ -364,6 +368,25 @@ public static class Conditions
                 node.Kind = ConditionKind.AmmoIs;
                 node.Thing = Join(words, first + 1, ammoIs);
                 node.Right = ReadValue(words, ammoIs + 1, toExclusive);
+                return node;
+            }
+        }
+
+        // `my "Fire Mastery" is learned` / `my "Fire Mastery" is maxed` (39a). Read before the
+        // generic `<var> is <value>` shape so the quoted skill is never a variable.
+        if (toExclusive - first >= 4 && words[first].Text == "my" && words[first + 1].Type == TokenType.Str &&
+            words[first + 2].Text == "is")
+        {
+            int skillAt = first + 3;
+            bool skillNegated = skillAt < toExclusive && words[skillAt].Text == "not";
+            if (skillNegated)
+                skillAt++;
+            if (skillAt == toExclusive - 1 &&
+                (words[skillAt].Text == "learned" || words[skillAt].Text == "maxed"))
+            {
+                node.Kind = words[skillAt].Text == "learned" ? ConditionKind.SkillLearned : ConditionKind.SkillMaxed;
+                node.Thing = words[first + 1].Text;
+                node.Negated = skillNegated;
                 return node;
             }
         }
@@ -862,6 +885,18 @@ public static class Conditions
                 bool reloading = context.Runtime != null && context.Runtime.Timers != null &&
                                  context.Runtime.Timers.Remaining(context.Me, Game.Cooldowns.ReloadTimer) > 0;
                 return node.Negated ? !reloading : reloading;
+            }
+            case ConditionKind.SkillLearned:
+            {
+                bool learned = context.Sheet != null &&
+                               SkillTree.ReadLevel(context.Variables, context.Me, node.Thing) > 0;
+                return node.Negated ? !learned : learned;
+            }
+            case ConditionKind.SkillMaxed:
+            {
+                bool maxed = context.Sheet != null &&
+                             SkillTree.IsMaxed(context.Variables, context.Me, node.Thing);
+                return node.Negated ? !maxed : maxed;
             }
             case ConditionKind.CooldownReady:
             {

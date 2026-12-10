@@ -2267,6 +2267,104 @@ public static class Program
             Tech.LevelOf(techLevels, 1, "StimPack") == 2 && Tech.LevelOf(techLevels, 0, "StimPack") == 0 &&
             Tech.Scale(techLevels, 1, "PistolDamage", 10) == 10);
 
+        // ---- 39: the skill tree (Flax SkillData / SkillTree / SkillEffects) ----
+        SkillData.LoadData(Parse("when game starts\n" +
+            "  set FireMasteryCost to 1\n  set FireMasteryMaxLevel to 2\n" +
+            "  set FireMasteryStat to \"FireDamage\"\n  set FireMasteryBuff to \"burn\"\n" +
+            "  set FireMasteryBuffAmount to 3\n" +
+            "  set StormBoltCost to 1\n  set StormBoltMaxLevel to 1\n" +
+            "  set StormBoltPrereq to \"Fire Mastery\"\n  set StormBoltPrereqLevel to 2\n" +
+            "  set StormBoltSpell to \"StormBolt\"\n"));
+        var skillVars = new EventVariables();
+        Check("a skill row reads its fields and defaults",
+            SkillData.TryGet(skillVars, "fire mastery", out SkillStats fireSkill) &&
+            fireSkill.Name == "FireMastery" && fireSkill.Cost == 1 && fireSkill.MaxLevel == 2 &&
+            fireSkill.Stat == "FireDamage" && fireSkill.Buff == "burn" && fireSkill.BuffAmount == 3 &&
+            SkillData.TryGet(skillVars, "StormBolt", out SkillStats boltSkill) &&
+            boltSkill.Prereq == "Fire Mastery" && boltSkill.PrereqLevel == 2 && boltSkill.Spell == "StormBolt");
+        Check("a skill that no row defines is unknown",
+            !SkillData.IsKnown(skillVars, "Banana") && !SkillData.TryGet(skillVars, "Banana", out _));
+
+        var hero = new object();
+        var heroVars = new EventVariables();
+        var heroBuffs = new Buffs();
+        var heroEffects = new SkillEffects();
+        Check("no skill points refuses the spend",
+            SkillTree.Spend(heroVars, hero, "Fire Mastery") == SkillSpendResult.NoPoints &&
+            SkillTree.ReadLevel(heroVars, hero, "Fire Mastery") == 0);
+
+        SkillTree.AwardPoints(heroVars, hero, 3);
+        SkillSpendResult firstLevel = SkillTree.Learn(heroVars, heroBuffs, heroEffects, hero, "Fire Mastery", out SkillEffect firstEffect);
+        Check("a spend buys one level and applies the node",
+            firstLevel == SkillSpendResult.Success &&
+            SkillTree.ReadLevel(heroVars, hero, "Fire Mastery") == 1 &&
+            SkillTree.ReadPoints(heroVars, hero) == 2 &&
+            // The node's `Stat` rises by 1, and its passive adds `BuffAmount` 3 on that same stat.
+            heroVars.GetLocal(hero, "FireDamage").AsNumber() == 4 &&
+            heroBuffs.IsActive(hero, "burn") && heroBuffs.TimeLeft(hero, "burn") == double.PositiveInfinity &&
+            firstEffect != null && firstEffect.BuffStarted && firstEffect.Spell == "");
+        Check("the passive buff carries BuffAmount on the node's stat",
+            heroVars.GetLocal(hero, "FireDamage").AsNumber() == 4);
+
+        SkillEffect duplicate = heroEffects.Apply(heroVars, heroBuffs, hero, fireSkill, 1);
+
+        Check("the same level never applies twice",
+            duplicate == null && heroVars.GetLocal(hero, "FireDamage").AsNumber() == 4 &&
+            heroEffects.LevelsBought(hero, "Fire Mastery") == 1);
+
+        Check("a prerequisite below its level refuses the spend",
+            SkillTree.Spend(heroVars, hero, "Storm Bolt") == SkillSpendResult.MissingPrerequisite);
+        SkillTree.Learn(heroVars, heroBuffs, heroEffects, hero, "Fire Mastery");
+        Check("the second level unlocks the prerequisite",
+            SkillTree.ReadLevel(heroVars, hero, "Fire Mastery") == 2 &&
+            SkillTree.Learn(heroVars, heroBuffs, heroEffects, hero, "Storm Bolt") == SkillSpendResult.Success &&
+            SkillTree.IsMaxed(heroVars, hero, "Storm Bolt") &&
+            SkillTree.Spend(heroVars, hero, "Storm Bolt") != SkillSpendResult.Success);
+
+        Check("a spell a node names is locked until that node is learned",
+            !SkillTree.IsSpellUnlocked(heroVars, new object(), "StormBolt") &&
+            SkillTree.IsSpellUnlocked(heroVars, hero, "StormBolt") &&
+            SkillTree.IsSpellUnlocked(heroVars, hero, "Fireball"));
+
+        int refunded = SkillTree.Reset(heroVars, heroBuffs, heroEffects, hero);
+        Check("reset skills refunds the levels bought and takes the effects back",
+            refunded == 3 && SkillTree.ReadPoints(heroVars, hero) == 3 &&
+            SkillTree.ReadLevel(heroVars, hero, "Fire Mastery") == 0 &&
+            !heroBuffs.IsActive(hero, "burn") &&
+            heroVars.GetLocal(hero, "FireDamage").AsNumber() == 0 &&
+            !SkillTree.IsSpellUnlocked(heroVars, hero, "StormBolt"));
+        // A skill buff starts at level 1 and ends at level 2, so give the hero the same edge.
+        heroVars.SetLocal(hero, "FireMasteryLevel", ValueBox.OfNumber(1));
+        Check("a hand-set level is cleared but refunds nothing",
+            SkillTree.Reset(heroVars, heroBuffs, heroEffects, hero) == 0 &&
+            SkillTree.ReadLevel(heroVars, hero, "Fire Mastery") == 0);
+
+        var skillSheet = Parse("when 1 is pressed\n  spend skill point on \"Fire Mastery\"\n  reset skills\n");
+        var spendRaw = skillSheet.Events[0].Body[0].Statement as RawActionNode;
+        var resetRaw = skillSheet.Events[0].Body[1].Statement as RawActionNode;
+        ActionSpec spendSpec = spendRaw != null ? Actions.Parse(spendRaw.Words) : new ActionSpec();
+        ActionSpec resetSpec = resetRaw != null ? Actions.Parse(resetRaw.Words) : new ActionSpec();
+        Check("spend and reset parse as their own actions",
+            spendSpec.Verb == ActionVerb.SpendSkillPoint && spendSpec.Thing == "Fire Mastery" &&
+            resetSpec.Verb == ActionVerb.ResetSkills);
+
+        var learnedSheet = Parse("when 1 is pressed\n  my \"Fire Mastery\" is learned\n  my \"Storm Bolt\" is maxed\n");
+        ConditionNode learnedNode = Conditions.Parse(learnedSheet.Events[0].Body[0].Words);
+        ConditionNode maxedNode = Conditions.Parse(learnedSheet.Events[0].Body[1].Words);
+        Check("the learned and maxed conditions name their skill",
+            learnedNode.Kind == ConditionKind.SkillLearned && learnedNode.Thing == "Fire Mastery" &&
+            maxedNode.Kind == ConditionKind.SkillMaxed && maxedNode.Thing == "Storm Bolt");
+
+        TriggerDescriptor learnedTrigger = TriggerClassifier.Classify(
+            Parse("when skill learned \"Fire Mastery\"\n  print \"ok\"\n").Events[0].Trigger);
+        TriggerDescriptor resetTrigger = TriggerClassifier.Classify(
+            Parse("when skills reset\n  print \"ok\"\n").Events[0].Trigger);
+        TriggerDescriptor myResetTrigger = TriggerClassifier.Classify(
+            Parse("when my skills reset\n  print \"ok\"\n").Events[0].Trigger);
+        Check("the skill triggers are their own edges",
+            learnedTrigger.Kind == TriggerKind.SkillLearned && learnedTrigger.RequireName == "Fire Mastery" &&
+            resetTrigger.Kind == TriggerKind.SkillsReset && myResetTrigger.Kind == TriggerKind.SkillsReset);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
