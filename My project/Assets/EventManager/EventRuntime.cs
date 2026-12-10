@@ -2922,7 +2922,7 @@ public partial class EventRuntime
                          (string.IsNullOrEmpty(add.Target.Owner) && add.Target.Name == "my bag");
             if (toBag)
             {
-                string thing = add.Amount is VariableValue vv ? vv.Name
+                string thing = add.RandomIconItem ? PickRandomIconItem() : add.Amount is VariableValue vv ? vv.Name
                     : add.Amount is TextValue tv ? tv.Text : null;
                 if (!string.IsNullOrEmpty(thing))
                 {
@@ -4965,6 +4965,30 @@ public partial class EventRuntime
     {
         if (warnedActions.Add(key))
             Debug.Log("EventManager: " + message);
+    }
+
+    /// <summary>The name `add random icon item to my bag` draws: one ItemData base picked
+    /// uniformly from those with an `Icon<base>` template actor live in this scene, so a random
+    /// add always lands on an item the grid can draw. Null (warned once) when no base has a
+    /// template — the caller then adds nothing.</summary>
+    private string PickRandomIconItem()
+    {
+        var pool = new List<string>();
+        foreach (string name in ItemData.AllNames())
+        {
+            if (FindActor("Icon" + name) != null)
+                pool.Add(name);
+        }
+        if (pool.Count == 0)
+        {
+            WarnOnce("random-icon-empty",
+                "`add random icon item to my bag` found no item bases with an `Icon<base>` template actor in this scene — nothing was added. Park templates named `IconSword`, `IconRing`, … under an active container.");
+            return null;
+        }
+        int index = (int)(Rng.NextDouble() * pool.Count);
+        if (index >= pool.Count)
+            index = pool.Count - 1;
+        return pool[index];
     }
 
     /// <summary>

@@ -2338,6 +2338,26 @@ namespace Game
                 }
                 throw new ParseException("`add` to build progress looks like this: `add 10 to build progress`", line.Line);
             }
+            // `add random icon item to my bag` — the pool is the ItemData bases that have an
+            // `Icon<base>` template actor in this scene, so the random pick always lands on
+            // something the bag can draw. Same AddNode, flagged; the runtime picks the name.
+            if (words.Count >= 4 && words[1].Type == TokenType.Word && words[1].Text == "random" &&
+                words[2].Type == TokenType.Word && words[2].Text == "icon" &&
+                words[3].Type == TokenType.Word && words[3].Text == "item")
+            {
+                var randomNode = new AddNode { Line = line.Line, RandomIconItem = true };
+                int randomIndex = 4;
+                if (randomIndex >= words.Count || words[randomIndex].Type != TokenType.Word || words[randomIndex].Text != "to")
+                    throw new ParseException("`add random icon item` joins the bag with `to` — `add random icon item to my bag`", line.Line);
+                randomIndex++;
+                randomNode.Target = ReadVariable(words, ref randomIndex, line.Line, "`add`");
+                bool toBagTarget = (randomNode.Target.Owner == "my" && randomNode.Target.Name == "bag") ||
+                                   (string.IsNullOrEmpty(randomNode.Target.Owner) && randomNode.Target.Name == "my bag");
+                if (!toBagTarget)
+                    throw new ParseException("`add random icon item` only goes to the bag — `add random icon item to my bag`", line.Line);
+                CheckEndOfLine(words, randomIndex, line.Line, "add random icon item to my bag");
+                return randomNode;
+            }
             var node = new AddNode { Line = line.Line };
             int index = 1;
             node.Amount = ReadValue(words, ref index, line.Line);

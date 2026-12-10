@@ -112,27 +112,8 @@ when UseButton is pressed
     print "InventoryGridDemo: UseButton, no Potion to use"
 
 when Space is pressed
-  print "InventoryGridDemo: Space, random item"
-  set my Roll to random 1 to 7
-  if my Roll is 1
-    add Sword to my bag
-  otherwise
-    if my Roll is 2
-      add Ring to my bag
-    otherwise
-      if my Roll is 3
-        add Crate to my bag
-      otherwise
-        if my Roll is 4
-          add Potion to my bag
-        otherwise
-          if my Roll is 5
-            add Blade to my bag
-          otherwise
-            if my Roll is 6
-              add Hilt to my bag
-            otherwise
-              add Amulet to my bag
+  print "InventoryGridDemo: Space, random icon item"
+  add random icon item to my bag
   set text of BagList to my bag items
 
 when slot 1 of grid CombineGrid is clicked

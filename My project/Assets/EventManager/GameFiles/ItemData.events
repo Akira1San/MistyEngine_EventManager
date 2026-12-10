@@ -63,3 +63,33 @@ when game starts
   set CrateMaxStack to 1
   set CrateValue to 150
   set CrateDescription to "A sturdy wooden crate. Heavier than it looks."
+
+  set AxeSlot to "weapon"
+  set AxeDamage to 16
+  set AxeArmor to 0
+  set AxeItemLevel to 1
+  set AxeWidth to 1
+  set AxeHeight to 2
+  set AxeMaxStack to 1
+  set AxeValue to 120
+  set AxeDescription to "A heavy felling axe, good for trees and arguments."
+
+  set ShieldSlot to "off hand"
+  set ShieldDamage to 0
+  set ShieldArmor to 6
+  set ShieldItemLevel to 1
+  set ShieldWidth to 1
+  set ShieldHeight to 1
+  set ShieldMaxStack to 1
+  set ShieldValue to 90
+  set ShieldDescription to "A dented round shield. Still counts."
+
+  set PotionSlot to ""
+  set PotionDamage to 0
+  set PotionArmor to 0
+  set PotionItemLevel to 1
+  set PotionWidth to 1
+  set PotionHeight to 1
+  set PotionMaxStack to 5
+  set PotionValue to 30
+  set PotionDescription to "A fizzing red tonic. Cherry flavored, allegedly."

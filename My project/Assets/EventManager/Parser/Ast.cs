@@ -60,6 +60,9 @@ namespace Game
     {
         public ValueNode Amount = new NumberValue();
         public VariableValue Target = new VariableValue();
+        /// <summary>`add random icon item to my bag`: the runtime picks the item name from
+        /// the bases that have an `Icon<base>` template in the scene; Amount is unused.</summary>
+        public bool RandomIconItem;
     }
 
     /// <summary><c>deduct &lt;n&gt; from &lt;resource&gt;</c>: subtracts, clamping at 0.</summary>
