@@ -371,19 +371,19 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         return merged;
     }
 
-    /// <summary>Hands the restored globals to every sheet's store.</summary>
+    /// <summary>Hands the restored globals to every sheet's store, replacing what each one held —
+    /// a global the save never had must not survive on a sheet the load did not read through.</summary>
     private void ShareGlobals(EventVariables store)
     {
         if (store == null)
             return;
-        var names = new List<string>(store.GlobalNames);
+        var stores = new List<EventVariables>();
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
-            if (sheet == null || sheet.Variables == null || ReferenceEquals(sheet.Variables, store))
-                continue;
-            foreach (string name in names)
-                sheet.Variables.SetGlobal(name, store.GetGlobal(name));
+            if (sheet != null && sheet.Variables != null)
+                stores.Add(sheet.Variables);
         }
+        SaveSnapshot.ShareGlobals(store, stores);
     }
 }

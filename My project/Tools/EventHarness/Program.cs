@@ -2777,6 +2777,20 @@ public static class Program
             !rootTable.Has(staleRoot) && rootTable.Roots().Count == 1 &&
             !rootTable.Has(staleRoot));
 
+        var shareSource = new EventVariables();
+        shareSource.SetGlobal("Gold", ValueBox.OfNumber(12));
+        shareSource.SetGlobal("Hero", ValueBox.OfText("Bo"));
+        var shareA = new EventVariables();
+        shareA.SetGlobal("Gold", ValueBox.OfNumber(1));
+        shareA.SetGlobal("Stale", ValueBox.OfNumber(7));
+        var shareB = new EventVariables();
+        shareB.SetGlobal("Stale", ValueBox.OfNumber(9));
+        SaveSnapshot.ShareGlobals(shareSource, new[] { shareA, shareB, shareSource });
+        Check("a load replaces every sheet's globals, not only the store it read through",
+            shareA.GetGlobal("Gold").AsNumber() == 12 && shareA.GetGlobal("Hero").AsText() == "Bo" &&
+            !shareA.HasGlobal("Stale") && shareB.GetGlobal("Gold").AsNumber() == 12 &&
+            !shareB.HasGlobal("Stale") && shareSource.GetGlobal("Gold").AsNumber() == 12);
+
         // ---- 40e: the save/load words, the condition, the triggers and the coordinator ----
         ActionSpec saveGame = Actions.Parse(Raw("save game"));
         ActionSpec saveGameSlot = Actions.Parse(Raw("save game to \"slot1\""));

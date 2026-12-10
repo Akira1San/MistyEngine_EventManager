@@ -183,6 +183,31 @@ namespace Game
         }
 
         /// <summary>
+        /// Hands one restored set of globals to every sheet's store. Each target is **wiped
+        /// first**, so a global the save never had is gone everywhere, exactly like the run it came
+        /// from — a read that only wrote the names would leave every other sheet's old globals in
+        /// place. The source store is skipped: it already holds the restored set.
+        /// </summary>
+        public static void ShareGlobals(EventVariables source, IEnumerable<EventVariables> targets)
+        {
+            if (source == null || targets == null)
+                return;
+            var names = new List<string>(source.GlobalNames);
+            var values = new List<ValueBox>(names.Count);
+            foreach (string name in names)
+                values.Add(ValueBox.Copy(source.GetGlobal(name)));
+
+            foreach (EventVariables target in targets)
+            {
+                if (target == null || ReferenceEquals(target, source))
+                    continue;
+                target.WipeGlobals();
+                for (int i = 0; i < names.Count; i++)
+                    target.SetGlobal(names[i], values[i]);
+            }
+        }
+
+        /// <summary>
         /// Puts the globals back. They are replaced, not merged: a global the save never had is
         /// gone, exactly like the run it came from. The scene section is the save's own record of
         /// the level, so it wins over a hand-edited global; when it has nothing to say, the global
