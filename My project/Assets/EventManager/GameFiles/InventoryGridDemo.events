@@ -7,23 +7,22 @@
 # CloseButton / UseButton / InspectButton. Item icons are parked `Icon<Name>` templates
 # (see the painter pool); add template copies under an active container when wanted.
 #
-# Keys: I open/close, Escape close, 1 buy Sword, 2 buy Crate, 3 sell Sword,
-#       4 buy Amulet for 10, 5 combine Blade with Hilt, 6 spawn Rare Ring + equip it.
+# Keys: I open/close, Escape close, Space add a random item, 1 buy Sword, 2 buy Crate,
+#       3 sell Sword, 4 buy Amulet for 10 credits, 5 combine Blade with Hilt,
+#       6 spawn Rare Ring + equip it.
+# Combine panel (separate panel, not tagged `bag`): cells CombineGridSlot1/2 hold staged
+# ingredients; click a cell to select it, AddButton stages the clicked bag item there,
+# RemoveButton clears the selected cell, CombineButton combines the staged pair (recipes in
+# RecipeData.events say what matches; a wrong pair is refused naming the wanted partner).
 # Click a filled slot to inspect + hold it, click a destination cell to move it there.
 
 when scene starts
-  print "InventoryGridDemo: starting"
+  print "InventoryGridDemo: starting empty (Space adds a random item)"
   set my Credits to 300
   set my BagOpen to 0
-  add Sword to my bag
-  add Sword to my bag
-  add Ring to my bag
-  add Blade to my bag
-  add Hilt to my bag
-  add Potion to my bag
   set text of BagList to my bag items
   set text of ItemName to "Bag"
-  set text of ItemDesc to "Click a slot to inspect it."
+  set text of ItemDesc to "Press I, then click a slot to inspect it."
   set text of CreditsLabel to my Credits
   hide group bag
   print "InventoryGridDemo: ready (I opens the bag)"
@@ -111,3 +110,68 @@ when UseButton is pressed
     print "InventoryGridDemo: used Potion"
   otherwise
     print "InventoryGridDemo: UseButton, no Potion to use"
+
+when Space is pressed
+  print "InventoryGridDemo: Space, random item"
+  set my Roll to random 1 to 7
+  if my Roll is 1
+    add Sword to my bag
+  otherwise
+    if my Roll is 2
+      add Ring to my bag
+    otherwise
+      if my Roll is 3
+        add Crate to my bag
+      otherwise
+        if my Roll is 4
+          add Potion to my bag
+        otherwise
+          if my Roll is 5
+            add Blade to my bag
+          otherwise
+            if my Roll is 6
+              add Hilt to my bag
+            otherwise
+              add Amulet to my bag
+  set text of BagList to my bag items
+
+when slot 1 of grid CombineGrid is clicked
+  set my CombineSel to 1
+  print "InventoryGridDemo: combine cell 1 selected"
+
+when slot 2 of grid CombineGrid is clicked
+  set my CombineSel to 2
+  print "InventoryGridDemo: combine cell 2 selected"
+
+when AddButton is pressed
+  print "InventoryGridDemo: AddButton pressed"
+  if my ClickedBase is ""
+    print "InventoryGridDemo: click an item in the bag grid first"
+  otherwise
+    if my CombineFirst is ""
+      set my CombineFirst to my ClickedBase
+    otherwise
+      if my CombineSecond is ""
+        set my CombineSecond to my ClickedBase
+      otherwise
+        print "InventoryGridDemo: both combine cells are full — Remove one first"
+    set text of CombineSlot1 to my CombineFirst
+    set text of CombineSlot2 to my CombineSecond
+
+when RemoveButton is pressed
+  print "InventoryGridDemo: RemoveButton pressed"
+  if my CombineSel is 1
+    set my CombineFirst to ""
+  otherwise
+    set my CombineSecond to ""
+  set text of CombineSlot1 to my CombineFirst
+  set text of CombineSlot2 to my CombineSecond
+
+when CombineButton is pressed
+  print "InventoryGridDemo: CombineButton pressed"
+  combine my CombineFirst with my CombineSecond
+  set my CombineFirst to ""
+  set my CombineSecond to ""
+  set text of CombineSlot1 to my CombineFirst
+  set text of CombineSlot2 to my CombineSecond
+  set text of BagList to my bag items

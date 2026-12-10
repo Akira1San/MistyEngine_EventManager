@@ -2832,6 +2832,7 @@ public partial class EventRuntime
             {
                 Inventory bag = InventoryOf(sheet.Actor);
                 string clicked = "";
+                string clickedBase = "";
                 bool twoD = bag != null && !string.IsNullOrEmpty(signal.Grid) &&
                             string.Equals(signal.Grid, InventoryBlockName(sheet.Variables),
                                 StringComparison.OrdinalIgnoreCase);
@@ -2841,10 +2842,15 @@ public partial class EventRuntime
                     clicked = item != null
                         ? DisplayNameFor(sheet.Actor, item.Name) + (item.Count > 1 ? " x" + item.Count : "")
                         : "";
+                    clickedBase = item != null ? item.Name : "";
                 }
                 else
+                {
                     clicked = bag != null ? bag.SlotText(signal.Slot) : "";
+                    clickedBase = StripStackSuffix(clicked);
+                }
                 sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
+                sheet.Variables.SetLocal(sheet.Actor, "ClickedBase", ValueBox.OfText(clickedBase));
                 sheet.Variables.SetLocal(sheet.Actor, "ClickedSlotIndex", ValueBox.OfNumber(signal.Slot));
             }
             else if (signal.Kind == TriggerKind.RowClicked)
@@ -3211,7 +3217,17 @@ public partial class EventRuntime
         }
         if (statement is CombineNode combine)
         {
-            DoCombine(context, combine.First, combine.Second, combine.HasTarget ? combine.Target : "");
+            string first = combine.FirstValue != null
+                ? ValueEvaluator.Evaluate(combine.FirstValue, context.Resolve).AsText() : combine.First;
+            string second = combine.SecondValue != null
+                ? ValueEvaluator.Evaluate(combine.SecondValue, context.Resolve).AsText() : combine.Second;
+            if (string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second))
+            {
+                WarnOnce("combine-empty",
+                    "`combine` needs two items \u2014 stage one in each combine cell first.");
+                return false;
+            }
+            DoCombine(context, first, second, combine.HasTarget ? combine.Target : "");
             return false;
         }
         if (statement is TalkNode talk)
@@ -5051,6 +5067,18 @@ public partial class EventRuntime
             i = j;
         }
         return string.Join(", ", parts);
+    }
+
+    /// <summary>The base name inside a stack readout (`Sword x2` → `Sword`); unchanged when the
+    /// suffix is not a count.</summary>
+    private static string StripStackSuffix(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return "";
+        int cut = text.LastIndexOf(" x", StringComparison.OrdinalIgnoreCase);
+        if (cut < 0 || !int.TryParse(text.Substring(cut + 2), out _))
+            return text;
+        return text.Substring(0, cut).Trim();
     }
 
     /// <summary>The player-facing name of one carried instance of a bag name: its roll's display

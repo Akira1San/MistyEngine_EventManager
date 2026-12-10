@@ -148,6 +148,9 @@ namespace Game
     {
         public string First = "";
         public string Second = "";
+        /// <summary>Ingredient as a value (`combine my First with …`); null for a literal name.</summary>
+        public ValueNode FirstValue;
+        public ValueNode SecondValue;
         /// <summary>True when the line names the result it expects (`into Crate`). The recipe's
         /// `Output` still decides what is made; a mismatch refuses rather than redefining it.</summary>
         public bool HasTarget;

@@ -1999,24 +1999,28 @@ namespace Game
         /// <c>combine Ring with Amulet</c> / <c>combine Ring with Amulet into Crate</c> (Task_FPS
         /// Phase 6 Part E). Both ingredients are one word, like every item name; `into` only says
         /// which result the author meant, so the line can confirm a recipe but never invent one.
+        /// An ingredient may also be a value (`combine my First with my Second`) so a staging
+        /// panel can combine what the player picked without naming items in the sheet.
         /// </summary>
         private StatementNode ParseCombine(BodyLineNode line)
         {
             var words = line.Words;
             const string shape = "combine Ring with Amulet into Crate";
-            if (words.Count < 2 || words[1].Type != TokenType.Word)
+            int index = 1;
+            var node = new CombineNode { Line = line.Line };
+            if (!TryReadCombineOperand(words, ref index, out ValueNode firstValue, out string first))
                 throw new ParseException($"`combine` needs the first item — `{shape}`", line.Line);
-            var node = new CombineNode { Line = line.Line, First = words[1].Text };
-            int index = 2;
+            node.First = first;
+            node.FirstValue = firstValue;
             if (index >= words.Count || words[index].Type != TokenType.Word ||
                 words[index].Text != "with")
                 throw new ParseException(
                     $"`combine` reads `combine <thing> with <thing>` — `{shape}`", line.Line);
             index++;
-            if (index >= words.Count || words[index].Type != TokenType.Word)
+            if (!TryReadCombineOperand(words, ref index, out ValueNode secondValue, out string second))
                 throw new ParseException($"`with` needs the second item — `{shape}`", line.Line);
-            node.Second = words[index].Text;
-            index++;
+            node.Second = second;
+            node.SecondValue = secondValue;
             if (index < words.Count)
             {
                 if (words[index].Type != TokenType.Word || words[index].Text != "into")
@@ -2030,6 +2034,34 @@ namespace Game
             }
             CheckEndOfLine(words, index, line.Line, shape);
             return node;
+        }
+
+        /// <summary>One combine ingredient: a literal item word, or `my &lt;Var&gt;` / `other's
+        /// &lt;Var&gt;` read as a variable when the line runs.</summary>
+        private static bool TryReadCombineOperand(List<Token> words, ref int index,
+            out ValueNode value, out string literal)
+        {
+            value = null;
+            literal = "";
+            if (index >= words.Count || words[index].Type != TokenType.Word)
+                return false;
+            string head = words[index].Text;
+            int line = words[index].Line;
+            if ((head == "my" || head == "other's") && index + 1 < words.Count &&
+                words[index + 1].Type == TokenType.Word)
+            {
+                value = new VariableValue
+                {
+                    Line = line,
+                    Owner = head == "my" ? "my" : "other",
+                    Name = words[index + 1].Text,
+                };
+                index += 2;
+                return true;
+            }
+            literal = head;
+            index++;
+            return true;
         }
 
         private StatementNode ParseFillList(BodyLineNode line)
