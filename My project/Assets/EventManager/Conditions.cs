@@ -604,14 +604,16 @@ public static class Conditions
             }
         }
 
-        // `my bag has room for <thing>` — ahead of `my bag has <thing>` below, which would
-        // otherwise take "room for Sword" as the item name.
-        if (toExclusive - first >= 6 && words[first].Text == "my" && words[first + 1].Text == "bag" &&
+        // `my bag has room for <thing>`, and the thing-less `my bag has room` — ahead of
+        // `my bag has <thing>` below, which would otherwise take "room for Sword" as the
+        // item name.
+        if (toExclusive - first >= 4 && words[first].Text == "my" && words[first + 1].Text == "bag" &&
             words[first + 2].Text == "has" && words[first + 3].Text == "room" &&
-            words[first + 4].Text == "for")
+            (toExclusive - first == 4 ||
+             (toExclusive - first >= 6 && words[first + 4].Text == "for")))
         {
             node.Kind = ConditionKind.BagRoom;
-            node.Thing = Join(words, first + 5, toExclusive);
+            node.Thing = toExclusive - first >= 6 ? Join(words, first + 5, toExclusive) : "";
             return node;
         }
 
@@ -830,8 +832,11 @@ public static class Conditions
             }
             case ConditionKind.BagRoom:
             {
-                bool room = context.Runtime.BagHasRoom(context.Me,
-                    context.Sheet != null ? context.Sheet.Variables : null, node.Thing);
+                bool room = string.IsNullOrEmpty(node.Thing)
+                    ? context.Runtime.BagHasRoomAny(context.Me,
+                        context.Sheet != null ? context.Sheet.Variables : null)
+                    : context.Runtime.BagHasRoom(context.Me,
+                        context.Sheet != null ? context.Sheet.Variables : null, node.Thing);
                 return node.Negated ? !room : room;
             }
             case ConditionKind.Hears:

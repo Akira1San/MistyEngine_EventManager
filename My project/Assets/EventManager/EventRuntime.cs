@@ -181,6 +181,9 @@ public class EventContext
             Inventory bag = Runtime.InventoryOf(Me);
             return ValueBox.OfNumber(bag != null ? bag.CountOf(item) : 0);
         }
+        // `my bag has room` — 1 when anything at all would fit (see BagHasRoomAny).
+        if (name == "bag room")
+            return ValueBox.OfNumber(Runtime.BagHasRoomAny(Me, Sheet != null ? Sheet.Variables : null) ? 1 : 0);
         // `my bag has room for <thing>` — 1 when one more of it would fit (see BagHasRoom).
         const string bagRoomPrefix = "bag room for ";
         if (name.StartsWith(bagRoomPrefix, System.StringComparison.Ordinal))
@@ -5032,6 +5035,25 @@ public partial class EventRuntime
             return false;
         ItemData.Footprint(variables, thing, out int fw, out int fh, out int fmax);
         return grid.Copy().TryAutoPlace(thing, fw, fh, fmax, out _);
+    }
+
+    /// <summary>Whether anything at all could still enter the bag — the question the
+    /// thing-less `my bag has room` answers: a carried stack below its `MaxStack`, or a
+    /// free cell for a 1x1 (probe-placed on a copy, discarded).</summary>
+    public bool BagHasRoomAny(GameObject owner, EventVariables variables)
+    {
+        Inventory bag = InventoryOf(owner);
+        if (bag == null)
+            return false;
+        GridInventory grid = GridOf(bag, variables);
+        if (grid == null)
+            return false;
+        foreach (GridItem item in grid.Items)
+        {
+            if (item.Count < item.MaxStack)
+                return true;
+        }
+        return grid.Copy().TryAutoPlace("room probe", 1, 1, 1, out _);
     }
 
     /// <summary>

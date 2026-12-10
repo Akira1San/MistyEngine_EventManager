@@ -18,6 +18,9 @@
 
 when scene starts
   print "InventoryGridDemo: starting empty (Space adds a random item)"
+  # The scene authors 8 slots (4x2); the bag model defaults to 8x5 unless told.
+  set InventoryWidth to 4
+  set InventoryHeight to 2
   set my Credits to 300
   set my BagOpen to 0
   set text of BagList to my bag items
@@ -113,8 +116,11 @@ when UseButton is pressed
 
 when Space is pressed
   print "InventoryGridDemo: Space, random icon item"
-  add random icon item to my bag
-  set text of BagList to my bag items
+  if my bag has room
+    add random icon item to my bag
+    set text of BagList to my bag items
+  otherwise
+    print "InventoryGridDemo: bag is full — no room for a random item"
 
 when slot 1 of grid CombineGrid is clicked
   set my CombineSel to 1
