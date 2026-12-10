@@ -1396,6 +1396,41 @@ public partial class EventRuntime
             agent.isStopped = false;
     }
 
+    /// <summary>
+    /// The warp `teleport` and `respawn at` share (Flax `TeleportSubject`). A warp is one jump no
+    /// spring or path can follow, so every ongoing move for the body is dropped first: its agent's
+    /// path and walk, a climb, a wander, a face tracker, the shoves still pushing it, and anything
+    /// it was holding (or a crate it was holding it). Its scripted fall and the `my Jumps` count
+    /// are cleared, and a dynamic body is put at rest before the position is written. Health,
+    /// state and animation stay the sheet's business, exactly as in Flax.
+    /// </summary>
+    private void Warp(SheetInstance sheet, GameObject actor, Vector3 position)
+    {
+        if (actor == null)
+            return;
+        StopAgent(actor, false);
+        for (int i = pushes.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(pushes[i].Target, actor))
+                pushes.RemoveAt(i);
+        if (sheet != null)
+        {
+            StopClimb(sheet);
+            ClearWander(sheet);
+            sheet.Airborne = false;
+            sheet.AirVelocity = 0f;
+            sheet.AirDrift = Vector3.zero;
+            sheet.JumpsSpent = 0;
+        }
+        ForgetGrab(actor);
+        Rigidbody body = actor.GetComponent<Rigidbody>();
+        if (body != null && !body.isKinematic)
+        {
+            body.velocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+        }
+        actor.transform.position = position;
+    }
+
     /// <summary>The nearest actor tagged `Player`, or null — what `still` faces when the sheet names
     /// nobody (Flax resolves `nearest Player`).</summary>
     private GameObject NearestPlayer(GameObject me)
@@ -3535,13 +3570,51 @@ public partial class EventRuntime
                 GameObject target = ResolveActor(context, spec.Thing);
                 GameObject dest = ResolveActor(context, spec.To);
                 if (target != null && dest != null)
+                    Warp(SheetForActor(target), target, dest.transform.position);
+                break;
+            }
+            case ActionVerb.Respawn:
+            {
+                // `respawn at <thing>` (40a, Flax `ActionVerb.Respawn`): the same warp as
+                // `teleport`, to the named actor's own place. It does not read the four checkpoint
+                // variables — in Flax it never did, and a sheet that wants those reads them itself.
+                if (context.Me == null)
                 {
-                    target.transform.position = dest.transform.position;
-                    // A warp is one jump no spring can follow, so anything this actor was holding —
-                    // or being held in — is dropped first (Flax `ForgetGrab`).
-                    ForgetGrab(target);
-                    ClearWander(SheetForActor(target));
+                    if (warnedActions.Add("respawn:nome"))
+                        Debug.Log("EventRuntime: `respawn` needs to run on an actor's sheet — the global Game sheet has no body to move.");
+                    break;
                 }
+                GameObject at = ResolveActor(context, spec.To);
+                if (at == null)
+                {
+                    if (warnedActions.Add("respawn:" + spec.To))
+                        Debug.Log("EventRuntime: I couldn't find \"" + spec.To + "\" to respawn at.");
+                    break;
+                }
+                Warp(context.Sheet, context.Me, at.transform.position);
+                break;
+            }
+            case ActionVerb.SaveCheckpoint:
+            {
+                // `save checkpoint` (40a, Flax `SaveCheckpoint`): the runtime cannot read a
+                // transform, so the bridge takes the pose here and the engine-free half writes it
+                // as four per-actor variables. The global Game sheet has no body to remember.
+                if (context.Me == null || context.Sheet == null)
+                {
+                    if (warnedActions.Add("checkpoint:nome"))
+                        Debug.Log("EventRuntime: `save checkpoint` needs to run on an actor's sheet — the global Game sheet has no body to remember.");
+                    break;
+                }
+                Vector3 position = context.Me.transform.position;
+                Quaternion rotation = context.Me.transform.rotation;
+                var pose = new CheckpointPose
+                {
+                    X = position.x,
+                    Y = position.y,
+                    Z = position.z,
+                    Yaw = Checkpoints.YawOf(rotation.x, rotation.y, rotation.z, rotation.w),
+                };
+                Checkpoints.Save(context.Sheet.Variables, context.Me, pose);
                 break;
             }
             case ActionVerb.Scale:

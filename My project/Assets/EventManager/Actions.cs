@@ -155,6 +155,12 @@ public enum ActionVerb
     SpendSkillPoint,
     /// <summary>`reset skills` — refund the tree and take back what its levels added (39b).</summary>
     ResetSkills,
+    /// <summary>`save checkpoint` — write this actor's own pose as four per-actor variables
+    /// (Flax `Checkpoints`).</summary>
+    SaveCheckpoint,
+    /// <summary>`respawn at &lt;thing&gt;` — the same warp as `teleport`, to the named actor's place
+    /// (Flax `ActionVerb.Respawn`).</summary>
+    Respawn,
 }
 
 public class ActionSpec
@@ -1291,9 +1297,39 @@ public static class Actions
             }
 
             case "save":
-                if (IsWord(words, 1, "bindings"))
+                // `save checkpoint` writes this actor's own pose (40a). `save stats` and
+                // `save bindings` never reach here as actions: the parser makes them statement
+                // lines `save` still reads, and `save bindings` keeps its own verb below.
+                if (IsWord(words, 1, "checkpoint"))
+                {
+                    spec.Verb = ActionVerb.SaveCheckpoint;
+                    spec.Leftover = words.Count > 2 ? Join(words, 2, words.Count) : "";
+                }
+                else if (IsWord(words, 1, "bindings"))
                     spec.Verb = ActionVerb.SaveBindings;
                 break;
+
+            case "respawn":
+            {
+                // `respawn at Checkpoint2` (Flax ActionWords `respawn`): a thing to come back at,
+                // read like every other target. The shape is strict, so a misspelling is unknown
+                // rather than a warp to nowhere.
+                if (IsWord(words, 1, "at"))
+                {
+                    string respawnTarget = ReadQualifiedThing(words, 2, out int respawnUsed);
+                    if (respawnTarget != null)
+                    {
+                        spec.Verb = ActionVerb.Respawn;
+                        spec.To = respawnTarget;
+                        spec.Leftover = 2 + respawnUsed < words.Count
+                            ? Join(words, 2 + respawnUsed, words.Count)
+                            : "";
+                        break;
+                    }
+                }
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
 
             case "enemy":
                 if (IsWord(words, 1, "type") && words.Count >= 3)

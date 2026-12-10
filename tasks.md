@@ -1715,9 +1715,85 @@ Split into three, in this order. Each one is a port of the linked file — do no
 `SkillTree.IsSpellUnlocked(variables, actor, spell)` is true when no known skill names the spell, and true when at least one node that names it is at level ≥ 1 — so a `Spell` field locks the cast (38e's `Locked` outcome) until the node is learned and locks it again on reset. `SkillTree.events` ships the worked tree (`Fire Mastery` → `Fireball`, `Ice Mastery` → `Ice Armor`, cross-linked `Lightning Mastery` and `Storm Bolt`); `SpellData.events` carries the rows those nodes name (`StormBolt`).
 - Files: `SkillTree.cs` (the rule), `SpellCasting.cs` (already calls it), `GameFiles/SkillTree.events`, `GameFiles/SpellData.events`.
 
-### 40. Save / load
-`save checkpoint`, `respawn at <thing>`, `save slot exists "<slot>"`, `save game "<slot>"` / `load game "<slot>"`, `when game saves` / `when game loads`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `TriggerTypes.cs`.
+### 40. Save / load (Flax Task 30 Parts A–E, Task 36 Part F)
+
+**Status: PARTLY PORTED — 40a is done; 40b–40e are not started.** Reviewed against the Flax source on 2026-12-10 and split into five parts. The words are already in `Parser/WordRegistry.cs` (save game 261, autosave 262, load game 263, delete save 264, both triggers 265–266, the value 267, `save checkpoint` 290, respawn 291); **only `save checkpoint` and `respawn at` have code (40a) — nothing answers the save/load words yet**. The old brief named seven shapes, missed `autosave` and `delete save`, and did not say that they sit on a save system of about 1,940 lines in seven Flax files, so the task is now five parts. This is also the port's first file I/O: nothing under `My project/Assets` reads or writes a file today. **Play was not run:** no save has been written or restored in the editor.
+
+**What the source has (port in this order)**
+
+| Flax file | Lines | What it owns |
+| --- | --- | --- |
+| `Runtime/Checkpoints.cs` | 77 | `save checkpoint` → four per-actor variables; `TryRead` is dead code in Flax, kept in the port as the tested read side (see 40a) |
+| `Runtime/SaveFile.cs` | 678 | the slot file: JSON shape, normalization, read/write/delete, status, friendly message |
+| `Runtime/SaveSnapshot.cs` | 257 | capture + the load order (scene, globals, spawns, actors, items) |
+| `Runtime/SaveActors.cs` | 237 | one record per sheet: variables, bag, equipment, state, transform |
+| `Runtime/SaveSpawns.cs` | 195 | the prefab/clone roots a run created, recreated before the actors |
+| `Runtime/SaveItems.cs` | 231 | a rolled item instance and its roll, reattached after the actors |
+| `Runtime/SaveGames.cs` | 265 | the coordinator: slot, delegates, result, `when game saves` / `when game loads` |
+| `Runtime/ActionWords.cs` 459–492, 1194–1217; `Runtime/Conditions.cs` 199–205, 1219 | — | the exact word shapes and the condition |
+| `Runtime/Triggers.cs` 134–137, 569–572 | — | `GameSaves` / `GameLoads`, broadcast after the work |
+| `Bridge/FlaxActions/FlaxActions.Execute.cs` 304–350, 849–885; `FlaxActions.Scenes.cs` 88–230 | — | the bridge half: scene, transform, active, parent, spawn factory |
+
+**Decisions this review takes**
+- The engine-free half (file, snapshot, actors, spawns, coordinator) goes in `My project/Assets/EventManager/*.cs` in `namespace Game`, so the harness can run it over a temp folder. The engine half (scene list, transform, prefab factory) goes in `EventRuntime.Save.cs`, where `SceneManager.LoadScene` already lives. `Parser/` stays free of the engine, as always.
+- **Format: JSON, written by a small reader/writer of our own inside `Parser/`** — the project has no JSON package and no `System.Text.Json`, and the harness must be able to call it. Numbers are written invariantly (`CultureInfo.InvariantCulture`) so a comma-decimal machine writes the same file any other machine reads. If a package is preferred over about 200 lines of code, say so before 40b starts.
+- Folder: `<project root>/Saves/<slot>.json`, beside `Assets` and `ProjectSettings`, never under `Assets` (saves are not assets and Unity would import them). The root is `Path.GetFullPath(Application.dataPath + "/..")`, set once by `EventManager` like the source's `Runtime.SaveProjectFolder`.
+- Slots: `default` for `save game` / `load game`, `autosave` for `autosave`, everything else lowercased with unsafe characters replaced. A bogus slot never throws; it comes back as a status plus one sentence.
+- Schema version 1. A newer version refuses to load; an older one loads with a warning. A file that is not one of ours is refused, not half-read.
+
+#### 40a — Checkpoint and respawn (Flax `Runtime/Checkpoints.cs`, Task 36 Part F)
+
+**Status: DONE (code/parse) 2026-12-10.** New `Checkpoints.cs` ports the engine-free half, `ActionVerb.SaveCheckpoint` / `Respawn` and their parse shapes are in `Actions.cs`, and `EventRuntime.cs` runs both through one new `Warp` helper that `teleport` now shares. **Play not run:** no scene has a `SaveTest` actor or the two markers, so a checkpoint has not been saved or respawned to in the editor.
+
+**Port notes**
+- `Checkpoints.TryRead`: decision taken — **port and test it**. Flax never called it, and nothing in this port's words calls it either; a sheet reads `my CheckpointX` itself. It is the read side the harness checks, not a hidden word.
+- `Warp`: one helper for `teleport` and `respawn` (Flax `TeleportSubject`). It resets the agent's path, drops the actor's ongoing pushes (`push … for <s>`), a climb, a wander/face tracker, its scripted fall and `JumpsSpent`, lets go of any grabbed body, puts a dynamic body at rest, then writes the position. The old `teleport` body only moved the actor and forgot the grab; it now gets the whole reset.
+- **Parse:** `save checkpoint` is matched before a bare `save` (and `save bindings` keeps its verb); `respawn` needs `at <thing>`, read with `ReadQualifiedThing` like every other target, and is `Unknown` otherwise. Both clear `Leftover` on a clean parse.
+- Harness: 12 checks (no checkpoint / all four read back / a partial set is not a checkpoint; yaw of identity, +90°, -90° and 180°; both parse shapes; `respawn` without `at` unknown; `save bindings` and bare `save` unchanged), 29 new lines at the end of `Program.cs`. `SheetSweep`: 84 sheets, 531 action lines, 79 conditions, 0 unreadable.
+
+- `save checkpoint` writes four per-actor variables: `CheckpointX`, `CheckpointY`, `CheckpointZ` and `CheckpointYaw` (degrees, -180 to 180). All four are written in one go, so a half-written checkpoint is never read. The pose comes from the bridge: `me.transform.position` and the yaw of `me.transform.rotation`; the source's `YawOf(x, y, z, w)` quaternion rule is ported so it can be tested without an engine.
+- A checkpoint is a plain per-actor variable, so 40b's save carries it for free and a new game simply has none. **A sheet reads it back itself** (`my CheckpointX`, as `Platformer.events` does with `bind CheckpointLabel to my CheckpointX`) — no runtime word reads the four.
+- `respawn at <thing>` does **not** use the checkpoint variables in the source: it finds the named live actor and moves `me` to its position with the same warp `teleport` uses — cancels movement, pushes, fall speed, the jump flags and any climb, and stops a dynamic body. Health, state and animation stay the sheet's business. A target that is not there warns once.
+- **Source dead code to decide on:** `Checkpoints.TryRead` is never called by anything in the source. Port it as the tested read side (it costs nothing and the harness can use it) or leave it out; do not port it silently as if a word used it.
+- `save checkpoint` on the global Game sheet has no body, so it warns once and does nothing, as the source does.
+- Acceptance (`GameFiles/SaveTest.events`): `save checkpoint`, then `respawn at Checkpoint2` moves the actor to that actor's position; `my CheckpointX` equals the pose; a second actor with no checkpoint keeps its place; `respawn at Nowhere` warns once.
+- Files: new `Checkpoints.cs`; `Actions.cs` (new `SaveCheckpoint` and `Respawn` verbs + parse; the registry rows exist already), `EventRuntime.cs` (the warp, shared with `teleport`).
+
+#### 40b — The slot file (Flax `Runtime/SaveFile.cs`)
+- `SaveData` sections, exactly as the source names them in JSON: `format` (fixed string, so an unrelated JSON file is never loaded), `version`, `slot`, `savedAt` (ISO-8601 UTC), `scene` (name, additive overlays, `levelName`, `levelNumber`), `globals`, `actors`, `spawned`, `items`, `rng` (`seed`). Missing sections are repaired on read, so a hand-edited or partial file never needs a null check.
+- `SaveVariable` keeps the value's kind (`number`, `text`, `boolean`, `none`) so a number stays a number through the round trip. Globals are sorted by name, so two runs that set the same globals write byte-identical files.
+- Slot API: `SaveFolder`, `PathFor`, `FileNameFor`, `NormalizeSlot`, `Exists` (the condition uses it), `Delete`, `Write`, `TryRead`. Statuses: `Ok`, `Missing`, `Corrupt`, `NewerVersion` (older is `Ok` plus a warning), each with one sentence a player can act on.
+- **Port gap:** the source's `levelName` / `levelNumber` come from `Levels`, and this port has only the `Parser/SystemStubs.cs` constant, so both come out empty until task 45 lands. Keep the fields in the file so that save stays readable.
+- We control the JSON writer, so the key layout is ours to keep; keep the source's key names (`format`, `version`, `slot`, `savedAt`, `scene`, `globals`, `actors`, `spawned`, `items`, `rng`) so a Flax save can be read by hand against ours.
+- Acceptance (harness): a write then a read returns every global with its kind; a missing slot is `Missing`, not `Failed`; a truncated file is `Corrupt`; a `version` of 99 is `NewerVersion` and leaves the data unread; an unknown `format` is `Corrupt`; slot names normalize (`"My Slot!"` → `my-slot`); two files for one slot never coexist.
+- Files: new `SaveFile.cs` + the JSON reader/writer in `Parser/` (`MiniJson.cs` or similar).
+
+#### 40c — The snapshot and the load order (Flax `Runtime/SaveSnapshot.cs`)
+- `Capture` fills the scene section from the bridge (which scenes are loaded), every global, every real actor sheet (40d), every prefab/clone root (40d) and every rolled item (40d). The RNG section stays empty until the port has a seeded random (today `Misty.Random` is engine-side).
+- `Load` order is the point, from the source: reload the saved scene, add its overlays, **then** write the globals, **then** recreate the spawned roots, **then** apply the actor records, **then** reattach the item rolls. A scene reload runs `when scene starts` code and writes globals, so restored globals must come after it. A save whose scene is not in the build list is refused **before anything changes**, with one sentence.
+- Also cleared on load, because they belong to the run that was replaced: the affix registry (per actor with `ItemAffixes.ForgetWearer`, or a new `Clear()`), plus any floating damage number — the port has none yet, so that half waits for the task that adds them.
+- **Port gap:** `SceneManager.LoadScene` only finds a scene in the build settings, so the acceptance scene must be added there. The bridge's `AddScene` already exists (`load scene ... additive`).
+- Acceptance (harness, with a stub bridge): the order is scene → globals → spawns → actors → items; a save with an unknown scene changes nothing; a load writes the saved globals over the ones the sheet wrote on scene start.
+- Files: new `SaveSnapshot.cs`; `EventRuntime.Save.cs` for the scene delegates; `EventManager.cs` for the project folder (the port has no settings asset, so the folder is a runtime property like the source's `Runtime.SaveProjectFolder`).
+
+#### 40d — Actors, spawned roots and rolled items (Flax `SaveActors.cs`, `SaveSpawns.cs`, `SaveItems.cs`)
+- One record per real sheet: `source`, actor name, player index, physics flag, active, transform, `state` (`default` when empty), per-object variables, bag entries (thing, count), equipped names, `spawnedFrom`. No record for the global Game host.
+- Restore rules from the source: per-object variables **merge** (a saved value wins, an authored default the save never wrote stays); bag and equipment are **replaced**, because "what the actor carried" is not something to merge. A rebuilt sheet does not re-run `when me appears`; the pending pushes and waits are cleared and the saved state is written to both the current and the previous state, so a load is a moment in the run, not a new actor arriving. A saved actor name this scene cannot provide is collected in `Result.Missing` and reported once.
+- **Port adaptation:** our equipment is already per-actor variables (`EquipSlots`, `<Item>Slot`), so it comes back with the variables and needs no separate list. The bag is `EventRuntime.InventoryOf(actor)` (`Inventory.Names()`, `CountOf`, `Grid`); bag counts and the grid go in the record. `ItemAffixes` holds `Item` / `Wearer` / `Name` / `Stats`, so a roll record keeps those four and the item is matched by actor name on restore.
+- **New hook the port needs:** the source calls `MarkSpawnedRoot` when a spawn word runs, so capture never guesses whether a name was a prefab, a clone or a scene. Our `spawn` (EventRuntime 3912, 5606) and the spell/minimap clones do not record that; add a `SpawnedFrom(actor)` map there, filled by every `Misty.Object.Instantiate` that a sheet asked for. A clone whose template is gone on load is reported, not fatal.
+- Acceptance (harness): a sheet's variables, bag counts, grid cells, state and equipment survive a capture/restore; a saved value beats an authored default while an authored-only default stays; a bag is replaced, not merged; a missing actor is reported once; a prefab root comes back before its actor record.
+- Files: new `SaveActors.cs`, `SaveSpawns.cs`, `SaveItems.cs`; `EventRuntime.cs` (`SpawnedFrom`), `EventRuntime.Save.cs`.
+
+#### 40e — The words, the condition and the two triggers (Flax `SaveGames.cs` + bridge glue)
+- Shapes, exactly as the source parses them: `save checkpoint`; `respawn at <thing>`; `save game` or `save game to "<slot>"`; `autosave` (alone, always the `autosave` slot); `load game` or `load game from "<slot>"`; `delete save "<slot>"`; the condition `save slot exists "<slot>"` (read in `if` / `unless`, as the source parses it); the triggers `when game saves` and `when game loads`.
+- Parse care, because these words are already claimed: `save` also serves `save stats` and `save bindings` (statement lines, handled before the action), `delete` already reads `delete <thing>`, and `load` is used by other verbs. Each shape is matched before the generic one, with a friendly "looks like this" error for the wrong shape, as the harness checks for 38/39 already do.
+- Both triggers fire **after** the work is done and carry the normalized slot name in `PushSignal.Name`; the sheet cannot filter on it (the source does not either), so a `when game saves` block reads `my SavedSlot` if it needs the name. A save that failed raises nothing. `load game` raises nothing unless every step finished.
+- Every failure is a sentence, never an exception: no project folder, no disk permission, a damaged file, a newer file, a scene that is gone. The source's wording is the model.
+- Bridge glue in `EventRuntime.Save.cs`: capture the loaded scene and its additive overlays, read/apply `position` + `rotation`, read/apply `activeSelf`, set the parent, find a live actor by name (`World.FindActor`), rebuild a sheet from a saved source, and recreate a prefab clone (`Object.Instantiate`).
+- Acceptance (`GameFiles/SaveTest.events`): give a hero a stat and a state, `save game to "slot1"`, change both, `load game from "slot1"` → both come back and `when game loads` prints; `unless save slot exists "slot1"` is false after the save; `autosave` writes the fixed slot and `delete save "autosave"` makes the condition false again; `save slot exists "nope"` is false and does not warn; a save made with a scene that is gone warns and leaves the run alone.
+- Files: `Actions.cs` (five verbs + parse), `Conditions.cs` + `ConditionKind.SaveSlotExists`, `TriggerTypes.cs` / `Triggers.cs` (`GameSaves`, `GameLoads`), `EventRuntime.Save.cs` (execute + glue), `GameFiles/SaveTest.events`, `EventHarness/Program.cs`.
+
+**Not in scope here:** `save stats` / `load stats` (the global checkpoint, already in `EventVariables`), quick-save keys (task 46 input extras), and a save browser UI (task 32 UI extras).
 
 ### 41. Objectives
 `complete objective "<id>"` / `fail objective "<id>"`, `when objective "<id>" is completed/failed`, `when all objectives are completed`.

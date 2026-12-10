@@ -2365,6 +2365,50 @@ public static class Program
             learnedTrigger.Kind == TriggerKind.SkillLearned && learnedTrigger.RequireName == "Fire Mastery" &&
             resetTrigger.Kind == TriggerKind.SkillsReset && myResetTrigger.Kind == TriggerKind.SkillsReset);
 
+        // ---- 40a: checkpoint and respawn (Flax Checkpoints / ActionWords) ----
+        var checkpointVars = new EventVariables();
+        var checkpointActor = new object();
+        Check("no checkpoint reads as none",
+            !Checkpoints.TryRead(checkpointVars, checkpointActor, out _));
+
+        Checkpoints.Save(checkpointVars, checkpointActor,
+            new CheckpointPose { X = 1.5, Y = 2.25, Z = -3.0, Yaw = 45.0 });
+        Check("a checkpoint reads back all four",
+            Checkpoints.TryRead(checkpointVars, checkpointActor, out CheckpointPose savedPose) &&
+            savedPose.X == 1.5 && savedPose.Y == 2.25 && savedPose.Z == -3.0 && savedPose.Yaw == 45.0 &&
+            checkpointVars.GetLocal(checkpointActor, "CheckpointX").AsNumber() == 1.5 &&
+            checkpointVars.GetLocal(checkpointActor, "CheckpointY").AsNumber() == 2.25 &&
+            checkpointVars.GetLocal(checkpointActor, "CheckpointZ").AsNumber() == -3.0 &&
+            checkpointVars.GetLocal(checkpointActor, "CheckpointYaw").AsNumber() == 45.0);
+
+        var partialHost = new object();
+        checkpointVars.SetLocal(partialHost, "CheckpointX", ValueBox.OfNumber(7));
+        Check("a partial checkpoint is not a checkpoint",
+            !Checkpoints.TryRead(checkpointVars, partialHost, out _));
+
+        double halfTurn = Math.Sqrt(0.5);
+        Check("yaw of an identity rotation is 0", Checkpoints.YawOf(0, 0, 0, 1) == 0);
+        Check("yaw of a quarter turn is 90",
+            Math.Abs(Checkpoints.YawOf(0, halfTurn, 0, halfTurn) - 90.0) < 1e-9);
+        Check("yaw of the other quarter turn is -90",
+            Math.Abs(Checkpoints.YawOf(0, -halfTurn, 0, halfTurn) + 90.0) < 1e-9);
+        Check("yaw of a half turn is 180",
+            Math.Abs(Math.Abs(Checkpoints.YawOf(0, 1, 0, 0)) - 180.0) < 1e-9);
+
+        ActionSpec checkpointSpec = Actions.Parse(Raw("save checkpoint"));
+        ActionSpec respawnSpec = Actions.Parse(Raw("respawn at Checkpoint2"));
+        ActionSpec respawnBad = Actions.Parse(Raw("respawn Checkpoint2"));
+        ActionSpec saveBindingsSpec = Actions.Parse(Raw("save bindings"));
+        Check("save checkpoint parses as its own action",
+            checkpointSpec.Verb == ActionVerb.SaveCheckpoint && checkpointSpec.Leftover == "");
+        Check("respawn at a thing parses",
+            respawnSpec.Verb == ActionVerb.Respawn && respawnSpec.To == "Checkpoint2" &&
+            respawnSpec.Leftover == "");
+        Check("respawn without `at` is unknown",
+            respawnBad.Verb == ActionVerb.Unknown && respawnBad.Leftover == "respawn Checkpoint2");
+        Check("save bindings keeps its own verb", saveBindingsSpec.Verb == ActionVerb.SaveBindings);
+        Check("save on its own is still unknown", Actions.Parse(Raw("save")).Verb == ActionVerb.Unknown);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
