@@ -236,6 +236,15 @@ public partial class EventRuntime
 {
     public IEventWorld World;
 
+    /// <summary>
+    /// The one variable store every registered sheet shares (shared-store slice; Flax's
+    /// `Runtime.Variables`). Globals are project-wide and locals are keyed by actor, so a
+    /// sheet writing another actor's `my` variables — an item sheet pushing stats onto its
+    /// wearer, say — is visible everywhere. Assigned to each sheet in <see cref="Add"/>;
+    /// sheets constructed outside a runtime keep their own store.
+    /// </summary>
+    public readonly EventVariables Variables = new EventVariables();
+
     /// <summary>The RTS order queues, rally points and reach helpers (13.7c-1).</summary>
     public readonly OrderManager Orders = new OrderManager();
     public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
@@ -666,6 +675,9 @@ public partial class EventRuntime
 
     public void Add(SheetInstance sheet)
     {
+        // One shared variable store for the whole run (Flax Runtime.Variables): every sheet
+        // reads the same globals and the same per-actor locals from here on.
+        sheet.Variables = Variables;
         sheet.AnchorTime = Time;
         Sheets.Add(sheet);
         sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Appears });
@@ -2979,7 +2991,7 @@ public partial class EventRuntime
                 TakeBagItem(context.Me, equip.Thing, index, out GameObject taken);
                 string slotVariable = SlotOf(context.Sheet.Variables, equip.Thing);
                 string displaced = slotVariable.Length == 0 ? ""
-                    : DisplaceSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing);
+                    : DisplaceSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing, taken);
                 affixes.Apply(context.Sheet.Variables, context.Me, equip.Thing, taken);
                 if (slotVariable.Length > 0)
                     SetEquippedSlot(context.Sheet.Variables, context.Me, slotVariable, equip.Thing, taken);
@@ -5071,25 +5083,28 @@ public partial class EventRuntime
     /// <summary>
     /// Takes whatever is in a slot off before the new item goes on: the item returns to the bag
     /// (auto-placed). Returns the displaced item's name, or "" when the slot was free or already
-    /// held this name. The displaced instance's recorded stats are taken back first (affix
-    /// slice), then the instance itself returns to the bag under its own actor.
-    /// instances are names here, so a same-named re-equip is the indistinguishable case Flax
-    /// handles by identity.
+    /// held this very instance. The displaced instance's recorded stats are taken back first (affix
+    /// slice), then the instance itself returns to the bag under its own actor. A same-named but
+    /// different instance still displaces (identity decides, now that instances are tracked);
+    /// name-only records keep the old indistinguishable shortcut.
     /// </summary>
-    private string DisplaceSlot(EventVariables variables, GameObject wearer, string slotVariable, string incoming)
+    private string DisplaceSlot(EventVariables variables, GameObject wearer, string slotVariable, string incoming, GameObject incomingActor = null)
     {
         string previous = EquippedInSlot(variables, wearer, slotVariable);
         if (previous.Length == 0)
             return "";
-        if (string.Equals(previous, incoming, StringComparison.OrdinalIgnoreCase))
-            return "";
         GameObject previousActor = null;
         if (slotItems.TryGetValue(wearer, out Dictionary<string, WornSlot> map) &&
             map.TryGetValue(slotVariable, out WornSlot worn))
-        {
             previousActor = worn.Actor;
-            map.Remove(slotVariable);
-        }
+        bool sameInstance = previousActor != null && incomingActor != null &&
+                            ReferenceEquals(previousActor, incomingActor);
+        if (sameInstance ||
+            (previousActor == null && incomingActor == null &&
+             string.Equals(previous, incoming, StringComparison.OrdinalIgnoreCase)))
+            return "";
+        if (slotItems.TryGetValue(wearer, out Dictionary<string, WornSlot> map2))
+            map2.Remove(slotVariable);
         affixes.Remove(variables, wearer, previous);
         if (variables != null)
             variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
@@ -5122,6 +5137,12 @@ public partial class EventRuntime
                 continue;
             sources.Add(target.Source + (target.Program == null ? " (no program)" : ""));
             if (!string.Equals(target.Source, thing, StringComparison.OrdinalIgnoreCase))
+                continue;
+            // Spawned clones carry the template's sheet too, but they are instances, not the
+            // item's behaviour: only the hand-authored/template sheet (no roll of its own)
+            // receives the edge, once. Without this every clone since the first spawn would
+            // re-run the item sheet's stat pushes.
+            if (affixes.HasRoll(target.Actor))
                 continue;
             target.PushQueue.Enqueue(new PushSignal
             {
