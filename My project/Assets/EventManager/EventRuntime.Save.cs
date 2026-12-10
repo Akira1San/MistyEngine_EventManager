@@ -84,7 +84,14 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
             if (bag != null)
             {
                 foreach (string thing in bag.Names())
-                    view.Bag.Add(new SaveBagEntry { Thing = thing, Count = bag.CountOf(thing) });
+                {
+                    var entry = new SaveBagEntry { Thing = thing, Count = bag.CountOf(thing) };
+                    if (bagItems.TryGetValue(sheet.Actor, out Dictionary<string, List<GameObject>> carried) &&
+                        carried.TryGetValue(thing, out List<GameObject> actors))
+                        foreach (GameObject actor in actors)
+                            entry.Instances.Add(SaveActorName(actor));
+                    view.Bag.Add(entry);
+                }
             }
             views.Add(view);
         }
@@ -139,13 +146,19 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         return false;
     }
 
-    /// <summary>The bag is replaced, not merged: what the actor carried at save time is the truth.</summary>
+    /// <summary>The bag is replaced, not merged: what the actor carried at save time is the truth.
+    /// Carried-instance tracking is replaced with it: entries name their instance actors, re-found
+    /// by name and re-tracked in bag order, so a rolled item taken after the load still equips
+    /// with its roll (the rolls themselves restore in `RestoreItems`, after this).</summary>
     public void ReplaceBag(object actor, List<SaveBagEntry> bag)
     {
-        Inventory inventory = InventoryOf(actor as GameObject);
+        GameObject owner = actor as GameObject;
+        Inventory inventory = InventoryOf(owner);
         if (inventory == null)
             return;
         inventory.Clear();
+        if (owner != null)
+            bagItems.Remove(owner);
         if (bag != null)
         {
             foreach (SaveBagEntry entry in bag)
@@ -153,7 +166,13 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                 if (entry == null || string.IsNullOrEmpty(entry.Thing))
                     continue;
                 for (int i = 0; i < entry.Count; i++)
-                    inventory.Add(entry.Thing);
+                {
+                    GameObject instance = entry.Instances != null && i < entry.Instances.Count
+                        ? FindActor(entry.Instances[i]) as GameObject : null;
+                    // Through the seam, so the footprint grid re-derives on load exactly as it
+                    // was placed live (a name-only restore left the 2-D block painting empty).
+                    BagAdd(owner, Variables, entry.Thing, true, instance);
+                }
             }
         }
         inventory.FillGrid();
@@ -354,9 +373,9 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                 (float)saved.Orientation.Z, (float)saved.Orientation.W);
     }
 
-    /// <summary>Every global the run has, merged from every sheet's store. The port keeps one copy
-    /// of the globals per sheet, so a save collects them all; a name two sheets disagree on takes
-    /// the later sheet's value.</summary>
+    /// <summary>Every global the run has, merged from every sheet's store. Sheets share the one
+    /// runtime store since the shared-store slice, so this is a copy of that store (kept as a
+    /// merge so a sheet constructed outside `Add` still contributes its globals).</summary>
     private EventVariables SaveGlobals()
     {
         var merged = new EventVariables();

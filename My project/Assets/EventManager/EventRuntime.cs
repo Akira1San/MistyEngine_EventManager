@@ -109,6 +109,14 @@ public class EventContext
                         break;
                     lookup = lookup.Substring(0, cut).Trim();
                 }
+                if (description.Length == 0)
+                {
+                    // A rolled display name (`Fiery Ring`) names no base row — resolve it
+                    // through the carried instance to its base's description.
+                    string rolledBase = Runtime != null ? Runtime.RolledBaseFor(Me, itemName) : null;
+                    if (rolledBase != null && ItemData.TryGet(Sheet.Variables, rolledBase, out ItemBase rolledBasis))
+                        description = rolledBasis.Description ?? "";
+                }
             }
             box = ValueBox.OfText(description);
         }
@@ -160,6 +168,11 @@ public class EventContext
         {
             Inventory bag = Runtime.InventoryOf(Me);
             return ValueBox.OfText(bag != null ? bag.BagText() : "");
+        }
+        if (name == "bag items")
+        {
+            Inventory bag = Runtime.InventoryOf(Me);
+            return ValueBox.OfText(bag != null ? Runtime.BagItemsText(Me, bag) : "");
         }
         const string bagPrefix = "bag count of ";
         if (name.StartsWith(bagPrefix, System.StringComparison.Ordinal))
@@ -372,6 +385,12 @@ public partial class EventRuntime
     /// side table over the same name→count bag — counts stay the truth, actors ride along).</summary>
     private readonly Dictionary<GameObject, Dictionary<string, List<GameObject>>> bagItems =
         new Dictionary<GameObject, Dictionary<string, List<GameObject>>>();
+
+    /// <summary>Live item icons per bag name, in occurrence order (icon pool): cloned once from
+    /// the parked `Icon&lt;ItemName&gt;` template and reparented into the item's top-left cell on
+    /// every repaint, hidden when the item leaves the grid.</summary>
+    private readonly Dictionary<string, List<GameObject>> liveIcons =
+        new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
     /// <summary>Vendor shelves remembered per runtime (Part D): canonical item name → stock
     /// left, -1 for unlimited. Dropped when `VendorData.events` reloads (see `VendorStock`).</summary>
     private readonly Dictionary<string, int> vendorStock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -854,13 +873,18 @@ public partial class EventRuntime
             TriggerDescriptor trigger = sheet.Triggers[i];
             if (trigger.Kind != TriggerKind.GridSlotClicked)
                 continue;
-            GameObject go = FindSlotActor(trigger.Grid, trigger.Slot);
+            // Slot 0 is the wildcard (`when any slot ...`): wire every authored cell.
+            int firstSlot = trigger.Slot == 0 ? 1 : trigger.Slot;
+            int lastSlot = trigger.Slot == 0 ? MaxCells : trigger.Slot;
+            for (int wanted = firstSlot; wanted <= lastSlot; wanted++)
+            {
+            GameObject go = FindSlotActor(trigger.Grid, wanted);
             Button button = go != null ? go.GetComponent<Button>() : null;
             if (button == null && go != null)
                 button = go.GetComponentInChildren<Button>();
             if (button == null)
                 continue;
-            int slot = trigger.Slot;
+            int slot = wanted;
             string grid = trigger.Grid;
             bool twoD = string.Equals(grid, InventoryBlockName(sheet.Variables), StringComparison.OrdinalIgnoreCase);
             button.onClick.RemoveAllListeners();
@@ -889,6 +913,7 @@ public partial class EventRuntime
                     Slot = slot,
                 });
             });
+            }
         }
     }
 
@@ -2503,7 +2528,8 @@ public partial class EventRuntime
                 break;
             }
             case TriggerKind.GridSlotClicked:
-                if (trigger.Slot != signal.Slot)
+                // Slot 0 is the wildcard (`when any slot ...`): any cell of the grid matches.
+                if (trigger.Slot != 0 && trigger.Slot != signal.Slot)
                     return false;
                 if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
                     return false;
@@ -2812,11 +2838,14 @@ public partial class EventRuntime
                 if (twoD)
                 {
                     GridItem item = bag.GridModel != null ? bag.GridModel.ItemAt(signal.Slot - 1) : null;
-                    clicked = item != null ? DisplayGridItem(item) : "";
+                    clicked = item != null
+                        ? DisplayNameFor(sheet.Actor, item.Name) + (item.Count > 1 ? " x" + item.Count : "")
+                        : "";
                 }
                 else
                     clicked = bag != null ? bag.SlotText(signal.Slot) : "";
                 sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
+                sheet.Variables.SetLocal(sheet.Actor, "ClickedSlotIndex", ValueBox.OfNumber(signal.Slot));
             }
             else if (signal.Kind == TriggerKind.RowClicked)
             {
@@ -3065,7 +3094,7 @@ public partial class EventRuntime
                     WarnOnce("fillgrid-2d:" + block,
                         "`fill grid " + block + " from my bag` was refused \u2014 " + block +
                         " is the 2-D inventory block and paints itself from the grid.");
-                    PaintGrid2D(bag);
+                    PaintGrid2D(context.Me, bag);
                 }
                 else
                     FillGrid(context, fillGrid.Thing, bag);
@@ -3084,7 +3113,7 @@ public partial class EventRuntime
                     WarnOnce("cleargrid-2d:" + block,
                         "`clear grid " + block + "` was refused \u2014 " + block +
                         " is the 2-D inventory block and paints itself from the grid.");
-                    PaintGrid2D(bag);
+                    PaintGrid2D(context.Me, bag);
                 }
                 else
                 {
@@ -3103,9 +3132,9 @@ public partial class EventRuntime
                 if (string.Equals(setSlot.Thing, block, StringComparison.OrdinalIgnoreCase))
                 {
                     WarnOnce("setslot-2d:" + block,
-                        "`set slot … of grid " + block + "` was refused \u2014 " + block +
+                        "`set slot \u2026 of grid " + block + "` was refused \u2014 " + block +
                         " is the 2-D inventory block and paints itself from the grid.");
-                    PaintGrid2D(bag);
+                    PaintGrid2D(context.Me, bag);
                     return false;
                 }
                 if (setSlot.IsEmpty)
@@ -3124,16 +3153,19 @@ public partial class EventRuntime
             Inventory bag = InventoryOf(context.Me);
             if (bag != null)
             {
+                int holdSlot = hold.SlotValue != null
+                    ? (int)Math.Round(ValueEvaluator.Evaluate(hold.SlotValue, context.Resolve).AsNumber())
+                    : hold.Slot;
                 GridInventory grid = GridOf(bag, context.Sheet.Variables);
-                if (grid.ItemAt(hold.Slot - 1) == null)
+                if (grid.ItemAt(holdSlot - 1) == null)
                 {
-                    WarnOnce("hold-empty:" + hold.Slot,
-                        "slot " + hold.Slot + " of my inventory is empty \u2014 nothing to hold.");
+                    WarnOnce("hold-empty:" + holdSlot,
+                        "slot " + holdSlot + " of my inventory is empty \u2014 nothing to hold.");
                     return false;
                 }
-                heldCells[context.Me] = hold.Slot;
+                heldCells[context.Me] = holdSlot;
                 if (context.Sheet != null && context.Sheet.Variables != null)
-                    context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(hold.Slot));
+                    context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(holdSlot));
             }
             return false;
         }
@@ -3144,23 +3176,26 @@ public partial class EventRuntime
             {
                 GridInventory grid = GridOf(bag, context.Sheet.Variables);
                 int held = heldCells.TryGetValue(context.Me, out int heldSlot) ? heldSlot : 0;
+                int moveSlot = moveHeld.SlotValue != null
+                    ? (int)Math.Round(ValueEvaluator.Evaluate(moveHeld.SlotValue, context.Resolve).AsNumber())
+                    : moveHeld.Slot;
                 if (held < 1)
                 {
-                    WarnOnce("moveheld-none:" + moveHeld.Slot,
-                        "`move held item to slot " + moveHeld.Slot + "` needs a held item first \u2014 `hold inventory slot 3`.");
+                    WarnOnce("moveheld-none:" + moveSlot,
+                        "`move held item to slot " + moveSlot + "` needs a held item first \u2014 `hold inventory slot 3`.");
                     return false;
                 }
-                if (!grid.Move(held - 1, moveHeld.Slot - 1))
+                if (!grid.Move(held - 1, moveSlot - 1))
                 {
-                    WarnOnce("moveheld-refused:" + moveHeld.Slot + ":" + grid.LastRefusal,
-                        "`move held item to slot " + moveHeld.Slot + "` was refused \u2014 " +
+                    WarnOnce("moveheld-refused:" + moveSlot + ":" + grid.LastRefusal,
+                        "`move held item to slot " + moveSlot + "` was refused \u2014 " +
                         GridInventory.Describe(grid.LastRefusal) + ". It stays in slot " + held + ".");
                     return false;
                 }
                 heldCells.Remove(context.Me);
                 if (context.Sheet != null && context.Sheet.Variables != null)
                     context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(0));
-                PaintGrid2D(bag);
+                PaintGrid2D(context.Me, bag);
             }
             return false;
         }
@@ -4984,6 +5019,70 @@ public partial class EventRuntime
         return true;
     }
 
+    /// <summary>
+    /// `my bag items` (Task 37 F11): each carried instance by the name the player knows it by —
+    /// a rolled ring shows its roll's display name (`Fiery Ring`) instead of the stack name —
+    /// repeats collapsed to `x2` in bag order, while `my bag` keeps `Ring x2`. Instances beyond
+    /// the tracked actors (name-only adds) read as the bag name.
+    /// </summary>
+    public string BagItemsText(GameObject owner, Inventory bag)
+    {
+        if (bag == null)
+            return "";
+        var displays = new List<string>();
+        foreach (string thing in bag.Names())
+        {
+            int count = bag.CountOf(thing);
+            List<GameObject> actors = null;
+            if (owner != null && bagItems.TryGetValue(owner, out Dictionary<string, List<GameObject>> byName))
+                byName.TryGetValue(thing, out actors);
+            for (int i = 0; i < count; i++)
+                displays.Add(actors != null && i < actors.Count
+                    ? affixes.DisplayName(thing, actors[i]) : thing);
+        }
+        var parts = new List<string>();
+        for (int i = 0; i < displays.Count;)
+        {
+            int j = i + 1;
+            while (j < displays.Count && displays[j] == displays[i])
+                j++;
+            int run = j - i;
+            parts.Add(run > 1 ? displays[i] + " x" + run : displays[i]);
+            i = j;
+        }
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>The player-facing name of one carried instance of a bag name: its roll's display
+    /// name when tracked, else the bag name. (First tracked instance wins when several share a
+    /// bag name — v1 resolution for cell labels.)</summary>
+    private string DisplayNameFor(GameObject owner, string bagName)
+    {
+        if (owner != null && bagItems.TryGetValue(owner, out Dictionary<string, List<GameObject>> byName) &&
+            byName.TryGetValue(bagName, out List<GameObject> carried) && carried.Count > 0)
+            return affixes.DisplayName(bagName, carried[0]);
+        return bagName;
+    }
+
+    /// <summary>The base name of a carried rolled instance by its display name, or null — so
+    /// `description of Fiery Ring` resolves through the instance to the Ring row.</summary>
+    internal string RolledBaseFor(GameObject owner, string displayName)
+    {
+        if (owner == null || string.IsNullOrEmpty(displayName) ||
+            !bagItems.TryGetValue(owner, out Dictionary<string, List<GameObject>> byName))
+            return null;
+        foreach (List<GameObject> carried in byName.Values)
+        {
+            foreach (GameObject actor in carried)
+            {
+                ItemRoll roll = affixes.RollFor(actor);
+                if (roll != null && string.Equals(roll.DisplayName, displayName, StringComparison.OrdinalIgnoreCase))
+                    return roll.Base;
+            }
+        }
+        return null;
+    }
+
     private void TrackBagItem(GameObject owner, string thing, GameObject itemActor)
     {
         if (owner == null || itemActor == null || string.IsNullOrEmpty(thing))
@@ -5554,7 +5653,7 @@ public partial class EventRuntime
         {
             bag.FillGrid();
             PaintGrid(null, "BagGrid", bag);
-            PaintGrid2D(bag);
+            PaintGrid2D(actor, bag);
             FillList(null, "BagList", bag);
         }
         for (int s = 0; s < Sheets.Count; s++)
@@ -5651,16 +5750,17 @@ public partial class EventRuntime
     /// <summary>Paints the 2-D inventory block (Task 59d, dimming Task 59c-Part C, icons Task
     /// 59e): the item's name (with its stack count) on its top-left cell, covered cells blank and
     /// their slot image dimmed grey (Flax tints the covered slots the same dimmed picture), every
-    /// other cell back to normal. Item icons are pre-authored `Icon&lt;ItemName&gt;` Image children of
-    /// the cell (source image set in the editor — the C# `Image` API has no texture setter, so
-    /// show/hide is the runtime mechanism): the top-left cell shows its item's icon and hides the
-    /// cell's other icon children; covered and empty cells hide them all. A block with no authored
-    /// slots is skipped. The flat `fill grid` painter above is the
-    /// older one-cell-per-stack list and is untouched — two blocks, one owner each.</summary>
+    /// other cell back to normal. Item icons are parked templates named `Icon&lt;ItemName&gt;` (source
+    /// image set in the editor; the C# `Image` API has no texture setter): a small pool clones
+    /// each template once and the painter moves the live instance into the item's top-left cell
+    /// on every repaint, hiding it when the item leaves — one authored template per item type,
+    /// no per-cell copies. A block with no authored slots is skipped. The flat `fill grid`
+    /// painter above is the older one-cell-per-stack list and is untouched — two blocks, one
+    /// owner each.</summary>
     private static readonly Color CoveredCellColor = new Color(0.45f, 0.45f, 0.45f, 1f);
     private static readonly Color NormalCellColor = new Color(1f, 1f, 1f, 1f);
 
-    private void PaintGrid2D(Inventory bag)
+    private void PaintGrid2D(GameObject owner, Inventory bag)
     {
         if (bag == null || bag.GridModel == null)
             return;
@@ -5668,6 +5768,7 @@ public partial class EventRuntime
         if (FindSlotActor(block, 1) == null)
             return;
         GridInventory grid = bag.GridModel;
+        var needed = new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
         for (int slot = 1; slot <= grid.CellCount; slot++)
         {
             GameObject go = FindSlotActor(block, slot);
@@ -5677,26 +5778,81 @@ public partial class EventRuntime
             bool topLeft = item != null && item.Y * grid.Width + item.X == slot - 1;
             Text label = go.GetComponentInChildren<Text>();
             if (label != null)
-                label.text = topLeft ? DisplayGridItem(item) : "";
+                label.text = topLeft
+                    ? DisplayNameFor(owner, item.Name) + (item.Count > 1 ? " x" + item.Count : "")
+                    : "";
             Image image = go.GetComponent<Image>();
             if (image != null)
                 image.color = item != null && !topLeft ? CoveredCellColor : NormalCellColor;
-            Transform cell = go.transform;
-            for (int c = 0; c < cell.childCount; c++)
+            if (topLeft)
             {
-                GameObject child = cell.GetChild(c).gameObject;
-                if (child.name.StartsWith("Icon", StringComparison.OrdinalIgnoreCase))
-                    child.SetActive(topLeft &&
-                        string.Equals(child.name, "Icon" + item.Name, StringComparison.OrdinalIgnoreCase));
+                if (!needed.TryGetValue(item.Name, out List<GameObject> cells))
+                {
+                    cells = new List<GameObject>();
+                    needed[item.Name] = cells;
+                }
+                cells.Add(go);
+            }
+        }
+        ReconcileIcons(needed);
+    }
+
+    /// <summary>
+    /// Moves the live icon pool onto the cells that need pictures this repaint: each top-left
+    /// item gets its type's next live icon parented into its cell (identity by occurrence), and
+    /// icons whose item left the grid hide. Templates are cloned once from a parked actor named
+    /// `Icon&lt;ItemName&gt;` (active GameObject, Image disabled in the editor so the park is
+    /// invisible but findable); a missing template warns once and the cell stays text-only.
+    /// </summary>
+    private void ReconcileIcons(Dictionary<string, List<GameObject>> needed)
+    {
+        foreach (KeyValuePair<string, List<GameObject>> pair in liveIcons)
+        {
+            int want = needed.TryGetValue(pair.Key, out List<GameObject> cells) ? cells.Count : 0;
+            for (int i = want; i < pair.Value.Count; i++)
+                if (pair.Value[i] != null)
+                    pair.Value[i].SetActive(false);
+        }
+        foreach (KeyValuePair<string, List<GameObject>> pair in needed)
+        {
+            for (int i = 0; i < pair.Value.Count; i++)
+            {
+                GameObject icon = EnsureLiveIcon(pair.Key, i);
+                if (icon == null)
+                    continue;
+                icon.transform.SetParent(pair.Value[i].transform, false);
+                icon.SetActive(true);
             }
         }
     }
 
-    /// <summary>How one grid item reads on a cell and in `my ClickedSlot`: the name, with its
-    /// stack count when it stacks (`Sword`, `Potion x3`).</summary>
-    private static string DisplayGridItem(GridItem item)
+    private GameObject EnsureLiveIcon(string bagName, int index)
     {
-        return item.Count > 1 ? item.Name + " x" + item.Count : item.Name;
+        if (!liveIcons.TryGetValue(bagName, out List<GameObject> pool))
+        {
+            pool = new List<GameObject>();
+            liveIcons[bagName] = pool;
+        }
+        if (index < pool.Count && pool[index] != null)
+            return pool[index];
+        GameObject template = FindActor("Icon" + bagName) as GameObject;
+        if (template == null)
+        {
+            WarnOnce("icontemplate:" + bagName,
+                "no template actor named `Icon" + bagName + "` for item icons \u2014 cells show text only " +
+                "(park one under an active container with its Image source set and Image disabled).");
+            return null;
+        }
+        GameObject clone = Misty.Object.Instantiate(template, template.transform.position,
+            template.transform.rotation);
+        if (clone == null)
+            return null;
+        clone.name = "Icon" + bagName + " (live)";
+        Image image = clone.GetComponent<Image>();
+        if (image != null)
+            image.enabled = true;
+        pool.Add(clone);
+        return clone;
     }
 
     /// <summary>How many authored rows/slots a runtime list or grid paints (the same cap the grid
