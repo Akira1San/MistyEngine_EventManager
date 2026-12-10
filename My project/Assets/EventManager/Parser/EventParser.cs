@@ -1195,6 +1195,27 @@ namespace Game
                         Name = EventRuntime.BagCountPrefix + countedItem,
                     };
                 }
+                // `my bag has room for <thing>` — 1 when one more of that item would fit the
+                // grid (footprint and stacking trial-placed on a copy), else 0. Same
+                // prefix-read shape as `bag count of`, answered by `ReadMy`.
+                if (index + 4 < words.Count && words[index + 1].Type == TokenType.Word &&
+                    words[index + 1].Text == "bag" &&
+                    words[index + 2].Type == TokenType.Word && words[index + 2].Text == "has" &&
+                    words[index + 3].Type == TokenType.Word && words[index + 3].Text == "room" &&
+                    words[index + 4].Type == TokenType.Word && words[index + 4].Text == "for")
+                {
+                    if (index + 5 >= words.Count || words[index + 5].Type != TokenType.Word)
+                        throw new ParseException(
+                            "`my bag has room for` needs an item name — like `my bag has room for Sword`", t.Line);
+                    string roomItem = words[index + 5].Text;
+                    index += 6;
+                    return new VariableValue
+                    {
+                        Line = t.Line,
+                        Owner = "my",
+                        Name = EventRuntime.BagRoomPrefix + roomItem,
+                    };
+                }
                 if (index + 2 < words.Count && words[index + 1].Type == TokenType.Word &&
                     words[index + 2].Type == TokenType.Word)
                 {

@@ -13,6 +13,7 @@ namespace Game
     {
         public const string CursorGlobal = "cursor";
         public const string BagCountPrefix = "bag count of ";
+        public const string BagRoomPrefix = "bag room for ";
         public const string DescriptionPrefix = "description of ";
     }
     public static class CursorVariables

@@ -171,7 +171,9 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                         ? FindActor(entry.Instances[i]) as GameObject : null;
                     // Through the seam, so the footprint grid re-derives on load exactly as it
                     // was placed live (a name-only restore left the 2-D block painting empty).
-                    BagAdd(owner, Variables, entry.Thing, true, instance);
+                    // refuseWhenFull false: a save must never lose items, even ones saved
+                    // under the old carry-overflow rules.
+                    BagAdd(owner, Variables, entry.Thing, true, instance, false);
                 }
             }
         }

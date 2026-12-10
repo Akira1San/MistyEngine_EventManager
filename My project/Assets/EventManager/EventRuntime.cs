@@ -181,6 +181,13 @@ public class EventContext
             Inventory bag = Runtime.InventoryOf(Me);
             return ValueBox.OfNumber(bag != null ? bag.CountOf(item) : 0);
         }
+        // `my bag has room for <thing>` — 1 when one more of it would fit (see BagHasRoom).
+        const string bagRoomPrefix = "bag room for ";
+        if (name.StartsWith(bagRoomPrefix, System.StringComparison.Ordinal))
+        {
+            string item = name.Substring(bagRoomPrefix.Length);
+            return ValueBox.OfNumber(Runtime.BagHasRoom(Me, Sheet != null ? Sheet.Variables : null, item) ? 1 : 0);
+        }
         // `my Ammo` is the held weapon's count, so one HUD line can show the selected
         // weapon's rounds without the sheet mirroring it (Task 38b).
         if (string.Equals(name, "Ammo", StringComparison.OrdinalIgnoreCase))
@@ -2922,14 +2929,13 @@ public partial class EventRuntime
                          (string.IsNullOrEmpty(add.Target.Owner) && add.Target.Name == "my bag");
             if (toBag)
             {
-                string thing = add.RandomIconItem ? PickRandomIconItem() : add.Amount is VariableValue vv ? vv.Name
+                string thing = add.RandomIconItem ? PickRandomIconItem(context.Me, context.Sheet.Variables) : add.Amount is VariableValue vv ? vv.Name
                     : add.Amount is TextValue tv ? tv.Text : null;
                 if (!string.IsNullOrEmpty(thing))
                 {
                     Inventory bag = InventoryOf(context.Me);
-                    if (bag != null)
+                    if (bag != null && BagAdd(context.Me, context.Sheet.Variables, thing, true, BagItemFor(context, thing)))
                     {
-                        BagAdd(context.Me, context.Sheet.Variables, thing, true, BagItemFor(context, thing));
                         Debug.Log("EventManager: added to bag: " + thing + " (bag now \"" + bag.BagText() + "\")");
                         NotifyBagChanged(context.Me);
                     }
@@ -4967,11 +4973,12 @@ public partial class EventRuntime
             Debug.Log("EventManager: " + message);
     }
 
-    /// <summary>The name `add random icon item to my bag` draws: one ItemData base picked
-    /// uniformly from those with an `Icon<base>` template actor live in this scene, so a random
-    /// add always lands on an item the grid can draw. Null (warned once) when no base has a
-    /// template — the caller then adds nothing.</summary>
-    private string PickRandomIconItem()
+    /// <summary>The name `add random icon item to my bag` draws: the ItemData bases with an
+    /// `Icon<base>` template actor live in this scene, shuffled, first one that fits the
+    /// owner's grid on a trial placement — so a random add lands on a drawable item and a
+    /// near-full bag still finds e.g. a stacking potion. Null (warned once) when no base has
+    /// a template, or when none of them fit — the caller then adds nothing.</summary>
+    private string PickRandomIconItem(GameObject owner, EventVariables variables)
     {
         var pool = new List<string>();
         foreach (string name in ItemData.AllNames())
@@ -4985,10 +4992,46 @@ public partial class EventRuntime
                 "`add random icon item to my bag` found no item bases with an `Icon<base>` template actor in this scene — nothing was added. Park templates named `IconSword`, `IconRing`, … under an active container.");
             return null;
         }
-        int index = (int)(Rng.NextDouble() * pool.Count);
-        if (index >= pool.Count)
-            index = pool.Count - 1;
-        return pool[index];
+        // Shuffle (Fisher-Yates on the shared Rng), then take the first that fits.
+        for (int i = pool.Count - 1; i > 0; i--)
+        {
+            int j = (int)(Rng.NextDouble() * (i + 1));
+            if (j > i)
+                j = i;
+            string swap = pool[i];
+            pool[i] = pool[j];
+            pool[j] = swap;
+        }
+        Inventory bag = InventoryOf(owner);
+        if (bag == null)
+            return pool[0];
+        GridInventory grid = GridOf(bag, variables);
+        if (grid == null)
+            return pool[0];
+        foreach (string name in pool)
+        {
+            ItemData.Footprint(variables, name, out int fw, out int fh, out int fmax);
+            if (grid.Copy().TryAutoPlace(name, fw, fh, fmax, out _))
+                return name;
+        }
+        WarnOnce("random-icon-full",
+            "`add random icon item to my bag` was refused — no icon item fits in my inventory right now. Nothing was added.");
+        return null;
+    }
+
+    /// <summary>Whether one more <paramref name="thing"/> would fit the owner's grid — the
+    /// question `my bag has room for <thing>` answers. Trial-placed on a copy, so footprints
+    /// and stacking (`MaxStack`) count exactly as a real add would.</summary>
+    public bool BagHasRoom(GameObject owner, EventVariables variables, string thing)
+    {
+        Inventory bag = InventoryOf(owner);
+        if (bag == null || string.IsNullOrEmpty(thing))
+            return false;
+        GridInventory grid = GridOf(bag, variables);
+        if (grid == null)
+            return false;
+        ItemData.Footprint(variables, thing, out int fw, out int fh, out int fmax);
+        return grid.Copy().TryAutoPlace(thing, fw, fh, fmax, out _);
     }
 
     /// <summary>
@@ -4996,26 +5039,48 @@ public partial class EventRuntime
     /// the item and auto-places it in one write, so the grid the player sees can never drift
     /// from the bag. <paramref name="placeInGrid"/> is false only for callers that placed the
     /// item themselves (`add … to my inventory`, `buy`, `combine`), so an item lands in one
-    /// set of cells, not two. A grid with no room never refuses the bag — the item is carried
-    /// and one warning says it is not shown yet. Also rebuilds the flat stack view.
+    /// set of cells, not two. When <paramref name="refuseWhenFull"/> (the scripted-add
+    /// default), the placement is trial-run on a copy first and a full grid refuses the whole
+    /// add — nothing enters the bag, so mashing an add key on a full bag changes nothing. Two
+    /// callers pass false: load restore and equip-displace, where a saved or just-unequipped
+    /// item is carried even with no cell (warned once) rather than lost. Also rebuilds the
+    /// flat stack view. Returns true when the item entered the bag.
     /// </summary>
-    private void BagAdd(GameObject owner, EventVariables variables, string thing, bool placeInGrid = true, GameObject itemActor = null)
+    private bool BagAdd(GameObject owner, EventVariables variables, string thing, bool placeInGrid = true, GameObject itemActor = null, bool refuseWhenFull = true)
     {
         Inventory bag = InventoryOf(owner);
         if (bag == null || string.IsNullOrEmpty(thing))
-            return;
+            return false;
+        GridInventory grid = null;
+        ItemData.Footprint(variables, thing, out int fw, out int fh, out int fmax);
+        if (placeInGrid)
+        {
+            grid = GridOf(bag, variables);
+            if (refuseWhenFull && grid != null)
+            {
+                GridInventory trial = grid.Copy();
+                if (!trial.TryAutoPlace(thing, fw, fh, fmax, out _))
+                {
+                    WarnOnce("place-refused:" + thing + ":" + trial.LastRefusal,
+                        "`add " + thing + " to my bag` was refused — " +
+                        GridInventory.Describe(trial.LastRefusal) + ". Nothing was added.");
+                    return false;
+                }
+            }
+        }
         bag.Add(thing);
         TrackBagItem(owner, thing, itemActor);
         if (placeInGrid)
         {
-            GridInventory grid = GridOf(bag, variables);
-            ItemData.Footprint(variables, thing, out int fw, out int fh, out int fmax);
-            if (!grid.TryAutoPlace(thing, fw, fh, fmax, out _))
+            if (grid == null)
+                grid = GridOf(bag, variables);
+            if (grid != null && !grid.TryAutoPlace(thing, fw, fh, fmax, out _))
                 WarnOnce("place:" + thing,
                     "`add " + thing + " to my bag` carried it, but it has no cell in my inventory — " +
                     GridInventory.Describe(grid.LastRefusal) + ". It appears when a cell frees up.");
         }
         bag.FillGrid();
+        return true;
     }
 
     /// <summary>
@@ -5259,7 +5324,8 @@ public partial class EventRuntime
         affixes.Remove(variables, wearer, previous);
         if (variables != null)
             variables.SetLocal(wearer, slotVariable, ValueBox.OfText(""));
-        BagAdd(wearer, variables, previous, true, previousActor);
+        // refuseWhenFull false: a swapped-out item is carried even with no cell — never lost mid-swap.
+        BagAdd(wearer, variables, previous, true, previousActor, false);
         RaiseEquipEdge(previous, wearer, TriggerKind.Unequipped);
         return previous;
     }
