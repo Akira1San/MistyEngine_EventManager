@@ -243,8 +243,9 @@ namespace Game
         /// <summary>
         /// The weapon the acting sheet currently holds, or null when none is set.
         ///
-        /// Flax layered a per-player tech formula on top here (<c>Player2 PistolDamage</c>);
-        /// the port has no tech system yet, so the shared numbers are what a bullet gets.
+        /// The numbers are the shared, base-only ones: Flax's per-player tech formula
+        /// (<c>Player2 PistolDamage</c>) is <see cref="ApplyTech"/>, applied by
+        /// <see cref="Effective"/> at the two call sites that need it (38g).
         /// </summary>
         public static WeaponStats ForActor(EventContext context)
         {
@@ -256,6 +257,67 @@ namespace Game
             if (!TryGet(context.Sheet.Variables, name, out WeaponStats stats))
                 return null;
             return stats;
+        }
+
+        /// <summary>
+        /// One weapon's numbers with a player's tech on top (38g, Flax <c>WeaponData.Effective</c>):
+        /// the numeric fields take <c>base × multiplier + bonus</c>, and the text and flag fields
+        /// take a per-player override or the base. A player with no upgrades reads the base
+        /// numbers, so a project without tech behaves exactly as before.
+        /// </summary>
+        public static WeaponStats ApplyTech(WeaponStats baseStats, EventVariables variables, int playerIndex)
+        {
+            if (baseStats == null || variables == null)
+                return baseStats;
+            string key = baseStats.Name ?? "";
+            var stats = new WeaponStats
+            {
+                Name = baseStats.Name,
+                Bullet = baseStats.Bullet,
+                Damage = Tech.Scale(variables, playerIndex, key + "Damage", baseStats.Damage),
+                FireRate = Tech.Scale(variables, playerIndex, key + "FireRate", baseStats.FireRate),
+                Spread = Tech.Scale(variables, playerIndex, key + "Spread", baseStats.Spread),
+                Multiplier = Tech.Scale(variables, playerIndex, key + "Multiplier", baseStats.Multiplier),
+                Reload = Tech.Scale(variables, playerIndex, key + "Reload", baseStats.Reload),
+                Sound = baseStats.Sound,
+                Smoke = baseStats.Smoke,
+                AmmoPerShot = Tech.Scale(variables, playerIndex, key + "AmmoPerShot", baseStats.AmmoPerShot),
+                Ammo = Tech.Scale(variables, playerIndex, key + "Ammo", baseStats.Ammo),
+                Speed = Tech.Scale(variables, playerIndex, key + "Speed", baseStats.Speed),
+                Knockback = Tech.Scale(variables, playerIndex, key + "Knockback", baseStats.Knockback),
+                Life = Tech.Scale(variables, playerIndex, key + "Life", baseStats.Life),
+                Blast = Tech.Scale(variables, playerIndex, key + "Blast", baseStats.Blast),
+                Bounce = baseStats.Bounce,
+                Explosive = baseStats.Explosive,
+                Pierce = baseStats.Pierce,
+            };
+            // Text and flags cannot be scaled, so a per-player value replaces the field outright.
+            if (Tech.TryOverride(variables, playerIndex, key + "Bullet", out ValueBox bullet))
+                stats.Bullet = bullet.AsText();
+            if (Tech.TryOverride(variables, playerIndex, key + "Sound", out ValueBox sound))
+                stats.Sound = sound.AsText();
+            if (Tech.TryOverride(variables, playerIndex, key + "Smoke", out ValueBox smoke))
+                stats.Smoke = smoke.AsText();
+            if (Tech.TryOverride(variables, playerIndex, key + "Bounce", out ValueBox bounce))
+                stats.Bounce = bounce.AsBoolean();
+            if (Tech.TryOverride(variables, playerIndex, key + "Explosive", out ValueBox explosive))
+                stats.Explosive = explosive.AsBoolean();
+            if (Tech.TryOverride(variables, playerIndex, key + "Pierce", out ValueBox pierce))
+                stats.Pierce = pierce.AsBoolean();
+            return stats;
+        }
+
+        /// <summary>
+        /// The weapon the acting sheet holds with its player's tech applied — what `spawn Bullet`
+        /// and `reload` read (38g). <see cref="ForActor"/> stays base-only, so data reads and the
+        /// unknown-weapon help do not change.
+        /// </summary>
+        public static WeaponStats Effective(EventContext context)
+        {
+            WeaponStats baseStats = ForActor(context);
+            if (baseStats == null || context.Sheet == null)
+                return baseStats;
+            return ApplyTech(baseStats, context.Sheet.Variables, Tech.PlayerIndexOf(context));
         }
 
         /// <summary>The actor variable holding one weapon's ammo count (<c>PistolAmmo</c>).</summary>

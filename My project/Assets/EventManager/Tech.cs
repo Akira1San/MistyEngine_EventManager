@@ -14,6 +14,82 @@ namespace Game
     /// </summary>
     public static class Tech
     {
+        /// <summary>The actor variable the acting unit's player falls back to (<c>my Player</c>).</summary>
+        public const string PlayerVariable = FogOfWarManager.PlayerVariable;
+
+        /// <summary>Suffix that turns <c>PistolDamage</c> into <c>PistolDamageBonusMultiplier</c>.</summary>
+        public const string MultiplierSuffix = "BonusMultiplier";
+
+        /// <summary>A weapon field's bonus global (<c>Player2 PistolDamage</c>).</summary>
+        public static string WeaponBonusName(int playerIndex, string weapon, string field)
+        {
+            return VariableName(playerIndex, (weapon ?? "") + (field ?? ""));
+        }
+
+        /// <summary>A weapon field's multiplier global (<c>Player2 PistolDamageBonusMultiplier</c>).</summary>
+        public static string WeaponMultiplierName(int playerIndex, string weapon, string field)
+        {
+            return VariableName(playerIndex, (weapon ?? "") + (field ?? "") + MultiplierSuffix);
+        }
+
+        /// <summary>
+        /// The player the acting unit belongs to: the fog grid first, then <c>my Player</c>, then 0
+        /// — the same rule the minimap uses, so a unit's tech never depends on who is reading it.
+        /// </summary>
+        public static int PlayerIndexOf(EventContext context)
+        {
+            if (context == null || context.Me == null)
+                return 0;
+            if (context.Runtime != null && context.Runtime.Fog.TryGetActor(context.Me, out FogActor info))
+                return info.Player < 0 ? 0 : info.Player;
+            if (context.Variables != null && context.Variables.HasLocal(context.Me, PlayerVariable))
+            {
+                int fromVariable = (int)context.Variables.GetLocal(context.Me, PlayerVariable).AsNumber();
+                return fromVariable < 0 ? 0 : fromVariable;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// One weapon number with a player's tech on top: <c>base × multiplier + bonus</c>, where a
+        /// missing multiplier is 1 and a missing bonus is 0 — so a player with no upgrades reads
+        /// exactly the base number. <paramref name="name"/> is the weapon and field without a space,
+        /// like <c>PistolDamage</c>.
+        /// </summary>
+        public static double Scale(EventVariables variables, int playerIndex, string name, double baseValue)
+        {
+            double multiplier = 1;
+            string multiplierName = FindGlobal(variables, VariableName(playerIndex, (name ?? "") + MultiplierSuffix));
+            if (multiplierName != null)
+                multiplier = variables.GetGlobal(multiplierName).AsNumber();
+
+            double bonus = 0;
+            string bonusName = FindGlobal(variables, VariableName(playerIndex, name));
+            if (bonusName != null)
+                bonus = variables.GetGlobal(bonusName).AsNumber();
+
+            return baseValue * multiplier + bonus;
+        }
+
+        /// <summary>A per-player value that replaces a field outright (text and flags: `Player2 PistolBullet`).</summary>
+        public static bool TryOverride(EventVariables variables, int playerIndex, string name, out ValueBox value)
+        {
+            value = new ValueBox();
+            string actual = FindGlobal(variables, VariableName(playerIndex, name));
+            if (actual == null)
+                return false;
+            value = ValueBox.Copy(variables.GetGlobal(actual));
+            return true;
+        }
+
+        /// <summary>The global actually carrying a name, matched case-insensitively, or null.</summary>
+        private static string FindGlobal(EventVariables variables, string name)
+        {
+            if (variables == null || string.IsNullOrEmpty(name))
+                return null;
+            return variables.FindGlobalName(name);
+        }
+
         /// <summary>The word form of a player index: 0 → <c>Player1</c>, 1 → <c>Player2</c>.</summary>
         public static string PlayerPrefix(int playerIndex)
         {

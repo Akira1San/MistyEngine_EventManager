@@ -2228,6 +2228,45 @@ public static class Program
             failsTrigger.Kind == TriggerKind.CastFailed && failsTrigger.RequireName == "Fireball" &&
             myFailsTrigger.Kind == TriggerKind.CastFailed && myFailsTrigger.RequireName == "Heal");
 
+        // ---- 38g: per-player tech on weapon numbers (Flax Tech.cs / WeaponData.Effective) ----
+        Check("a weapon tech global is spelled per player",
+            Tech.WeaponBonusName(1, "Pistol", "Damage") == "Player2 PistolDamage" &&
+            Tech.WeaponMultiplierName(1, "Pistol", "Damage") == "Player2 PistolDamageBonusMultiplier" &&
+            Tech.VariableName(0, "StimPack") == "Player1 StimPack");
+
+        var techVars = new EventVariables();
+        Check("a player with no upgrades reads the base number",
+            Tech.Scale(techVars, 1, "PistolDamage", 10) == 10);
+        techVars.SetGlobal("Player2 PistolDamage", ValueBox.OfNumber(5));
+        Check("a bonus adds to the base", Tech.Scale(techVars, 1, "PistolDamage", 10) == 15);
+        techVars.SetGlobal("Player2 PistolDamageBonusMultiplier", ValueBox.OfNumber(2));
+        Check("a multiplier scales the base before the bonus adds",
+            Tech.Scale(techVars, 1, "PistolDamage", 10) == 25);
+        Check("the other player is untouched", Tech.Scale(techVars, 0, "PistolDamage", 10) == 10);
+        techVars.SetGlobal("Player2 PistolBullet", ValueBox.OfText("Rocket"));
+        Check("a text field can be overridden per player",
+            Tech.TryOverride(techVars, 1, "PistolBullet", out ValueBox techText) &&
+            techText.AsText() == "Rocket" &&
+            !Tech.TryOverride(techVars, 0, "PistolBullet", out _));
+
+        var basePistolVars = new EventVariables();
+        Check("the base pistol is data-only before tech",
+            WeaponData.TryGet(basePistolVars, "Pistol", out WeaponStats basePistol) &&
+            basePistol.Damage == 10 && basePistol.Bullet == "Bullet");
+        WeaponStats upgraded = WeaponData.ApplyTech(basePistol, techVars, 1);
+        Check("player 2's upgrades change that player's numbers only",
+            upgraded.Damage == 25 && upgraded.Bullet == "Rocket" && basePistol.Damage == 10 &&
+            WeaponData.ApplyTech(basePistol, techVars, 0).Damage == 10 &&
+            WeaponData.ApplyTech(basePistol, techVars, 0).Bullet == "Bullet");
+        Check("a field with no per-player value keeps its base",
+            upgraded.Reload == basePistol.Reload && upgraded.FireRate == basePistol.FireRate);
+
+        var techLevels = new EventVariables();
+        Tech.SetLevel(techLevels, 1, "StimPack", 2);
+        Check("the level half is unchanged by the weapon half",
+            Tech.LevelOf(techLevels, 1, "StimPack") == 2 && Tech.LevelOf(techLevels, 0, "StimPack") == 0 &&
+            Tech.Scale(techLevels, 1, "PistolDamage", 10) == 10);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

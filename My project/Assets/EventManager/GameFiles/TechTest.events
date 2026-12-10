@@ -1,0 +1,18 @@
+when scene starts
+  print "TechTest: 1 +5 player 2 pistol damage / 2 x2 player 2 / 3 fire / 4 fire as player 2"
+
+when 1 is pressed
+  set Player2 PistolDamage to 5
+
+when 2 is pressed
+  set Player2 PistolDamageBonusMultiplier to 2
+
+when 3 is pressed
+  set my Player to 0
+  set weapon to "Pistol"
+  spawn Bullet at me offset 0.6
+
+when 4 is pressed
+  set my Player to 1
+  set weapon to "Pistol"
+  spawn Bullet at me offset 0.6

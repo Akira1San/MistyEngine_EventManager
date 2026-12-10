@@ -1658,7 +1658,14 @@ Misty limits: the template must exist in the scene (same rule as `spawn Bullet`;
 
 **38g — Per-player tech** (Flax Task 27 Part B) — **the port has no task for this, and 38b depends on it.**
 
-**Status: PARTIAL.** `Tech.cs` exists since 13.7d and has `PlayerPrefix`, `VariableName`, `LevelOf`, `SetLevel` and both `TryReadVariableName` spellings — enough for research to raise `Player<N> <Upgrade>` and for a sheet to read it. Missing: the weapon half, so an upgrade still buffs both players' guns.
+**Status: DONE (code) 2026-12-09.** `Tech.cs` gains `PlayerVariable`, `MultiplierSuffix`, `WeaponBonusName`, `WeaponMultiplierName`, `PlayerIndexOf`, `Scale`, `TryOverride` and a case-insensitive `FindGlobal`; `Weapons.cs` gains `ApplyTech` (the per-player formula over one weapon) and `Effective` (the held weapon with the actor's player tech). The two call sites that need it use it: `spawn Bullet` (so a bullet carries the shooter's damage) and `reload` (the holder's reload time). `ForActor` and `TryGet` stay base-only. **Play not run:** no scene has two players' guns to compare, so the split is arithmetic-verified only.
+
+**Port notes**
+- `PlayerIndexOf` reads the fog grid first (`Runtime.Fog.TryGetActor`), then `my Player` on the actor's own store, then 0 — the minimap's rule.
+- Numeric fields take `base × multiplier + bonus`: `Damage`, `FireRate`, `Spread`, `Multiplier`, `Reload`, `AmmoPerShot`, `Ammo`, `Speed`, `Knockback`, `Life`, `Blast`. `Bullet`, `Sound`, `Smoke`, `Bounce`, `Explosive` and `Pierce` take a per-player override or the base, because they cannot be scaled.
+- The bonus and multiplier globals are named from the weapon and the field without a space (`Player2 PistolDamage`, `Player2 PistolDamageBonusMultiplier`), matched case-insensitively through `EventVariables.FindGlobalName`.
+- `ApplyTech` returns a copy, so a base table read is never changed by one player's upgrades.
+- Harness: 9 checks (the two global spellings, no-upgrade base, bonus, multiplier before bonus, the other player untouched, a text override, the base pistol, player 2's numbers only, an unscaled field, and the level half unchanged). `SheetSweep`: 81 sheets, 514 action lines, 0 unreadable.
 
 What is missing (`Runtime/Tech.cs` + `WeaponData.Effective`):
 - `WeaponBonusName(player, weapon, field)` = `Player2 PistolDamage`; `WeaponMultiplierName(...)` = `Player2 PistolDamageBonusMultiplier`.
@@ -1667,7 +1674,7 @@ What is missing (`Runtime/Tech.cs` + `WeaponData.Effective`):
 - `PlayerIndexOf(context)` — the acting unit's player: the fog entry first, then `my Player`, then 0 (the same rule the minimap and the banks use), so tech never depends on who reads it.
 - `Weapons.ForActor` applies that scope: numeric fields (`Damage`, `FireRate`, `Spread`, `Multiplier`, `Reload`, `AmmoPerShot`, `Ammo`, `Speed`, `Knockback`, `Life`, `Blast`) take the formula, `Bullet` / `Sound` / `Smoke` / `Bounce` / `Explosive` / `Pierce` take a per-player override or the base. `TryGet` stays base-only, so table reads and the unknown-weapon help do not change. `spawn Bullet` then stamps the shooter's own damage and `reload` uses the holder's reload.
 - Unit-local stats (speed, armour, range, shields) stay per unit — tech that touches them is a `set` line in the upgrade's own event, not this table.
-- Files: `Tech.cs`, `Weapons.cs`, `EventRuntime.cs` (the `ForActor` / reload call sites), `GameFiles/TechTest.events`.
+- Files: `Tech.cs` (the weapon half and `PlayerIndexOf`), `Weapons.cs` (`ApplyTech` / `Effective`), `EventRuntime.cs` (`spawn Bullet` and `reload` use `Effective` / `ApplyTech`), `GameFiles/TechTest.events`, harness checks.
 - Acceptance: give player 2 `Player2 PistolDamage 5` and confirm its bullets hit for base + 5 while player 1's hit for the base number.
 
 ---

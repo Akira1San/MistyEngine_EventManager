@@ -5555,7 +5555,8 @@ public partial class EventRuntime
         WeaponStats weapon = null;
         if (isBullet)
         {
-            weapon = WeaponData.ForActor(context);
+            // The shooter's own player tech rides on the numbers (38g).
+            weapon = WeaponData.Effective(context);
             if (weapon != null && !string.IsNullOrEmpty(weapon.Bullet))
                 templateName = weapon.Bullet;
         }
@@ -5714,7 +5715,7 @@ public partial class EventRuntime
             : ResolveWeaponName(context, node.Weapon, node.WeaponVariable, "reload");
         double seconds = WeaponData.DefaultReload;
         if (weapon.Length > 0 && WeaponData.TryGet(context.Sheet.Variables, weapon, out WeaponStats stats))
-            seconds = stats.Reload;
+            seconds = WeaponData.ApplyTech(stats, context.Sheet.Variables, Tech.PlayerIndexOf(context)).Reload;
         else if (warnedActions.Add("reload:" + weapon))
             Debug.Log("EventRuntime: I don't know the weapon \"" + weapon + "\", so `reload` uses " +
                       WeaponData.DefaultReload + " seconds");
