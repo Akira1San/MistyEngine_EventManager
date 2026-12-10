@@ -1899,13 +1899,23 @@ namespace Game
             return new FillGridNode { Line = line.Line, Thing = words[2].Text };
         }
 
-        /// <summary><c>hold inventory slot 3</c>: names the cell a move starts from.</summary>
+        /// <summary><c>hold inventory slot 3</c>: names the cell a move starts from. The slot may
+        /// also be a value (`hold inventory slot my ClickedSlotIndex`) for wildcard blocks.</summary>
         private StatementNode ParseHoldInventory(BodyLineNode line)
         {
             var words = line.Words;
             const string shape = "hold inventory slot 3";
-            if (words.Count != 4 || words[2].Type != TokenType.Word || words[2].Text != "slot" ||
-                words[3].Type != TokenType.Number)
+            if (words.Count < 4 || words[2].Type != TokenType.Word || words[2].Text != "slot")
+                throw new ParseException($"`hold` looks like this: `{shape}`", line.Line);
+            if (words[3].Type != TokenType.Number)
+            {
+                int index = 3;
+                ValueNode value = ReadValue(words, ref index, line.Line);
+                if (index != words.Count)
+                    throw new ParseException($"`hold` looks like this: `{shape}`", line.Line);
+                return new HoldInventoryNode { Line = line.Line, SlotValue = value };
+            }
+            if (words.Count != 4)
                 throw new ParseException($"`hold` looks like this: `{shape}`", line.Line);
             int slot = (int)System.Math.Round(words[3].Number);
             if (slot < 1)
@@ -1915,15 +1925,25 @@ namespace Game
             return new HoldInventoryNode { Line = line.Line, Slot = slot };
         }
 
-        /// <summary><c>move held item to slot 9</c>: the second click of a click-then-click move.</summary>
+        /// <summary><c>move held item to slot 9</c>: the second click of a click-then-click move.
+        /// The slot may also be a value (`move held item to slot my ClickedSlotIndex`).</summary>
         private StatementNode ParseMoveHeldItem(BodyLineNode line)
         {
             var words = line.Words;
             const string shape = "move held item to slot 9";
-            if (words.Count != 6 || words[2].Type != TokenType.Word || words[2].Text != "item" ||
+            if (words.Count < 6 || words[2].Type != TokenType.Word || words[2].Text != "item" ||
                 words[3].Type != TokenType.Word || words[3].Text != "to" ||
-                words[4].Type != TokenType.Word || words[4].Text != "slot" ||
-                words[5].Type != TokenType.Number)
+                words[4].Type != TokenType.Word || words[4].Text != "slot")
+                throw new ParseException($"`move held` looks like this: `{shape}`", line.Line);
+            if (words[5].Type != TokenType.Number)
+            {
+                int index = 5;
+                ValueNode value = ReadValue(words, ref index, line.Line);
+                if (index != words.Count)
+                    throw new ParseException($"`move held` looks like this: `{shape}`", line.Line);
+                return new MoveHeldItemNode { Line = line.Line, SlotValue = value };
+            }
+            if (words.Count != 6)
                 throw new ParseException($"`move held` looks like this: `{shape}`", line.Line);
             int slot = (int)System.Math.Round(words[5].Number);
             if (slot < 1)

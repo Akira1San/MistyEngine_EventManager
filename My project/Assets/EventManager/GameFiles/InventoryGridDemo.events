@@ -1,0 +1,113 @@
+# InventoryGridDemo.events — the merged inventory demo for the fresh Inventory_demo scene.
+#
+# Attach to the Driver actor (EventFile = InventoryGridDemo), always active and OUTSIDE the
+# panel. Scene contract: GridPanel tagged `bag`, authored ACTIVE (hidden at scene start);
+# slot buttons InventoryGridSlot1..8 (grow to 40 anytime — the wildcard trigger below covers
+# every authored cell); labels ItemName / ItemDesc / BagList / CreditsLabel; buttons
+# CloseButton / UseButton / InspectButton. Item icons are parked `Icon<Name>` templates
+# (see the painter pool); add template copies under an active container when wanted.
+#
+# Keys: I open/close, Escape close, 1 buy Sword, 2 buy Crate, 3 sell Sword,
+#       4 buy Amulet for 10, 5 combine Blade with Hilt, 6 spawn Rare Ring + equip it.
+# Click a filled slot to inspect + hold it, click a destination cell to move it there.
+
+when scene starts
+  print "InventoryGridDemo: starting"
+  set my Credits to 300
+  set my BagOpen to 0
+  add Sword to my bag
+  add Sword to my bag
+  add Ring to my bag
+  add Blade to my bag
+  add Hilt to my bag
+  add Potion to my bag
+  set text of BagList to my bag items
+  set text of ItemName to "Bag"
+  set text of ItemDesc to "Click a slot to inspect it."
+  set text of CreditsLabel to my Credits
+  hide group bag
+  print "InventoryGridDemo: ready (I opens the bag)"
+
+when I is pressed
+  if my BagOpen is 0
+    print "InventoryGridDemo: I pressed, showing bag"
+    show group bag
+    set text of BagList to my bag items
+    set text of CreditsLabel to my Credits
+    set my BagOpen to 1
+  otherwise
+    print "InventoryGridDemo: I pressed, hiding bag"
+    hide group bag
+    set my BagOpen to 0
+
+when Escape is pressed
+  print "InventoryGridDemo: Escape pressed, hiding bag"
+  hide group bag
+  set my BagOpen to 0
+
+when CloseButton is pressed
+  print "InventoryGridDemo: CloseButton pressed, hiding bag"
+  hide group bag
+  set my BagOpen to 0
+
+when any slot of grid InventoryGrid is clicked
+  print "InventoryGridDemo: slot clicked"
+  if my HeldCell is greater than 0
+    move held item to slot my ClickedSlotIndex
+    print "InventoryGridDemo: moved (or refused above)"
+  otherwise
+    set text of ItemName to my ClickedSlot
+    set text of ItemDesc to description of my ClickedSlot
+    hold inventory slot my ClickedSlotIndex
+
+when 1 is pressed
+  print "InventoryGridDemo: buy Sword"
+  buy Sword
+  set text of BagList to my bag items
+  set text of CreditsLabel to my Credits
+
+when 2 is pressed
+  print "InventoryGridDemo: buy Crate"
+  buy Crate
+  set text of BagList to my bag items
+  set text of CreditsLabel to my Credits
+
+when 3 is pressed
+  print "InventoryGridDemo: sell Sword"
+  sell Sword
+  set text of BagList to my bag items
+  set text of CreditsLabel to my Credits
+
+when 4 is pressed
+  print "InventoryGridDemo: buy Amulet for 10 credits"
+  buy Amulet for 10 credits
+  set text of BagList to my bag items
+  set text of CreditsLabel to my Credits
+
+when 5 is pressed
+  print "InventoryGridDemo: combine Blade with Hilt"
+  combine Blade with Hilt
+  set text of BagList to my bag items
+  set text of CreditsLabel to my Credits
+
+when 6 is pressed
+  print "InventoryGridDemo: spawn Rare Ring and equip"
+  spawn Ring at me rarity "Rare" level 5
+  add Ring to my bag
+  equip Ring
+  set text of ItemName to my RingSlot
+  set text of ItemDesc to my Damage
+
+when InspectButton is pressed
+  print "InventoryGridDemo: InspectButton pressed, re-showing last clicked slot"
+  set text of ItemName to my ClickedSlot
+  set text of ItemDesc to description of my ClickedSlot
+
+when UseButton is pressed
+  print "InventoryGridDemo: UseButton pressed"
+  if my bag has Potion
+    remove Potion from my bag
+    set text of BagList to my bag items
+    print "InventoryGridDemo: used Potion"
+  otherwise
+    print "InventoryGridDemo: UseButton, no Potion to use"

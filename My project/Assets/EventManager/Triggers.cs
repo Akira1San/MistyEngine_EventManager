@@ -205,6 +205,20 @@ public static class TriggerClassifier
             };
         }
 
+        // `when any slot of grid <Thing> is clicked` — one block for every cell (wildcard
+        // slice): Slot 0 matches any cell, and RunEvent still writes the clicked cell's
+        // index as `my ClickedSlotIndex` for hold/move-by-value.
+        if (baseEnd == 7 && Is(words, 0, "any") && Is(words, 1, "slot") &&
+            Is(words, 2, "of") && Is(words, 3, "grid") && Is(words, 5, "is") && Is(words, 6, "clicked"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.GridSlotClicked,
+                Slot = 0,
+                Grid = Join(words, 4, 5),
+            };
+        }
+
         if (baseEnd == 7 && Is(words, 0, "slot") && trigger[1].Type == TokenType.Number &&
             Is(words, 2, "of") && Is(words, 3, "grid") && Is(words, 5, "is") && Is(words, 6, "clicked"))
         {

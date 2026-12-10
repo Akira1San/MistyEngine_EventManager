@@ -159,6 +159,8 @@ namespace Game
     public class HoldInventoryNode : StatementNode
     {
         public int Slot = 1;
+        /// <summary>The slot as a value (`hold inventory slot my ClickedSlotIndex`); null for a literal.</summary>
+        public ValueNode SlotValue;
     }
 
     /// <summary><c>move held item to slot 9</c>: puts the held item's top-left on that cell and
@@ -166,6 +168,8 @@ namespace Game
     public class MoveHeldItemNode : StatementNode
     {
         public int Slot = 1;
+        /// <summary>The slot as a value (`move held item to slot my ClickedSlotIndex`); null for a literal.</summary>
+        public ValueNode SlotValue;
     }
 
     public class EquipNode : StatementNode
