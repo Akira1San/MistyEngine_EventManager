@@ -2526,6 +2526,100 @@ public static class Program
             }
         }
 
+        // ---- 40c: the snapshot and the load order (Flax SaveSnapshot) ----
+        var snapshotVars = new EventVariables();
+        snapshotVars.SetGlobal("Gold", ValueBox.OfNumber(10));
+        snapshotVars.SetGlobal("Hero", ValueBox.OfText("Ana"));
+        snapshotVars.SetGlobal("LevelName", ValueBox.OfText("Forest"));
+        snapshotVars.SetGlobal("LevelNumber", ValueBox.OfNumber(2));
+
+        var captureScene = new SaveScene { Name = " Level1 " };
+        captureScene.Additive.Add("Hud");
+        captureScene.Additive.Add("hud");
+        captureScene.Additive.Add("Level1");
+        SaveData captured = SaveSnapshot.Capture(snapshotVars, captureScene);
+
+        Check("capture reads the scene, its overlays and the level",
+            captured.Scene.Name == "Level1" && captured.Scene.Additive.Count == 1 &&
+            captured.Scene.Additive[0] == "Hud" && captured.Scene.LevelName == "Forest" &&
+            captured.Scene.LevelNumber == 2);
+        Check("capture writes every global in name order",
+            captured.Globals.Count == 4 && captured.Globals[0].Name == "Gold" &&
+            captured.Globals[1].Name == "Hero" && captured.Globals[2].Name == "LevelName" &&
+            captured.Globals[3].Name == "LevelNumber");
+
+        SaveData capturedWithHooks = SaveSnapshot.Capture(snapshotVars, captureScene, new SaveSnapshotHooks
+        {
+            CaptureSpawns = () => new List<SaveSpawned> { new SaveSpawned { Name = "Enemy2" } },
+            CaptureActors = () => new List<SaveActor> { new SaveActor { Actor = "Hero" } },
+            CaptureItems = () => new List<SaveItemRoll> { new SaveItemRoll { Actor = "Ring1" } },
+        });
+        Check("capture fills the sections the hooks answer for",
+            capturedWithHooks.Spawned.Count == 1 && capturedWithHooks.Actors.Count == 1 &&
+            capturedWithHooks.Items.Count == 1);
+
+        var loadData = new SaveData();
+        loadData.Scene.Name = "Level1";
+        loadData.Scene.Additive.Add("Hud");
+        loadData.Globals.Add(SaveVariable.FromBox("Gold", ValueBox.OfNumber(99)));
+        loadData.Globals.Add(SaveVariable.FromBox("Hero", ValueBox.OfText("Bo")));
+        loadData.Spawned.Add(new SaveSpawned { Name = "Enemy2" });
+        loadData.Actors.Add(new SaveActor { Actor = "Hero" });
+        loadData.Items.Add(new SaveItemRoll { Actor = "Ring1" });
+
+        var order = new List<string>();
+        var sceneBridge = new StubSaveBridge();
+        sceneBridge.OnLoad = name =>
+        {
+            order.Add("scene " + name);
+            // What the reloaded scene's own `when scene starts` code writes.
+            snapshotVars.SetGlobal("Gold", ValueBox.OfNumber(1));
+            return true;
+        };
+        sceneBridge.OnAdd = name => order.Add("scene " + name);
+        var loadHooks = new SaveSnapshotHooks
+        {
+            RestoreSpawns = records => order.Add("spawns"),
+            RestoreActors = records => order.Add("actors"),
+            RestoreItems = records => order.Add("items"),
+        };
+        var affixRegistry = new ItemAffixes();
+        var ring = new object();
+        var ringRoll = new ItemRoll { Base = "Ring", DisplayName = "Fiery Ring" };
+        ringRoll.Stats.Add(new ItemStat("Strength", 2));
+        affixRegistry.Stamp(ring, ringRoll);
+
+        bool snapshotLoaded = SaveSnapshot.Load(snapshotVars, affixRegistry, loadData, sceneBridge, loadHooks);
+        Check("a load reloads the scene, then globals, then spawns, actors and items",
+            snapshotLoaded && string.Join(",", order) == "scene Level1,scene Hud,spawns,actors,items");
+        Check("the saved globals win over what the scene start wrote",
+            snapshotVars.GetGlobal("Gold").AsNumber() == 99 && snapshotVars.GetGlobal("Hero").AsText() == "Bo");
+        Check("a load replaces the globals, it does not merge them",
+            !snapshotVars.HasGlobal("LevelName") && !snapshotVars.HasGlobal("LevelNumber"));
+        Check("a load forgets the affix registry", !affixRegistry.HasRoll(ring));
+
+        var untouched = new EventVariables();
+        untouched.SetGlobal("Gold", ValueBox.OfNumber(5));
+        var refusedScene = new StubSaveBridge { CanLoad = false };
+        var refusedOrder = new List<string>();
+        string refusal = "";
+        bool refusedLoad = SaveSnapshot.Load(untouched, null, loadData, refusedScene, new SaveSnapshotHooks
+        {
+            Warn = message => refusal = message,
+            RestoreActors = records => refusedOrder.Add("actors"),
+        });
+        Check("a save whose scene is gone changes nothing",
+            !refusedLoad && refusedOrder.Count == 0 && untouched.GetGlobal("Gold").AsNumber() == 5 &&
+            refusedScene.Looks.Count == 1 && refusal.Length > 0);
+        Check("a save with no scene at all still loads",
+            SaveSnapshot.Load(new EventVariables(), null, new SaveData(), null));
+
+        var gaps = new List<string>();
+        bool gapsLoaded = SaveSnapshot.Load(new EventVariables(), null, loadData, sceneBridge,
+            new SaveSnapshotHooks { Warn = message => gaps.Add(message) });
+        Check("a section this build cannot restore says so once per section",
+            gapsLoaded && gaps.Count == 3);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
@@ -2587,6 +2681,30 @@ public static class Program
         if (!ok)
             failures++;
         Console.WriteLine((ok ? "ok   " : "FAIL ") + label);
+    }
+
+    /// <summary>A scene bridge with no engine: it records what the load asked for, and can say
+    /// that a scene is not in the project so the refusal path can be checked.</summary>
+    private sealed class StubSaveBridge : ISaveSceneBridge
+    {
+        public readonly List<string> Looks = new List<string>();
+        public Func<string, bool> OnLoad;
+        public Action<string> OnAdd;
+        public bool CanLoad = true;
+
+        public bool LoadScene(string name)
+        {
+            Looks.Add(name);
+            if (!CanLoad)
+                return false;
+            return OnLoad == null || OnLoad(name);
+        }
+
+        public void AddScene(string name)
+        {
+            if (OnAdd != null)
+                OnAdd(name);
+        }
     }
 
     /// <summary>An EventRuntime with no scene whose only job is to record the pushes the order
