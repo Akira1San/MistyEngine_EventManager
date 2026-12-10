@@ -1,0 +1,48 @@
+# ---------------- SpellData.events (38e: spell data table) ----------------
+# `cast "Fireball"` reads these numbers: it spends `my Mana`, refuses while the spell's
+# own cooldown is live, then clones <Spell>Bullet at the caster (or at
+# `cast "..." at <thing>`) with the spell's damage/blast/speed/life stamped on the bullet,
+# plus `my Element`.
+#
+# A spell with an EMPTY Bullet has no projectile: `cast` sends the message "cast <Spell>"
+# to the target (or to the caster) and the events decide what happens, for example
+# `when message "cast Heal" arrives` -> `add 30 to my health`.
+#
+# HOW IT LOADS: the file is read when the events load (and on hot reload), by name, before
+# any actor's `when me appears` runs.
+#
+# FIELDS (per spell, one variable each): <Spell>Mana, <Spell>Cooldown, <Spell>Damage,
+# <Spell>Blast (metres), <Spell>Element, <Spell>Bullet, <Spell>Speed (metres/second),
+# <Spell>Life, <Spell>Sound.
+
+when game starts
+  # --- Fireball: a damage spell with a projectile ---
+  set FireballMana to 10
+  set FireballCooldown to 1.2
+  set FireballDamage to 20
+  set FireballBlast to 1.8
+  set FireballElement to "fire"
+  set FireballBullet to "Fireball"
+  set FireballSpeed to 4.2
+  set FireballLife to 2.5
+  set FireballSound to "fireball"
+
+  # --- Frostbolt: slower, cheaper, a short blast ---
+  set FrostboltMana to 6
+  set FrostboltCooldown to 0.8
+  set FrostboltDamage to 8
+  set FrostboltBlast to 1
+  set FrostboltElement to "cold"
+  set FrostboltBullet to "Fireball"
+  set FrostboltSpeed to 3
+  set FrostboltLife to 2
+  set FrostboltSound to "fireball"
+
+  # --- Heal: no projectile, the message branch does the work ---
+  set HealMana to 15
+  set HealCooldown to 2
+  set HealDamage to 0
+  set HealBlast to 0
+  set HealElement to "holy"
+  set HealBullet to ""
+  set HealSound to "heal"

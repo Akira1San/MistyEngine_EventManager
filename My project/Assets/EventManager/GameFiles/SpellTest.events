@@ -1,0 +1,26 @@
+when scene starts
+  set my MaxMana to 30
+  set my Mana to 30
+  print "SpellTest: 1 fireball / 2 heal / 3 unknown spell / 4 read cooldown"
+
+when 1 is pressed
+  cast "Fireball"
+
+when 2 is pressed
+  cast "Heal" at me
+
+when 3 is pressed
+  cast "Banana"
+
+when 4 is pressed
+  set Left to my FireballCooldown
+  print "read the fireball cooldown"
+
+when cast fails "Fireball"
+  print "fireball refused - cooling down or no mana"
+
+when cast fails "Heal"
+  print "heal refused - cooling down or no mana"
+
+when message "cast Heal" arrives
+  add 30 to my health

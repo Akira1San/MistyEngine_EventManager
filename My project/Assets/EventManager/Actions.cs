@@ -148,6 +148,9 @@ public enum ActionVerb
     /// <summary>`put "&lt;name&gt;" on cooldown for &lt;n&gt; [seconds]` — start a shared named timer
     /// on the acting unit (38d).</summary>
     PutOnCooldown,
+    /// <summary>`cast "&lt;spell&gt;" [at &lt;thing&gt;]` — spend mana, start the spell's timer and
+    /// send its projectile or message (38e).</summary>
+    Cast,
 }
 
 public class ActionSpec
@@ -1413,6 +1416,20 @@ public static class Actions
                         bool hasOut = k < words.Count && IsWord(words, k, "out");
                         spec.Easing = hasIn && hasOut ? "ease in out" : hasIn ? "ease in" : "ease out";
                     }
+                }
+                break;
+            }
+
+            case "cast":
+            {
+                // `cast "Fireball"` / `cast "Heal" at player` (Task 38e). The name is quoted, so
+                // a spell is never read as a target.
+                if (IsStr(words, 1))
+                {
+                    spec.Verb = ActionVerb.Cast;
+                    spec.Thing = words[1].Text;
+                    if (IsWord(words, 2, "at"))
+                        spec.To = ReadQualifiedThing(words, 3, out _) ?? words[words.Count - 1].Text;
                 }
                 break;
             }

@@ -250,6 +250,14 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "level") && (Is(words, 1, "complete") || Is(words, 1, "completes")))
             return new TriggerDescriptor { Kind = TriggerKind.LevelComplete };
 
+        // `when cast fails "Fireball"` / `when my cast fails "Fireball"` (38e) — pushed to the
+        // caster's own sheet on a refusal. Read before the generic shapes so `cast` is never a key.
+        if (baseEnd == 3 && Is(words, 0, "cast") && Is(words, 1, "fails") && trigger[2].Type == TokenType.Str)
+            return new TriggerDescriptor { Kind = TriggerKind.CastFailed, RequireName = trigger[2].Text };
+        if (baseEnd == 4 && Is(words, 0, "my") && Is(words, 1, "cast") && Is(words, 2, "fails") &&
+            trigger[3].Type == TokenType.Str)
+            return new TriggerDescriptor { Kind = TriggerKind.CastFailed, RequireName = trigger[3].Text };
+
         // `when "stim" is ready` / `when my "stim" is ready` (38d) — the expiry edge of a shared
         // named timer. Read before the generic `is` shapes so the quoted name is never a variable
         // and `ready` is never read as a key.

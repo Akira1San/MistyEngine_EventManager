@@ -1617,7 +1617,15 @@ Misty notes: `put … on cooldown` needs a body — run it on the global sheet a
 
 **38e — Spells & cast** (Flax Task 9 E3 + Task 37 F7/F8)
 
-**Status: NOT PORTED.** `cast` parses to `ActionVerb.Cast` in the port's registry but no executor exists, and there is no spell table.
+**Status: DONE (code) 2026-12-09.** New `Spells.cs` ports `Runtime/Spells.cs`, `Runtime/SpellCasting.cs` and `CastFeedback` (`SpellStats`, `SpellData` over the shared `DataTable`, `CastOutcome` / `CastDecision`, `SpellCasting.Decide`). `EventRuntime.Spells.cs` carries out the verdict: an unknown spell warns once with the known names, a refusal is silent on screen and raises `when cast fails "<spell>"`, a cast plays the spell's sound and either sends the message `"cast <Spell>"` or clones the bullet with its numbers stamped. `SpellData.events` loads at load and on hot reload. **Play not run** and **no `Locked`:** the skill table is 39, so `CastOutcome.Locked` exists but nothing produces it, and no scene has a `SpellTest` actor.
+
+**Port notes**
+- The bullets are stamped as the Flax bridge spelled them: `BulletSpeed`, `Life`, `TimeLeft`, `damage`, `blast`, `Element`, `Spell`, `shooter`; the clone's own sheet receives them through `SetCloneVariable`, the same rule `spawn Bullet` uses.
+- **Metres:** `SpellData.events` ships `FireballSpeed` 4.2 m/s and `FireballBlast` 1.8 m, not Flax's 420 and 180. A ported sheet's `Speed 400` must become `4`.
+- `cast` on a sheet with no actor warns once; a missing bullet template warns once per spell, not per press.
+- `my <Spell>Cooldown` is a computed read only when `SpellData.IsKnown` says the spell exists, and a local of that name still wins.
+- `when cast fails "<name>"` and `when my cast fails "<name>"` are both read, and an `and` clause gates them like any other trigger.
+- Harness: 9 checks (row read-back, ported defaults in metres, a live-global spell, unknown spell spends nothing, a cast spends mana and starts the timer, a second cast is refused, a short purse starts no timer, no pool refused, both parse shapes, both trigger shapes). `SheetSweep`: 80 sheets, 511 action lines, 0 unreadable.
 
 Data (`Runtime/Spells.cs`, `GameFiles/SpellData.events`): a spell is a row of globals `<Spell><Field>` — `Mana` 10, `Cooldown` 1, `Damage` 10, `Blast` 0, `Element` "", `Bullet` "", `Speed` 400, `Life` 3, `Sound` "" (defaults). `SpellData.LoadData(file)` reads the file at load and on hot reload through the shared `DataTable`; `CanonicalFor` accepts a file row (any casing) or a spell that exists only as live `<Spell><Field>` globals; `TryGet` fills the stats; `KnownNames` is the help text. Load it before any `when me appears` runs, and give the port's units in metres (speed 4 m/s, blast 1.8 m) — the Flax numbers are cm.
 
@@ -1637,7 +1645,7 @@ Words: `cast "<spell>"` / `cast "<spell>" at <thing>` (quoted, so `Heal` is neve
 
 Misty limits: the template must exist in the scene (same rule as `spawn Bullet`; a missing one warns once), sounds use the named-`AudioSource` bank (Task 17), and the mana pool must clamp through `HealthManager` (13.7f) so a heal or a spend cannot go negative.
 
-- Files: new `Spells.cs` (`SpellStats`, `SpellData`, `CastFeedback`), new `SpellCasting.cs`, `EventRuntime.cs` (`SpellCasting` wiring + the cooldown readout), `Actions.cs` (`Cast` verb + parse), `TriggerTypes.cs` / `Triggers.cs` (`CastFailed`), `EventManager.cs` (load `SpellData.events`), `GameFiles/SpellData.events`, `GameFiles/SpellTest.events`.
+- Files: new `Spells.cs` (`SpellStats`, `SpellData`, `CastOutcome`/`CastDecision`, `SpellCasting`, `CastFeedback`) and `EventRuntime.Spells.cs` (the executor and the stamping), `Actions.cs` (`Cast` verb + parse), `TriggerTypes.cs` / `Triggers.cs` / `EventRuntime.cs` (`CastFailed`, the execute case, the `ReadMy` spell cooldown), `EventManager.cs` (load `SpellData.events` at load and on hot reload), `GameFiles/SpellData.events`, `GameFiles/SpellTest.events`, harness checks.
 - Acceptance (`SpellTest.events`): `cast "Fireball"` spends mana, plays the sound and spawns the bullet with its numbers stamped; a second press during the cooldown is refused and prints from `when cast fails "Fireball"`; `cast "Heal"` (empty `Bullet`) sends `"cast Heal"`, which the target's `when message "cast Heal" arrives` turns into `add 30 to my health`; `cast "Banana"` warns once and lists the known spells.
 
 ---

@@ -2151,6 +2151,83 @@ public static class Program
             readyTrigger.Kind == TriggerKind.CooldownReady && readyTrigger.RequireName == "stim" &&
             myReadyTrigger.Kind == TriggerKind.CooldownReady && myReadyTrigger.RequireName == "stim");
 
+        // ---- 38e: the spell table and cast (Flax Spells.cs / SpellCasting.cs) ----
+        SpellData.LoadData(Parse("when game starts\n" +
+            "  set FireballMana to 10\n  set FireballCooldown to 1.2\n  set FireballDamage to 20\n" +
+            "  set FireballBlast to 1.8\n  set FireballElement to \"fire\"\n" +
+            "  set FireballBullet to \"Fireball\"\n  set FireballSpeed to 4.2\n" +
+            "  set FireballLife to 2.5\n  set FireballSound to \"fireball\"\n" +
+            "  set HealMana to 15\n  set HealCooldown to 2\n  set HealBullet to \"\"\n"));
+        var spellVars = new EventVariables();
+        bool fireKnown = SpellData.TryGet(spellVars, "fireball", out SpellStats fireStats);
+        Check("a spell row reads back with its own numbers",
+            fireKnown && fireStats.Name == "Fireball" && fireStats.Mana == 10 &&
+            fireStats.Cooldown == 1.2 && fireStats.Damage == 20 && fireStats.Blast == 1.8 &&
+            fireStats.Speed == 4.2 && fireStats.Life == 2.5 && fireStats.Bullet == "Fireball" &&
+            fireStats.Element == "fire" && fireStats.Sound == "fireball");
+        Check("a spell with no row has the ported defaults in metres",
+            !SpellData.TryGet(spellVars, "Banana", out _) &&
+            SpellData.TryGet(spellVars, "Heal", out SpellStats healStats) &&
+            healStats.Bullet == "" && healStats.Mana == 15 &&
+            new SpellStats().Speed == 4 && new SpellStats().Mana == 10);
+        var liveVars = new EventVariables();
+        bool liveBefore = SpellData.IsKnown(liveVars, "Live");
+        liveVars.SetGlobal("LiveMana", ValueBox.OfNumber(3));
+        bool liveAfter = SpellData.IsKnown(liveVars, "Live");
+        Check("a spell that exists only as live globals is a spell", !liveBefore && liveAfter &&
+            SpellData.TryGet(liveVars, "Live", out SpellStats liveStats) && liveStats.Mana == 3);
+
+        var caster = new object();
+        var castVars = new EventVariables();
+        castVars.SetLocal(caster, "MaxMana", ValueBox.OfNumber(20));
+        castVars.SetLocal(caster, "Mana", ValueBox.OfNumber(20));
+        var castTimers = new Cooldowns();
+        CastDecision unknownCast = SpellCasting.Decide(castVars, castTimers, caster, "Banana");
+        Check("an unknown spell is refused before anything is spent",
+            unknownCast.Outcome == CastOutcome.UnknownSpell && unknownCast.Spell == null &&
+            castVars.GetLocal(caster, "Mana").AsNumber() == 20);
+
+        CastDecision castOnce = SpellCasting.Decide(castVars, castTimers, caster, "Fireball");
+        Check("a cast spends the mana and starts the spell's timer",
+            castOnce.Cast && castVars.GetLocal(caster, "Mana").AsNumber() == 10 &&
+            !castTimers.Ready(caster, "Fireball") && castTimers.Remaining(caster, "Fireball") == 1.2);
+        CastDecision castTwice = SpellCasting.Decide(castVars, castTimers, caster, "Fireball");
+        Check("a second cast in the same tick is refused and spends nothing more",
+            castTwice.Outcome == CastOutcome.CoolingDown &&
+            castVars.GetLocal(caster, "Mana").AsNumber() == 10);
+
+        castTimers.Tick(2);
+        int doneBefore = castTimers.Completion(caster, "Fireball");
+        castVars.SetLocal(caster, "Mana", ValueBox.OfNumber(5));
+        CastDecision shortPurse = SpellCasting.Decide(castVars, castTimers, caster, "Fireball");
+        Check("a short purse refuses the cast and starts no timer",
+            shortPurse.Outcome == CastOutcome.NoMana &&
+            castVars.GetLocal(caster, "Mana").AsNumber() == 5 &&
+            castTimers.Ready(caster, "Fireball") &&
+            castTimers.Completion(caster, "Fireball") == doneBefore);
+
+        var poorCaster = new object();
+        CastDecision noPurse = SpellCasting.Decide(castVars, castTimers, poorCaster, "Fireball");
+        Check("no mana pool at all refuses the cast",
+            noPurse.Outcome == CastOutcome.NoMana);
+
+        var castSheet = Parse("when 1 is pressed\n  cast \"Fireball\"\n  cast \"Heal\" at player\n");
+        var castRaw = castSheet.Events[0].Body[0].Statement as RawActionNode;
+        var healRaw = castSheet.Events[0].Body[1].Statement as RawActionNode;
+        ActionSpec fireSpec = castRaw != null ? Actions.Parse(castRaw.Words) : new ActionSpec();
+        ActionSpec healSpec = healRaw != null ? Actions.Parse(healRaw.Words) : new ActionSpec();
+        Check("cast parses a quoted spell and an optional target",
+            fireSpec.Verb == ActionVerb.Cast && fireSpec.Thing == "Fireball" && fireSpec.To == "" &&
+            healSpec.Verb == ActionVerb.Cast && healSpec.Thing == "Heal" && healSpec.To == "player");
+
+        TriggerDescriptor failsTrigger = TriggerClassifier.Classify(
+            Parse("when cast fails \"Fireball\"\n  print \"no\"\n").Events[0].Trigger);
+        TriggerDescriptor myFailsTrigger = TriggerClassifier.Classify(
+            Parse("when my cast fails \"Heal\"\n  print \"no\"\n").Events[0].Trigger);
+        Check("when cast fails names the spell in both shapes",
+            failsTrigger.Kind == TriggerKind.CastFailed && failsTrigger.RequireName == "Fireball" &&
+            myFailsTrigger.Kind == TriggerKind.CastFailed && myFailsTrigger.RequireName == "Heal");
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

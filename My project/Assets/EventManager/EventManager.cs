@@ -157,6 +157,9 @@ public class EventManager : MonoBehaviour
         // numbers before any actor's `me appears` runs (Task 38b).
         ProgramFile weaponData;
         WeaponData.LoadData(programs.TryGetValue("WeaponData", out weaponData) ? weaponData : null);
+        // Spell rows are data for the same reason (38e): `cast` must know a spell's mana,
+        // cooldown and projectile before the first key press.
+        SpellData.LoadData(programs.TryGetValue(SpellData.FileName, out ProgramFile spellData) ? spellData : null);
         // Typed enemy stats and the attack matchups are data for the same reason: they have to
         // exist before any actor's `me appears` runs (13.7f).
         EnemyTypes.LoadData(programs.TryGetValue("EnemyTypes", out ProgramFile enemyTypes) ? enemyTypes : null);
@@ -172,6 +175,8 @@ public class EventManager : MonoBehaviour
         VendorData.LoadData(programs.TryGetValue(VendorData.FileName, out ProgramFile vendorData) ? vendorData : null);
         // Crafting rows are data the same way (Part E): combine reads them at load/hot reload.
         RecipeData.LoadData(programs.TryGetValue(RecipeData.FileName, out ProgramFile recipeData) ? recipeData : null);
+        // Affix pool + rarities are data the same way (affix layer): rolls read them at spawn.
+        AffixData.LoadData(programs.TryGetValue(AffixData.FileName, out ProgramFile affixData) ? affixData : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -234,6 +239,8 @@ public class EventManager : MonoBehaviour
                 WarnUnsetStates(key, program);
                 if (string.Equals(key, "WeaponData", StringComparison.OrdinalIgnoreCase))
                     WeaponData.LoadData(program);
+                else if (string.Equals(key, SpellData.FileName, StringComparison.OrdinalIgnoreCase))
+                    SpellData.LoadData(program);
                 else if (string.Equals(key, "EnemyTypes", StringComparison.OrdinalIgnoreCase))
                     EnemyTypes.LoadData(program);
                 else if (string.Equals(key, "Matchups", StringComparison.OrdinalIgnoreCase))
@@ -246,6 +253,8 @@ public class EventManager : MonoBehaviour
                     VendorData.LoadData(program);
                 else if (string.Equals(key, RecipeData.FileName, StringComparison.OrdinalIgnoreCase))
                     RecipeData.LoadData(program);
+                else if (string.Equals(key, AffixData.FileName, StringComparison.OrdinalIgnoreCase))
+                    AffixData.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

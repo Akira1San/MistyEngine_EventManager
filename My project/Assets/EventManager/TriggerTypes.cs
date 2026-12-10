@@ -148,6 +148,10 @@ public enum TriggerKind
     /// edge of a shared named timer, polled against `Cooldowns.Completion` so it fires once per
     /// expiry instead of every tick. Appended last so no saved enum value moves.</summary>
     CooldownReady,
+    /// <summary>`when cast fails "&lt;spell&gt;"` / `when my cast fails "&lt;spell&gt;"` (38e) —
+    /// pushed to the caster's own sheet when `cast` is refused (a live timer or a short mana
+    /// pool). Appended last so no saved enum value moves.</summary>
+    CastFailed,
 }
 
 public class TriggerDescriptor

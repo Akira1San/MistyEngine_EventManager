@@ -191,15 +191,18 @@ public class EventContext
             double left = Runtime != null && Runtime.Timers != null ? Runtime.Timers.Remaining(Me, timer) : 0;
             return ValueBox.OfNumber(left);
         }
-        // `my FireballCooldown` — a spell's own timer without the quotes (38d, the readout 38e
-        // starts). A local of that name wins, so a sheet may still keep its own variable.
+        // `my FireballCooldown` — a known spell's own timer without the quotes (38e). A local of
+        // that name wins, and an unknown spell leaves the name an ordinary variable.
         if (name.Length > "Cooldown".Length &&
             name.EndsWith("Cooldown", System.StringComparison.OrdinalIgnoreCase) &&
             !(Sheet != null && Sheet.Variables.HasLocal(Me, name)))
         {
             string spell = name.Substring(0, name.Length - "Cooldown".Length);
-            double left = Runtime != null && Runtime.Timers != null ? Runtime.Timers.Remaining(Me, spell) : 0;
-            return ValueBox.OfNumber(left);
+            if (Sheet != null && SpellData.IsKnown(Sheet.Variables, spell))
+            {
+                double left = Runtime != null && Runtime.Timers != null ? Runtime.Timers.Remaining(Me, spell) : 0;
+                return ValueBox.OfNumber(left);
+            }
         }
         return Sheet.Variables.GetLocal(Me, name);
     }
@@ -2430,6 +2433,11 @@ public partial class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.CastFailed:
+                // `when cast fails "Fireball"` names the spell the refusal carried (38e).
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             case TriggerKind.BuffStarts:
             case TriggerKind.BuffEnds:
                 // `when buff "stim" starts` names the buff; the push already reached only the
@@ -4529,6 +4537,9 @@ public partial class EventRuntime
                 }
                 break;
             }
+            case ActionVerb.Cast:
+                ExecuteCast(context, spec);
+                break;
             case ActionVerb.PutOnCooldown:
             {
                 // `put "stim" on cooldown for 10 seconds` (38d): one shared named timer, the
