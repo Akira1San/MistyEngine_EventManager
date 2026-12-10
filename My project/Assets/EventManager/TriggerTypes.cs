@@ -164,6 +164,17 @@ public enum TriggerKind
     /// <summary>`when game loads` — raised on every sheet after a slot was fully restored.
     /// Appended last so no saved enum value moves.</summary>
     GameLoads,
+    /// <summary>`when objective "&lt;id&gt;" is completed` (task 41, Flax `ObjectiveCompleted`) —
+    /// raised once, on the transition, with the canonical id in <see cref="PushSignal.Name"/>, so
+    /// a re-complete is a no-op. Every sheet hears it. Appended last so no saved enum value
+    /// moves.</summary>
+    ObjectiveCompleted,
+    /// <summary>`when objective "&lt;id&gt;" is failed` — the other terminal edge, so a "mission
+    /// complete" banner never hangs off a failure.</summary>
+    ObjectiveFailed,
+    /// <summary>`when all objectives are completed` — the success gate: raised once when the last
+    /// pending objective completes, and only when one was staged and none failed.</summary>
+    AllObjectivesCompleted,
 }
 
 public class TriggerDescriptor

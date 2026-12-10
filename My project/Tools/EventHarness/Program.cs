@@ -2791,6 +2791,68 @@ public static class Program
             !shareA.HasGlobal("Stale") && shareB.GetGlobal("Gold").AsNumber() == 12 &&
             !shareB.HasGlobal("Stale") && shareSource.GetGlobal("Gold").AsNumber() == 12);
 
+        // ---- 41: mission objectives (the engine-free Quests rules and the three triggers) ----
+        Check("an objective id ignores case, spaces and punctuation",
+            Quests.Canonical("Reach Lab!") == "reachlab" && Quests.SameId("reach_lab", "ReachLab") &&
+            Quests.SameId("reach lab", "reach-lab") && Quests.Canonical("  -") == "");
+
+        var quests = new EventVariables();
+        Check("an objective nobody staged does not exist",
+            !Quests.Exists(quests, "reach_lab") && !Quests.Complete(quests, "reach_lab") &&
+            !Quests.Fail(quests, "reach_lab") && Quests.Ids(quests).Count == 0);
+
+        Quests.Set(quests, "reach lab", "Reach the lab");
+        Check("set objective stages its text and a pending state",
+            Quests.Exists(quests, "reachlab") && Quests.TextOf(quests, "reach_lab") == "Reach the lab" &&
+            Quests.StateOf(quests, "reach_laB") == Quests.StatePending &&
+            quests.GetGlobal("Objective_reachlab_Text").AsText() == "Reach the lab" &&
+            quests.GetGlobal("Objective_reachlab_State").AsNumber() == 0);
+
+        Quests.Set(quests, "find_key", "Find the key");
+        Check("the tracker lists the pending objectives' text in id order",
+            string.Join("|", Quests.PendingTexts(quests)) == "Find the key|Reach the lab" &&
+            !Quests.AllCompleted(quests));
+
+        Check("completing an objective transitions once",
+            Quests.Complete(quests, "reach-lab") && !Quests.Complete(quests, "ReachLab") &&
+            Quests.StateOf(quests, "reach_lab") == Quests.StateComplete &&
+            string.Join("|", Quests.PendingTexts(quests)) == "Find the key");
+
+        Quests.Set(quests, "reach_lab", "Reach the lab again");
+        Check("re-staging an objective keeps the state a load would keep",
+            Quests.StateOf(quests, "reach_lab") == Quests.StateComplete &&
+            Quests.TextOf(quests, "reach_lab") == "Reach the lab again" &&
+            !Quests.Fail(quests, "reach_lab") &&
+            Quests.StateOf(quests, "reach_lab") == Quests.StateComplete);
+
+        var blocked = new EventVariables();
+        Quests.Set(blocked, "a", "A");
+        Quests.Set(blocked, "b", "B");
+        bool failedFirst = Quests.Fail(blocked, "b");
+        Quests.Complete(blocked, "a");
+        Check("a failure blocks all-completed",
+            failedFirst && Quests.StateOf(blocked, "b") == Quests.StateFailed &&
+            !Quests.Complete(blocked, "b") && !Quests.AllCompleted(blocked));
+
+        var done = new EventVariables();
+        Quests.Set(done, "a", "A");
+        Quests.Set(done, "b", "B");
+        bool notYet = !Quests.AllCompleted(done);
+        Quests.Complete(done, "a");
+        bool stillNotYet = !Quests.AllCompleted(done);
+        Quests.Complete(done, "b");
+        Check("all objectives are completed only when the last pending one completes",
+            notYet && stillNotYet && Quests.AllCompleted(done) &&
+            Quests.PendingTexts(done).Count == 0);
+
+        TriggerDescriptor objDone = TriggerClassifier.Classify(Triggers("objective \"reach_lab\" is completed"));
+        TriggerDescriptor objFail = TriggerClassifier.Classify(Triggers("my objective \"find_key\" is failed"));
+        TriggerDescriptor objAll = TriggerClassifier.Classify(Triggers("all objectives are completed"));
+        Check("the three objective triggers parse",
+            objDone.Kind == TriggerKind.ObjectiveCompleted && objDone.RequireName == "reach_lab" &&
+            objFail.Kind == TriggerKind.ObjectiveFailed && objFail.RequireName == "find_key" &&
+            objAll.Kind == TriggerKind.AllObjectivesCompleted);
+
         // ---- 40e: the save/load words, the condition, the triggers and the coordinator ----
         ActionSpec saveGame = Actions.Parse(Raw("save game"));
         ActionSpec saveGameSlot = Actions.Parse(Raw("save game to \"slot1\""));

@@ -607,6 +607,33 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "dialogue") && Is(words, 1, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.DialogueEnds };
 
+        // `when objective "<id>" is completed` / `... is failed` and the `my` spelling (task 41,
+        // Flax's `ObjectiveCompleted` / `ObjectiveFailed`). Read before the generic `is` shapes so
+        // `objective` is never watched as a variable; the id matches ignoring case, spaces and
+        // punctuation. `when all objectives are completed` is the success gate, with no id.
+        int objectiveAt = Is(words, 0, "objective") ? 0 :
+            (Is(words, 0, "my") && Is(words, 1, "objective") ? 1 : -1);
+        if (objectiveAt >= 0 && baseEnd == objectiveAt + 4 &&
+            trigger[objectiveAt + 1].Type == TokenType.Str && Is(words, objectiveAt + 2, "is"))
+        {
+            string edge = words[objectiveAt + 3];
+            if (edge == "completed" || edge == "complete")
+                return new TriggerDescriptor
+                {
+                    Kind = TriggerKind.ObjectiveCompleted,
+                    RequireName = trigger[objectiveAt + 1].Text,
+                };
+            if (edge == "failed" || edge == "fails")
+                return new TriggerDescriptor
+                {
+                    Kind = TriggerKind.ObjectiveFailed,
+                    RequireName = trigger[objectiveAt + 1].Text,
+                };
+        }
+        if (baseEnd == 4 && Is(words, 0, "all") && Is(words, 1, "objectives") && Is(words, 2, "are") &&
+            (Is(words, 3, "completed") || Is(words, 3, "complete")))
+            return new TriggerDescriptor { Kind = TriggerKind.AllObjectivesCompleted };
+
         // `when game saves` / `when game loads` (40e): raised on every sheet after the work is
         // done, with the slot name on the signal.
         if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "saves"))

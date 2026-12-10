@@ -2539,6 +2539,16 @@ public partial class EventRuntime
                 break;
             case TriggerKind.SkillsReset:
                 break;
+            // `when objective "<id>" is completed` / `... is failed` (task 41): each edge has its
+            // own kind, and the id matches ignoring case, spaces and punctuation. `when all
+            // objectives are completed` has no name, so the push itself is the match.
+            case TriggerKind.ObjectiveCompleted:
+            case TriggerKind.ObjectiveFailed:
+                if (!Quests.SameId(trigger.RequireName, signal.Name))
+                    return false;
+                break;
+            case TriggerKind.AllObjectivesCompleted:
+                break;
             case TriggerKind.CastFailed:
                 // `when cast fails "Fireball"` names the spell the refusal carried (38e).
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
@@ -3318,6 +3328,18 @@ public partial class EventRuntime
             return ExecuteAddBuildProgress(context, addBuildProgress);
         if (statement is SetBuildTimeNode buildTime)
             return ExecuteSetBuildTime(context, buildTime);
+        // Mission objectives (task 41): the parser already built these nodes, so the runtime only
+        // has to run them through the engine-free Quests rules.
+        if (statement is SetObjectiveNode setObjective)
+        {
+            ExecuteSetObjective(context, setObjective);
+            return false;
+        }
+        if (statement is ObjectiveNode objective)
+        {
+            ExecuteObjective(context, objective);
+            return false;
+        }
         if (statement is SetTooltipNode tooltip)
         {
             // No tooltip/hover API exists in this Misty build, so name the gap instead of the

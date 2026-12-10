@@ -1,0 +1,30 @@
+when R is pressed
+  set objective "reach_lab" to "Reach the lab"
+  set objective "find_key" to "Find the key"
+  print "ObjectivesTest: staged two objectives"
+
+when C is pressed
+  complete objective "reach_lab"
+
+when E is pressed
+  complete objective "reach-lab"
+  print "ObjectivesTest: completed with another spelling"
+
+when F is pressed
+  fail objective "find_key"
+
+when X is pressed
+  complete objective "nobody_staged_this"
+
+when G is pressed
+  set objective "gate_open" to "Open the gate"
+  complete objective "gate_open"
+
+when objective "reach_lab" is completed
+  print "ObjectivesTest: reach_lab completed"
+
+when my objective "find_key" is failed
+  print "ObjectivesTest: find_key failed"
+
+when all objectives are completed
+  print "ObjectivesTest: all objectives are completed"

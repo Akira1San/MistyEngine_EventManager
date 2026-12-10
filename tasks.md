@@ -1844,8 +1844,47 @@ Split into three, in this order. Each one is a port of the linked file — do no
 **Not in scope here:** `save stats` / `load stats` (the global checkpoint, already in `EventVariables`), quick-save keys (task 46 input extras), and a save browser UI (task 32 UI extras).
 
 ### 41. Objectives
-`complete objective "<id>"` / `fail objective "<id>"`, `when objective "<id>" is completed/failed`, `when all objectives are completed`.
-- Files: `Actions.cs`, `EventRuntime.cs`, `TriggerTypes.cs`.
+
+**Status: DONE (code) 2026-12-10.** Scope taken from the Flax source (`Runtime/Quests.cs`, 246 lines, and the glue at `Runtime/EventRuntime.cs:3635-3700`). New engine-free `Quests.cs`, new `EventRuntime.Objectives.cs` (the Misty glue), the three trigger kinds and their parse, `GameFiles/ObjectivesTest.events`, and 9 harness checks. **Play not run:** no scene has an `ObjectiveList` tracker, so no objective was staged, completed or seen in the editor.
+
+Four words and three triggers:
+- `set objective "<id>" to "<text>"` — stages an objective and its tracker line. **The old entry for this task left this word out; it is required**, because `complete objective` only accepts an id that was staged first.
+- `complete objective "<id>"` / `fail objective "<id>"` — the two terminal transitions.
+- `when objective "<id>" is completed` / `is failed`, `when all objectives are completed`.
+
+**Rules kept from the source** (write the code to these):
+- No manager object and no per-objective C#. Each objective owns two globals, `Objective_<id>_Text` and `Objective_<id>_State` (0 pending, 1 complete, 2 failed), both written lazily. `save game` then keeps the mission with no save section of its own, and a HUD reads `Objective_ReachLab_State is 1`.
+- The id is canonical: lower-case letters and digits only, everything else dropped, so `reach lab`, `reach_lab` and `ReachLab` are one objective (`Objective_reachlab_State`).
+- Complete and fail are terminal and happen once. A repeat is a quiet no-op, so a door re-entered every tick cannot fire the edge twice. Re-staging an objective keeps its state, so `when scene starts` can set the mission up after a load without resetting what the run already did.
+- An id nobody staged warns once, names the staged ids and changes nothing.
+- A completion raises the completed edge on every sheet, with the canonical id in `PushSignal.Name`, then `when all objectives are completed` when at least one objective is staged, all are complete and none failed. A failure raises only its own edge, so a "mission complete" banner never hangs off a failure.
+- **`when my objective "<id>" is completed` / `is failed` is kept.** The source parses it as the same edge (`EventParser.cs:90-92`), so a Flax sheet with the `my` spelling moves over unchanged. It needs no new trigger kind: one extra shape check maps to the same descriptor.
+- **The `ObjectiveList` tracker is kept.** After every set, complete and fail the port repaints the runtime list `ObjectiveList` from the pending objectives' text in id order, through the list paint already in place (`EventRuntime.cs:5526` `FillList`, `ListOf` and `PaintList`; rows are found as `ObjectiveListRow<n>`, `EventRuntime.cs:5666`, and the cap is `MaxCells` = 64). A completed or failed objective leaves the tracker on its own, so no sheet writes rows by hand. A game that never stages an objective never touches the list, so other scenes do not warn about missing row actors.
+- The engine-free half lives in `namespace Game` under `Assets/EventManager/`, like `SaveFile.cs` and `SaveGames.cs`: id canonicalisation, the two variables, set / complete / fail, the staged ids, the pending texts and the all-completed gate. The harness runs it with plain `EventVariables`.
+
+**Files:**
+- New `My project/Assets/EventManager/Quests.cs` — engine-free (the rules above, no engine types).
+- `EventRuntime.Objectives.cs` (new partial class file, the same split as `EventRuntime.Save.cs`) — `ExecuteSetObjective`, `ExecuteObjective`, `RefreshObjectives`, the once-only id warning and the push signals; the dispatch is in `EventRuntime.cs` next to `SetTooltipNode` (`:3322`).
+- `TriggerTypes.cs` — `ObjectiveCompleted`, `ObjectiveFailed`, `AllObjectivesCompleted` appended at the end of `TriggerKind`, after `GameLoads`, with the "so no saved enum value moves" note.
+- `Triggers.cs` — parse `when objective "<id>" is completed` / `is failed` and `when all objectives are completed`, plus the `my` spelling, before the generic `is` conditions; the name check uses `Quests.SameId(signal.Name, descriptor.RequireName)`, as the source does at `EventRuntime.cs:2745`.
+- `Parser/WordRegistry.cs` — rows for the three actions and the three triggers, with the source's `AltShape` text.
+- `GameFiles/ObjectivesTest.events` — a stage, a complete, a fail, the three trigger blocks and an unknown id. No comment header (the lexer rejects `//`).
+- `Tools/EventHarness/Program.cs` — the checks.
+
+**Acceptance:** `set objective "reach_lab" to "Reach the lab"` writes both globals and one tracker row; `complete objective "reach-lab"` (another spelling) completes it, empties the tracker and fires the completed edge once; a second complete does nothing; `fail objective` on a completed objective changes nothing; a fail raises the failed edge and keeps all-completed from ever firing; all-completed fires only when the last pending one completes; an unstaged id warns once; `Objective_..._State` survives a save and load through 40b's globals at no extra cost.
+
+**Port notes**
+- **Deviation — where the state lives:** the source has one global store, so an objective staged by any sheet is visible to all. The port keeps a copy of the globals per sheet (the 40e deviation), so `set objective` writes **the acting sheet's** globals. Consequences: the tracker paints from that store, and `Objective_<id>_State is 1` reads true only on the sheet that staged it — until a save merges the globals of every sheet and a load hands the restored set to every sheet, after which all of them see it.
+- The edge is the source's: only a real transition raises it, so a door re-entered every tick cannot fire it twice. Fail raises `ObjectiveFailed` only, never the completed edge. All-completed needs one staged objective, all complete and none failed.
+- Unknown id: one warning per id, naming the staged objectives. A `set objective` with no usable character in the id warns once too.
+- `Triggers.cs` reads both spellings (`objective` and `my objective`) before the generic `is` shapes, so `objective` is never watched as a variable. `EventRuntime.Matches` filters the push by `Quests.SameId`, so a sheet may write the id however it likes.
+- `Parser/WordRegistry.cs` already had all six rows (two triggers, `set objective`, `complete objective`, `fail objective`, all-completed), so it needed no edit.
+- Tracker: `RefreshObjectives` refills the runtime list `ObjectiveList` with the pending texts and repaints it through `PaintList`, so the rows are `ObjectiveListRow<n>`, blank when the list is shorter. A scene with no tracker actors paints nothing and warns nothing.
+- Harness: 9 checks (the id's canonical form, an unstaged id completing and failing nothing, `set` writing both globals, the tracker order, a single transition, re-staging keeping the state, a failure blocking all-completed, the all-completed gate, and the three trigger shapes including the `my` spelling).
+- `SheetSweep`: 85 sheets, 540 action lines, 81 conditions, 0 unreadable, exit 0 (`ObjectivesTest.events` is the new sheet).
+- **Not run in Play:** no tracker actors and no key was pressed in the editor.
+
+**Not in scope here:** a mission state variable (`MissionState` is content, set with `set MissionState to "failed"` as the source's sheets do), a HUD bind for the tracker (task 32 UI extras), and per-objective rewards (use `when objective "<id>" is completed` with a reward block).
 
 ### 42. Dialogue
 `talk to "<name>"`, `show choice "<text>"`, `clear dialogue`, `when dialogue ends` (the parser already has `DialogueFileParser`).
