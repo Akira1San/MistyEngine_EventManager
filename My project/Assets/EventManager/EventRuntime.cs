@@ -308,63 +308,53 @@ public partial class EventRuntime
     /// <summary>Rolled affixes per item actor + applied-stat records (affix slice).</summary>
     private readonly ItemAffixes affixes = new ItemAffixes();
 
-    /// <summary>What one spawned root came from: the template (or prefab) name a spawn word wrote
-    /// and whether it was a prefab or a clone. Filled by every `Misty.Object.Instantiate` a sheet
-    /// asked for, so a save never has to guess whether a name was a prefab, a clone or a scene
-    /// (task 40d, Flax `MarkSpawnedRoot`).</summary>
-    private sealed class SpawnedRootSource
-    {
-        public string Source = "";
-        public string Kind = SaveSpawned.KindClone;
-    }
-
-    private readonly Dictionary<GameObject, SpawnedRootSource> spawnedRoots =
-        new Dictionary<GameObject, SpawnedRootSource>();
+    /// <summary>What every spawned root came from and whether it was a prefab or a clone — filled
+    /// by every `Misty.Object.Instantiate` a sheet asked for, and emptied when that root is
+    /// destroyed, so a save never brings a dead clone back (task 40d, Flax `MarkSpawnedRoot`).</summary>
+    private readonly SpawnedRoots spawnedRoots = new SpawnedRoots();
 
     /// <summary>Records what a freshly spawned root came from (task 40d).</summary>
     public void MarkSpawnedRoot(GameObject actor, string source, string kind)
     {
-        if (actor == null || string.IsNullOrEmpty(source))
-            return;
-        spawnedRoots[actor] = new SpawnedRootSource
-        {
-            Source = source,
-            Kind = string.IsNullOrEmpty(kind) ? SaveSpawned.KindClone : kind,
-        };
+        spawnedRoots.Mark(actor, source, kind);
     }
 
     /// <summary>Records a spawned root from a save, keeping the kind when it is already known.</summary>
     public void MarkSpawned(GameObject actor, string source, string kind = "")
     {
-        if (actor == null)
-            return;
-        SpawnedRootSource existing;
-        string knownKind = spawnedRoots.TryGetValue(actor, out existing) ? existing.Kind : "";
-        MarkSpawnedRoot(actor, source, string.IsNullOrEmpty(kind) ? knownKind : kind);
+        if (actor != null)
+            spawnedRoots.Mark(actor, source, kind);
+    }
+
+    /// <summary>Drops a destroyed root, so it is neither saved again nor patched later.</summary>
+    public void ForgetSpawned(GameObject actor)
+    {
+        spawnedRoots.Forget(actor);
     }
 
     /// <summary>The template a spawned root came from, or "" when the run did not spawn it.</summary>
     public string SpawnedFrom(GameObject actor)
     {
-        SpawnedRootSource source;
-        return actor != null && spawnedRoots.TryGetValue(actor, out source) ? source.Source : "";
+        return spawnedRoots.SourceOf(actor);
     }
 
     /// <summary>`prefab` or `clone` for a spawned root, or "" for a scene actor.</summary>
     public string SpawnKindOf(GameObject actor)
     {
-        SpawnedRootSource source;
-        return actor != null && spawnedRoots.TryGetValue(actor, out source) ? source.Kind : "";
+        return spawnedRoots.KindOf(actor);
     }
 
-    /// <summary>Every root this run spawned and that is still alive, for a save (task 40d).</summary>
+    /// <summary>Every root this run spawned and still has, for a save (task 40d). A root the
+    /// engine reports as gone is dropped here, so a missed destroy call cannot resurrect it.</summary>
     public List<GameObject> SpawnedRoots()
     {
+        spawnedRoots.Prune(actor => actor != null);
         var roots = new List<GameObject>();
-        foreach (KeyValuePair<GameObject, SpawnedRootSource> pair in spawnedRoots)
+        foreach (object actor in spawnedRoots.Roots())
         {
-            if (pair.Key != null)
-                roots.Add(pair.Key);
+            GameObject body = actor as GameObject;
+            if (body != null)
+                roots.Add(body);
         }
         return roots;
     }
@@ -700,6 +690,8 @@ public partial class EventRuntime
             bagItems.Remove(sheet.Actor);
             slotItems.Remove(sheet.Actor);
             affixes.Forget(sheet.Variables, sheet.Actor);
+            // A destroyed root is not part of the run any more, so a save cannot recreate it.
+            spawnedRoots.Forget(sheet.Actor);
         }
         Sheets.Remove(sheet);
         // A removed actor must not stay selected or inside a control group, or a group recall
@@ -3741,7 +3733,10 @@ public partial class EventRuntime
             {
                 GameObject go = ResolveActor(context, spec.Thing);
                 if (go != null)
+                {
                     Misty.Object.Destroy(go);
+                    spawnedRoots.Forget(go);
+                }
                 break;
             }
             case ActionVerb.SendMessage:
@@ -4067,6 +4062,7 @@ public partial class EventRuntime
                     });
                 }
                 Misty.Object.Destroy(me);
+                spawnedRoots.Forget(me);
                 break;
             }
             case ActionVerb.Crouch:

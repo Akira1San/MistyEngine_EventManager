@@ -2746,6 +2746,37 @@ public static class Program
             itemMissing.Restored == 0 && itemMissing.Missing.Count == 1 &&
             itemMissing.Missing[0] == "Sword1" && itemWarnings.Count == 1);
 
+        // ---- 40d: a destroyed root leaves the spawn table ----
+        var rootTable = new SpawnedRoots();
+        object liveArrow = new object();
+        object deadBullet = new object();
+        rootTable.Mark(liveArrow, "Arrow", SaveSpawned.KindClone);
+        rootTable.Mark(deadBullet, "Bullet", SaveSpawned.KindClone);
+        rootTable.Forget(deadBullet);
+        Check("a forgotten root leaves the spawn table",
+            rootTable.Has(liveArrow) && !rootTable.Has(deadBullet) && rootTable.Roots().Count == 1);
+
+        var capturedViews = new List<SaveSpawnedView>();
+        foreach (object root in rootTable.Roots())
+        {
+            capturedViews.Add(new SaveSpawnedView
+            {
+                Kind = rootTable.KindOf(root),
+                Source = rootTable.SourceOf(root),
+                Name = ReferenceEquals(root, liveArrow) ? "Arrow2" : "Bullet1",
+            });
+        }
+        List<SaveSpawned> capturedSpawns = SaveSpawns.Capture(capturedViews);
+        Check("a dead root is not captured",
+            capturedSpawns.Count == 1 && capturedSpawns[0].Name == "Arrow2");
+
+        object staleRoot = new object();
+        rootTable.Mark(staleRoot, "Barrel", SaveSpawned.KindPrefab);
+        Check("a prune drops the roots the game says are gone",
+            rootTable.Prune(root => !ReferenceEquals(root, staleRoot)) == 1 &&
+            !rootTable.Has(staleRoot) && rootTable.Roots().Count == 1 &&
+            !rootTable.Has(staleRoot));
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

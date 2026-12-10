@@ -104,6 +104,7 @@ public partial class EventRuntime
             Orders.Destroyed(building);
             ForgetSelection(building);
             Misty.Object.Destroy(building);
+            spawnedRoots.Forget(building);
             return;
         }
         // Not a site this runtime has been tracking: a finished building, or one the scene placed
@@ -235,6 +236,7 @@ public partial class EventRuntime
                 if (spec.OnGrid)
                     Construction.ReleaseCells(clone);
                 Misty.Object.Destroy(clone);
+                spawnedRoots.Forget(clone);
                 if (warnedActions.Add("place-terrain:" + templateName))
                     Debug.Log("EventRuntime: \"" + templateName + "\" is a " + buildingType +
                               " building and that spot is " + ground + ", so it was not placed.");
