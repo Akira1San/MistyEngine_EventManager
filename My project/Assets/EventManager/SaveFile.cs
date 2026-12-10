@@ -942,6 +942,57 @@ namespace Game
         /// <summary>The bag name it was worn under — what `unequip` matches.</summary>
         public string WornName = "";
 
+        /// <summary>The in-memory roll this record stands for.</summary>
+        public ItemRoll ToRoll()
+        {
+            var roll = new ItemRoll
+            {
+                Base = Base ?? "",
+                Rarity = string.IsNullOrEmpty(Rarity) ? "Common" : Rarity,
+                ItemLevel = ItemLevel,
+                DisplayName = DisplayName ?? "",
+            };
+            foreach (SaveItemStat stat in Stats)
+            {
+                if (stat == null || string.IsNullOrEmpty(stat.Stat))
+                    continue;
+                roll.Stats.Add(new ItemStat(stat.Stat, stat.Value));
+            }
+            foreach (string affix in Affixes)
+            {
+                if (!string.IsNullOrEmpty(affix))
+                    roll.AffixNames.Add(affix);
+            }
+            return roll;
+        }
+
+        public static SaveItemRoll FromRoll(string actorName, ItemRoll roll)
+        {
+            var saved = new SaveItemRoll
+            {
+                Actor = actorName ?? "",
+                Base = roll?.Base ?? "",
+                Rarity = roll?.Rarity ?? "Common",
+                ItemLevel = roll?.ItemLevel ?? 1,
+                DisplayName = roll?.DisplayName ?? "",
+            };
+            if (roll != null)
+            {
+                foreach (ItemStat stat in roll.Stats)
+                {
+                    if (stat == null || string.IsNullOrEmpty(stat.Stat))
+                        continue;
+                    saved.Stats.Add(new SaveItemStat { Stat = stat.Stat, Value = stat.Value });
+                }
+                foreach (string affix in roll.AffixNames)
+                {
+                    if (!string.IsNullOrEmpty(affix))
+                        saved.Affixes.Add(affix);
+                }
+            }
+            return saved;
+        }
+
         public void EnsureSections()
         {
             if (Actor == null)

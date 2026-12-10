@@ -214,6 +214,8 @@ public partial class EventRuntime
             return;
         }
 
+        MarkSpawnedRoot(clone, templateName, SaveSpawned.KindClone);
+
         // Terrain gate (22b, Flax `Place`): a building only stands on ground its own type crosses —
         // a barracks never on water, a shipyard only there. The clone's own sheet has not run when
         // it is instantiated here, so the template's variables answer, and a template that wrote no

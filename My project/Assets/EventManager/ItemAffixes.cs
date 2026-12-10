@@ -137,6 +137,54 @@ public class ItemAffixes
     }
 
     /// <summary>
+    /// Registers that this item is worn **without** putting its stats on the wearer again (task
+    /// 40d). A loaded save already restored the per-object variables, which carry the affix stats
+    /// the item added before the save; writing them a second time would double every affix, so the
+    /// record is rebuilt from the roll and the numbers are left alone. An unequip after the load
+    /// then subtracts exactly what the roll says, once.
+    /// </summary>
+    public bool RestoreApplication(object wearer, string name, object item)
+    {
+        if (wearer == null || item == null)
+            return false;
+        if (!rolls.TryGetValue(item, out ItemRoll roll))
+            return false;
+
+        WornItem existing = FindByItem(item);
+        if (existing != null)
+        {
+            if (ReferenceEquals(existing.Wearer, wearer))
+                return true;
+            applied.Remove(existing);
+        }
+
+        var record = new WornItem { Item = item, Wearer = wearer, Name = name ?? "" };
+        record.Stats = RollStatsOf(roll);
+        applied.Add(record);
+        return true;
+    }
+
+    /// <summary>The item actor a roll is stamped on, in stamp order — what a save copies.</summary>
+    public List<KeyValuePair<object, ItemRoll>> AllRolls()
+    {
+        return new List<KeyValuePair<object, ItemRoll>>(rolls);
+    }
+
+    /// <summary>The actor wearing this item now, or null when it is not worn.</summary>
+    public object WearerOf(object item)
+    {
+        WornItem record = FindByItem(item);
+        return record == null ? null : record.Wearer;
+    }
+
+    /// <summary>The bag name a worn item was put on under, or "" — the name `unequip` matches.</summary>
+    public string WornNameOf(object item)
+    {
+        WornItem record = FindByItem(item);
+        return record == null ? "" : record.Name;
+    }
+
+    /// <summary>
     /// The name a carried instance shows the player (Task 37 F11): the roll's display name
     /// (`Fiery Ring`) when it has one, otherwise the bag name it was carried under. This is what
     /// `my bag items` lists, while `my bag` keeps the stack name (`Ring x2`).

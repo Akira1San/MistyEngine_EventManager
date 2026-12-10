@@ -70,6 +70,7 @@ public partial class EventRuntime
         GameObject clone = Misty.Object.Instantiate(template, at, context.Me.transform.rotation);
         if (clone == null)
             return;
+        MarkSpawnedRoot(clone, spell.Bullet, SaveSpawned.KindClone);
         if (target != context.Me)
         {
             Vector3 look = target.transform.position - clone.transform.position;

@@ -308,6 +308,67 @@ public partial class EventRuntime
     /// <summary>Rolled affixes per item actor + applied-stat records (affix slice).</summary>
     private readonly ItemAffixes affixes = new ItemAffixes();
 
+    /// <summary>What one spawned root came from: the template (or prefab) name a spawn word wrote
+    /// and whether it was a prefab or a clone. Filled by every `Misty.Object.Instantiate` a sheet
+    /// asked for, so a save never has to guess whether a name was a prefab, a clone or a scene
+    /// (task 40d, Flax `MarkSpawnedRoot`).</summary>
+    private sealed class SpawnedRootSource
+    {
+        public string Source = "";
+        public string Kind = SaveSpawned.KindClone;
+    }
+
+    private readonly Dictionary<GameObject, SpawnedRootSource> spawnedRoots =
+        new Dictionary<GameObject, SpawnedRootSource>();
+
+    /// <summary>Records what a freshly spawned root came from (task 40d).</summary>
+    public void MarkSpawnedRoot(GameObject actor, string source, string kind)
+    {
+        if (actor == null || string.IsNullOrEmpty(source))
+            return;
+        spawnedRoots[actor] = new SpawnedRootSource
+        {
+            Source = source,
+            Kind = string.IsNullOrEmpty(kind) ? SaveSpawned.KindClone : kind,
+        };
+    }
+
+    /// <summary>Records a spawned root from a save, keeping the kind when it is already known.</summary>
+    public void MarkSpawned(GameObject actor, string source, string kind = "")
+    {
+        if (actor == null)
+            return;
+        SpawnedRootSource existing;
+        string knownKind = spawnedRoots.TryGetValue(actor, out existing) ? existing.Kind : "";
+        MarkSpawnedRoot(actor, source, string.IsNullOrEmpty(kind) ? knownKind : kind);
+    }
+
+    /// <summary>The template a spawned root came from, or "" when the run did not spawn it.</summary>
+    public string SpawnedFrom(GameObject actor)
+    {
+        SpawnedRootSource source;
+        return actor != null && spawnedRoots.TryGetValue(actor, out source) ? source.Source : "";
+    }
+
+    /// <summary>`prefab` or `clone` for a spawned root, or "" for a scene actor.</summary>
+    public string SpawnKindOf(GameObject actor)
+    {
+        SpawnedRootSource source;
+        return actor != null && spawnedRoots.TryGetValue(actor, out source) ? source.Kind : "";
+    }
+
+    /// <summary>Every root this run spawned and that is still alive, for a save (task 40d).</summary>
+    public List<GameObject> SpawnedRoots()
+    {
+        var roots = new List<GameObject>();
+        foreach (KeyValuePair<GameObject, SpawnedRootSource> pair in spawnedRoots)
+        {
+            if (pair.Key != null)
+                roots.Add(pair.Key);
+        }
+        return roots;
+    }
+
     /// <summary>Carried item actors per owner per bag name, in bag order (affix slice; Flax's
     /// side table over the same name→count bag — counts stay the truth, actors ride along).</summary>
     private readonly Dictionary<GameObject, Dictionary<string, List<GameObject>>> bagItems =
@@ -3982,7 +4043,10 @@ public partial class EventRuntime
                 Vector3 at = me.transform.position;
                 GameObject template = GameObject.Find("Explosion");
                 if (template != null)
-                    Misty.Object.Instantiate(template, at, me.transform.rotation);
+                {
+                    GameObject blastClone = Misty.Object.Instantiate(template, at, me.transform.rotation);
+                    MarkSpawnedRoot(blastClone, "Explosion", SaveSpawned.KindClone);
+                }
                 EmitShotSound("explosion", at);
                 for (int s = 0; s < Sheets.Count; s++)
                 {
@@ -5679,6 +5743,7 @@ public partial class EventRuntime
             GameObject clone = Misty.Object.Instantiate(template, spawnAt, dest.transform.rotation);
             if (clone == null)
                 break;
+            MarkSpawnedRoot(clone, templateName, SaveSpawned.KindClone);
             if (Math.Abs(yaws[i]) > 0.0001)
                 clone.transform.rotation = Quaternion.Euler(baseEuler + new Vector3(0f, (float)yaws[i], 0f));
             if (isBullet && weapon != null)

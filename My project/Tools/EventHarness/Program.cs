@@ -2620,6 +2620,132 @@ public static class Program
         Check("a section this build cannot restore says so once per section",
             gapsLoaded && gaps.Count == 3);
 
+        // ---- 40d: actor, spawned-root and rolled-item records (Flax SaveActors/SaveSpawns/SaveItems) ----
+        var actorVars = new EventVariables();
+        var heroHost = new object();
+        actorVars.SetLocal(heroHost, "Score", ValueBox.OfNumber(3));
+        actorVars.SetLocal(heroHost, "Health", ValueBox.OfNumber(7));
+        var heroView = new SaveActorView
+        {
+            Host = heroHost, Source = "Player", Actor = "Hero", Player = 1, Physics = true,
+            State = "idle", SpawnedFrom = "HeroTemplate",
+        };
+        heroView.Transform.Position = new SaveVector { X = 1, Y = 2, Z = 3 };
+        heroView.Bag.Add(new SaveBagEntry { Thing = "Potion", Count = 2 });
+        heroView.Equipped.Add("Sword");
+        var ghostView = new SaveActorView { Host = new object(), Actor = "Ghost", Source = "Enemy" };
+        List<SaveActor> actorRecords = SaveActors.Capture(actorVars, new[] { ghostView, heroView });
+        Check("a capture writes one record per sheet, sorted by name",
+            actorRecords.Count == 2 && actorRecords[0].Actor == "Ghost" && actorRecords[1].Actor == "Hero");
+        Check("a record keeps the identity, state and place",
+            actorRecords[1].Source == "Player" && actorRecords[1].Player == 1 && actorRecords[1].Physics &&
+            actorRecords[1].State == "idle" && actorRecords[1].SpawnedFrom == "HeroTemplate" &&
+            actorRecords[1].Transform.Position.Z == 3 && actorRecords[1].Bag[0].Count == 2 &&
+            actorRecords[1].Equipped[0] == "Sword");
+        Check("a record keeps every per-object variable, sorted",
+            actorRecords[1].Variables.Count == 2 && actorRecords[1].Variables[0].Name == "Health" &&
+            actorRecords[1].Variables[1].Name == "Score");
+
+        var restoreVars = new EventVariables();
+        var actorWorld = new FakeSaveWorld();
+        FakeSheet heroSheet = actorWorld.Add("Hero", "Player");
+        restoreVars.SetLocal(heroSheet.Host, "Health", ValueBox.OfNumber(100));
+        restoreVars.SetLocal(heroSheet.Host, "MaxHealth", ValueBox.OfNumber(50));
+        heroSheet.Bag.Add("Rock");
+        heroSheet.Bag.Add("Rock");
+        heroSheet.Pushes = 2;
+        FakeSheet lostSheet = actorWorld.Add("Lost", "Player", false);
+
+        var restoreData = new SaveData();
+        restoreData.Actors.Add(actorRecords[1]);
+        restoreData.Actors.Add(new SaveActor { Actor = "Lost", Source = "Player", State = "hurt" });
+        restoreData.Actors.Add(actorRecords[0]);
+
+        var actorWarnings = new List<string>();
+        SaveActors.Result actorResult = SaveActors.Restore(restoreVars, restoreData, actorWorld,
+            message => actorWarnings.Add(message));
+        Check("a restore puts back the actors it can find and reports a missing one once",
+            actorResult.Restored == 2 && actorResult.Missing.Count == 1 && actorResult.Missing[0] == "Ghost" &&
+            actorWarnings.Count == 1);
+        Check("a saved variable wins and an authored-only default stays",
+            restoreVars.GetLocal(heroSheet.Host, "Health").AsNumber() == 7 &&
+            restoreVars.GetLocal(heroSheet.Host, "MaxHealth").AsNumber() == 50 &&
+            restoreVars.GetLocal(heroSheet.Host, "Score").AsNumber() == 3);
+        Check("a bag is replaced, not merged, and the grid view is rebuilt",
+            heroSheet.Bag.CountOf("Rock") == 0 && heroSheet.Bag.CountOf("Potion") == 2 &&
+            heroSheet.Bag.SlotText(1) == "Potion x2");
+        Check("a restore writes the state to current and previous, drops the pushes and places the actor",
+            heroSheet.State == "idle" && heroSheet.LastState == "idle" && heroSheet.Pushes == 0 &&
+            heroSheet.Active && heroSheet.Transform.Position.X == 1 && heroSheet.SpawnedFrom == "HeroTemplate");
+        Check("a sheet this scene cannot build is rebuilt from its saved source",
+            actorResult.Rebuilt == 1 && lostSheet.HasSheet && lostSheet.State == "hurt");
+
+        var spawnLog = new List<string>();
+        var spawnData = new SaveData();
+        spawnData.Spawned.Add(new SaveSpawned { Kind = SaveSpawned.KindClone, Source = "Arrow", Name = "Arrow2", Parent = "Hero" });
+        spawnData.Spawned.Add(new SaveSpawned { Kind = SaveSpawned.KindPrefab, Source = "Barracks", Name = "Barracks2" });
+        spawnData.Spawned.Add(new SaveSpawned { Kind = SaveSpawned.KindScene, Source = "Hud", Name = "Hud" });
+        SaveSpawns.Result spawnResult = SaveSpawns.Restore(spawnData,
+            record => { spawnLog.Add("create " + record.Kind + " " + record.Name); return new object(); },
+            (actor, record) => spawnLog.Add("finish " + record.Name),
+            (actor, parent) => spawnLog.Add("parent"),
+            (actor, transform) => spawnLog.Add("transform"),
+            (actor, active) => spawnLog.Add("active"),
+            name => name == "Hero" ? new object() : null,
+            (actor, record) => spawnLog.Add("mark " + record.Name));
+        Check("a load recreates prefabs first, then clones, then parents, then transforms",
+            spawnResult.Recreated == 2 && spawnResult.Skipped.Count == 1 && spawnResult.Skipped[0] == "Hud" &&
+            string.Join(",", spawnLog) ==
+            "create prefab Barracks2,mark Barracks2,finish Barracks2,create clone Arrow2,mark Arrow2,finish Arrow2,parent,transform,active,transform,active");
+        var spawnRoundTrip = SaveSpawns.Capture(new[]
+        {
+            new SaveSpawnedView { Kind = SaveSpawned.KindClone, Source = "Arrow", Name = "Arrow2", Parent = "Hero" },
+        });
+        Check("a spawned root is captured with its kind, source and parent",
+            spawnRoundTrip.Count == 1 && spawnRoundTrip[0].Kind == SaveSpawned.KindClone &&
+            spawnRoundTrip[0].Source == "Arrow" && spawnRoundTrip[0].Parent == "Hero");
+
+        var itemAffixes = new ItemAffixes();
+        object sword = new object();
+        object wearer = new object();
+        var swordRoll = new ItemRoll { Base = "Sword", DisplayName = "Fiery Sword", Rarity = "Rare", ItemLevel = 4 };
+        swordRoll.Stats.Add(new ItemStat("Strength", 2));
+        swordRoll.AffixNames.Add("Fiery");
+        itemAffixes.Stamp(sword, swordRoll);
+        var wearerVars = new EventVariables();
+        wearerVars.SetLocal(wearer, "Strength", ValueBox.OfNumber(5));
+        itemAffixes.Apply(wearerVars, wearer, "Sword", sword);
+
+        List<SaveItemRoll> itemRecords = SaveItems.Capture(itemAffixes,
+            item => ReferenceEquals(item, sword) ? "Sword1" : ReferenceEquals(item, wearer) ? "Hero" : "");
+        Check("an item record keeps the roll and its wearer",
+            itemRecords.Count == 1 && itemRecords[0].Actor == "Sword1" && itemRecords[0].WornBy == "Hero" &&
+            itemRecords[0].WornName == "Sword" && itemRecords[0].Stats[0].Value == 2 &&
+            itemRecords[0].Affixes[0] == "Fiery" && itemRecords[0].Rarity == "Rare");
+
+        var loadedAffixes = new ItemAffixes();
+        object loadedSword = new object();
+        object loadedWearer = new object();
+        var loadedVars = new EventVariables();
+        loadedVars.SetLocal(loadedWearer, "Strength", ValueBox.OfNumber(5));
+        var itemData = new SaveData();
+        itemData.Items.AddRange(itemRecords);
+        SaveItems.Result itemResult = SaveItems.Restore(loadedAffixes, itemData,
+            name => name == "Sword1" ? loadedSword : name == "Hero" ? loadedWearer : null);
+        Check("a load stamps the roll and records the wearer without adding its stats again",
+            itemResult.Restored == 1 && itemResult.Worn == 1 && loadedAffixes.HasRoll(loadedSword) &&
+            ReferenceEquals(loadedAffixes.WearerOf(loadedSword), loadedWearer) &&
+            loadedAffixes.WornNameOf(loadedSword) == "Sword" &&
+            loadedVars.GetLocal(loadedWearer, "Strength").AsNumber() == 5 &&
+            loadedAffixes.RollFor(loadedSword).Stats[0].Value == 2);
+
+        var itemWarnings = new List<string>();
+        SaveItems.Result itemMissing = SaveItems.Restore(new ItemAffixes(), itemData, name => null,
+            message => itemWarnings.Add(message));
+        Check("a rolled item this scene lacks is reported once",
+            itemMissing.Restored == 0 && itemMissing.Missing.Count == 1 &&
+            itemMissing.Missing[0] == "Sword1" && itemWarnings.Count == 1);
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
@@ -2681,6 +2807,124 @@ public static class Program
         if (!ok)
             failures++;
         Console.WriteLine((ok ? "ok   " : "FAIL ") + label);
+    }
+
+    /// <summary>One live sheet in the harness: the state a save records, held in plain fields.</summary>
+    private sealed class FakeSheet
+    {
+        public object Host;
+        public string Name = "";
+        public string Source = "";
+        public int Player;
+        public bool Physics;
+        public bool Active = true;
+        public string State = "";
+        public string LastState = "";
+        public string SpawnedFrom = "";
+        public bool HasSheet = true;
+        public int Pushes;
+        public SaveTransform Transform = new SaveTransform();
+        public readonly Inventory Bag = new Inventory();
+    }
+
+    /// <summary>The actor half of a load with no engine: plain sheets and bags the harness can
+    /// read back, so the merge and replace rules can be checked without a scene.</summary>
+    private sealed class FakeSaveWorld : ISaveActorWorld
+    {
+        public readonly List<FakeSheet> Sheets = new List<FakeSheet>();
+
+        public FakeSheet Add(string name, string source, bool hasSheet = true)
+        {
+            var sheet = new FakeSheet { Host = new object(), Name = name, Source = source, HasSheet = hasSheet };
+            Sheets.Add(sheet);
+            return sheet;
+        }
+
+        public FakeSheet SheetOf(object host)
+        {
+            foreach (FakeSheet sheet in Sheets)
+                if (ReferenceEquals(sheet.Host, host))
+                    return sheet;
+            return null;
+        }
+
+        public IEnumerable<SaveActorView> Actors()
+        {
+            var views = new List<SaveActorView>();
+            foreach (FakeSheet sheet in Sheets)
+            {
+                var view = new SaveActorView
+                {
+                    Host = sheet.Host, Source = sheet.Source, Actor = sheet.Name,
+                    Player = sheet.Player, Physics = sheet.Physics, Active = sheet.Active,
+                    State = sheet.State, SpawnedFrom = sheet.SpawnedFrom, Transform = sheet.Transform,
+                };
+                foreach (string name in sheet.Bag.Names())
+                    view.Bag.Add(new SaveBagEntry { Thing = name, Count = sheet.Bag.CountOf(name) });
+                views.Add(view);
+            }
+            return views;
+        }
+
+        public object FindActor(string name)
+        {
+            foreach (FakeSheet sheet in Sheets)
+                if (sheet.Name == name)
+                    return sheet.Host;
+            return null;
+        }
+
+        public void Place(object actor, SaveActor saved)
+        {
+            FakeSheet sheet = SheetOf(actor);
+            if (sheet == null)
+                return;
+            sheet.Active = saved.Active;
+            sheet.SpawnedFrom = saved.SpawnedFrom;
+            sheet.Transform = saved.Transform;
+        }
+
+        public bool WriteSheet(object actor, SaveActor saved)
+        {
+            FakeSheet sheet = SheetOf(actor);
+            if (sheet == null || !sheet.HasSheet)
+                return false;
+            sheet.Player = saved.Player;
+            sheet.Physics = saved.Physics;
+            sheet.State = string.IsNullOrEmpty(saved.State) ? "default" : saved.State;
+            sheet.LastState = sheet.State;
+            sheet.Pushes = 0;
+            return true;
+        }
+
+        public bool RebuildSheet(object actor, string source)
+        {
+            FakeSheet sheet = SheetOf(actor);
+            if (sheet == null || source != "Player")
+                return false;
+            sheet.HasSheet = true;
+            return true;
+        }
+
+        public void ReplaceBag(object actor, List<SaveBagEntry> bag)
+        {
+            FakeSheet sheet = SheetOf(actor);
+            if (sheet == null)
+                return;
+            sheet.Bag.Clear();
+            foreach (SaveBagEntry entry in bag)
+            {
+                if (entry == null || string.IsNullOrEmpty(entry.Thing))
+                    continue;
+                for (int i = 0; i < entry.Count; i++)
+                    sheet.Bag.Add(entry.Thing);
+            }
+            sheet.Bag.FillGrid();
+        }
+
+        public void ReplaceEquipment(object actor, List<string> equipped)
+        {
+        }
     }
 
     /// <summary>A scene bridge with no engine: it records what the load asked for, and can say
