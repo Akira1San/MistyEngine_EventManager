@@ -205,6 +205,9 @@ public class ActionSpec
     public float OffsetZ;
     public bool Random;
     public ValueNode AmountNode;
+    /// <summary>`wait random &lt;a&gt; to &lt;b&gt; seconds` — the range, rolled when the wait runs
+    /// (Flax `TryReadWaitSeconds`); null for a plain `wait &lt;n&gt; seconds`.</summary>
+    public ValueNode WaitNode;
     /// <summary>`spawn … offset &lt;n&gt;` — the written value, kept beside
     /// <see cref="AmountNode"/> so a literal and a `my Reach` land in the same place (Flax's
     /// <c>SpawnOffset</c> / <c>HasSpawnOffset</c>).</summary>
@@ -1532,6 +1535,17 @@ public static class Actions
                 {
                     spec.Number = words[1].Number;
                     spec.HasNumber = true;
+                }
+                else if (IsWord(words, 1, "random") && IsNumber(words, 2) &&
+                         IsWord(words, 3, "to") && IsNumber(words, 4))
+                {
+                    // `wait random 0.5 to 2 seconds` (Flax TryReadWaitSeconds): kept as a range
+                    // node and rolled when the wait runs, so every execution waits a fresh time.
+                    spec.WaitNode = new RandomRangeValue
+                    {
+                        Min = new NumberValue { Value = words[2].Number },
+                        Max = new NumberValue { Value = words[4].Number },
+                    };
                 }
                 break;
 

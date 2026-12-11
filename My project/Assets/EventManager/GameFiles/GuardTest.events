@@ -1,0 +1,39 @@
+# ---- GuardTest.events (port of Flax Guard.events; speeds/distances in Misty metres) ----
+# Patrol: wander between waypoints. Chase: pursue the player when spotted.
+# Attack: strike when in melee range, then resume chase.
+# Returns to patrol when the player leaves sight.
+# Needs scene actors: a Guard with this sheet, a Player, and Waypoints.
+# The strike is the 38a `damage` verb (typed hit, no type written = untyped).
+
+when me appears
+  set state patrol
+  set my Speed to 1
+  set my ChaseSpeed to 2.5
+  set my Damage to 1
+
+when state is patrol
+  goto random Waypoint speed my Speed facing forward
+
+when me arrives at Waypoint state patrol
+  wait random 0.5 to 2 seconds
+  my state is "patrol"
+  set state patrol
+
+when me sees Player by 8
+  set state chase
+
+when every 0.2 seconds state chase
+  goto Player speed my ChaseSpeed facing forward
+
+when me is near Player by 1.5 state chase
+  set state attack
+
+when state is attack
+  play anim "Attack"
+  damage Player by my Damage
+  wait 1 seconds
+  my state is "attack"
+  set state chase
+
+when me stops seeing Player by 8
+  set state patrol

@@ -3282,6 +3282,37 @@ public static class Program
                 caseTwo.State == CaseState.Failed && SelfTest.TestFailed == 1 &&
                 caseTwo.FailureReason.Contains("expect failed"));
             SelfTest.Reset();
+
+            // `wait random <a> to <b> seconds` + the `my state` read (enemy-actions fix 2026-12-11):
+            // the range is kept on the spec and rolled fresh when the wait runs; `my state` reads
+            // the sheet's live CurrentState ("default" unset), as Flax EventRuntime.cs:79-83.
+            ActionSpec waitRandom = Actions.Parse(Raw("wait random 0.5 to 2 seconds"));
+            Check("wait random parses as a wait range",
+                waitRandom.Verb == ActionVerb.Wait && waitRandom.WaitNode is RandomRangeValue);
+            bool waitInRange = waitRandom.WaitNode != null;
+            if (waitInRange)
+                for (int i = 0; i < 20; i++)
+                {
+                    double rolled = ValueEvaluator.Evaluate(waitRandom.WaitNode, null).AsNumber();
+                    if (rolled < 0.5 || rolled > 2.0)
+                        waitInRange = false;
+                }
+            Check("wait random rolls inside its range", waitInRange);
+            ActionSpec plainWait = Actions.Parse(Raw("wait 0.5 seconds"));
+            Check("a plain wait still reads its number",
+                plainWait.Verb == ActionVerb.Wait && plainWait.HasNumber && plainWait.Number == 0.5 &&
+                plainWait.WaitNode == null);
+
+            var stateSheet = new SheetInstance { CurrentState = "retreat" };
+            var stateContext = new EventContext { Sheet = stateSheet, Me = null };
+            Check("my state reads the current state", stateContext.ReadMy("state").AsText() == "retreat");
+            Check("my state is \"retreat\" evaluates",
+                Conditions.Evaluate(Conditions.Parse(Cond("my state is \"retreat\"")), stateContext));
+            Check("my state is not the previous state",
+                !Conditions.Evaluate(Conditions.Parse(Cond("my state is \"fight\"")), stateContext));
+            var freshContext = new EventContext { Sheet = new SheetInstance(), Me = null };
+            Check("my state reads default before any set state",
+                freshContext.ReadMy("state").AsText() == "default");
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

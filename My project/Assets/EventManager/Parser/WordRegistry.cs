@@ -430,7 +430,7 @@ namespace Game
             new WordEntry { Kind = "value", Word = "my DamageTaken", Example = "set my Health to my Health - my DamageTaken", AltShape = "the number a `damage <amount>` message pattern captured" },
             new WordEntry { Kind = "action", Word = "increase", Example = "increase Supply Max by 8" },
             new WordEntry { Kind = "action", Word = "set", Example = "set Minerals to 500" },
-            new WordEntry { Kind = "action", Word = "wait", Example = "wait 0.5 seconds" },
+            new WordEntry { Kind = "action", Word = "wait", Example = "wait 0.5 seconds", AltShape = "`wait random 0.5 to 2 seconds` rolls a fresh time in the range each time it runs" },
             new WordEntry { Kind = "action", Word = "expect <condition>", Example = "expect my Health is 0", AltShape = "reuses the existing condition grammar — any `is`/`is not`/`higher`/`lower`/`near`/`exists`/`has tag` condition — parsed by `Conditions.Parse` at load (Task 51 Part A)" },
             new WordEntry { Kind = "action", Word = "pass", Example = "pass", AltShape = "closes the currently running self-test case as passed; `pass` outside a case is a friendly runtime error (Task 51 Part A)" },
             new WordEntry { Kind = "action", Word = "test \"<label>\"", Example = "test \"player can jump\"", AltShape = "names the current self-test case; `ReadyTree` captures it at load, defaulting to `case 1`, `case 2`, … by block order (Task 51 Part B)" },

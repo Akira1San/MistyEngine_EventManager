@@ -1,0 +1,20 @@
+# ---- CivilianTest.events (port of Flax Civilian.events; speeds in Misty metres) ----
+# Unarmed bystander: wanders calmly until shot, then bolts. Being shot is the
+# "damage" message with the `other's damage` stamp, as in Enemy.events.
+# `face other` puts the civilian's back to the shooter and the faster wander leg
+# carries it off. Needs scene actors: a Civilian with this sheet and a damage source.
+
+when me appears
+  set my hp to 5
+  set my Speed to 1
+  set my FleeSpeed to my Speed + 0.7
+  set my mode to "calm"
+  wander speed my Speed
+
+when message "damage" arrives
+  add -other's damage to my hp
+  set my mode to "flee"
+  face other
+  wander speed my FleeSpeed
+  my hp is lower than 1
+  destroy me

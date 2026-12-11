@@ -269,6 +269,15 @@ public class EventContext
                     : "");
             return ValueBox.OfNumber(session.PickIsUnit ? 1 : 0);
         }
+        // `my state is "chase"` — the sheet's current state name, read live (Flax
+        // EventRuntime.cs:79-83 returns CurrentState, "default" when none was set), so a
+        // mid-block re-check after a `wait` sees a state another event switched to. A sheet
+        // local literally named `state` is shadowed by this read, as in Flax.
+        if (string.Equals(name, "state", StringComparison.OrdinalIgnoreCase))
+        {
+            string state = Sheet != null ? Sheet.CurrentState : "";
+            return ValueBox.OfText(string.IsNullOrEmpty(state) ? "default" : state);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 
@@ -3714,7 +3723,11 @@ public partial class EventRuntime
             ActionSpec spec = Actions.Parse(raw.Words);
             if (spec.Verb == ActionVerb.Wait)
             {
-                double seconds = spec.HasNumber ? spec.Number : 0;
+                // `wait random <a> to <b> seconds` rolls its range here, at run time (Flax
+                // TryReadWaitSeconds), so each execution waits a fresh time in the range.
+                double seconds = spec.WaitNode != null
+                    ? ValueEvaluator.Evaluate(spec.WaitNode, null).AsNumber()
+                    : (spec.HasNumber ? spec.Number : 0);
                 sheet.Waiting.Add(new PendingRun
                 {
                     EventIndex = eventIndex,
