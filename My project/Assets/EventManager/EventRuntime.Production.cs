@@ -350,17 +350,21 @@ public partial class EventRuntime
     }
 
     /// <summary>
+    /// True when the actor was removed. A sheet that ran the write on its own actor answers it
+    /// with `return true`, which stops that block: every later line would run on a destroyed body.
+    /// </summary>
+    /// <remarks>
     /// A building whose health reached 0 (62b): the same tidy-up `cancel build` does — its
     /// progress, both queues, its grid cells and its selection — then `when &lt;building&gt; is
     /// destroyed` for the whole scene, then the actor goes. The push goes out before the removal
     /// so a sheet reading it still knows the name. `cancel build` stays silent, so a sheet can
     /// tell a cancelled site from a killed building, which is exactly what Flax's edge did.
     /// </summary>
-    internal void DestroyBuildingAtDeath(object victim)
+    internal bool DestroyBuildingAtDeath(object victim)
     {
         GameObject building = victim as GameObject;
         if (building == null || !IsBuildingActor(building))
-            return;
+            return false;
         RemoveLiftState(building);
         RaisePushAll(new PushSignal
         {
@@ -376,6 +380,7 @@ public partial class EventRuntime
         ForgetSelection(building);
         spawnedRoots.Forget(building);
         Misty.Object.Destroy(building);
+        return true;
     }
 
     /// <summary>The template a placed building was built from, falling back to the actor's name —

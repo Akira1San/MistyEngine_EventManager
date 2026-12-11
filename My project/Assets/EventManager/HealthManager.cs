@@ -148,7 +148,32 @@ public static class HealthManager
     /// the current value down into it. An actor with none of these variables yet keeps
     /// the plain assignment behaviour.
     /// </summary>
-    public static void Set(EventVariables variables, object actor, string name, double value)
+    /// <remarks>
+    /// Returns <see cref="TookLastPoint"/>'s edge: true when this write took the actor's health
+    /// from above 0 to 0, so a building killed by `set Health to 0` raises the same
+    /// `when &lt;building&gt; is destroyed` push a `damage` hit does. Every other write answers
+    /// false, and callers that only wanted the write may ignore it.
+    /// </remarks>
+    public static bool Set(EventVariables variables, object actor, string name, double value)
+    {
+        if (variables == null || actor == null)
+            return false;
+        double before = Read(variables, actor, Health);
+        SetCore(variables, actor, name, value);
+        return TookLastPoint(before, Read(variables, actor, Health));
+    }
+
+    /// <summary>
+    /// The death edge one write answers: health was above 0 and is now 0 (or below, for a
+    /// legacy value). A write on an actor already at 0 is not a death, so a second
+    /// `set Health to 0` raises nothing.
+    /// </summary>
+    public static bool TookLastPoint(double before, double after)
+    {
+        return before > 0 && after <= 0;
+    }
+
+    private static void SetCore(EventVariables variables, object actor, string name, double value)
     {
         if (variables == null || actor == null)
             return;
@@ -208,7 +233,18 @@ public static class HealthManager
     /// <see cref="Damage"/> (armor, then shield, then health); anything else is a plain
     /// add that clamps like <see cref="Set"/>.
     /// </summary>
-    public static void Add(EventVariables variables, object actor, string name, double delta)
+    /// <remarks>The same death edge as <see cref="Set"/>: `add -30 to Health` that lands on 0
+    /// answers true, so the building's `is destroyed` push does not depend on the verb.</remarks>
+    public static bool Add(EventVariables variables, object actor, string name, double delta)
+    {
+        if (variables == null || actor == null)
+            return false;
+        double before = Read(variables, actor, Health);
+        AddCore(variables, actor, name, delta);
+        return TookLastPoint(before, Read(variables, actor, Health));
+    }
+
+    private static void AddCore(EventVariables variables, object actor, string name, double delta)
     {
         if (variables == null || actor == null)
             return;

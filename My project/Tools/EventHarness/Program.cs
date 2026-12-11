@@ -47,6 +47,26 @@ public static class Program
         Check("health after the hit", HealthManager.Read(vars, unit, "Health") == 37);
         Check("shield after the hit", HealthManager.Read(vars, unit, "Shield") == 0);
 
+        // `set Health to 0` / `add -n to Health` must answer the same death edge a `damage` hit
+        // does, so `when <building> is destroyed` fires however the health was lost (62b).
+        Check("the death edge is health going from above 0 to 0",
+            HealthManager.TookLastPoint(10, 0) && !HealthManager.TookLastPoint(10, 1) &&
+            !HealthManager.TookLastPoint(0, 0) && !HealthManager.TookLastPoint(0, -3));
+        var killed = new object();
+        vars.SetLocal(killed, "MaxHealth", ValueBox.OfNumber(20));
+        vars.SetLocal(killed, "Health", ValueBox.OfNumber(20));
+        Check("set Health to 0 reports the death",
+            HealthManager.Set(vars, killed, "Health", 0) && HealthManager.Read(vars, killed, "Health") == 0);
+        Check("a second set Health to 0 is not a new death", !HealthManager.Set(vars, killed, "Health", 0));
+        vars.SetLocal(killed, "Health", ValueBox.OfNumber(20));
+        Check("add -20 to Health reports the death",
+            HealthManager.Add(vars, killed, "Health", -20) && HealthManager.Read(vars, killed, "Health") == 0);
+        vars.SetLocal(killed, "Health", ValueBox.OfNumber(20));
+        Check("a write that leaves health above 0 is not a death",
+            !HealthManager.Set(vars, killed, "Health", 5) && !HealthManager.Add(vars, killed, "Health", 5));
+        Check("lowering MaxHealth onto 0 is a death",
+            HealthManager.Set(vars, killed, "MaxHealth", 0));
+
         var bare = new object();
         HealthManager.Set(vars, bare, "Health", 200);
         Check("no MaxHealth keeps the plain write", HealthManager.Read(vars, bare, "Health") == 200);

@@ -3359,8 +3359,11 @@ public partial class EventRuntime
             // `add -10 to Health` is the damage path (armor, then shield, then health).
             if (IsOwnHealthWrite(add.Target))
             {
-                HealthManager.Add(context.Sheet.Variables, context.Me,
-                    EventContext.Normalize(add.Target).Name, amount);
+                // Same rule as `set Health to 0`: a death on the acting actor ends the block.
+                if (HealthManager.Add(context.Sheet.Variables, context.Me,
+                        EventContext.Normalize(add.Target).Name, amount) &&
+                    DestroyBuildingAtDeath(context.Me))
+                    return true;
                 return false;
             }
             context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
@@ -3701,8 +3704,13 @@ public partial class EventRuntime
             // storing 200, and `set MaxHealth to 30` pulls the current health down with it.
             if (IsOwnHealthWrite(set.Target))
             {
-                HealthManager.Set(context.Sheet.Variables, context.Me,
-                    EventContext.Normalize(set.Target).Name, value.AsNumber());
+                // `set Health to 0` kills as surely as a `damage` hit, so the building's
+                // `is destroyed` push answers either way (62b). The write is on this sheet's own
+                // actor, so a death stops the block here: the rest would touch a removed body.
+                if (HealthManager.Set(context.Sheet.Variables, context.Me,
+                        EventContext.Normalize(set.Target).Name, value.AsNumber()) &&
+                    DestroyBuildingAtDeath(context.Me))
+                    return true;
                 return false;
             }
             context.Write(set.Target, value);
@@ -3714,8 +3722,11 @@ public partial class EventRuntime
             double amount = ValueEvaluator.Evaluate(addNode.Amount, context.Resolve).AsNumber();
             if (IsOwnHealthWrite(addNode.Target))
             {
-                HealthManager.Add(context.Sheet.Variables, context.Me,
-                    EventContext.Normalize(addNode.Target).Name, amount);
+                // Same rule as `set Health to 0`: a death on the acting actor ends the block.
+                if (HealthManager.Add(context.Sheet.Variables, context.Me,
+                        EventContext.Normalize(addNode.Target).Name, amount) &&
+                    DestroyBuildingAtDeath(context.Me))
+                    return true;
                 return false;
             }
             context.Write(addNode.Target, ValueBox.OfNumber(current.AsNumber() + amount));
