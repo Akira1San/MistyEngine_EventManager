@@ -595,7 +595,10 @@ public partial class EventRuntime
         return ps;
     }
 
-    private static bool AllJoinedPlayersDead()
+    /// <summary>Read by `all players dead` (62c) as well as by the two places that raise the edge,
+    /// so the condition and the trigger answer from one rule: a slot counts only after it joined,
+    /// and no slot joined is not "all dead".</summary>
+    internal static bool AllJoinedPlayersDead()
     {
         bool any = false;
         foreach (var ps in players.Values)

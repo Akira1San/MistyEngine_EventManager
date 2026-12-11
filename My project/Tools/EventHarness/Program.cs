@@ -3487,6 +3487,32 @@ public static class Program
                 !stateRuntime.Construction.IsUnderConstruction(stateActor));
             Check("with no runtime the construction read is false",
                 !Conditions.Evaluate(Conditions.Parse(Cond("me is under construction")), noRuntime));
+
+            // ---- 62c: the player conditions ----
+            ConditionNode playerThere = Conditions.Parse(Cond("player 2 exists"));
+            Check("player 2 exists names the slot",
+                playerThere.Kind == ConditionKind.PlayerExists && playerThere.PlayerId == 2 &&
+                !playerThere.Negated);
+            ConditionNode playerGone = Conditions.Parse(Cond("player 2 does not exist"));
+            Check("player 2 does not exist negates",
+                playerGone.Kind == ConditionKind.PlayerExists && playerGone.PlayerId == 2 &&
+                playerGone.Negated);
+            ConditionNode playerTag = Conditions.Parse(Cond("player 1 has tag \"Player\""));
+            Check("player 1 has tag \"Player\" names the slot and the tag",
+                playerTag.Kind == ConditionKind.PlayerHasTag && playerTag.PlayerId == 1 &&
+                playerTag.Tag == "Player" && !playerTag.Negated);
+            Check("player 1 has no tag \"Player\" negates",
+                Conditions.Parse(Cond("player 1 has no tag \"Player\"")).Negated);
+            Check("all players dead parses",
+                Conditions.Parse(Cond("all players dead")).Kind == ConditionKind.AllPlayersDead);
+            // No scene here, so no slot has joined: that must not read as "all dead".
+            Check("a world with no joined player is not all dead", !EventRuntime.AllJoinedPlayersDead());
+            Check("with an empty scene player 2 does not exist",
+                !Conditions.Evaluate(playerThere, noRuntime));
+            Check("`player 2 does not exist` reads true there",
+                Conditions.Evaluate(playerGone, noRuntime));
+            Check("a slot with no body has no tag",
+                !Conditions.Evaluate(playerTag, noRuntime));
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

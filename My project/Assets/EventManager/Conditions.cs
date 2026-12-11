@@ -99,6 +99,14 @@ public enum ConditionKind
     ProductionProducing,
     /// <summary>`me has build queue` (62c) — this building has held a training queue.</summary>
     HasBuildQueue,
+    /// <summary>`player &lt;n&gt; exists` (62c) — player slot n has a live body, the same slot
+    /// `send message … to player n` resolves.</summary>
+    PlayerExists,
+    /// <summary>`player &lt;n&gt; has tag "…"` (62c) — that slot's body carries the tag.</summary>
+    PlayerHasTag,
+    /// <summary>`all players dead` (62c) — every joined player slot is dead, and at least one
+    /// joined. The state behind the `when all players dead` edge.</summary>
+    AllPlayersDead,
 }
 
 public class ConditionNode
@@ -538,6 +546,44 @@ public static class Conditions
             double.TryParse(words[first + 6].Text, System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out node.Distance);
             node.HasDistance = true;
+            return node;
+        }
+
+        // `player <n> exists` / `player <n> does not exist` (62c) — the player slot's body, not a
+        // scene object called "player 1". Read before the generic `<thing> exists` shape, which
+        // would look for an actor with that literal name and never find `Player1`.
+        if (toExclusive - first >= 3 && words[first].Text == "player" &&
+            words[first + 1].Type == TokenType.Number)
+        {
+            int.TryParse(words[first + 1].Text, out int slot);
+            string tail = Join(words, first + 2, toExclusive);
+            if (tail == "exists" || tail == "does not exist" || tail == "does not exists")
+            {
+                node.Kind = ConditionKind.PlayerExists;
+                node.PlayerId = slot;
+                node.Negated = tail != "exists";
+                return node;
+            }
+            // `has tag "Player"` / `has no tag "Player"` — the tag word is read here, not
+            // through the joined tail, because the joined text drops the quotes.
+            bool tagNegated = first + 3 < toExclusive && words[first + 3].Text == "no";
+            int tagAt = tagNegated ? first + 4 : first + 3;
+            if (tagAt + 2 == toExclusive && words[first + 2].Text == "has" &&
+                words[tagAt].Text == "tag" && words[tagAt + 1].Type == TokenType.Str)
+            {
+                node.Kind = ConditionKind.PlayerHasTag;
+                node.PlayerId = slot;
+                node.Tag = words[tagAt + 1].Text;
+                node.Negated = tagNegated;
+                return node;
+            }
+        }
+
+        // `all players dead` (62c) — the state the `when all players dead` trigger watches.
+        if (toExclusive - first == 3 && words[first].Text == "all" &&
+            words[first + 1].Text == "players" && words[first + 2].Text == "dead")
+        {
+            node.Kind = ConditionKind.AllPlayersDead;
             return node;
         }
 
@@ -1187,6 +1233,25 @@ public static class Conditions
                 ProductionManager production = context.Runtime != null ? context.Runtime.Production : null;
                 bool answer = production != null && production.HasQueue(subject);
                 return node.Negated ? !answer : answer;
+            }
+            case ConditionKind.PlayerExists:
+            {
+                // The slot's body, bound once per tick from a live sheet named `Player<n>` — the
+                // same lookup `send message … to player n` uses, so the two cannot disagree.
+                bool exists = EventRuntime.PlayerActor(node.PlayerId) != null;
+                return node.Negated ? !exists : exists;
+            }
+            case ConditionKind.PlayerHasTag:
+            {
+                object actor = EventRuntime.PlayerActor(node.PlayerId);
+                bool has = actor != null && context.Runtime != null &&
+                           context.Runtime.World != null && context.Runtime.World.HasTag(actor, node.Tag);
+                return node.Negated ? !has : has;
+            }
+            case ConditionKind.AllPlayersDead:
+            {
+                bool dead = EventRuntime.AllJoinedPlayersDead();
+                return node.Negated ? !dead : dead;
             }
             case ConditionKind.IsHidden:
             case ConditionKind.IsVisibleToEnemy:
