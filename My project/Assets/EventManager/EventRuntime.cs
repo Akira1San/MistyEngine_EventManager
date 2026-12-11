@@ -6873,6 +6873,14 @@ public partial class EventRuntime
         return own != null ? own : actor.GetComponentInChildren<Light>();
     }
 
+    /// <summary>`particle "&lt;name&gt;" is playing` (62c) — the same find `play particle` and
+    /// `when particle … ends` use, read as a state instead of an edge.</summary>
+    internal static bool ParticlePlaying(EventContext context, string name)
+    {
+        ParticleSystem ps = FindParticle(context, name);
+        return ps != null && ps.isPlaying;
+    }
+
     private static ParticleSystem FindParticle(EventContext context, string name)
     {
         GameObject me = context != null ? context.Me : null;

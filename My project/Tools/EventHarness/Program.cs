@@ -3429,6 +3429,23 @@ public static class Program
             var freshContext = new EventContext { Sheet = new SheetInstance(), Me = null };
             Check("my state reads default before any set state",
                 freshContext.ReadMy("state").AsText() == "default");
+
+            // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
+            ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
+            Check("particle \"smoke\" is playing names the system",
+                particleOn.Kind == ConditionKind.ParticlePlaying && particleOn.Thing == "smoke" &&
+                !particleOn.Negated);
+            ConditionNode particleOff = Conditions.Parse(Cond("particle \"smoke\" is not playing"));
+            Check("particle \"smoke\" is not playing negates",
+                particleOff.Kind == ConditionKind.ParticlePlaying && particleOff.Thing == "smoke" &&
+                particleOff.Negated);
+            Check("a bare `smoke is playing` is not the particle test",
+                Conditions.Parse(Cond("smoke is playing")).Kind != ConditionKind.ParticlePlaying);
+            var noRuntime = new EventContext { Sheet = null, Me = null };
+            Check("with no runtime a particle is not playing",
+                !Conditions.Evaluate(particleOn, noRuntime));
+            Check("with no runtime `is not playing` reads true",
+                Conditions.Evaluate(particleOff, noRuntime));
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

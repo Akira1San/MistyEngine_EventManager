@@ -86,6 +86,10 @@ public enum ConditionKind
     /// <summary>`my aim is a unit` / `... is not a unit` (38a) — the last `aim` pick was a unit
     /// rather than bare ground.</summary>
     AimIsUnit,
+    /// <summary>`particle "&lt;name&gt;" is playing` (62c) — that named ParticleSystem is live on the
+    /// acting actor, or on a scene actor of that name. Same find `play particle` uses, so the
+    /// word a sheet starts and the word it reads name one system.</summary>
+    ParticlePlaying,
 }
 
 public class ConditionNode
@@ -248,6 +252,25 @@ public static class Conditions
         {
             node.Kind = ConditionKind.Capturing;
             return node;
+        }
+
+        // `particle "smoke" is playing` / `is not playing` (62c) — a state read of the system the
+        // `play particle` verb starts. Sits here, before the generic `<var> is <value>` shape, so
+        // `particle` is never read as a variable name.
+        if (toExclusive - first >= 4 && words[first].Text == "particle" &&
+            words[first + 1].Type == TokenType.Str)
+        {
+            int isAt = first + 2;
+            bool particleNegated = isAt + 1 < toExclusive && words[isAt + 1].Text == "not";
+            int playingAt = particleNegated ? isAt + 2 : isAt + 1;
+            if (words[isAt].Text == "is" && playingAt == toExclusive - 1 &&
+                words[playingAt].Text == "playing")
+            {
+                node.Kind = ConditionKind.ParticlePlaying;
+                node.Thing = words[first + 1].Text;
+                node.Negated = particleNegated;
+                return node;
+            }
         }
 
         // ---- RTS selection (13.7a) ----
@@ -976,6 +999,11 @@ public static class Conditions
             {
                 bool same = UnitTypes.Is(context, node.Thing);
                 return node.Negated ? !same : same;
+            }
+            case ConditionKind.ParticlePlaying:
+            {
+                bool playing = context.Runtime != null && EventRuntime.ParticlePlaying(context, node.Thing);
+                return node.Negated ? !playing : playing;
             }
             case ConditionKind.TargetIs:
             {
