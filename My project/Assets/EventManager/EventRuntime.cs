@@ -2072,6 +2072,7 @@ public partial class EventRuntime
                     }
                     break;
                 case TriggerKind.VarBecomes:
+                case TriggerKind.VarBecomesNot:
                 case TriggerKind.VarChanges:
                     fired = PollWatch(sheet, i, trigger, context);
                     break;
@@ -2679,9 +2680,10 @@ public partial class EventRuntime
         double value = current.AsNumber();
         WatchState state = sheet.Watch[index];
         bool fired;
-        if (trigger.Kind == TriggerKind.VarBecomes)
+        if (trigger.Kind == TriggerKind.VarBecomes || trigger.Kind == TriggerKind.VarBecomesNot)
         {
-            fired = value == trigger.Threshold && (!state.HasValue || state.LastValue != trigger.Threshold);
+            fired = BecomesFires(trigger.Kind == TriggerKind.VarBecomesNot,
+                state.HasValue, state.LastValue, value, trigger.Threshold);
         }
         else
         {
@@ -2690,6 +2692,20 @@ public partial class EventRuntime
         state.LastValue = value;
         state.HasValue = true;
         return fired;
+    }
+
+    /// <summary>
+    /// The two `becomes` edges, kept in one place so the harness can test the rule. `becomes
+    /// &lt;v&gt;` fires on the tick the value arrives at v — the first tick counts, so a flag that is
+    /// already set when the scene loads still fires once, as Flax's poll does. `becomes not
+    /// &lt;v&gt;` is the mirror: it fires on the tick the value leaves v, and a first tick that is
+    /// already away from v only records the baseline.
+    /// </summary>
+    public static bool BecomesFires(bool not, bool hasValue, double last, double value, double target)
+    {
+        if (not)
+            return hasValue && last == target && value != target;
+        return value == target && (!hasValue || last != target);
     }
 
     private bool Matches(SheetInstance sheet, TriggerDescriptor trigger, PushSignal signal)

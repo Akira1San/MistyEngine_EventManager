@@ -204,6 +204,11 @@ public enum TriggerKind
     /// over that actor this frame, the sibling of <see cref="RightClicked"/>. Appended last so no
     /// saved enum value moves.</summary>
     MiddleClicked,
+    /// <summary>`when &lt;var&gt; becomes not &lt;value&gt;` (62b, Flax `WatchBecomesNot`) — the
+    /// mirror of <see cref="VarBecomes"/>: the tick the value leaves the target, so a sheet can
+    /// answer both ends of one flag. The first tick only records the baseline. Appended last so
+    /// no saved enum value moves.</summary>
+    VarBecomesNot,
 }
 
 public class TriggerDescriptor

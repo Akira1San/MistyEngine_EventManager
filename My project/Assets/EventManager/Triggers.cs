@@ -748,6 +748,22 @@ public static class TriggerClassifier
             };
         }
 
+        // `when <var> becomes not <value>` (62b, Flax `WatchBecomesNot`) — the mirror edge. Read
+        // before the plain `becomes` shape below, or `not` would be taken as the target value.
+        if (baseEnd >= 4 && Is(words, baseEnd - 3, "becomes") && Is(words, baseEnd - 2, "not"))
+        {
+            VariableValue variable = ReadVariable(trigger, 0, baseEnd - 3);
+            ValueNode target = ReadValue(trigger, baseEnd - 1);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.VarBecomesNot,
+                WatchOwner = variable.Owner,
+                WatchName = variable.Name,
+                WatchTarget = target,
+                Threshold = target is NumberValue number ? number.Value : 0,
+            };
+        }
+
         if (baseEnd >= 3 && Is(words, baseEnd - 2, "becomes"))
         {
             VariableValue variable = ReadVariable(trigger, 0, baseEnd - 2);

@@ -3289,6 +3289,23 @@ public static class Program
                 rightTrigger.Kind == TriggerKind.RightClicked &&
                 middleTrigger.Kind != rightTrigger.Kind && middleTrigger.RequireName == rightTrigger.RequireName);
 
+            TriggerDescriptor becomesNot = TriggerClassifier.Classify(Triggers("my Count becomes not 3"));
+            Check("when a var becomes not a value classifies",
+                becomesNot.Kind == TriggerKind.VarBecomesNot && becomesNot.WatchOwner == "my" &&
+                becomesNot.WatchName == "Count" && Math.Abs(becomesNot.Threshold - 3) < 1e-9);
+            Check("a plain becomes is still its own kind",
+                TriggerClassifier.Classify(Triggers("my Count becomes 3")).Kind == TriggerKind.VarBecomes);
+            Check("becomes not fires when the value leaves its target",
+                EventRuntime.BecomesFires(true, true, 3, 4, 3));
+            Check("becomes not ignores a tick that is already away",
+                !EventRuntime.BecomesFires(true, true, 4, 5, 3) &&
+                !EventRuntime.BecomesFires(true, false, 0, 5, 3) &&
+                !EventRuntime.BecomesFires(true, true, 3, 3, 3));
+            Check("becomes fires on arrival, first tick included",
+                EventRuntime.BecomesFires(false, false, 0, 3, 3) &&
+                EventRuntime.BecomesFires(false, true, 4, 3, 3) &&
+                !EventRuntime.BecomesFires(false, true, 3, 4, 3));
+
             string expectText = null;
             foreach (BodyLineNode line in Body("when scene starts\n  expect my Count is 3"))
                 if (line.Statement is ExpectNode expectNode)
