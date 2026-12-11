@@ -401,6 +401,11 @@ public partial class EventRuntime
     /// every repaint, hidden when the item leaves the grid.</summary>
     private readonly Dictionary<string, List<GameObject>> liveIcons =
         new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Same pool idea for covered (non-anchor) cells: dimmed clones of the same
+    /// templates, so a wide/tall item reads as one picture spanning its footprint instead
+    /// of a blank grey hole next to its anchor cell.</summary>
+    private readonly Dictionary<string, List<GameObject>> liveCoveredIcons =
+        new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
     /// <summary>Vendor shelves remembered per runtime (Part D): canonical item name → stock
     /// left, -1 for unlimited. Dropped when `VendorData.events` reloads (see `VendorStock`).</summary>
     private readonly Dictionary<string, int> vendorStock = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -2783,6 +2788,13 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>Keys seen down on the last poll, for <see cref="PollKeyEdges"/>'s own edge
+    /// detection: Misty's native down-edge can span more than one poll (event-boundary
+    /// timing), which enqueued a key trigger twice for one physical press — two random
+    /// items from one Space tap. Tracking the transition here makes one press one event,
+    /// whatever the native edge does.</summary>
+    private readonly HashSet<string> keysDown = new HashSet<string>();
+
     public void PollKeyEdges()
     {
         var keys = new HashSet<string>();
@@ -2802,11 +2814,20 @@ public partial class EventRuntime
             KeyCode code;
             if (!KeyNames.TryNormalize(key, out code))
                 continue;
-            if (Input.GetKeyDown(code))
+            bool down = Input.GetKey(code);
+            bool wasDown = keysDown.Contains(key);
+            if (down && !wasDown)
                 EnqueueKey(key, TriggerKind.KeyPressed);
-            if (Input.GetKeyUp(code))
+            else if (!down && wasDown)
                 EnqueueKey(key, TriggerKind.KeyReleased);
+            if (down)
+                keysDown.Add(key);
+            else
+                keysDown.Remove(key);
         }
+        // A key whose last trigger sheet hid or died mid-hold must not stick in keysDown:
+        // a later sheet binding the same key would otherwise miss its first press edge.
+        keysDown.IntersectWith(keys);
     }
 
     private void EnqueueKey(string key, TriggerKind kind)
@@ -5888,8 +5909,9 @@ public partial class EventRuntime
     }
 
     /// <summary>Paints the 2-D inventory block (Task 59d, dimming Task 59c-Part C, icons Task
-    /// 59e): the item's name (with its stack count) on its top-left cell, covered cells blank and
-    /// their slot image dimmed grey (Flax tints the covered slots the same dimmed picture), every
+    /// 59e): the item's name (with its stack count) on its top-left cell, covered cells blank, their
+    /// slot image dimmed grey and carrying a dimmed copy of the item's icon — the item reads as one
+    /// thing spanning its footprint — every
     /// other cell back to normal. Item icons are parked templates named `Icon&lt;ItemName&gt;` (source
     /// image set in the editor; the C# `Image` API has no texture setter): a small pool clones
     /// each template once and the painter moves the live instance into the item's top-left cell
@@ -5909,6 +5931,7 @@ public partial class EventRuntime
             return;
         GridInventory grid = bag.GridModel;
         var needed = new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
+        var neededCovered = new Dictionary<string, List<GameObject>>(StringComparer.OrdinalIgnoreCase);
         for (int slot = 1; slot <= grid.CellCount; slot++)
         {
             GameObject go = FindSlotActor(block, slot);
@@ -5933,20 +5956,38 @@ public partial class EventRuntime
                 }
                 cells.Add(go);
             }
+            else if (item != null)
+            {
+                if (!neededCovered.TryGetValue(item.Name, out List<GameObject> coveredCells))
+                {
+                    coveredCells = new List<GameObject>();
+                    neededCovered[item.Name] = coveredCells;
+                }
+                coveredCells.Add(go);
+            }
         }
-        ReconcileIcons(needed);
+        ReconcileIcons(needed, neededCovered);
     }
 
     /// <summary>
-    /// Moves the live icon pool onto the cells that need pictures this repaint: each top-left
-    /// item gets its type's next live icon parented into its cell (identity by occurrence), and
-    /// icons whose item left the grid hide. Templates are cloned once from a parked actor named
+    /// Moves the live icon pools onto the cells that need pictures this repaint: each top-left
+    /// item gets its type's next live icon parented into its cell (identity by occurrence), each
+    /// covered cell gets a dimmed clone from the covered pool, and icons whose item left the
+    /// grid hide. Templates are cloned once from a parked actor named
     /// `Icon&lt;ItemName&gt;` (active GameObject, Image disabled in the editor so the park is
     /// invisible but findable); a missing template warns once and the cell stays text-only.
     /// </summary>
-    private void ReconcileIcons(Dictionary<string, List<GameObject>> needed)
+    private void ReconcileIcons(Dictionary<string, List<GameObject>> needed,
+                                Dictionary<string, List<GameObject>> neededCovered)
     {
-        foreach (KeyValuePair<string, List<GameObject>> pair in liveIcons)
+        ReconcileIconPool(liveIcons, needed, false);
+        ReconcileIconPool(liveCoveredIcons, neededCovered, true);
+    }
+
+    private void ReconcileIconPool(Dictionary<string, List<GameObject>> poolByName,
+                                   Dictionary<string, List<GameObject>> needed, bool covered)
+    {
+        foreach (KeyValuePair<string, List<GameObject>> pair in poolByName)
         {
             int want = needed.TryGetValue(pair.Key, out List<GameObject> cells) ? cells.Count : 0;
             for (int i = want; i < pair.Value.Count; i++)
@@ -5957,21 +5998,27 @@ public partial class EventRuntime
         {
             for (int i = 0; i < pair.Value.Count; i++)
             {
-                GameObject icon = EnsureLiveIcon(pair.Key, i);
+                GameObject icon = EnsureLiveIcon(poolByName, pair.Key, i, covered);
                 if (icon == null)
                     continue;
                 icon.transform.SetParent(pair.Value[i].transform, false);
+                if (covered)
+                {
+                    Image image = icon.GetComponent<Image>();
+                    if (image != null)
+                        image.color = CoveredCellColor;
+                }
                 icon.SetActive(true);
             }
         }
     }
 
-    private GameObject EnsureLiveIcon(string bagName, int index)
+    private GameObject EnsureLiveIcon(Dictionary<string, List<GameObject>> poolByName, string bagName, int index, bool covered)
     {
-        if (!liveIcons.TryGetValue(bagName, out List<GameObject> pool))
+        if (!poolByName.TryGetValue(bagName, out List<GameObject> pool))
         {
             pool = new List<GameObject>();
-            liveIcons[bagName] = pool;
+            poolByName[bagName] = pool;
         }
         if (index < pool.Count && pool[index] != null)
             return pool[index];
@@ -5987,7 +6034,7 @@ public partial class EventRuntime
             template.transform.rotation);
         if (clone == null)
             return null;
-        clone.name = "Icon" + bagName + " (live)";
+        clone.name = "Icon" + bagName + (covered ? " (covered)" : " (live)");
         Image image = clone.GetComponent<Image>();
         if (image != null)
             image.enabled = true;
