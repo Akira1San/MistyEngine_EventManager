@@ -3513,6 +3513,49 @@ public static class Program
                 Conditions.Evaluate(playerGone, noRuntime));
             Check("a slot with no body has no tag",
                 !Conditions.Evaluate(playerTag, noRuntime));
+
+            // ---- 62c: `my type is <name>` and `me is melee` / `me is ranged` ----
+            ConditionNode myType = Conditions.Parse(Cond("my type is Zombie"));
+            Check("my type is Zombie names the type",
+                myType.Kind == ConditionKind.MyTypeIs && myType.Thing == "Zombie" && !myType.Negated);
+            Check("my type is not Zombie negates",
+                Conditions.Parse(Cond("my type is not Zombie")).Kind == ConditionKind.MyTypeIs &&
+                Conditions.Parse(Cond("my type is not Zombie")).Negated);
+            Check("my type is \"Zombie\" reads the string",
+                Conditions.Parse(Cond("my type is \"Zombie\"")).Kind == ConditionKind.MyTypeIs &&
+                Conditions.Parse(Cond("my type is \"Zombie\"")).Thing == "Zombie");
+            Check("my type is higher than 3 stays a comparison",
+                Conditions.Parse(Cond("my type is higher than 3")).Kind != ConditionKind.MyTypeIs);
+
+            var typeVars = new EventVariables();
+            var typedActor = new object();
+            Check("a sheet with no type reads no type", EnemyTypes.TypeOf(typeVars, typedActor) == "");
+            Check("with no type `my type is Zombie` is false",
+                !Conditions.Evaluate(Conditions.Parse(Cond("my type is Zombie")), noRuntime));
+            Check("with no type `my type is not Zombie` is true",
+                Conditions.Evaluate(Conditions.Parse(Cond("my type is not Zombie")), noRuntime));
+            typeVars.SetLocal(typedActor, "Type", ValueBox.OfText("Zombie"));
+            Check("the type `enemy type` wrote reads back",
+                EnemyTypes.TypeOf(typeVars, typedActor) == "Zombie");
+            typeVars.RemoveLocal(typedActor, "Type");
+            typeVars.SetLocal(typedActor, "type", ValueBox.OfText("Turret"));
+            Check("a sheet's own `my type` write reads back too",
+                EnemyTypes.TypeOf(typeVars, typedActor) == "Turret");
+            Check("a bare type lookup without an actor is empty", EnemyTypes.TypeOf(typeVars, null) == "");
+
+            ConditionNode meleeCond = Conditions.Parse(Cond("me is melee"));
+            Check("me is melee parses",
+                meleeCond.Kind == ConditionKind.AttackTypeIs && meleeCond.Thing == "melee" &&
+                !meleeCond.Negated);
+            Check("me is not ranged negates",
+                Conditions.Parse(Cond("me is not ranged")).Kind == ConditionKind.AttackTypeIs &&
+                Conditions.Parse(Cond("me is not ranged")).Negated);
+            // No actor, so no `my attack type` is written: melee is the default, as in the range rule.
+            var bareContext = new EventContext { Sheet = new SheetInstance(), Me = null };
+            Check("a unit with no attack type is melee",
+                Conditions.Evaluate(meleeCond, bareContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("me is ranged")), bareContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("me is not ranged")), bareContext));
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

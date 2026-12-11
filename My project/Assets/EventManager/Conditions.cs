@@ -107,6 +107,11 @@ public enum ConditionKind
     /// <summary>`all players dead` (62c) — every joined player slot is dead, and at least one
     /// joined. The state behind the `when all players dead` edge.</summary>
     AllPlayersDead,
+    /// <summary>`me is melee` / `me is ranged` (62c) — the attack type `my attack type` names,
+    /// the same read the range default uses.</summary>
+    AttackTypeIs,
+    /// <summary>`my type is &lt;name&gt;` (62c) — the type `enemy type` gave this actor.</summary>
+    MyTypeIs,
 }
 
 public class ConditionNode
@@ -587,6 +592,26 @@ public static class Conditions
             return node;
         }
 
+        // `my type is <name>` / `my type is not <name>` (62c) — the type `enemy type` wrote as
+        // `my Type`. Read before the generic comparison, which looks for a local called `type`
+        // and misses the capital T. One name token only, so `my type is higher than 3` stays a
+        // comparison.
+        if (toExclusive - first >= 4 && words[first].Text == "my" &&
+            (words[first + 1].Text == "type" || words[first + 1].Text == "Type") &&
+            words[first + 2].Text == "is")
+        {
+            bool typeNegated = words[first + 3].Text == "not";
+            int nameAt = typeNegated ? first + 4 : first + 3;
+            if (nameAt + 1 == toExclusive &&
+                (words[nameAt].Type == TokenType.Word || words[nameAt].Type == TokenType.Str))
+            {
+                node.Kind = ConditionKind.MyTypeIs;
+                node.Thing = words[nameAt].Text;
+                node.Negated = typeNegated;
+                return node;
+            }
+        }
+
         int pIs = -1;
         for (int i = first + 2; i < toExclusive; i++)
         {
@@ -751,6 +776,16 @@ public static class Conditions
             {
                 node.Kind = ConditionKind.UnitIs;
                 node.Thing = unitType;
+                node.Negated = negated;
+                return node;
+            }
+            // `me is melee` / `me is ranged` — the attack type, read through the same IsRanged
+            // the range default uses, so the condition and the reach cannot disagree.
+            string attackType = Join(words, negated ? first + 3 : first + 2, toExclusive);
+            if (attackType == "melee" || attackType == "ranged")
+            {
+                node.Kind = ConditionKind.AttackTypeIs;
+                node.Thing = attackType;
                 node.Negated = negated;
                 return node;
             }
@@ -1106,6 +1141,23 @@ public static class Conditions
             case ConditionKind.UnitIs:
             {
                 bool same = UnitTypes.Is(context, node.Thing);
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.AttackTypeIs:
+            {
+                // Melee is the answer for a sheet that never wrote `my attack type`, exactly as
+                // `OrderManager.AttackRangeOf` treats it.
+                EventVariables attackVars = context.Sheet != null ? context.Sheet.Variables : null;
+                bool ranged = OrderManager.IsRanged(attackVars, context.Me);
+                bool isType = node.Thing == "ranged" ? ranged : !ranged;
+                return node.Negated ? !isType : isType;
+            }
+            case ConditionKind.MyTypeIs:
+            {
+                EventVariables typeVars = context.Sheet != null ? context.Sheet.Variables : null;
+                string actual = EnemyTypes.TypeOf(typeVars, context.Me);
+                bool same = !string.IsNullOrEmpty(actual) &&
+                            string.Equals(actual, node.Thing, System.StringComparison.OrdinalIgnoreCase);
                 return node.Negated ? !same : same;
             }
             case ConditionKind.ParticlePlaying:

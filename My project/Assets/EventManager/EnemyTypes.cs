@@ -24,6 +24,30 @@ public static class EnemyTypes
     /// <summary>The variable naming the enemy's type (`my Type`).</summary>
     public const string TypeStat = "Type";
 
+    /// <summary>Both spellings a sheet may read for its own type: the verb stores `Type`, and a
+    /// sheet compares with `my type` (62c).</summary>
+    private static readonly string[] TypeNames = { TypeStat, "type" };
+
+    /// <summary>
+    /// The type this actor was given by `enemy type`, or "" when it never got one. Read by
+    /// `my type is <name>` (62c); both spellings are checked, so a sheet's own `set my type` and
+    /// the verb's `my Type` answer the same condition.
+    /// </summary>
+    public static string TypeOf(EventVariables variables, object actor)
+    {
+        if (variables == null || actor == null)
+            return "";
+        foreach (string name in TypeNames)
+        {
+            if (!variables.HasLocal(actor, name))
+                continue;
+            string text = variables.GetLocal(actor, name).AsText();
+            if (!string.IsNullOrEmpty(text))
+                return text;
+        }
+        return "";
+    }
+
     /// <summary>Every stat <c>enemy type</c> writes, in a stable order.</summary>
     public static readonly string[] StatNames =
     {
