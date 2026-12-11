@@ -223,6 +223,19 @@ public enum TriggerKind
     /// selection are gone. A `cancel build` site raises nothing, so a sheet can tell a cancelled
     /// site from a killed building. Appended last so no saved enum value moves.</summary>
     BuildingDestroyed,
+    /// <summary>`when &lt;thing&gt; text changes` (Task 32c-1) — polled on the Input Field's own
+    /// text, since Misty exposes no text event to subscribe to. Appended last so no saved enum
+    /// value moves.</summary>
+    TextChanged,
+    /// <summary>`when &lt;thing&gt; is focused` (Task 32a-2) — polled on the UI selection
+    /// (`EventSystem.current.currentSelectedGameObject`), the engine's only focus read.</summary>
+    FieldFocused,
+    /// <summary>`when &lt;thing&gt; loses focus` (Task 32a-2) — the losing edge of
+    /// <see cref="FieldFocused"/>.</summary>
+    FieldLostFocus,
+    /// <summary>`when &lt;thing&gt; submits` (Task 32c-4) — Enter while the field holds the UI
+    /// selection, since the field's `onEndEdit` cannot be told apart from a focus loss.</summary>
+    FieldSubmitted,
 }
 
 public class TriggerDescriptor

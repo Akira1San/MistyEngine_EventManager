@@ -237,6 +237,21 @@ public static class TriggerClassifier
                 return new TriggerDescriptor { Kind = TriggerKind.KeyHeld, Key = Join(words, 0, baseEnd - 2) };
         }
 
+        // Task 32's UI-field edges (62b): `when <thing> text changes`, `text of <thing> changes`,
+        // `when <thing> is focused`, `when <thing> loses focus`, `when <thing> submits`. Read
+        // before the generic `<var> changes` shape, or "NameBox text" would be watched as a
+        // variable nothing writes, and before the generic `is` shapes.
+        if (baseEnd == 3 && Is(words, 1, "text") && Is(words, 2, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.TextChanged, RequireName = Join(words, 0, 1) };
+        if (baseEnd == 4 && Is(words, 0, "text") && Is(words, 1, "of") && Is(words, 3, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.TextChanged, RequireName = Join(words, 2, 3) };
+        if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "focused"))
+            return new TriggerDescriptor { Kind = TriggerKind.FieldFocused, RequireName = Join(words, 0, 1) };
+        if (baseEnd == 3 && Is(words, 1, "loses") && Is(words, 2, "focus"))
+            return new TriggerDescriptor { Kind = TriggerKind.FieldLostFocus, RequireName = Join(words, 0, 1) };
+        if (baseEnd == 2 && Is(words, 1, "submits"))
+            return new TriggerDescriptor { Kind = TriggerKind.FieldSubmitted, RequireName = Join(words, 0, 1) };
+
         if (baseEnd >= 3 && Is(words, 0, "slider") && Is(words, baseEnd - 1, "changes"))
         {
             return new TriggerDescriptor

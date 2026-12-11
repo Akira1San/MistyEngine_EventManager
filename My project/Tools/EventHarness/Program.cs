@@ -3312,6 +3312,19 @@ public static class Program
                 liftOff.Kind == TriggerKind.LiftOff && liftOff.RequireName == "Barracks" &&
                 ownLiftOff.Kind == TriggerKind.LiftOff &&
                 string.Equals(ownLiftOff.RequireName, "me", StringComparison.OrdinalIgnoreCase));
+            TriggerDescriptor textChanged = TriggerClassifier.Classify(Triggers("NameBox text changes"));
+            TriggerDescriptor textOfChanged = TriggerClassifier.Classify(Triggers("text of NameBox changes"));
+            Check("when a field's text changes classifies both ways",
+                textChanged.Kind == TriggerKind.TextChanged && textChanged.RequireName == "NameBox" &&
+                textOfChanged.Kind == TriggerKind.TextChanged && textOfChanged.RequireName == "NameBox");
+            TriggerDescriptor focused = TriggerClassifier.Classify(Triggers("NameBox is focused"));
+            TriggerDescriptor lostFocus = TriggerClassifier.Classify(Triggers("NameBox loses focus"));
+            TriggerDescriptor submits = TriggerClassifier.Classify(Triggers("NameBox submits"));
+            Check("the focus and submit shapes classify",
+                focused.Kind == TriggerKind.FieldFocused && focused.RequireName == "NameBox" &&
+                lostFocus.Kind == TriggerKind.FieldLostFocus && lostFocus.RequireName == "NameBox" &&
+                submits.Kind == TriggerKind.FieldSubmitted && submits.RequireName == "NameBox");
+
             TriggerDescriptor animHit = TriggerClassifier.Classify(Triggers("anim \"Attack\" hits \"impact\""));
             Check("when an anim hits a marker classifies",
                 animHit.Kind == TriggerKind.AnimHits && animHit.RequireName == "Attack" &&

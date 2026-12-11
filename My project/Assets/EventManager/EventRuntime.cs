@@ -2090,6 +2090,44 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.TextChanged:
+                {
+                    InputField field = FindInputField(trigger.RequireName);
+                    if (field == null)
+                        break;
+                    string text = field.text ?? "";
+                    WatchState state = sheet.Watch[i];
+                    fired = state.HasValue && !string.Equals(state.LastText ?? "", text, StringComparison.Ordinal);
+                    state.LastText = text;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.FieldFocused:
+                case TriggerKind.FieldLostFocus:
+                {
+                    // Misty has no per-control focus read, so the UI selection is the focus: the
+                    // field is focused while it is what EventSystem has selected (Task 32a-2).
+                    InputField field = FindInputField(trigger.RequireName);
+                    if (field == null)
+                        break;
+                    bool focused = IsUiSelected(field.gameObject);
+                    WatchState state = sheet.Watch[i];
+                    bool was = state.HasValue && state.LastValue > 0;
+                    fired = trigger.Kind == TriggerKind.FieldFocused ? focused && !was : was && !focused;
+                    state.LastValue = focused ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.FieldSubmitted:
+                {
+                    // `onEndEdit` also fires when the field merely loses focus, so submit is the
+                    // key itself: Enter while this field holds the UI selection (Task 32c-4).
+                    InputField field = FindInputField(trigger.RequireName);
+                    if (field == null || !IsUiSelected(field.gameObject))
+                        break;
+                    fired = Input.GetKeyDown(KeyCode.Return);
+                    break;
+                }
                 case TriggerKind.Near:
                 {
                     object subject = ResolveTriggerSubject(trigger, context);
@@ -2507,6 +2545,29 @@ public partial class EventRuntime
         if (index >= parts.Length)
             index = parts.Length - 1;
         return parts[index].Trim();
+    }
+
+    /// <summary>An Input Field on the named actor, or on one of its children (a field is often a
+    /// child of the panel the sheet names). Null when the actor or its field is gone.</summary>
+    private InputField FindInputField(string name)
+    {
+        GameObject go = World.FindActor(name) as GameObject;
+        if (go == null)
+            return null;
+        InputField field = go.GetComponent<InputField>();
+        if (field == null)
+            field = go.GetComponentInChildren<InputField>();
+        return field;
+    }
+
+    /// <summary>True when the object is what the scene's Event System has selected — the port's
+    /// only focus read (Misty's <see cref="EventSystem.currentSelectedGameObject"/>).</summary>
+    private static bool IsUiSelected(GameObject go)
+    {
+        if (go == null)
+            return false;
+        EventSystem system = EventSystem.current;
+        return system != null && system.currentSelectedGameObject == go;
     }
 
     private double PollSliderValue(string name)
