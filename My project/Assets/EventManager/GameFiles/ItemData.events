@@ -48,7 +48,7 @@ when game starts
   set SwordItemLevel to 1
   # A sword is longer than it is wide, so it covers two cells once a grid draws it.
   set SwordWidth to 1
-  set SwordHeight to 2
+  set SwordHeight to 1
   set SwordMaxStack to 1
   set SwordValue to 100
   set SwordDescription to "A trusty blade, nicked from a hundred fights."
@@ -58,8 +58,8 @@ when game starts
   set CrateDamage to 0
   set CrateArmor to 0
   set CrateItemLevel to 1
-  set CrateWidth to 2
-  set CrateHeight to 2
+  set CrateWidth to 1
+  set CrateHeight to 1
   set CrateMaxStack to 1
   set CrateValue to 150
   set CrateDescription to "A sturdy wooden crate. Heavier than it looks."
@@ -69,7 +69,7 @@ when game starts
   set AxeArmor to 0
   set AxeItemLevel to 1
   set AxeWidth to 1
-  set AxeHeight to 2
+  set AxeHeight to 1
   set AxeMaxStack to 1
   set AxeValue to 120
   set AxeDescription to "A heavy felling axe, good for trees and arguments."
