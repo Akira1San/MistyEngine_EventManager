@@ -3092,6 +3092,60 @@ public static class Program
             var aimRuntime = new EventRuntime(new NullEventWorld());
             Check("a runtime with no pick has no aim session",
                 aimRuntime.AimSessionOf(new object()) == null && !aimRuntime.AimAtePointer);
+
+            // Enemy.events takes damage on the message (`add -other's damage to my hp`), and `hp`
+            // is a tracked spelling of Health. The verb's message is stamped as already spent, so
+            // that handler runs its effects but cannot take the same hit a second time.
+            var spentVars = new EventVariables();
+            var spentAttacker = new object();
+            spentVars.SetLocal(spentAttacker, "damage", ValueBox.OfNumber(7));
+            var spentContext = new EventContext
+            {
+                Sheet = new SheetInstance { Variables = spentVars },
+                Other = spentAttacker,
+            };
+            var otherDamage = new VariableValue { Owner = "other", Name = "damage" };
+            Check("a bullet's damage message still reads the attacker's damage",
+                spentContext.Read(otherDamage).AsNumber() == 7);
+            spentContext.DamageApplied = true;
+            Check("an already-spent hit reads no number, so the victim does not take it twice",
+                spentContext.Read(otherDamage).AsNumber() == 0);
+
+            var spentRuntime = new CaptureRuntime();
+            spentRuntime.ApplyTypedDamage(new EventContext { Runtime = spentRuntime }, new object(), 5, "fire");
+            Check("the damage verb stamps its message as already spent",
+                spentRuntime.Pushes.Count == 1 &&
+                spentRuntime.Pushes[0].Kind == TriggerKind.MessageArrives &&
+                spentRuntime.Pushes[0].Name == "damage" &&
+                spentRuntime.Pushes[0].DamageApplied);
+
+            // A victim with `hp` (a Health spelling) takes the verb's hit itself. The message
+            // then carries 0, so its own `add -other's damage to my hp` changes nothing.
+            var trackedRuntime = new CaptureRuntime();
+            var trackedVictim = new object();
+            trackedRuntime.Variables.SetLocal(trackedVictim, "hp", ValueBox.OfNumber(100));
+            trackedRuntime.ApplyTypedDamage(new EventContext { Runtime = trackedRuntime }, trackedVictim, 20, "fire");
+            Check("a victim with health takes the hit once and the message carries 0",
+                trackedRuntime.Pushes.Count == 1 && trackedRuntime.Pushes[0].CarriedDamage == 0 &&
+                HealthManager.Read(trackedRuntime.Variables, trackedVictim, "Health") == 80);
+
+            // A victim with no health stat cannot take the hit itself, so the message carries the
+            // remainder (20 after 5 armour) for its own handler to subtract.
+            var fallbackRuntime = new CaptureRuntime();
+            var fallbackVictim = new object();
+            fallbackRuntime.Variables.SetLocal(fallbackVictim, "Armor", ValueBox.OfNumber(5));
+            fallbackRuntime.ApplyTypedDamage(new EventContext { Runtime = fallbackRuntime }, fallbackVictim, 20, "fire");
+            Check("a victim with no health gets the hit on the message",
+                fallbackRuntime.Pushes.Count == 1 && fallbackRuntime.Pushes[0].CarriedDamage == 15);
+            var fallbackContext = new EventContext
+            {
+                Sheet = new SheetInstance { Variables = fallbackRuntime.Variables },
+                Other = new object(),
+                DamageApplied = true,
+                CarriedDamage = 15,
+            };
+            Check("other's damage reads the carried hit for a victim with no health",
+                fallbackContext.Read(otherDamage).AsNumber() == 15);
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

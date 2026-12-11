@@ -11,6 +11,18 @@ public class EventContext
     public EventRuntime Runtime;
     public SheetInstance Sheet;
 
+    /// <summary>
+    /// True while this event answers a <c>"damage"</c> message the <c>damage</c> verb sent
+    /// (<see cref="PushSignal.DamageApplied"/>). <c>other's damage</c> then reads
+    /// <see cref="CarriedDamage"/> instead of the attacker's variable: 0 when the victim's health
+    /// already took the hit, or the number itself when the victim has no health stat.
+    /// </summary>
+    public bool DamageApplied;
+
+    /// <summary>What a verb-sent <c>"damage"</c> message carries (see
+    /// <see cref="PushSignal.CarriedDamage"/>).</summary>
+    public double CarriedDamage;
+
     /// <summary>This sheet's variable store — the per-actor locals the order helpers read, so
     /// `OrderManager.AttackRangeOf(context)` can ask `my attack range` the way Flax did.</summary>
     public EventVariables Variables { get { return Sheet != null ? Sheet.Variables : null; } }
@@ -69,6 +81,12 @@ public class EventContext
             // sheet, not the sheet that is running (Task 38g). The acting sheet's own store is
             // tried first, which is what a `set other's hp` write lands in.
             box = new ValueBox();
+            // A message the `damage` verb sent carries its own number (38a): 0 when the victim's
+            // health already took the hit, so `add -other's damage to my hp` cannot take it twice;
+            // the hit itself when the victim has no health stat, so the message is the only way it
+            // can land.
+            if (DamageApplied && string.Equals(variable.Name, "damage", System.StringComparison.OrdinalIgnoreCase))
+                return ValueBox.OfNumber(CarriedDamage);
             if (Sheet.Variables.HasLocal(Other, variable.Name))
                 box = Sheet.Variables.GetLocal(Other, variable.Name);
             else
@@ -2936,6 +2954,8 @@ public partial class EventRuntime
             Other = signal != null ? signal.Other : null,
             Runtime = this,
             Sheet = sheet,
+            DamageApplied = signal != null && signal.DamageApplied,
+            CarriedDamage = signal != null ? signal.CarriedDamage : 0,
         };
         RunBody(sheet, eventIndex, sheet.Program.Events[eventIndex].Body, 0, true, true, context);
     }

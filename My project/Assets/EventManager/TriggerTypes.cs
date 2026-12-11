@@ -249,6 +249,22 @@ public class PushSignal
     /// <summary>For equip edges (F9 remainder): the wearer `me` becomes in the item sheet's body,
     /// while the sheet itself still belongs to the item's actor. Null for ordinary pushes.</summary>
     public object MeOverride;
+    /// <summary>
+    /// For a <c>"damage"</c> message (38a): true when the <c>damage</c> verb decided the hit's
+    /// number itself, so the receiving event must not look the attacker's <c>my damage</c> up.
+    /// <see cref="CarriedDamage"/> is then what <c>other's damage</c> reads: 0 when the victim's
+    /// own health already took the hit, or the remaining number when the victim has no health
+    /// stat and its message handler is the only thing that can take it. A bullet's own message
+    /// leaves this false, so that convention keeps working unchanged.
+    /// </summary>
+    public bool DamageApplied;
+
+    /// <summary>
+    /// The number a verb-sent <c>"damage"</c> message carries, read as <c>other's damage</c>.
+    /// Zero when the hit was already spent through the victim's health; the post-armour, post-shield
+    /// remainder when the victim has no health stat to spend it on.
+    /// </summary>
+    public double CarriedDamage;
 }
 
 public class PendingRun

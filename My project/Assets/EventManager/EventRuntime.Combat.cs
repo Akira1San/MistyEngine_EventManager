@@ -11,7 +11,10 @@ using Misty;
 /// <list type="bullet">
 /// <item><c>damage &lt;target&gt; by &lt;n&gt; [&lt;type&gt;]</c> — one typed hit. The victim's
 /// <c>&lt;Type&gt;Resist</c> takes its share, then armour → shield → health, and a
-/// <c>"damage"</c> message still reaches the victim so its own effects run.</item>
+/// <c>"damage"</c> message still reaches the victim so its own effects run. That message carries
+/// the hit itself (<see cref="PushSignal.CarriedDamage"/>): 0 when the victim's health already took
+/// it, so a sheet that subtracts on the message — <c>Enemy.events</c> does — cannot take it twice,
+/// and the hit when the victim has no health stat, so the message is where it lands.</item>
 /// <item><c>damage area around &lt;spot&gt; by &lt;n&gt; [&lt;type&gt;] [for radius &lt;r&gt;]</c>
 /// — every actor inside the radius takes the same hit from the caster. The caster is not spared
 /// and is not destroyed.</item>
@@ -265,22 +268,41 @@ public partial class EventRuntime
         }
     }
 
-    /// <summary>One victim's typed hit: the attacker's crit/pierce/leech, then the victim's
-    /// resistance and body, then the `"damage"` message so its own handlers still run.</summary>
-    private void ApplyTypedDamage(EventContext context, GameObject victim, double amount, string type,
+    /// <summary>
+    /// One victim's typed hit: the attacker's crit/pierce/leech, then the victim's resistance and
+    /// body, then the `"damage"` message so its own handlers still run.
+    ///
+    /// The message is marked <see cref="PushSignal.DamageApplied"/> with the number it carries.
+    /// `Enemy.events` takes damage on the message (<c>add -other's damage to my hp</c>), so without
+    /// the mark a `damage Enemy by 20` would take 20 off and then the attacker's own `my damage` off
+    /// again. With it, that event still runs its effects and the health moves once:
+    /// <list type="bullet">
+    /// <item>the victim has a health stat, so the hit was already spent — the message carries 0;</item>
+    /// <item>the victim has no health stat, so nothing could take the hit — the message carries the
+    /// remainder (after resistance, armour and shield) and the victim's own handler takes it.</item>
+    /// </list>
+    internal void ApplyTypedDamage(EventContext context, object victim, double amount, string type,
         bool requireHealth = true)
     {
         if (victim == null)
             return;
         if (requireHealth && amount <= 0)
             return;
+        CombatHit hit = default(CombatHit);
         if (amount > 0)
-            Combat.Apply(Variables, context.Me, victim, amount, type);
+            hit = Combat.Apply(Variables, context.Me, victim, amount, type);
+        // A victim with no `Health` (or `MaxHealth`) cannot have taken the hit, so the message has
+        // to carry it instead; otherwise the hit is already spent and the message carries nothing.
+        bool spent = HealthManager.Exists(Variables, victim, HealthManager.Health) ||
+                     HealthManager.Exists(Variables, victim, HealthManager.MaxHealth);
+        double carried = spent ? 0 : Math.Max(0, hit.Result.Mitigated - hit.Result.AbsorbedByShield);
         RaisePush(victim, new PushSignal
         {
             Kind = TriggerKind.MessageArrives,
             Name = "damage",
             Other = context.Me,
+            DamageApplied = true,
+            CarriedDamage = carried,
         });
     }
 
