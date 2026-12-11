@@ -195,6 +195,11 @@ public enum TriggerKind
     WheelScrollUp,
     /// <summary>`when wheel scrolls down` — the other direction of the same poll.</summary>
     WheelScrollDown,
+    /// <summary>`when me overlaps &lt;thing&gt;` (62b) — Flax polled this instead of waiting for a
+    /// physics contact, and the port does the same: the enter edge of the two actors sitting
+    /// within the reach, measured in 3-D so a body flying over another does not overlap it (the
+    /// 2-D `touches` test counts that). Appended last so no saved enum value moves.</summary>
+    Overlaps,
 }
 
 public class TriggerDescriptor

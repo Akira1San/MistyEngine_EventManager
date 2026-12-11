@@ -1917,6 +1917,11 @@ public partial class EventRuntime
     /// overrides it.</summary>
     private const double WallContactMargin = 0.15;
 
+    /// <summary>Default reach at which `when me overlaps &lt;thing&gt;` counts as an overlap (m) — the
+    /// same clearance the `me is touching` condition uses, but measured in 3-D so a body flying
+    /// over another does not overlap it. Authored `by &lt;d&gt;` overrides it.</summary>
+    private const double OverlapDistance = 0.5;
+
     /// <summary>How far ahead `bounce` looks for the surface (m) and how far clear of it the
     /// projectile steps, so the next tick is not still touching it — Flax's 120 cm and 8 cm.</summary>
     private const float BounceProbe = 1.2f;
@@ -2211,6 +2216,25 @@ public partial class EventRuntime
                         firedOther = touched;
                     break;
                 }
+                case TriggerKind.Overlaps:
+                {
+                    // `when me overlaps <thing>` (62b) — a polled enter edge on the 3-D distance,
+                    // so it fires once when the two bodies come to the same spot and re-arms only
+                    // when they part. `touches` reads the 2-D distance on purpose; this one does
+                    // not, so a unit under a flying body is not "overlapped" by it.
+                    object subject = ResolveTriggerSubject(trigger, context);
+                    object overlapped = subject != null ? World.FindActor(trigger.RequireName) : null;
+                    double reach = trigger.HasDistance ? trigger.Distance : OverlapDistance;
+                    bool inside = overlapped != null && World.Distance(subject, overlapped) <= reach;
+                    WatchState state = sheet.Watch[i];
+                    bool wasInside = state.HasValue && state.LastValue > 0;
+                    fired = inside && !wasInside;
+                    state.LastValue = inside ? 1 : 0;
+                    state.HasValue = true;
+                    if (fired)
+                        firedOther = overlapped;
+                    break;
+                }
                 case TriggerKind.HealthLow:
                     fired = PollHealthLow(sheet, i, trigger);
                     break;
@@ -2405,7 +2429,7 @@ public partial class EventRuntime
                 }
             }
             if (fired && ExtraConditionsPass(trigger, context))
-                RunEvent(sheet, i, firedOther != null ? new PushSignal { Kind = TriggerKind.Touches, Other = firedOther } : null);
+                RunEvent(sheet, i, firedOther != null ? new PushSignal { Kind = trigger.Kind, Other = firedOther } : null);
         }
     }
 

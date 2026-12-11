@@ -3269,6 +3269,18 @@ public static class Program
                 TriggerClassifier.Classify(Triggers("wheel scrolls up")).RequireName == "" &&
                 TriggerClassifier.Classify(Triggers("wheel scrolls down")).Kind != TriggerKind.WheelScrollUp);
 
+            TriggerDescriptor overlapTrigger = TriggerClassifier.Classify(Triggers("me overlaps Enemy"));
+            Check("when me overlaps classifies",
+                overlapTrigger.Kind == TriggerKind.Overlaps && overlapTrigger.RequireName == "Enemy" &&
+                !overlapTrigger.HasDistance);
+            TriggerDescriptor overlapReach = TriggerClassifier.Classify(Triggers("me overlaps Enemy by 2"));
+            Check("overlaps keeps its reach",
+                overlapReach.Kind == TriggerKind.Overlaps && overlapReach.RequireName == "Enemy" &&
+                overlapReach.HasDistance && Math.Abs(overlapReach.Distance - 2) < 1e-9);
+            Check("overlaps and touches are different edges",
+                overlapTrigger.Kind != TriggerKind.Touches &&
+                TriggerClassifier.Classify(Triggers("me touches Enemy")).Kind == TriggerKind.Touches);
+
             string expectText = null;
             foreach (BodyLineNode line in Body("when scene starts\n  expect my Count is 3"))
                 if (line.Statement is ExpectNode expectNode)

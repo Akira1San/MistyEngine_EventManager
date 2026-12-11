@@ -474,6 +474,21 @@ public static class TriggerClassifier
                 HasDistance = true,
             };
 
+        // `when me overlaps <thing>` / `when me overlaps <thing> by <d>` (62b) — a polled
+        // enter edge, not a physics contact (Flax `PollOverlaps`), so a sheet that asks both
+        // `touches` and `overlaps` gets the contact and the deeper coincidence separately.
+        if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "overlaps"))
+            return new TriggerDescriptor { Kind = TriggerKind.Overlaps, RequireName = trigger[2].Text };
+        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "overlaps") && Is(words, 3, "by") &&
+            trigger[4].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Overlaps,
+                RequireName = trigger[2].Text,
+                Distance = trigger[4].Number,
+                HasDistance = true,
+            };
+
         // `when me touches any <tag>` — any actor carrying that tag, so a bullet reacts to every
         // enemy instead of one hardcoded name (Task 38g). The tag is Misty's own `tag` field, the
         // closest thing the engine has to the physics material Flax keyed contact off.
