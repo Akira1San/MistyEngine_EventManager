@@ -307,6 +307,11 @@ public static class TriggerClassifier
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "double-clicked"))
             return new TriggerDescriptor { Kind = TriggerKind.DoubleClicked, RequireName = Join(words, 0, 1) };
 
+        // `when <thing> is middle-clicked` (62b) — the third button, the sibling of the right
+        // click above. Read before the generic shapes so `middle-clicked` is never a key.
+        if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "middle-clicked"))
+            return new TriggerDescriptor { Kind = TriggerKind.MiddleClicked, RequireName = Join(words, 0, 1) };
+
         if (baseEnd == 2 && Is(words, 0, "binding") && Is(words, 1, "changes"))
             return new TriggerDescriptor { Kind = TriggerKind.BindingsChanged };
         if (baseEnd == 2 && Is(words, 0, "bindings") && Is(words, 1, "change"))

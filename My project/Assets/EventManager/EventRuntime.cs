@@ -2300,6 +2300,10 @@ public partial class EventRuntime
                 case TriggerKind.RightClicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse1) && PickMatches(sheet, trigger.RequireName);
                     break;
+                // `when <thing> is middle-clicked` (62b) — the third button, the same pick test.
+                case TriggerKind.MiddleClicked:
+                    fired = Input.GetKeyDown(KeyCode.Mouse2) && PickMatches(sheet, trigger.RequireName);
+                    break;
                 case TriggerKind.BindingsChanged:
                 {
                     WatchState state = sheet.Watch[i];

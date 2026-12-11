@@ -35,6 +35,7 @@ namespace Game
             new WordEntry { Kind = "trigger", Word = "when <thing> submits", Example = "when NameBox submits" },
             new WordEntry { Kind = "trigger", Word = "when <thing> is double-clicked", Example = "when PlayButton is double-clicked" },
             new WordEntry { Kind = "trigger", Word = "when <thing> is right-clicked", Example = "when RestartButton is right-clicked" },
+            new WordEntry { Kind = "trigger", Word = "when <thing> is middle-clicked", Example = "when RestartButton is middle-clicked" },
             new WordEntry { Kind = "trigger", Word = "when <thing> is pressed", Example = "when RestartButton is pressed" },
             new WordEntry { Kind = "trigger", Word = "when <thing> is released", Example = "when RestartButton is released" },
             new WordEntry { Kind = "trigger", Word = "when me arrives at <thing>", Example = "when me arrives at Waypoint", AltShape = "`when me arrives at there` answers a `goto there` — the point the click walked to, not an actor · the edge is standing within 50 cm of the thing, so a patrol loop (`goto random Waypoint` then this line) runs forever without a timer · `when me arrives at nearest player` matches any actor tagged Player, and the one arrived at rides along as `other`" },

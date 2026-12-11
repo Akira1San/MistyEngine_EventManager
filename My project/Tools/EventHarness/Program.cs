@@ -3281,6 +3281,14 @@ public static class Program
                 overlapTrigger.Kind != TriggerKind.Touches &&
                 TriggerClassifier.Classify(Triggers("me touches Enemy")).Kind == TriggerKind.Touches);
 
+            TriggerDescriptor middleTrigger = TriggerClassifier.Classify(Triggers("RestartButton is middle-clicked"));
+            Check("when a thing is middle-clicked classifies",
+                middleTrigger.Kind == TriggerKind.MiddleClicked && middleTrigger.RequireName == "RestartButton");
+            TriggerDescriptor rightTrigger = TriggerClassifier.Classify(Triggers("RestartButton is right-clicked"));
+            Check("a middle click is not a right click",
+                rightTrigger.Kind == TriggerKind.RightClicked &&
+                middleTrigger.Kind != rightTrigger.Kind && middleTrigger.RequireName == rightTrigger.RequireName);
+
             string expectText = null;
             foreach (BodyLineNode line in Body("when scene starts\n  expect my Count is 3"))
                 if (line.Statement is ExpectNode expectNode)

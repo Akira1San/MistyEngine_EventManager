@@ -200,6 +200,10 @@ public enum TriggerKind
     /// within the reach, measured in 3-D so a body flying over another does not overlap it (the
     /// 2-D `touches` test counts that). Appended last so no saved enum value moves.</summary>
     Overlaps,
+    /// <summary>`when &lt;thing&gt; is middle-clicked` (62b) — the pointer's third button went down
+    /// over that actor this frame, the sibling of <see cref="RightClicked"/>. Appended last so no
+    /// saved enum value moves.</summary>
+    MiddleClicked,
 }
 
 public class TriggerDescriptor
