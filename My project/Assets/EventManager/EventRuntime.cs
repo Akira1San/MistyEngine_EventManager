@@ -568,6 +568,13 @@ public partial class EventRuntime
     private static readonly Dictionary<int, PlayerWatch> playerWatches = new Dictionary<int, PlayerWatch>();
     private static int allPlayersDeadVersion;
 
+    /// <summary>
+    /// Who last hit each actor (38a): a `"damage"` (or `"hurt"`) message records its sender, so a
+    /// player death can be credited to the other player. A projectile carries `my shooter`, which
+    /// names the real attacker instead of the bullet clone.
+    /// </summary>
+    private static readonly Dictionary<object, object> lastAttacker = new Dictionary<object, object>();
+
     private static PlayerState Player(int id)
     {
         PlayerState ps;
@@ -652,6 +659,25 @@ public partial class EventRuntime
     /// </summary>
     private void TickPlayers()
     {
+        // A player who died since the last tick is credited to the last actor that hit them
+        // (38a), before BindPlayerActors clears the slot's body.
+        for (int number = 1; number <= Players.MaxPlayers; number++)
+        {
+            PlayerState ps = Player(number);
+            if (ps.Actor == null || ps.Dead)
+                continue;
+            PlayerWatch watch;
+            if (!playerWatches.TryGetValue(number, out watch) || !watch.Initialized || !watch.Alive)
+                continue;
+            if (Alive(SheetForActor(ps.Actor)))
+                continue;
+            ps.Dead = true;
+            ps.DeathVersion++;
+            CreditKillFor(number);
+            if (AllJoinedPlayersDead())
+                allPlayersDeadVersion++;
+        }
+
         BindPlayerActors();
         EventVariables controller = sheetsControllerVariables;
         for (int number = 1; number <= Players.MaxPlayers; number++)
@@ -670,6 +696,99 @@ public partial class EventRuntime
             watch.Alive = ps.Actor != null && !ps.Dead;
             watch.Initialized = true;
         }
+    }
+
+    /// <summary>The player slot an actor stands for (`Player1` / `player 1`), or 0.</summary>
+    internal int PlayerNumberOf(object actor)
+    {
+        GameObject go = actor as GameObject;
+        if (go == null)
+            return 0;
+        return Players.TryReadNumber(go.name, out int number) ? number : 0;
+    }
+
+    /// <summary>How many kills a player slot has been credited — the version
+    /// `when player &lt;n&gt; kills player &lt;m&gt;` polls.</summary>
+    public int PlayerKillVersion(int id)
+    {
+        return Player(id).KillVersion;
+    }
+
+    /// <summary>Who last hit this actor, or null. Read-only, for tests.</summary>
+    public object AttackerOf(object victim)
+    {
+        if (victim == null)
+            return null;
+        object attacker;
+        return lastAttacker.TryGetValue(victim, out attacker) ? attacker : null;
+    }
+
+    /// <summary>
+    /// Turns the sender of a damage message into the actor to credit: a projectile carries
+    /// `my shooter` (stamped by `spawn`), so a bullet from Player1 credits Player1 instead of the
+    /// bullet clone. Anything else is its own attacker.
+    /// </summary>
+    internal object ResolveAttacker(object sender)
+    {
+        if (sender == null)
+            return null;
+        if (Variables.HasLocal(sender, "shooter"))
+        {
+            string name = Variables.GetLocal(sender, "shooter").AsText();
+            if (name.Length > 0)
+            {
+                GameObject shooter = World.FindActor(name) as GameObject;
+                if (shooter != null)
+                    return shooter;
+            }
+        }
+        return sender;
+    }
+
+    /// <summary>Remembers who hit what, so a player death can be credited to the other player.</summary>
+    internal void NoteDamage(object target, object sender)
+    {
+        if (target == null || sender == null)
+            return;
+        lastAttacker[target] = ResolveAttacker(sender);
+    }
+
+    internal static bool IsDamageMessage(string message)
+    {
+        return string.Equals(message, "damage", System.StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(message, "hurt", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Credits one kill to a player slot: one to `Player&lt;n&gt; Kills`, one to its score and one
+    /// to the version `when player &lt;n&gt; kills player &lt;m&gt;` polls. Returns the new kill count.
+    /// </summary>
+    internal int CreditKill(int killerId)
+    {
+        PlayerState killer = Player(killerId);
+        killer.KillVersion++;
+        killer.Score++;
+        Players.Write(Variables, killerId, "Score", killer.Score);
+        int kills = (int)Players.Read(Variables, killerId, "Kills") + 1;
+        Players.Write(Variables, killerId, "Kills", kills);
+        return kills;
+    }
+
+    /// <summary>Credits the slot's death to whoever hit it last, unless it hit itself or nothing
+    /// was recorded.</summary>
+    private void CreditKillFor(int victimId)
+    {
+        object victim = Player(victimId).Actor;
+        if (victim == null)
+            return;
+        object attacker;
+        if (!lastAttacker.TryGetValue(victim, out attacker))
+            return;
+        lastAttacker.Remove(victim);
+        int killer = PlayerNumberOf(attacker);
+        if (killer == 0 || killer == victimId)
+            return;
+        CreditKill(killer);
     }
 
     public static bool PlayerNear(int id, Vector3 listener, float dist)
@@ -718,6 +837,9 @@ public partial class EventRuntime
     {
         if (actor == null || signal == null)
             return;
+        // A hit on a player is remembered, so its death credits the other player (38a).
+        if (signal.Kind == TriggerKind.MessageArrives && IsDamageMessage(signal.Name))
+            NoteDamage(actor, signal.Other);
         SheetInstance sheet = SheetForActor(actor as GameObject);
         if (sheet != null && sheet.PushQueue != null)
             sheet.PushQueue.Enqueue(signal);
@@ -772,6 +894,7 @@ public partial class EventRuntime
         {
             bagItems.Remove(sheet.Actor);
             slotItems.Remove(sheet.Actor);
+            lastAttacker.Remove(sheet.Actor);
             affixes.Forget(sheet.Variables, sheet.Actor);
             // A destroyed root is not part of the run any more, so a save cannot recreate it.
             spawnedRoots.Forget(sheet.Actor);
@@ -836,6 +959,9 @@ public partial class EventRuntime
         // Panels (61b): the minimap draws last frame's settled fog and terrain, throttled — the
         // snapshot walks every cell, so it does not run each tick.
         TickMinimap(delta);
+        // Floating damage numbers (38a): aged and painted into the authored label pool. Off until
+        // a sheet sets `DamageNumbers`, so a scene that never asks pays one dictionary read.
+        TickDamageNumbers(delta);
 
         // Player slots (13.7g): each `Player1` / `Player2` sheet actor is bound to its slot and
         // `Player<n> Score` is polled, so `when player 2 score changes` answers a direct write too.
@@ -2764,6 +2890,10 @@ public partial class EventRuntime
                 continue;
             if (!string.IsNullOrEmpty(toName) && !string.Equals(sheet.Actor.name, toName, System.StringComparison.OrdinalIgnoreCase))
                 continue;
+            // A bullet's `send message "damage" to other` is a hit too, so the death it causes
+            // credits the shooter (38a). `RaisePush` notes the verb's own message.
+            if (IsDamageMessage(name))
+                NoteDamage(sheet.Actor, sender);
             sheet.PushQueue.Enqueue(new PushSignal
             {
                 Kind = TriggerKind.MessageArrives,

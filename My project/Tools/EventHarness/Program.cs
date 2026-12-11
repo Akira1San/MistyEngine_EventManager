@@ -3146,6 +3146,45 @@ public static class Program
             };
             Check("other's damage reads the carried hit for a victim with no health",
                 fallbackContext.Read(otherDamage).AsNumber() == 15);
+
+            // ---- 38a remainder: death credit and floating damage numbers ----
+            var creditRuntime = new CaptureRuntime();
+            var creditVictim = new object();
+            var creditSender = new object();
+            creditRuntime.NoteDamage(creditVictim, creditSender);
+            Check("a damage message notes who hit the victim",
+                ReferenceEquals(creditRuntime.AttackerOf(creditVictim), creditSender));
+            Check("a sender without a shooter is its own attacker",
+                ReferenceEquals(creditRuntime.ResolveAttacker(creditSender), creditSender));
+            Check("a credited kill raises the killer's counters",
+                creditRuntime.CreditKill(1) == 1 &&
+                Players.Read(creditRuntime.Variables, 1, "Score") == 1 &&
+                Players.Read(creditRuntime.Variables, 1, "Kills") == 1 &&
+                creditRuntime.PlayerKillVersion(1) == 1);
+
+            var numberVars = new EventVariables();
+            var numbers = new DamageNumbers();
+            numbers.Add(numberVars, 12.6, 1, 2, 3);
+            Check("damage numbers stay off until a sheet asks", numbers.Live.Count == 0);
+            numberVars.SetGlobal("DamageNumbers", ValueBox.OfNumber(1));
+            numbers.Add(numberVars, 12.6, 1, 2, 3, false);
+            Check("an enabled hit pops the rounded number",
+                numbers.Live.Count == 1 && numbers.Live[0].Text == "13");
+            numbers.Step(0.45);
+            DamageNumber popped = numbers.Live[0];
+            Check("a number fades and rises over its life",
+                popped.Alpha > 0.4 && popped.Alpha < 0.6 && Math.Abs(popped.RiseOffset - 0.2) < 1e-9);
+            numbers.Step(1);
+            Check("an expired number is dropped", numbers.Live.Count == 0);
+            Check("no label pool means no names", DamageNumbers.Labels(numberVars).Length == 0);
+            numberVars.SetGlobal("DamageNumberLabels", ValueBox.OfText(" Damage1 , Damage2 "));
+            Check("the label pool is split and trimmed",
+                DamageNumbers.Labels(numberVars).Length == 2 &&
+                DamageNumbers.Labels(numberVars)[1] == "Damage2");
+            numbers.Add(numberVars, 0, 0, 0, 0);
+            Check("an absorbed hit pops nothing", numbers.Live.Count == 0);
+            numbers.Step(0.1);
+            Check("a step with no live numbers is quiet", numbers.Live.Count == 0);
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

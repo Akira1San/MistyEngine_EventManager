@@ -290,7 +290,11 @@ public partial class EventRuntime
             return;
         CombatHit hit = default(CombatHit);
         if (amount > 0)
+        {
             hit = Combat.Apply(Variables, context.Me, victim, amount, type);
+            // One floating number for the health the victim really lost (38a).
+            RecordDamageNumber(victim, hit);
+        }
         // A victim with no `Health` (or `MaxHealth`) cannot have taken the hit, so the message has
         // to carry it instead; otherwise the hit is already spent and the message carries nothing.
         bool spent = HealthManager.Exists(Variables, victim, HealthManager.Health) ||
