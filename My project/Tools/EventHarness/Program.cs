@@ -3446,6 +3446,47 @@ public static class Program
                 !Conditions.Evaluate(particleOn, noRuntime));
             Check("with no runtime `is not playing` reads true",
                 Conditions.Evaluate(particleOff, noRuntime));
+
+            // ---- 62c: the production and construction state reads ----
+            ConditionNode underBuild = Conditions.Parse(Cond("Barracks is under construction"));
+            Check("<building> is under construction names the building",
+                underBuild.Kind == ConditionKind.UnderConstruction &&
+                underBuild.Subject == "Barracks" && !underBuild.Negated);
+            Check("me is under construction reads the actor",
+                Conditions.Parse(Cond("me is under construction")).Subject == "me");
+            Check("is not under construction negates",
+                Conditions.Parse(Cond("Barracks is not under construction")).Negated);
+            Check("Barracks is idle parses as the production read",
+                Conditions.Parse(Cond("Barracks is idle")).Kind == ConditionKind.ProductionIdle);
+            Check("me is idle reads the actor",
+                Conditions.Parse(Cond("me is idle")).Subject == "me");
+            Check("me is producing parses",
+                Conditions.Parse(Cond("me is producing")).Kind == ConditionKind.ProductionProducing);
+            Check("me has build queue parses",
+                Conditions.Parse(Cond("me has build queue")).Kind == ConditionKind.HasBuildQueue);
+            Check("me has no build queue negates",
+                Conditions.Parse(Cond("me has no build queue")).Negated);
+            Check("my state is idle stays a variable comparison",
+                Conditions.Parse(Cond("my state is idle")).Kind != ConditionKind.ProductionIdle);
+
+            // The evaluation half asks the managers the condition reads. An actor here is a plain
+            // object: the engine's own Object.Equals calls into native code with an id, so a
+            // fabricated GameObject would fault, and the maps are keyed by the actor object.
+            var stateRuntime = new EventRuntime(new NullEventWorld());
+            var stateActor = new object();
+            Check("a building that never trained is idle", stateRuntime.Production.IsIdle(stateActor));
+            Check("a building that never trained has no build queue",
+                !stateRuntime.Production.HasQueue(stateActor));
+            Check("an unplaced building is not under construction",
+                !stateRuntime.Construction.IsUnderConstruction(stateActor));
+            stateRuntime.Construction.SetProgress(null, stateActor, 40);
+            Check("progress below complete reads under construction",
+                stateRuntime.Construction.IsUnderConstruction(stateActor));
+            stateRuntime.Construction.SetProgress(null, stateActor, 100);
+            Check("a finished building is no longer under construction",
+                !stateRuntime.Construction.IsUnderConstruction(stateActor));
+            Check("with no runtime the construction read is false",
+                !Conditions.Evaluate(Conditions.Parse(Cond("me is under construction")), noRuntime));
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

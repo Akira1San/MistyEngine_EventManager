@@ -90,6 +90,15 @@ public enum ConditionKind
     /// acting actor, or on a scene actor of that name. Same find `play particle` uses, so the
     /// word a sheet starts and the word it reads name one system.</summary>
     ParticlePlaying,
+    /// <summary>`&lt;building&gt; is under construction` (62c) — the construction layer holds progress
+    /// for it and that progress is below complete.</summary>
+    UnderConstruction,
+    /// <summary>`me is idle` / `&lt;building&gt; is idle` (62c) — its training queue holds no order.</summary>
+    ProductionIdle,
+    /// <summary>`me is producing` (62c) — its training queue holds an order.</summary>
+    ProductionProducing,
+    /// <summary>`me has build queue` (62c) — this building has held a training queue.</summary>
+    HasBuildQueue,
 }
 
 public class ConditionNode
@@ -269,6 +278,59 @@ public static class Conditions
                 node.Kind = ConditionKind.ParticlePlaying;
                 node.Thing = words[first + 1].Text;
                 node.Negated = particleNegated;
+                return node;
+            }
+        }
+
+        // ---- 62c production reads ----
+        // `<building> is under construction` / `is idle` / `is producing`, with `me` / `my` as the
+        // subject and the negated `is not` form. Read before the generic `is` comparison, or the
+        // building name is taken for a variable. A subject of two or more words that starts with
+        // `my` is left to the generic path, so `my state is idle` keeps comparing the variable.
+        if (toExclusive - first >= 3)
+        {
+            int stateIs = -1;
+            for (int i = first + 1; i < toExclusive; i++)
+            {
+                if (words[i].Text == "is")
+                {
+                    stateIs = i;
+                    break;
+                }
+            }
+            if (stateIs > first)
+            {
+                bool skip = words[first].Text == "my" && stateIs > first + 1;
+                bool stateNegated = stateIs + 1 < toExclusive && words[stateIs + 1].Text == "not";
+                int stateAt = stateNegated ? stateIs + 2 : stateIs + 1;
+                string state = Join(words, stateAt, toExclusive);
+                if (!skip && (state == "under construction" || state == "idle" || state == "producing"))
+                {
+                    node.Kind = state == "under construction" ? ConditionKind.UnderConstruction
+                        : state == "producing" ? ConditionKind.ProductionProducing
+                        : ConditionKind.ProductionIdle;
+                    node.Negated = stateNegated;
+                    node.Subject = words[first].Text == "me" || words[first].Text == "my"
+                        ? "me"
+                        : Join(words, first, stateIs);
+                    return node;
+                }
+            }
+        }
+
+        // `me has build queue` / `me has no build queue` — whether this building ever held a
+        // training queue (62c). Sits before the `me has tag` and generic `has` shapes.
+        if (toExclusive - first >= 4 && (words[first].Text == "me" || words[first].Text == "my") &&
+            words[first + 1].Text == "has")
+        {
+            bool queueNegated = words[first + 2].Text == "no";
+            int queueAt = queueNegated ? first + 3 : first + 2;
+            if (queueAt + 2 == toExclusive && words[queueAt].Text == "build" &&
+                words[queueAt + 1].Text == "queue")
+            {
+                node.Kind = ConditionKind.HasBuildQueue;
+                node.Negated = queueNegated;
+                node.Subject = "me";
                 return node;
             }
         }
@@ -1102,6 +1164,29 @@ public static class Conditions
                 bool room = production != null && context.Me != null &&
                             production.CanEnqueue(economy, context.Me);
                 return node.Negated ? !room : room;
+            }
+            case ConditionKind.UnderConstruction:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                ConstructionManager construction = context.Runtime != null ? context.Runtime.Construction : null;
+                bool answer = construction != null && construction.IsUnderConstruction(subject);
+                return node.Negated ? !answer : answer;
+            }
+            case ConditionKind.ProductionIdle:
+            case ConditionKind.ProductionProducing:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                ProductionManager production = context.Runtime != null ? context.Runtime.Production : null;
+                bool idle = production != null && production.IsIdle(subject);
+                bool answer = node.Kind == ConditionKind.ProductionIdle ? idle : production != null && !idle;
+                return node.Negated ? !answer : answer;
+            }
+            case ConditionKind.HasBuildQueue:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                ProductionManager production = context.Runtime != null ? context.Runtime.Production : null;
+                bool answer = production != null && production.HasQueue(subject);
+                return node.Negated ? !answer : answer;
             }
             case ConditionKind.IsHidden:
             case ConditionKind.IsVisibleToEnemy:
