@@ -1,0 +1,292 @@
+using System;
+using System.Collections.Generic;
+using Game;
+using Misty;
+
+/// <summary>
+/// Player slots, damage attribution and the player bindings (section 63 step 1): `PlayerState`, the
+/// per-slot score and kill versions, who hit what (38a), and the `player <n> <action>` key
+/// bindings. Moved unchanged from EventRuntime.cs, so the runtime core is shorter.
+/// </summary>
+public partial class EventRuntime
+{
+    private static readonly Dictionary<string, string> keyBindings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    private static bool capturing;
+    private static string captureTarget = "";
+    private static int bindingsVersion;
+
+    private sealed class PlayerState
+    {
+        public int Id;
+        public bool Joined;
+        public bool Dead;
+        public int Score;
+        public int JoinVersion;
+        public int DeathVersion;
+        public int KillVersion;
+        public GameObject Actor;
+    }
+
+    private static readonly Dictionary<int, PlayerState> players = new Dictionary<int, PlayerState>();
+    /// <summary>Flax's per-player poll state, so a score change is an edge (13.7g).</summary>
+    private static readonly Dictionary<int, PlayerWatch> playerWatches = new Dictionary<int, PlayerWatch>();
+    private static int allPlayersDeadVersion;
+
+    /// <summary>
+    /// Who last hit each actor (38a): a `"damage"` (or `"hurt"`) message records its sender, so a
+    /// player death can be credited to the other player. A projectile carries `my shooter`, which
+    /// names the real attacker instead of the bullet clone.
+    /// </summary>
+    private static readonly Dictionary<object, object> lastAttacker = new Dictionary<object, object>();
+
+    private static PlayerState Player(int id)
+    {
+        PlayerState ps;
+        if (!players.TryGetValue(id, out ps))
+        {
+            ps = new PlayerState { Id = id };
+            players[id] = ps;
+        }
+        return ps;
+    }
+
+    /// <summary>Read by `all players dead` (62c) as well as by the two places that raise the edge,
+    /// so the condition and the trigger answer from one rule: a slot counts only after it joined,
+    /// and no slot joined is not "all dead".</summary>
+    internal static bool AllJoinedPlayersDead()
+    {
+        bool any = false;
+        foreach (var ps in players.Values)
+        {
+            if (!ps.Joined)
+                continue;
+            any = true;
+            if (!ps.Dead)
+                return false;
+        }
+        return any;
+    }
+
+    /// <summary>
+    /// True when a `set`/`add` names the acting unit's own health-family stat, which has to go
+    /// through <see cref="HealthManager"/> instead of a plain write (Task 18 Part G). `my Health`
+    /// and the bare `Health` both mean the unit's own, as the registry documents; `other's Health`
+    /// stays a plain write on the other actor.
+    /// </summary>
+    private static bool IsOwnHealthWrite(VariableValue variable)
+    {
+        variable = EventContext.Normalize(variable);
+        if (variable == null || string.IsNullOrEmpty(variable.Name))
+            return false;
+        if (!string.IsNullOrEmpty(variable.Owner) && variable.Owner != "my" && variable.Owner != "me")
+            return false;
+        return HealthManager.IsStat(variable.Name);
+    }
+
+    public static GameObject PlayerActor(int id)
+    {
+        PlayerState ps;
+        return players.TryGetValue(id, out ps) ? ps.Actor : null;
+    }
+
+    /// <summary>
+    /// Gives each player slot its body (13.7g): the live sheet whose actor is named
+    /// <c>Player&lt;n&gt;</c> is that player, which is Flax's <c>FindPlayer</c> rule. Without this
+    /// `player 2 is near me`, `send message … to player 2` and `spawn Gib at player 2` had no actor
+    /// to resolve and quietly fell back to a broadcast. A slot whose actor left the scene is
+    /// cleared, so a dead player stops answering.
+    /// </summary>
+    private void BindPlayerActors()
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
+            string name = World.NameOf(sheet.Actor);
+            for (int number = 1; number <= Players.MaxPlayers; number++)
+            {
+                if (string.Equals(name, Players.ActorName(number), StringComparison.OrdinalIgnoreCase))
+                    Player(number).Actor = sheet.Actor;
+            }
+        }
+        for (int number = 1; number <= Players.MaxPlayers; number++)
+        {
+            PlayerState ps = Player(number);
+            if (ps.Actor != null && !Alive(SheetForActor(ps.Actor)))
+                ps.Actor = null;
+        }
+    }
+
+    /// <summary>
+    /// One tick of the player slots (Flax's <c>TickPlayers</c>): bind the bodies, then read
+    /// <c>Player&lt;n&gt; Score</c> and hand a moved counter to the runtime's own score, which is
+    /// what the polled <c>when player &lt;n&gt; score changes</c> compares against. A sheet that
+    /// writes the global directly therefore raises the edge, not only the kills action.
+    /// </summary>
+    private void TickPlayers()
+    {
+        // A player who died since the last tick is credited to the last actor that hit them
+        // (38a), before BindPlayerActors clears the slot's body.
+        for (int number = 1; number <= Players.MaxPlayers; number++)
+        {
+            PlayerState ps = Player(number);
+            if (ps.Actor == null || ps.Dead)
+                continue;
+            PlayerWatch watch;
+            if (!playerWatches.TryGetValue(number, out watch) || !watch.Initialized || !watch.Alive)
+                continue;
+            if (Alive(SheetForActor(ps.Actor)))
+                continue;
+            ps.Dead = true;
+            ps.DeathVersion++;
+            CreditKillFor(number);
+            if (AllJoinedPlayersDead())
+                allPlayersDeadVersion++;
+        }
+
+        BindPlayerActors();
+        EventVariables controller = sheetsControllerVariables;
+        for (int number = 1; number <= Players.MaxPlayers; number++)
+        {
+            PlayerState ps = Player(number);
+            if (!playerWatches.TryGetValue(number, out PlayerWatch watch))
+            {
+                watch = new PlayerWatch();
+                playerWatches[number] = watch;
+            }
+            double score = Players.Read(controller, number, "Score");
+            bool first = !watch.ScoreKnown;
+            bool changed = Players.ScoreChanged(watch, score);
+            if (first || changed)
+                ps.Score = (int)score;
+            watch.Alive = ps.Actor != null && !ps.Dead;
+            watch.Initialized = true;
+        }
+    }
+
+    /// <summary>The player slot an actor stands for (`Player1` / `player 1`), or 0.</summary>
+    internal int PlayerNumberOf(object actor)
+    {
+        GameObject go = actor as GameObject;
+        if (go == null)
+            return 0;
+        return Players.TryReadNumber(go.name, out int number) ? number : 0;
+    }
+
+    /// <summary>How many kills a player slot has been credited — the version
+    /// `when player &lt;n&gt; kills player &lt;m&gt;` polls.</summary>
+    public int PlayerKillVersion(int id)
+    {
+        return Player(id).KillVersion;
+    }
+
+    /// <summary>Who last hit this actor, or null. Read-only, for tests.</summary>
+    public object AttackerOf(object victim)
+    {
+        if (victim == null)
+            return null;
+        object attacker;
+        return lastAttacker.TryGetValue(victim, out attacker) ? attacker : null;
+    }
+
+    /// <summary>
+    /// Turns the sender of a damage message into the actor to credit: a projectile carries
+    /// `my shooter` (stamped by `spawn`), so a bullet from Player1 credits Player1 instead of the
+    /// bullet clone. Anything else is its own attacker.
+    /// </summary>
+    internal object ResolveAttacker(object sender)
+    {
+        if (sender == null)
+            return null;
+        if (Variables.HasLocal(sender, "shooter"))
+        {
+            string name = Variables.GetLocal(sender, "shooter").AsText();
+            if (name.Length > 0)
+            {
+                GameObject shooter = World.FindActor(name) as GameObject;
+                if (shooter != null)
+                    return shooter;
+            }
+        }
+        return sender;
+    }
+
+    /// <summary>Remembers who hit what, so a player death can be credited to the other player.</summary>
+    internal void NoteDamage(object target, object sender)
+    {
+        if (target == null || sender == null)
+            return;
+        lastAttacker[target] = ResolveAttacker(sender);
+    }
+
+    internal static bool IsDamageMessage(string message)
+    {
+        return string.Equals(message, "damage", System.StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(message, "hurt", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Credits one kill to a player slot: one to `Player&lt;n&gt; Kills`, one to its score and one
+    /// to the version `when player &lt;n&gt; kills player &lt;m&gt;` polls. Returns the new kill count.
+    /// </summary>
+    internal int CreditKill(int killerId)
+    {
+        PlayerState killer = Player(killerId);
+        killer.KillVersion++;
+        killer.Score++;
+        Players.Write(Variables, killerId, "Score", killer.Score);
+        int kills = (int)Players.Read(Variables, killerId, "Kills") + 1;
+        Players.Write(Variables, killerId, "Kills", kills);
+        return kills;
+    }
+
+    /// <summary>Credits the slot's death to whoever hit it last, unless it hit itself or nothing
+    /// was recorded.</summary>
+    private void CreditKillFor(int victimId)
+    {
+        object victim = Player(victimId).Actor;
+        if (victim == null)
+            return;
+        object attacker;
+        if (!lastAttacker.TryGetValue(victim, out attacker))
+            return;
+        lastAttacker.Remove(victim);
+        int killer = PlayerNumberOf(attacker);
+        if (killer == 0 || killer == victimId)
+            return;
+        CreditKill(killer);
+    }
+
+    public static bool PlayerNear(int id, Vector3 listener, float dist)
+    {
+        GameObject actor = PlayerActor(id);
+        return actor != null && (actor.transform.position - listener).magnitude <= dist;
+    }
+
+    public static bool Capturing { get { return capturing; } }
+    public static int BindingsVersion { get { return bindingsVersion; } }
+    public static string BindingFor(string target) { return keyBindings.TryGetValue(target ?? "", out string k) ? k : ""; }
+
+    public static bool PlayerActionDown(int player, string action)
+    {
+        KeyCode code;
+        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code))
+            return Input.GetKeyDown(code);
+        return false;
+    }
+
+    public static bool PlayerActionHeld(int player, string action)
+    {
+        KeyCode code;
+        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code))
+            return Input.GetKey(code);
+        return false;
+    }
+
+    private static string NormalizeBinding(string s)
+    {
+        return (s ?? "").Trim().ToLowerInvariant();
+    }
+
+}

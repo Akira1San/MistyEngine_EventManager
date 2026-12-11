@@ -2434,6 +2434,54 @@ Already covered elsewhere, no new work filed here: `set portrait of` writes the 
 
 **Acceptance for this task:** every unchecked box above is either implemented (with harness checks + `SheetSweep` clean + a `*Test.events` sheet where the section names one) or explicitly closed as engine-blocked with the registry row saying so; no word in `WordRegistry.cs` promises behaviour no code has.
 
+### 63 — Maintenance: split `EventRuntime.cs`
+
+**Status: in progress.** Reviewed 2026-12-11. **Step 1 done 2026-12-11:** player members moved to `EventRuntime.Players.cs` (292 lines, body byte-identical), harness 836 `ALL OK`, sweep clean.
+
+`My project/Assets/EventManager/EventRuntime.cs` is **7,716 lines and 335 members**. Nineteen partial files already hold the newer systems (`Orders`, `Production`, `Combat`, `Camera`, `Save`, `Selection`, `Minimap`, …), so the pattern exists — the main file is the older core that kept growing. A member is hard to find, and a change is hard to review.
+
+**Goal:** move code, do not change it. Same class (`public partial class EventRuntime`), same names, comments and access. Each step is a pure cut-and-paste into a new `EventRuntime.<Name>.cs`, one step per round, with a local commit. Any real fix found on the way is a separate commit.
+
+**Checks after every step:** `dotnet run --project Tools/EventHarness` → **836 `ALL OK`**; `dotnet run --project Tools/SheetSweep` → 90 sheets, 0 unreadable; both exit 0. The harness compiles `Assets/**/*.cs`, so no csproj change. Unity writes the `.meta` file on import.
+
+**Planned files** (line numbers are today's; they move as steps land). The ranges are inclusive and disjoint: every member goes to one file, and the doc comment above a member moves with it.
+
+| File | Moves | Now |
+|---|---|---|
+| `EventRuntime.Players.cs` | player bindings (`keyBindings`, `capturing`, `captureTarget`, `bindingsVersion`), player slots (`PlayerState`, `players`, `playerWatches`, `AllJoinedPlayersDead`, `Player`, `PlayerActor`, `BindPlayerActors`, `TickPlayers`, `PlayerNumberOf`, `PlayerKillVersion`), damage attribution (`AttackerOf`…`CreditKillFor`), `PlayerNear`, binding words | 557–836 |
+| `EventRuntime.Body.cs` | push physics, crouch/pace, stamina, climb, grab, warp, nearest/face/wall, wander/still, air/jump/land constants and verbs | 1301–1838, 1901–2039 |
+| `EventRuntime.Audio.cs` | heard-sound memory (`RecordSound`, `Heard`, `HeardNew`), `UpdateAudio`, `EmitShotSound` | 500–556, 1875–1899, 6802–6819 |
+| `EventRuntime.Actors.cs` | spawned roots, `SheetForActor`, `ResolveThing`, `NameIs`, `ResolveActor`, `FindLight`, particle reads | 393–430, 6880–7034 |
+| `EventRuntime.TriggerPoll.cs` | `WireSlotButtons`/`WireRowButtons`/`WireButtonTriggers`/`BroadcastButtonClick`, `PollTriggers`, pick and UI-trigger helpers, arrival, resource changes, `PollWatch`, `BecomesFires`, `keysDown`, `PollKeyEdges`, `EnqueueKey` | 1069–1208, 2040–2553, 2690–2882, 3248–3308 |
+| `EventRuntime.Matching.cs` | `Matches`, building-edge match, `ExtraConditionsPass`, `SendMessage`, `TryResolveMessageTarget` | 2883–3246 |
+| `EventRuntime.Statements.cs` | `RunEvent`, `RunBody`, `RunStatement` | 3309–4011 |
+| `EventRuntime.Execute.cs` | `Execute` | 4012–5416 |
+| `EventRuntime.Items.cs` | cursor, inventory, bag add/take/room, equip, vendor, buy/sell, `TickCursorArt` | 5417–6157, 7340–7364 |
+| `EventRuntime.Ui.cs` | UI reads (`FindInputField`…`PollSliderValue`), dialogue choice (`ShowChoice`/`PickChoice`/`ClearDialogue`), combine/use, `SetTextOfActor`, `SetText`/`SetButtonEnabled`/`SetGroupVisible`/`SetSlider`/`SetProgress`/`SetControlColor`, type-on text (`RunTypeText`/`TickTyping`), `PollChoiceKeys` | 2555–2688, 6158–6387, 7035–7338 |
+| `EventRuntime.Lists.cs` | list and grid painting, icon pools, row/slot lookups | 6388–6673 |
+| `EventRuntime.Spawn.cs` | `SpawnAction`, item/bullet stamps, clone variables, `ExecuteSetWeapon`, `ExecuteReload`, `ResolveWeaponName` | 6674–6801, 6820–6879 |
+| `EventRuntime.Anim.cs` | animation ticks, anim marker polls, `FindPlay`, `TickPlatforms`, `Ease` | 7428–7646 |
+| `EventRuntime.Camera.cs` (exists) | `TickCamera`, `MoveRelative` | 7366–7426 |
+
+`EventRuntime.cs` keeps the rest: state fields, constructor, `Add`/`Remove`/`Tick`, `RaisePush*`, `Normalize`/`Read*`/`Write`/`Resolve`, `EnsureBuilt`, `Alive`, `SwapSheetProgram`, `WarnUnknownTrigger`, `ResumeWaits`, mirror writes, `DrainPushes`, the warning sets, and the shared static helpers at the end (`TryParseColor`…`ApplyOp`, 7648–7716).
+
+**Rules for the moves:**
+- `Execute` (1,405 lines) moves first as one file. A later step may split its switch into per-family helpers (movement, orders, items, dialogue, camera, stats) — that changes code, so it is its own task with its own checks.
+- Do not rename or merge the partial files that already exist. Do not touch `Triggers.cs` / `TriggerTypes.cs` (the classifier is separate from polling).
+- A private field moves with its methods only when one or two files use it; a field used by 3+ files stays in `EventRuntime.cs`. The same rule for the shared warning sets and caches.
+- `using` lines go to the file that needs them; remove the ones the core no longer uses in the last step.
+
+**Steps:**
+1. `Players` (smallest, about 280 lines) — proves the move and the checks.
+2. `Audio`, `Actors`, `Spawn`.
+3. `Body`, `TriggerPoll`, `Matching`.
+4. `Statements`, `Execute`.
+5. `Items`, `Lists`, `Ui`.
+6. `Anim`, and `TickCamera`/`MoveRelative` into the existing `EventRuntime.Camera.cs`.
+7. Final pass: unused `using` lines, every file under ~1,200 lines, harness and sweep still pass.
+
+**Acceptance:** the 13 new files plus the added camera members hold everything listed, moved unchanged; `EventRuntime.cs` is under ~1,500 lines; the harness reports `ALL OK` at the same check count; `SheetSweep` is clean; no port bullet and no registry row changes; `git log` shows one move per commit, with no behaviour change.
+
 ## Open notes
 
 - **Porting fidelity (read the source first):** these are ports of the Flax EventManager. Before implementing a verb/trigger/condition, read the original source under `C:\Users\plame\Documents\akira\New\EventManager\EventManager\Source\Game\` (esp. `Runtime\*.cs` and `Bridge\FlaxActions\*.cs`) **and** the originating task doc so the semantics match the original, not a guess:
