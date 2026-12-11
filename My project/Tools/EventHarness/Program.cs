@@ -2957,6 +2957,143 @@ public static class Program
             }
         }
 
+        // ---- 38a: typed damage, crit/pierce/leech, aim and the health-low trigger ----
+        {
+            var dmgVars = new EventVariables();
+            var dmgAttacker = new object();
+            var dmgVictim = new object();
+            dmgVars.SetLocal(dmgVictim, "MaxHealth", ValueBox.OfNumber(100));
+            dmgVars.SetLocal(dmgVictim, "Health", ValueBox.OfNumber(100));
+            Check("untyped damage meets no resistance", DamageTypes.ResistOf(dmgVars, dmgVictim, "") == 0);
+            Check("untyped damage is not reduced", DamageTypes.Mitigate(dmgVars, dmgVictim, 30, "") == 30);
+
+            dmgVars.SetLocal(dmgVictim, "FireResist", ValueBox.OfNumber(50));
+            Check("fire resist halves the hit", DamageTypes.Mitigate(dmgVars, dmgVictim, 30, "fire") == 15);
+            dmgVars.SetLocal(dmgVictim, "AllResist", ValueBox.OfNumber(25));
+            Check("AllResist adds to the type's own", DamageTypes.ResistOf(dmgVars, dmgVictim, "fire") == 75);
+            dmgVars.SetLocal(dmgVictim, "FireResist", ValueBox.OfNumber(999));
+            Check("a resistance clamps at 100", DamageTypes.ResistOf(dmgVars, dmgVictim, "fire") == 100);
+            Check("a full resistance deals nothing", DamageTypes.Mitigate(dmgVars, dmgVictim, 30, "fire", 0) == 0);
+            dmgVars.SetLocal(dmgVictim, "FireResist", ValueBox.OfNumber(50));
+            Check("pierce shaves the type's own resist",
+                DamageTypes.ResistOf(dmgVars, dmgVictim, "fire", 20) == 55);
+
+            DamageResult typed = DamageTypes.Apply(dmgVars, dmgVictim, 20, "fire");
+            Check("a typed hit spends shield and health", typed.HealthLost == 5 && typed.Died == false);
+
+            var critVars = new EventVariables();
+            var critAttacker = new object();
+            var critVictim = new object();
+            critVars.SetLocal(critVictim, "Health", ValueBox.OfNumber(100));
+            critVars.SetLocal(critAttacker, "CritChance", ValueBox.OfNumber(50));
+            CombatHit crit = Combat.Apply(critVars, critAttacker, critVictim, 10, "", 0.25);
+            Check("a crit multiplies the hit", crit.Critical && crit.Amount == 20);
+            CombatHit plainHit = Combat.Apply(critVars, critAttacker, critVictim, 10, "", 0.75);
+            Check("a roll over the chance does not crit", !plainHit.Critical && plainHit.Amount == 10);
+            critVars.SetLocal(critAttacker, "CritMultiplier", ValueBox.OfNumber(3));
+            Check("the attacker's own multiplier wins",
+                Combat.Apply(critVars, critAttacker, critVictim, 10, "", 0.1).Amount == 30);
+
+            var leechVars = new EventVariables();
+            var leechAttacker = new object();
+            var leechVictim = new object();
+            leechVars.SetLocal(leechAttacker, "Health", ValueBox.OfNumber(10));
+            leechVars.SetLocal(leechAttacker, "MaxHealth", ValueBox.OfNumber(100));
+            leechVars.SetLocal(leechAttacker, "LifeLeech", ValueBox.OfNumber(50));
+            leechVars.SetLocal(leechVictim, "Health", ValueBox.OfNumber(100));
+            CombatHit leeched = Combat.Apply(leechVars, leechAttacker, leechVictim, 10, "", 1);
+            Check("life leech heals half of the health taken", leeched.Result.HealthLost == 10 && leeched.Leached == 5);
+            Check("leech health is on the attacker", HealthManager.Read(leechVars, leechAttacker, "Health") == 15);
+
+            var selfVars = new EventVariables();
+            var selfActor = new object();
+            selfVars.SetLocal(selfActor, "Health", ValueBox.OfNumber(100));
+            selfVars.SetLocal(selfActor, "CritChance", ValueBox.OfNumber(100));
+            selfVars.SetLocal(selfActor, "LifeLeech", ValueBox.OfNumber(100));
+            CombatHit selfHit = Combat.Apply(selfVars, selfActor, selfActor, 10, "", 0);
+            Check("a hit on itself never crits or leeches",
+                !selfHit.Critical && selfHit.Leached == 0 && selfHit.Result.HealthLost == 10);
+
+            var aimMgr = new TargetingManager();
+            var aimCaster = new object();
+            var aimUnit = new object();
+            TargetingSession aimSession = aimMgr.Begin(aimCaster, "psi storm",
+                TargetAccepts.Point | TargetAccepts.Unit, 0, 0, 0, 0);
+            Check("a new aim takes a point and a unit", aimSession.AcceptsPoint && aimSession.AcceptsUnits);
+            Check("a ground pick records the point",
+                aimMgr.TryPick(aimCaster, 3, 4) != null && aimSession.HasPick &&
+                !aimSession.PickIsUnit && aimSession.PickX == 3 && aimSession.PickZ == 4);
+            Check("a landed pick stops aiming but keeps its result",
+                !aimMgr.IsAiming && !aimMgr.IsAimingFor(aimCaster) && aimSession.HasPick);
+
+            aimMgr.Begin(aimCaster, "attack", TargetAccepts.Unit, 2, 0, 0, 0);
+            Check("a pick out of reach is refused", aimMgr.TryPick(aimCaster, aimUnit, 3, 4) == null);
+            Check("a pick in reach lands", aimMgr.TryPick(aimCaster, aimUnit, 1, 1) != null &&
+                aimMgr.SessionOf(aimCaster).PickIsUnit);
+
+            aimMgr.Begin(aimCaster, "heal", TargetAccepts.Me, 0, 0, 0, 0);
+            Check("an aim at me refuses another unit", aimMgr.TryPick(aimCaster, aimUnit, 0, 0) == null);
+            Check("an aim at me takes the caster", aimMgr.TryPick(aimCaster, aimCaster, 0, 0) != null);
+
+            aimMgr.Begin(aimCaster, "storm", TargetAccepts.Point, 0, 0, 0, 0,
+                delegate(object candidate) { return false; });
+            Check("the runtime's unit rule can refuse a pick",
+                aimMgr.TryPick(aimCaster, aimUnit, 0, 0) == null);
+            Check("cancel aim drops the session", aimMgr.Cancel(aimCaster) && aimMgr.Current == null);
+
+            aimMgr.Begin(aimCaster, "storm", TargetAccepts.Any, 0, 2, 0, 0);
+            Check("a tick keeps a fresh aim armed", aimMgr.Tick(1).Count == 0 && aimMgr.IsAiming);
+            Check("the timeout drops the aim", aimMgr.Tick(1.5).Count == 1 && aimMgr.Current == null);
+
+            ActionSpec damageSpec = Actions.Parse(Raw("damage other by 20 fire"));
+            Check("damage parses one typed hit",
+                damageSpec.Verb == ActionVerb.Damage && damageSpec.Thing == "other" &&
+                damageSpec.Number == 20 && damageSpec.HasType && damageSpec.Type == "fire");
+            ActionSpec damageVar = Actions.Parse(Raw("damage Enemy by my DamageTaken"));
+            Check("damage reads a variable amount",
+                damageVar.Verb == ActionVerb.Damage && damageVar.AmountNode != null && !damageVar.HasNumber);
+            ActionSpec areaSpec = Actions.Parse(Raw("damage area around my aim target by 30 fire for radius 2"));
+            Check("damage area parses its type and radius",
+                areaSpec.Verb == ActionVerb.DamageArea && areaSpec.Thing == "my aim target" &&
+                areaSpec.Number == 30 && areaSpec.Type == "fire" && areaSpec.HasRadius && areaSpec.Radius == 2);
+            ActionSpec areaDefault = Actions.Parse(Raw("damage area around Mouse by 5"));
+            Check("damage area without a radius keeps the default",
+                areaDefault.Verb == ActionVerb.DamageArea && !areaDefault.HasRadius &&
+                EventRuntime.DefaultDamageAreaRadius == 1.5);
+            Check("cancel aim parses", Actions.Parse(Raw("cancel aim")).Verb == ActionVerb.CancelAim);
+            ActionSpec aimSpec = Actions.Parse(Raw("aim \"psi storm\""));
+            Check("aim parses the ability",
+                aimSpec.Verb == ActionVerb.Aim && aimSpec.Ability == "psi storm");
+            ActionSpec aimedMe = Actions.Parse(Raw("aim \"heal\" at me for 6 seconds"));
+            Check("aim at me and its timeout",
+                aimedMe.Verb == ActionVerb.Aim && aimedMe.Accepts == TargetAccepts.Me && aimedMe.Duration == 6);
+            Check("aim without a name is unknown", Actions.Parse(Raw("aim me")).Verb == ActionVerb.Unknown);
+
+            Check("when my aim picks a target classifies",
+                TriggerClassifier.Classify(Triggers("my aim picks a target")).Kind == TriggerKind.AimPicked);
+            Check("when aim picks a target classifies",
+                TriggerClassifier.Classify(Triggers("aim picks a target")).Kind == TriggerKind.AimPicked);
+            TriggerDescriptor lowTrigger = TriggerClassifier.Classify(Triggers("my Health is lower than 30"));
+            Check("when my Health is lower than 30 is a health edge",
+                lowTrigger.Kind == TriggerKind.HealthLow && lowTrigger.WatchName == "Health" &&
+                lowTrigger.Threshold == 30);
+            Check("the health edge reads any health stat",
+                TriggerClassifier.Classify(Triggers("my Shield is lower than 5")).WatchName == "Shield");
+            Check("a watched variable is still a variable",
+                TriggerClassifier.Classify(Triggers("my Gold is lower than 5")).Kind != TriggerKind.HealthLow);
+
+            Check("my aim is a unit parses",
+                Conditions.Parse(Cond("my aim is a unit")).Kind == ConditionKind.AimIsUnit);
+            Check("my aim is not a unit negates",
+                Conditions.Parse(Cond("my aim is not a unit")).Negated);
+            Check("my aim is 3 is not the unit test",
+                Conditions.Parse(Cond("my aim is 3")).Kind != ConditionKind.AimIsUnit);
+
+            var aimRuntime = new EventRuntime(new NullEventWorld());
+            Check("a runtime with no pick has no aim session",
+                aimRuntime.AimSessionOf(new object()) == null && !aimRuntime.AimAtePointer);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

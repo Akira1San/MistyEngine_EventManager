@@ -234,6 +234,23 @@ public class EventContext
                 return ValueBox.OfNumber(left);
             }
         }
+        // `my aim x` / `my aim z` / `my aim target` — the target-pick result (38a), read from the
+        // most recent pick. `my aim target` is the picked unit's name and empty for a ground pick.
+        if (name == "aim x" || name == "aim z" || name == "aim target" || name == "aim")
+        {
+            TargetingSession session = Runtime != null ? Runtime.AimSessionOf(Me) : null;
+            if (session == null || !session.HasPick)
+                return ValueBox.OfText("");
+            if (name == "aim x")
+                return ValueBox.OfNumber(session.PickX);
+            if (name == "aim z")
+                return ValueBox.OfNumber(session.PickZ);
+            if (name == "aim target")
+                return ValueBox.OfText(session.PickActor != null && Runtime != null
+                    ? Runtime.World.NameOf(session.PickActor)
+                    : "");
+            return ValueBox.OfNumber(session.PickIsUnit ? 1 : 0);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 
@@ -727,6 +744,8 @@ public partial class EventRuntime
         {
             buffs.Clear(sheet.Actor);
             skillEffects.Forget(sheet.Actor);
+            // A destroyed caster must not stay in target-pick mode (38a).
+            targeting.Forget(sheet.Actor);
         }
         // A destroyed wearer takes its applied affix records with it (its own variables are
         // gone); a destroyed item actor forgets its roll and hands back any worn stats.
@@ -811,6 +830,9 @@ public partial class EventRuntime
         // drained, so a control group recall reaches `when selection changes` this same tick. The
         // minimap's click (61c) runs first, so a click on the panel never reaches them.
         TickMinimapInput();
+        // Target-pick mode (38a) reads the same click after the minimap, so a click that resolves
+        // an aim is used up before the selection layer can act on it.
+        TickAim(delta);
         TickSelection(delta);
 
         TickCamera(delta);
@@ -2029,6 +2051,9 @@ public partial class EventRuntime
                         firedOther = touched;
                     break;
                 }
+                case TriggerKind.HealthLow:
+                    fired = PollHealthLow(sheet, i, trigger);
+                    break;
                 case TriggerKind.PathBlocked:
                     fired = World.PathBlocked(context.Me);
                     break;
@@ -2577,6 +2602,10 @@ public partial class EventRuntime
             }
             case TriggerKind.SelectionChanged:
                 break;
+            case TriggerKind.AimPicked:
+                // `when my aim picks a target` names no ability, so any pick matches; the ability
+                // rides in `name` for a sheet that wants to branch on it.
+                break;
             case TriggerKind.ControlGroupPressed:
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
@@ -2867,6 +2896,13 @@ public partial class EventRuntime
                 bool twoD = bag != null && !string.IsNullOrEmpty(signal.Grid) &&
                             string.Equals(signal.Grid, InventoryBlockName(sheet.Variables),
                                 StringComparison.OrdinalIgnoreCase);
+                // The bag-click reads (`my ClickedBase` and friends) belong to bag-owned
+                // grids only: the 2-D block, or the flat `BagGrid` list. A click on any
+                // other grid — the demo's CombineGrid staging cells — still fires its
+                // triggers, but must never overwrite the bag selection: it used to stomp
+                // ClickedBase with flat slot N's text, so AddButton staged the wrong item.
+                bool flatBag = bag != null && !twoD && !string.IsNullOrEmpty(signal.Grid) &&
+                               string.Equals(signal.Grid, "BagGrid", StringComparison.OrdinalIgnoreCase);
                 if (twoD)
                 {
                     GridItem item = bag.GridModel != null ? bag.GridModel.ItemAt(signal.Slot - 1) : null;
@@ -2875,14 +2911,17 @@ public partial class EventRuntime
                         : "";
                     clickedBase = item != null ? item.Name : "";
                 }
-                else
+                else if (flatBag)
                 {
-                    clicked = bag != null ? bag.SlotText(signal.Slot) : "";
+                    clicked = bag.SlotText(signal.Slot);
                     clickedBase = StripStackSuffix(clicked);
                 }
-                sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
-                sheet.Variables.SetLocal(sheet.Actor, "ClickedBase", ValueBox.OfText(clickedBase));
-                sheet.Variables.SetLocal(sheet.Actor, "ClickedSlotIndex", ValueBox.OfNumber(signal.Slot));
+                if (twoD || flatBag)
+                {
+                    sheet.Variables.SetLocal(sheet.Actor, "ClickedSlot", ValueBox.OfText(clicked));
+                    sheet.Variables.SetLocal(sheet.Actor, "ClickedBase", ValueBox.OfText(clickedBase));
+                    sheet.Variables.SetLocal(sheet.Actor, "ClickedSlotIndex", ValueBox.OfNumber(signal.Slot));
+                }
             }
             else if (signal.Kind == TriggerKind.RowClicked)
             {
@@ -4813,6 +4852,18 @@ public partial class EventRuntime
                 }
                 break;
             }
+            case ActionVerb.Damage:
+                ExecuteDamage(context, spec);
+                break;
+            case ActionVerb.DamageArea:
+                ExecuteDamageArea(context, spec);
+                break;
+            case ActionVerb.Aim:
+                ExecuteAim(context, spec);
+                break;
+            case ActionVerb.CancelAim:
+                ExecuteCancelAim(context);
+                break;
             case ActionVerb.Cast:
                 ExecuteCast(context, spec);
                 break;
@@ -5964,6 +6015,30 @@ public partial class EventRuntime
                     neededCovered[item.Name] = coveredCells;
                 }
                 coveredCells.Add(go);
+            }
+        }
+        // The demo combine panel's staging cells (`CombineGridSlot1/2`, holding the sheet's
+        // `CombineFirst`/`CombineSecond` names on the bag owner) join the same icon reconcile
+        // as bag anchors, so a staged item shows its picture beside its label. Absent cells or
+        // empty vars are skipped; a missing template keeps the text-only look.
+        if (owner != null)
+        {
+            for (int i = 1; i <= 2; i++)
+            {
+                string varName = i == 1 ? "CombineFirst" : "CombineSecond";
+                string staged = Variables.HasLocal(owner, varName)
+                    ? Variables.GetLocal(owner, varName).AsText() : "";
+                if (string.IsNullOrEmpty(staged))
+                    continue;
+                GameObject cell = FindSlotActor("CombineGrid", i);
+                if (cell == null)
+                    continue;
+                if (!needed.TryGetValue(staged, out List<GameObject> stagedCells))
+                {
+                    stagedCells = new List<GameObject>();
+                    needed[staged] = stagedCells;
+                }
+                stagedCells.Add(cell);
             }
         }
         ReconcileIcons(needed, neededCovered);

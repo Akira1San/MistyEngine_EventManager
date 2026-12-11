@@ -130,6 +130,33 @@ public static class TriggerClassifier
                 return new TriggerDescriptor { Kind = TriggerKind.ControlGroupHeld, RequireName = trigger[2].Text };
         }
 
+        // `when my aim picks a target` / `when aim picks a target` (38a) — the click that
+        // resolved `aim`. Checked before the generic `<var> ...` shapes so `aim` is never read as a
+        // variable that nothing writes.
+        int picksIndex = IndexOf(words, "picks");
+        if (picksIndex >= 1 && Is(words, picksIndex - 1, "aim") && picksIndex + 2 < baseEnd &&
+            Is(words, picksIndex + 1, "a") && Is(words, picksIndex + 2, "target"))
+            return new TriggerDescriptor { Kind = TriggerKind.AimPicked };
+
+        // `when my Health is lower than <n>` / `when <thing> Health is lower than <n>` (38a) — a
+        // polled downward edge on a per-unit health stat, before the generic comparison shapes so
+        // the stat is never watched as a global.
+        int lowerIndex = IndexOf(words, "lower");
+        if (lowerIndex >= 2 && Is(words, lowerIndex - 1, "is") && lowerIndex + 2 < baseEnd &&
+            Is(words, lowerIndex + 1, "than") && trigger[lowerIndex + 2].Type == TokenType.Number)
+        {
+            int subjectFrom = Is(words, 0, "my") ? 1 : 0;
+            string subject = Join(words, subjectFrom, lowerIndex - 1);
+            if (HealthManager.TryStat(subject, out string healthStat))
+                return new TriggerDescriptor
+                {
+                    Kind = TriggerKind.HealthLow,
+                    WatchOwner = "my",
+                    WatchName = healthStat,
+                    Threshold = trigger[lowerIndex + 2].Number,
+                };
+        }
+
         // `when me is selected` / `when Marine 2 is selected` and the deselected pair. `me`/`my`
         // mean this sheet's own actor, anything else names an actor.
         if (baseEnd == 3 && Is(words, 1, "is") && (Is(words, 2, "selected") || Is(words, 2, "deselected")))

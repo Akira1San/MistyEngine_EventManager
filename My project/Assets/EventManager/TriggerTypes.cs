@@ -175,6 +175,13 @@ public enum TriggerKind
     /// <summary>`when all objectives are completed` — the success gate: raised once when the last
     /// pending objective completes, and only when one was staged and none failed.</summary>
     AllObjectivesCompleted,
+    /// <summary>`when my aim picks a target` / `when aim picks a target` (38a) — a left click
+    /// resolved an `aim`; raised on the caster's own sheet, with the ability in `name` and the
+    /// picked actor in `other`. Appended last so no saved enum value moves.</summary>
+    AimPicked,
+    /// <summary>`when my Health is lower than &lt;n&gt;` (38a) — a polled downward edge on a per-unit
+    /// health stat. Appended last so no saved enum value moves.</summary>
+    HealthLow,
 }
 
 public class TriggerDescriptor

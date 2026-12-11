@@ -83,6 +83,9 @@ public enum ConditionKind
     SkillLearned,
     /// <summary>`my "&lt;skill&gt;" is maxed` — the node sits at its `MaxLevel` (39a).</summary>
     SkillMaxed,
+    /// <summary>`my aim is a unit` / `... is not a unit` (38a) — the last `aim` pick was a unit
+    /// rather than bare ground.</summary>
+    AimIsUnit,
 }
 
 public class ConditionNode
@@ -419,6 +422,24 @@ public static class Conditions
                 node.Kind = ConditionKind.CooldownReady;
                 node.Thing = words[first + 1].Text;
                 node.Negated = readyNegated;
+                return node;
+            }
+        }
+
+        // `my aim is a unit` / `my aim is not a unit` (38a) — the last pick was a unit rather than
+        // bare ground. Read before the generic `<var> is <value>` shape, so `aim` is never a
+        // variable.
+        if (toExclusive - first >= 4 && words[first].Text == "my" && words[first + 1].Text == "aim" &&
+            words[first + 2].Text == "is")
+        {
+            int aimAt = first + 3;
+            bool aimNegated = aimAt < toExclusive && words[aimAt].Text == "not";
+            if (aimNegated)
+                aimAt++;
+            if (aimAt + 2 == toExclusive && words[aimAt].Text == "a" && words[aimAt + 1].Text == "unit")
+            {
+                node.Kind = ConditionKind.AimIsUnit;
+                node.Negated = aimNegated;
                 return node;
             }
         }
@@ -935,6 +956,14 @@ public static class Conditions
                 bool maxed = context.Sheet != null &&
                              SkillTree.IsMaxed(context.Variables, context.Me, node.Thing);
                 return node.Negated ? !maxed : maxed;
+            }
+            case ConditionKind.AimIsUnit:
+            {
+                TargetingSession session = context.Runtime != null
+                    ? context.Runtime.AimSessionOf(context.Me)
+                    : null;
+                bool unit = session != null && session.HasPick && session.PickIsUnit;
+                return node.Negated ? !unit : unit;
             }
             case ConditionKind.CooldownReady:
             {

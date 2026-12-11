@@ -88,8 +88,9 @@ public partial class EventRuntime
     private void TickSelectionMouse()
     {
         // A click that landed on the minimap panel belongs to the map (61c): it pans the camera, and
-        // must not select the panel or clear the selection behind it.
-        if (minimapAtePointer)
+        // must not select the panel or clear the selection behind it. An aim (38a) uses up its own
+        // click the same way.
+        if (minimapAtePointer || aimAtePointer)
             return;
         Camera cam = Camera.main;
         if (cam == null)

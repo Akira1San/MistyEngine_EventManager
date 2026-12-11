@@ -169,6 +169,17 @@ public enum ActionVerb
     LoadGame,
     /// <summary>`delete save "&lt;slot&gt;"` — removes one slot file (40e).</summary>
     DeleteSave,
+    /// <summary>`damage &lt;target&gt; by &lt;n&gt; [&lt;type&gt;]` — one typed hit; the victim's
+    /// `&lt;Type&gt;Resist`, then armour, shield and health (38a).</summary>
+    Damage,
+    /// <summary>`damage area around &lt;spot&gt; by &lt;n&gt; [&lt;type&gt;] [for radius &lt;r&gt;]` —
+    /// the same typed hit on every actor in the radius (38a).</summary>
+    DamageArea,
+    /// <summary>`aim "&lt;ability&gt;" [at a point|a unit|me] [for &lt;n&gt; seconds]` — arms the
+    /// target-pick mode (38a).</summary>
+    Aim,
+    /// <summary>`cancel aim` — leaves target-pick mode without a pick (38a).</summary>
+    CancelAim,
 }
 
 public class ActionSpec
@@ -198,6 +209,20 @@ public class ActionSpec
     public string Rarity = "";
     /// <summary>`spawn … level 12` — the item level the roll is made at; 1 when unwritten.</summary>
     public double Level = 1;
+    /// <summary>`damage … by 20 fire` — the typed hit's element (`fire`, `cold`, `poison`, …).
+    /// Empty means an untyped hit, which no resistance meets (38a).</summary>
+    public string Type = "";
+    public bool HasType;
+    /// <summary>`damage area … for radius 2` — the blast radius in metres; the value may be a
+    /// literal or a `my` variable, which is why the node is kept beside the number.</summary>
+    public double Radius;
+    public bool HasRadius;
+    public ValueNode RadiusNode;
+    /// <summary>`aim "psi storm"` — the ability's name, carried on the pick.</summary>
+    public string Ability = "";
+    /// <summary>`aim "heal" at a point|a unit|me` — what a click may pick; the default is a point
+    /// or a unit, as Flax's session uses.</summary>
+    public TargetAccepts Accepts = TargetAccepts.Point | TargetAccepts.Unit;
     /// <summary>`goto … facing forward` — the body turns onto its walk heading (Flax
     /// <c>OngoingMove.FaceForward</c>).</summary>
     public bool Facing;
@@ -395,6 +420,33 @@ public static class Actions
         return 0;
     }
 
+    /// <summary>Reads the radius after `for radius` into <see cref="ActionSpec.RadiusNode"/>:
+    /// a literal is kept as written, and `my Reach` / a bare name is read when the line runs.</summary>
+    private static int ReadRadius(List<Token> words, int index, ActionSpec spec)
+    {
+        if (index >= words.Count)
+            return 0;
+        Token token = words[index];
+        if (token.Type == TokenType.Number)
+        {
+            spec.Radius = token.Number;
+            spec.HasRadius = true;
+            spec.RadiusNode = new NumberValue { Value = token.Number };
+            return 1;
+        }
+        if (string.Equals(token.Text, "my", StringComparison.OrdinalIgnoreCase) && index + 1 < words.Count)
+        {
+            spec.RadiusNode = new VariableValue { Owner = "my", Name = words[index + 1].Text };
+            return 2;
+        }
+        if (token.Type == TokenType.Word)
+        {
+            spec.RadiusNode = new VariableValue { Name = token.Text };
+            return 1;
+        }
+        return 0;
+    }
+
     /// <summary>The directions a word like `push` accepts, in the target's own frame (Flax's
     /// <c>IsDirection</c>).</summary>
     private static bool IsDirection(string text)
@@ -552,9 +604,14 @@ public static class Actions
 
             case "cancel":
             {
-                // `cancel training Marine [at Barracks]` / `cancel build [Barracks]` (13.7d). Flax's
-                // `cancel aim` and `cancel research` are not ported yet; they fall through unknown
-                // rather than silently doing nothing.
+                // `cancel training Marine [at Barracks]` / `cancel build [Barracks]` (13.7d) and
+                // `cancel aim` (38a).
+                if (IsWord(words, 1, "aim"))
+                {
+                    spec.Verb = ActionVerb.CancelAim;
+                    spec.Leftover = "";
+                    break;
+                }
                 if (IsWord(words, 1, "research") && words.Count >= 3 &&
                     (words[2].Type == TokenType.Str || words[2].Type == TokenType.Word))
                 {
@@ -701,6 +758,130 @@ public static class Actions
                     spec.Thing = words[1].Text;
                     spec.Leftover = words.Count > 2 ? Join(words, 2, words.Count) : "";
                     break;
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            case "aim":
+            {
+                // `aim "psi storm"` (38a): the ability is quoted, then `at a point|a unit|me`
+                // narrows what a click accepts and `for <n> seconds` overrides the 8 s lapse.
+                if (IsStr(words, 1))
+                {
+                    spec.Verb = ActionVerb.Aim;
+                    spec.Ability = words[1].Text;
+                    spec.Thing = words[1].Text;
+                    int aimIndex = 2;
+                    if (IsWord(words, aimIndex, "at"))
+                    {
+                        if (IsWord(words, aimIndex + 1, "a") &&
+                            (IsWord(words, aimIndex + 2, "point") || IsWord(words, aimIndex + 2, "unit")))
+                        {
+                            spec.Accepts = IsWord(words, aimIndex + 2, "point")
+                                ? TargetAccepts.Point
+                                : TargetAccepts.Unit;
+                            aimIndex += 3;
+                        }
+                        else if (IsWord(words, aimIndex + 1, "me"))
+                        {
+                            spec.Accepts = TargetAccepts.Me;
+                            aimIndex += 2;
+                        }
+                        else
+                        {
+                            spec.Verb = ActionVerb.Unknown;
+                            spec.Leftover = Join(words, 0, words.Count);
+                            break;
+                        }
+                    }
+                    if (IsWord(words, aimIndex, "for") && IsNumber(words, aimIndex + 1) &&
+                        IsWord(words, aimIndex + 2, "seconds"))
+                    {
+                        spec.Duration = words[aimIndex + 1].Number;
+                        aimIndex += 3;
+                    }
+                    spec.Leftover = aimIndex < words.Count ? Join(words, aimIndex, words.Count) : "";
+                    break;
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            case "damage":
+            {
+                // `damage area around <spot> by <n> [<type>] [for radius <r>]` (38a): the AoE
+                // primitive. The spot is an actor, `there`, or the pick an `aim` just made.
+                if (IsWord(words, 1, "area") && IsWord(words, 2, "around"))
+                {
+                    int damageIndex = 3;
+                    string spot;
+                    if (IsWord(words, damageIndex, "my") && IsWord(words, damageIndex + 1, "aim") &&
+                        IsWord(words, damageIndex + 2, "target"))
+                    {
+                        spot = "my aim target";
+                        damageIndex += 3;
+                    }
+                    else if (IsWord(words, damageIndex, "my") && IsWord(words, damageIndex + 1, "aim"))
+                    {
+                        spot = "my aim";
+                        damageIndex += 2;
+                    }
+                    else
+                    {
+                        spot = ReadQualifiedThing(words, damageIndex, out int spotUsed);
+                        damageIndex += spotUsed;
+                    }
+                    if (!string.IsNullOrEmpty(spot) && IsWord(words, damageIndex, "by"))
+                    {
+                        spec.Thing = spot;
+                        damageIndex += 1 + ReadAmount(words, damageIndex + 1, spec);
+                        // `... by 30 fire` — the type comes before the radius qualifier.
+                        if (damageIndex < words.Count && words[damageIndex].Type == TokenType.Word &&
+                            !IsWord(words, damageIndex, "for"))
+                        {
+                            spec.Type = words[damageIndex].Text.ToLowerInvariant();
+                            spec.HasType = true;
+                            damageIndex++;
+                        }
+                        if (IsWord(words, damageIndex, "for") && IsWord(words, damageIndex + 1, "radius"))
+                            damageIndex += 2 + ReadRadius(words, damageIndex + 2, spec);
+                        spec.Verb = ActionVerb.DamageArea;
+                        spec.Leftover = damageIndex < words.Count ? Join(words, damageIndex, words.Count) : "";
+                        break;
+                    }
+                }
+                // `damage <target> by <n> [<type>]` (38a): one actor, one typed hit.
+                if (words.Count >= 4)
+                {
+                    string target;
+                    int targetUsed;
+                    if (IsWord(words, 1, "my") && IsWord(words, 2, "aim") && IsWord(words, 3, "target"))
+                    {
+                        target = "my aim target";
+                        targetUsed = 3;
+                    }
+                    else
+                    {
+                        target = ReadQualifiedThing(words, 1, out targetUsed);
+                    }
+                    int hitIndex = 1 + targetUsed;
+                    if (!string.IsNullOrEmpty(target) && IsWord(words, hitIndex, "by"))
+                    {
+                        spec.Thing = target;
+                        hitIndex += 1 + ReadAmount(words, hitIndex + 1, spec);
+                        if (hitIndex < words.Count && words[hitIndex].Type == TokenType.Word)
+                        {
+                            spec.Type = words[hitIndex].Text.ToLowerInvariant();
+                            spec.HasType = true;
+                            hitIndex++;
+                        }
+                        spec.Verb = ActionVerb.Damage;
+                        spec.Leftover = hitIndex < words.Count ? Join(words, hitIndex, words.Count) : "";
+                        break;
+                    }
                 }
                 spec.Verb = ActionVerb.Unknown;
                 spec.Leftover = Join(words, 0, words.Count);
