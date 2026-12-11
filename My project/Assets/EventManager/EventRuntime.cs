@@ -962,6 +962,8 @@ public partial class EventRuntime
         // Floating damage numbers (38a): aged and painted into the authored label pool. Off until
         // a sheet sets `DamageNumbers`, so a scene that never asks pays one dictionary read.
         TickDamageNumbers(delta);
+        // Tweens (33) and the self-test deadline (47) run on the same event clock.
+        TickTweens(delta);
 
         // Player slots (13.7g): each `Player1` / `Player2` sheet actor is bound to its slot and
         // `Player<n> Score` is polled, so `when player 2 score changes` answers a direct write too.
@@ -1017,6 +1019,10 @@ public partial class EventRuntime
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
+
+        // Every body has run this tick, so a self-test case that is still Running is either
+        // waiting for its own gate (SKIP next round) or stuck past the deadline (47).
+        TickSelfTest();
     }
 
     private void EnsureBuilt(SheetInstance sheet)
@@ -1045,6 +1051,7 @@ public partial class EventRuntime
         WireSlotButtons(sheet);
         WireRowButtons(sheet);
         WireButtonTriggers(sheet);
+        RegisterSelfTestCases(sheet);
     }
 
     private void WireSlotButtons(SheetInstance sheet)
@@ -2656,8 +2663,23 @@ public partial class EventRuntime
                     return false;
                 break;
             case TriggerKind.MessageArrives:
+                // `"damage <amount>"` matches any message of that shape and captures its numbers
+                // when the body runs; a slot-less name stays an exact compare (38a).
+                if (trigger.MessagePattern)
+                {
+                    if (!MessagePattern.TryMatch(trigger.RequireName, signal.Name, out _))
+                        return false;
+                    break;
+                }
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
+                break;
+            case TriggerKind.TweenEnds:
+                // `when tween <thing> ends` names the tweened actor.
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.SelfTestEnds:
                 break;
             case TriggerKind.AreaRevealed:
             case TriggerKind.AreaHidden:
@@ -3087,7 +3109,31 @@ public partial class EventRuntime
             DamageApplied = signal != null && signal.DamageApplied,
             CarriedDamage = signal != null ? signal.CarriedDamage : 0,
         };
-        RunBody(sheet, eventIndex, sheet.Program.Events[eventIndex].Body, 0, true, true, context);
+        // A message template hands its numbers to the body as `my <slot>` and `my DamageTaken`
+        // before the first line reads them (38a).
+        TriggerDescriptor descriptor = sheet.Triggers[eventIndex];
+        if (signal != null && descriptor.Kind == TriggerKind.MessageArrives && descriptor.MessagePattern)
+            BindMessageCaptures(sheet, descriptor, signal);
+        // Self-test bookkeeping (47): the body that carries an `expect` runs as one case.
+        CaseRecord caseRecord = null;
+        if (sheet.CasesByEvent != null)
+            sheet.CasesByEvent.TryGetValue(eventIndex, out caseRecord);
+        CaseRecord previousCase = sheet.CurrentCase;
+        if (caseRecord != null)
+        {
+            if (caseRecord.State == CaseState.Idle)
+                caseRecord.StartedAt = Time;
+            caseRecord.State = CaseState.Running;
+            caseRecord.Entered = true;
+        }
+        sheet.CurrentCase = caseRecord;
+        bool suspended = RunBody(sheet, eventIndex, sheet.Program.Events[eventIndex].Body, 0, true, true, context);
+        if (!suspended)
+        {
+            if (caseRecord != null && caseRecord.State == CaseState.Running)
+                SelfTest.Pass(caseRecord);
+            sheet.CurrentCase = previousCase;
+        }
     }
 
     private bool RunBody(SheetInstance sheet, int eventIndex, List<BodyLineNode> body, int startIndex, bool gate, bool conditionGate, EventContext context)
@@ -3596,6 +3642,34 @@ public partial class EventRuntime
         if (statement is ReloadNode reload)
         {
             ExecuteReload(context, reload);
+            return false;
+        }
+        // Self-test words (47) and the step sound (62a).
+        if (statement is PassNode)
+        {
+            if (sheet.CurrentCase != null)
+                SelfTest.Pass(sheet.CurrentCase);
+            else if (warnedActions.Add("pass-no-case"))
+                Debug.Log("EventRuntime: `pass` ran outside a self-test case — a case starts from a block that contains an `expect`.");
+            return false;
+        }
+        if (statement is ExpectNode expect)
+        {
+            ConditionNode expected = Conditions.Parse(expect.Words);
+            if (!Conditions.Evaluate(expected, context) && sheet.CurrentCase != null)
+                SelfTest.Fail(sheet.CurrentCase, "expect failed: " + expect.Text);
+            return false;
+        }
+        if (statement is TimeoutNode timeout)
+        {
+            SelfTest.TimeoutSeconds = timeout.Seconds;
+            return false;
+        }
+        if (statement is TestNode)
+            return false;
+        if (statement is PlayStepSoundNode stepSound)
+        {
+            ExecutePlayStepSound(context, stepSound);
             return false;
         }
         if (statement is SetControlGroupNode controlGroup)
@@ -5013,6 +5087,15 @@ public partial class EventRuntime
                 break;
             case ActionVerb.CancelAim:
                 ExecuteCancelAim(context);
+                break;
+            case ActionVerb.SpawnLoot:
+                ExecuteLoot(context, spec, false);
+                break;
+            case ActionVerb.RollLoot:
+                ExecuteLoot(context, spec, true);
+                break;
+            case ActionVerb.Tween:
+                StartTween(context, spec);
                 break;
             case ActionVerb.Cast:
                 ExecuteCast(context, spec);

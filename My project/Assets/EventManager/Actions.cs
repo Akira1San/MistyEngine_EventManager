@@ -180,6 +180,12 @@ public enum ActionVerb
     Aim,
     /// <summary>`cancel aim` — leaves target-pick mode without a pick (38a).</summary>
     CancelAim,
+    /// <summary>`spawn item from "<table>" at <spot>` — one weighted loot drop (38f).</summary>
+    SpawnLoot,
+    /// <summary>`roll "<rarity>" from "<table>"` — the same drop at the acting actor (38f).</summary>
+    RollLoot,
+    /// <summary>`tween <thing> position|alpha|scale|color to <target> in <s> [easing …]` (33).</summary>
+    Tween,
 }
 
 public class ActionSpec
@@ -223,6 +229,13 @@ public class ActionSpec
     /// <summary>`aim "heal" at a point|a unit|me` — what a click may pick; the default is a point
     /// or a unit, as Flax's session uses.</summary>
     public TargetAccepts Accepts = TargetAccepts.Point | TargetAccepts.Unit;
+    /// <summary>`tween …`: which property animates, where to, and the colour of a colour tween.</summary>
+    public bool HasTween;
+    public TweenKind TweenProperty;
+    public string TweenTarget = "";
+    public string TweenColor = "";
+    public ValueNode TweenValue;
+    public ValueNode TweenDuration;
     /// <summary>`goto … facing forward` — the body turns onto its walk heading (Flax
     /// <c>OngoingMove.FaceForward</c>).</summary>
     public bool Facing;
@@ -1156,7 +1169,128 @@ public static class Actions
                 }
                 break;
 
+            case "tween":
+            {
+                // `tween <thing> position to <actor> in <s>`, and the alpha/scale/color forms
+                // (33). Flax's own shapes: `tween PausePanel alpha to 0 in 0.3`,
+                // `tween PausePanel color to "1 0 0" in 0.5 easing ease out`.
+                int tweenIndex = 1;
+                string subject = ReadQualifiedThing(words, tweenIndex, out int subjectUsed);
+                tweenIndex += subjectUsed;
+                if (string.IsNullOrEmpty(subject) || tweenIndex >= words.Count)
+                {
+                    spec.Verb = ActionVerb.Unknown;
+                    spec.Leftover = Join(words, 0, words.Count);
+                    break;
+                }
+                bool knownTween = true;
+                switch (words[tweenIndex].Text)
+                {
+                    case "position": spec.TweenProperty = TweenKind.Position; break;
+                    case "alpha": spec.TweenProperty = TweenKind.Alpha; break;
+                    case "scale": spec.TweenProperty = TweenKind.Scale; break;
+                    case "color": spec.TweenProperty = TweenKind.Color; break;
+                    default: knownTween = false; break;
+                }
+                if (!knownTween)
+                {
+                    spec.Verb = ActionVerb.Unknown;
+                    spec.Leftover = Join(words, 0, words.Count);
+                    break;
+                }
+                spec.Thing = subject;
+                tweenIndex++;
+                if (!IsWord(words, tweenIndex, "to"))
+                {
+                    spec.Verb = ActionVerb.Unknown;
+                    spec.Leftover = Join(words, 0, words.Count);
+                    break;
+                }
+                tweenIndex++;
+                if (spec.TweenProperty == TweenKind.Position)
+                {
+                    spec.TweenTarget = ReadQualifiedThing(words, tweenIndex, out int targetUsed);
+                    tweenIndex += targetUsed;
+                }
+                else if (spec.TweenProperty == TweenKind.Color)
+                {
+                    if (!IsStr(words, tweenIndex))
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                        break;
+                    }
+                    spec.TweenColor = words[tweenIndex].Text;
+                    tweenIndex++;
+                }
+                else
+                {
+                    tweenIndex += ReadAmount(words, tweenIndex, spec);
+                    spec.TweenValue = spec.AmountNode;
+                }
+                double duration = 0.25;
+                if (IsWord(words, tweenIndex, "in"))
+                {
+                    tweenIndex++;
+                    int used = ReadAmount(words, tweenIndex, spec);
+                    tweenIndex += used;
+                    if (used == 1)
+                        duration = spec.Number;
+                    else if (used > 0)
+                        spec.TweenDuration = spec.AmountNode;
+                }
+                if (IsWord(words, tweenIndex, "easing"))
+                {
+                    tweenIndex++;
+                    if (IsWord(words, tweenIndex, "linear"))
+                    {
+                        spec.Easing = "linear";
+                        tweenIndex++;
+                    }
+                    else if (IsWord(words, tweenIndex, "ease") && IsWord(words, tweenIndex + 1, "in") &&
+                             IsWord(words, tweenIndex + 2, "out"))
+                    {
+                        spec.Easing = "ease in out";
+                        tweenIndex += 3;
+                    }
+                    else if (IsWord(words, tweenIndex, "ease") && IsWord(words, tweenIndex + 1, "in"))
+                    {
+                        spec.Easing = "ease in";
+                        tweenIndex += 2;
+                    }
+                    else if (IsWord(words, tweenIndex, "ease") && IsWord(words, tweenIndex + 1, "out"))
+                    {
+                        spec.Easing = "ease out";
+                        tweenIndex += 2;
+                    }
+                }
+                spec.Duration = duration;
+                spec.HasTween = true;
+                spec.Verb = ActionVerb.Tween;
+                spec.Leftover = tweenIndex < words.Count ? Join(words, tweenIndex, words.Count) : "";
+                break;
+            }
+
+            case "roll":
+                // `roll "Rare" from "Loot"` (38f): one drop at the acting actor.
+                if (IsStr(words, 1) && IsWord(words, 2, "from") && IsStr(words, 3))
+                {
+                    spec.Verb = ActionVerb.RollLoot;
+                    spec.Rarity = words[1].Text;
+                    spec.Thing = words[3].Text;
+                }
+                break;
+
             case "spawn":
+                // `spawn item from "Loot" at me` (38f): a weighted table decides the base.
+                if (IsWord(words, 1, "item") && IsWord(words, 2, "from") && IsStr(words, 3))
+                {
+                    spec.Verb = ActionVerb.SpawnLoot;
+                    spec.Thing = words[3].Text;
+                    if (IsWord(words, 4, "at") && words.Count > 5)
+                        spec.To = ReadQualifiedThing(words, 5, out int lootSpotUsed);
+                    break;
+                }
                 spec.Verb = ActionVerb.Spawn;
                 if (IsWord(words, 1, "scene") && IsStr(words, 2))
                 {

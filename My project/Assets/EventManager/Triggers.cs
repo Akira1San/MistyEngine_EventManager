@@ -179,7 +179,21 @@ public static class TriggerClassifier
             return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
 
         if (baseEnd >= 3 && Is(words, 0, "message") && trigger[1].Type == TokenType.Str && Is(words, baseEnd - 1, "arrives"))
-            return new TriggerDescriptor { Kind = TriggerKind.MessageArrives, RequireName = trigger[1].Text };
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.MessageArrives,
+                RequireName = trigger[1].Text,
+                // `"damage <amount>"` is a template: its slots capture numbers on the sheet (38a).
+                MessagePattern = MessagePattern.IsPattern(trigger[1].Text),
+            };
+
+        // `when self test ends` (47) — one summary edge after every case settled.
+        if (baseEnd == 3 && Is(words, 0, "self") && Is(words, 1, "test") && Is(words, 2, "ends"))
+            return new TriggerDescriptor { Kind = TriggerKind.SelfTestEnds };
+
+        // `when tween <thing> ends` (33) — a `tween` reached its last frame.
+        if (baseEnd >= 3 && Is(words, 0, "tween") && Is(words, baseEnd - 1, "ends"))
+            return new TriggerDescriptor { Kind = TriggerKind.TweenEnds, RequireName = Join(words, 1, baseEnd - 1) };
 
         if (baseEnd >= 3 && Is(words, 0, "state") && Is(words, 1, "is"))
             return new TriggerDescriptor { Kind = TriggerKind.StateIs, RequireName = Join(words, 2, baseEnd) };

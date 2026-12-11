@@ -183,6 +183,8 @@ public class EventManager : MonoBehaviour
         RecipeData.LoadData(programs.TryGetValue(RecipeData.FileName, out ProgramFile recipeData) ? recipeData : null);
         // Affix pool + rarities are data the same way (affix layer): rolls read them at spawn.
         AffixData.LoadData(programs.TryGetValue(AffixData.FileName, out ProgramFile affixData) ? affixData : null);
+        // Weighted loot tables are data too (38f): `spawn item from "…"` reads them at load.
+        Loot.LoadData(programs.TryGetValue(Loot.FileName, out ProgramFile lootData) ? lootData : null);
         for (int i = 0; i < Runtime.Sheets.Count; i++)
         {
             ProgramFile program;
@@ -263,6 +265,8 @@ public class EventManager : MonoBehaviour
                     RecipeData.LoadData(program);
                 else if (string.Equals(key, AffixData.FileName, StringComparison.OrdinalIgnoreCase))
                     AffixData.LoadData(program);
+                else if (string.Equals(key, Loot.FileName, StringComparison.OrdinalIgnoreCase))
+                    Loot.LoadData(program);
                 for (int s = 0; s < Runtime.Sheets.Count; s++)
                 {
                     if (string.Equals(Runtime.Sheets[s].Source, key, StringComparison.OrdinalIgnoreCase))

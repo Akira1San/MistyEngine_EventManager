@@ -141,6 +141,13 @@ public class SheetInstance
     /// so `when anim "<name>" ends` / `reaches <n>%` / `hits "<marker>"` can follow the latest
     /// play. A new play of the same name replaces the old one (Flax's per-actor anim poll).</summary>
     public List<AnimPlayState> AnimPlays = new List<AnimPlayState>();
+
+    /// <summary>`expect`-carrying blocks on this sheet, by event index, so a `pass`/`expect`
+    /// closes the case the body belongs to (Task 51 / 47).</summary>
+    public Dictionary<int, CaseRecord> CasesByEvent = new Dictionary<int, CaseRecord>();
+
+    /// <summary>The case whose body is running, or null outside a case.</summary>
+    public CaseRecord CurrentCase;
 }
 
 /// <summary>

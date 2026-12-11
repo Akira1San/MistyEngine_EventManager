@@ -513,6 +513,15 @@ namespace Game
         public double Seconds = 5.0;
     }
 
+    /// <summary><c>expect &lt;condition&gt;</c> — asserts any condition the language already accepts
+    /// (Task 51 Part A). A false one fails the running self-test case with the expectation's own
+    /// text and the body keeps running, so the later cases still run.</summary>
+    public class ExpectNode : StatementNode
+    {
+        public List<Token> Words = new List<Token>();
+        public string Text = "";
+    }
+
     /// <summary><c>set objective "&lt;id&gt;" to "&lt;text&gt;"</c> — stages a mission objective
     /// and its tracker line (Task_FPS Phase 7). The state lives in
     /// <see cref="Quests"/>' globals, so a save and a reload keep it.</summary>

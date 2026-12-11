@@ -660,6 +660,22 @@ namespace Game
                 line.Statement = ParseTypeText(line);
                 return;
             }
+            // `expect <condition>` — Task 51 Part A. Any condition the language accepts; the words
+            // are kept and read through Conditions.Parse when the case runs.
+            if (first.Text == "expect")
+            {
+                var expect = new ExpectNode { Line = line.Line };
+                for (int i = 1; i < line.Words.Count; i++)
+                    expect.Words.Add(line.Words[i]);
+                if (expect.Words.Count == 0)
+                    throw new ParseException("`expect` needs a condition — like `expect my Health is 3`", line.Line);
+                var parts = new List<string>();
+                foreach (Token word in expect.Words)
+                    parts.Add(word.Text);
+                expect.Text = string.Join(" ", parts);
+                line.Statement = expect;
+                return;
+            }
             // `pass` — Task 51 Part A. Closes the currently running self-test case as passed;
             // `pass` outside a case is a friendly runtime error, not a parse error.
             if (first.Text == "pass")

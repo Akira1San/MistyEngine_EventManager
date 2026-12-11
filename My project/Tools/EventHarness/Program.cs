@@ -3185,6 +3185,103 @@ public static class Program
             Check("an absorbed hit pops nothing", numbers.Live.Count == 0);
             numbers.Step(0.1);
             Check("a step with no live numbers is quiet", numbers.Live.Count == 0);
+
+            // ---- 62a round 2: loot, message patterns, runewords, step sound, tween, self-test ----
+            Loot.Clear();
+            Loot.LoadData(Parse("when game starts\n  set TrinketTable to \"Loot\"\n  set TrinketBase to \"Ring\"\n" +
+                "  set TrinketWeight to 70\n  set CharmTable to \"Loot\"\n  set CharmBase to \"Amulet\"\n" +
+                "  set CharmWeight to 30\n  set BossRingTable to \"BossLoot\"\n  set BossRingBase to \"Ring\"\n" +
+                "  set BossRingWeight to 1\n  set BossRingRarity to \"Rare\"\n"));
+            Check("Loot.events tables load", Loot.TableNames().Contains("Loot") && Loot.TableNames().Contains("BossLoot"));
+            List<LootEntry> lootRows = Loot.Entries(new EventVariables(), "Loot");
+            Check("a table keeps only its own rows", lootRows.Count == 2 && lootRows[0].Base == "Ring");
+            Check("a roll at 0 lands on the first weighted row", ReferenceEquals(Loot.Pick(lootRows, 0), lootRows[0]));
+            Check("a roll past the first weight lands on the second", ReferenceEquals(Loot.Pick(lootRows, 0.75), lootRows[1]));
+            Check("an unknown table says so",
+                Loot.TryRoll(new EventVariables(), "Nope", "", 1, out _, out _) == LootOutcome.UnknownTable);
+            var lootActor = new object();
+            var lootVars = new EventVariables();
+            lootVars.SetLocal(lootActor, "Level", ValueBox.OfNumber(7));
+            Check("the dropper's own Level is the item level", Loot.LevelFor(lootVars, lootActor) == 7);
+            Check("spawn item from parses",
+                Actions.Parse(Raw("spawn item from \"Loot\" at me")).Verb == ActionVerb.SpawnLoot &&
+                Actions.Parse(Raw("spawn item from \"Loot\" at me")).Thing == "Loot" &&
+                Actions.Parse(Raw("spawn item from \"Loot\" at me")).To == "me");
+            ActionSpec rollSpec = Actions.Parse(Raw("roll \"Rare\" from \"Loot\""));
+            Check("roll parses its rarity and table",
+                rollSpec.Verb == ActionVerb.RollLoot && rollSpec.Rarity == "Rare" && rollSpec.Thing == "Loot");
+
+            Check("a message template is recognised", MessagePattern.IsPattern("damage <amount>"));
+            Check("a bare message name is not a template", !MessagePattern.IsPattern("damage"));
+            Check("a template captures the number",
+                MessagePattern.TryMatch("damage <amount>", "damage 12", out List<KeyValuePair<string, double>> messageCaptures) &&
+                messageCaptures.Count == 1 && messageCaptures[0].Key == "amount" && messageCaptures[0].Value == 12);
+            Check("a mismatched literal does not match",
+                !MessagePattern.TryMatch("damage <amount>", "hit 12", out _));
+            Check("a non-number slot fails", !MessagePattern.TryMatch("damage <amount>", "damage hard", out _));
+            TriggerDescriptor patternTrigger = TriggerClassifier.Classify(Triggers("message \"damage <amount>\" arrives"));
+            Check("the message trigger keeps the template flag",
+                patternTrigger.Kind == TriggerKind.MessageArrives && patternTrigger.MessagePattern);
+
+            Check("a non-Level stat is not a runeword stat",
+                ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);
+            Check("a runeword stat needs a known skill",
+                ItemStats.CanonicalSkillLevel(new EventVariables(), "NopeLevel") == null);
+
+            string stepMaterial = null;
+            foreach (BodyLineNode line in Body("when scene starts\n  play step sound \"Grass\""))
+                if (line.Statement is PlayStepSoundNode stepNode)
+                    stepMaterial = stepNode.Material;
+            Check("play step sound parses its material", stepMaterial == "Grass");
+
+            var tweenTrack = new TweenTrack
+            {
+                Kind = TweenKind.Position, FromX = 0, ToX = 10, Duration = 2, Easing = TweenEasing.Linear,
+            };
+            Check("a tween starts at its from value", tweenTrack.X == 0 && !tweenTrack.Done);
+            Check("a tween reports done only when it finishes",
+                !tweenTrack.Advance(1) && Math.Abs(tweenTrack.X - 5) < 1e-9);
+            Check("a finished tween clamps at its target",
+                tweenTrack.Advance(2) && Math.Abs(tweenTrack.X - 10) < 1e-9 && tweenTrack.Done);
+            Check("a zero-duration tween is done at once", new TweenTrack { Duration = 0 }.Advance(0));
+            Check("easing maps the ends",
+                TweenMath.Ease(0, TweenEasing.EaseOut) == 0 && TweenMath.Ease(1, TweenEasing.EaseIn) == 1);
+            ActionSpec tweenSpec = Actions.Parse(Raw("tween PausePanel alpha to 0 in 0.3"));
+            Check("tween parses its property and duration",
+                tweenSpec.Verb == ActionVerb.Tween && tweenSpec.HasTween &&
+                tweenSpec.TweenProperty == TweenKind.Alpha && Math.Abs(tweenSpec.Duration - 0.3) < 1e-9);
+            ActionSpec tweenEase = Actions.Parse(Raw("tween PausePanel position to CenterPoint in 0.5 easing ease out"));
+            Check("tween parses its destination and easing",
+                tweenEase.Verb == ActionVerb.Tween && tweenEase.TweenTarget == "CenterPoint" &&
+                tweenEase.Easing == "ease out");
+            Check("tween color keeps its quoted colour",
+                Actions.Parse(Raw("tween Panel color to \"1 0 0\" in 0.2")).TweenColor == "1 0 0");
+            Check("a tween of an unknown property is unknown",
+                Actions.Parse(Raw("tween Panel spin to 1 in 1")).Verb == ActionVerb.Unknown);
+            Check("when tween X ends classifies",
+                TriggerClassifier.Classify(Triggers("tween PausePanel ends")).Kind == TriggerKind.TweenEnds);
+
+            string expectText = null;
+            foreach (BodyLineNode line in Body("when scene starts\n  expect my Count is 3"))
+                if (line.Statement is ExpectNode expectNode)
+                    expectText = expectNode.Text;
+            Check("expect keeps its condition text", expectText == "my Count is 3");
+            Check("when self test ends classifies",
+                TriggerClassifier.Classify(Triggers("self test ends")).Kind == TriggerKind.SelfTestEnds);
+            SelfTest.Reset();
+            var caseOne = new CaseRecord { Label = "one" };
+            SelfTest.Register(caseOne);
+            SelfTest.Pass(caseOne);
+            SelfTest.Pass(caseOne);
+            Check("a pass settles a case once",
+                caseOne.State == CaseState.Passed && SelfTest.TestPassed == 1);
+            var caseTwo = new CaseRecord { Label = "two" };
+            SelfTest.Register(caseTwo);
+            SelfTest.Fail(caseTwo, "expect failed: my Count is 3");
+            Check("a failed case keeps its reason",
+                caseTwo.State == CaseState.Failed && SelfTest.TestFailed == 1 &&
+                caseTwo.FailureReason.Contains("expect failed"));
+            SelfTest.Reset();
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

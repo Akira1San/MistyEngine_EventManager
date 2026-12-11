@@ -182,6 +182,12 @@ public enum TriggerKind
     /// <summary>`when my Health is lower than &lt;n&gt;` (38a) — a polled downward edge on a per-unit
     /// health stat. Appended last so no saved enum value moves.</summary>
     HealthLow,
+    /// <summary>`when tween &lt;thing&gt; ends` (33) — a `tween` reached its last frame; raised on the
+    /// tweened actor's sheet with the actor's name. Appended last so no saved enum value moves.</summary>
+    TweenEnds,
+    /// <summary>`when self test ends` (47) — every self-test case settled; raised once on every
+    /// sheet. Appended last so no saved enum value moves.</summary>
+    SelfTestEnds,
 }
 
 public class TriggerDescriptor
@@ -219,6 +225,9 @@ public class TriggerDescriptor
     public string List = "";
     public int PlayerId;
     public int OtherPlayerId;
+    /// <summary>True when the quoted message name carries `<slot>` placeholders and has to be
+    /// matched as a pattern, with its numbers captured on the receiving sheet (Task 18 Part G).</summary>
+    public bool MessagePattern;
     public List<ConditionNode> ExtraConditions = new List<ConditionNode>();
 }
 
@@ -238,6 +247,7 @@ public class PushSignal
     public object Other;
     public string Grid = "";
     public int Slot;
+
     /// <summary>For <see cref="TriggerKind.RowClicked"/> (Task 32c-3): the list and 1-based row the
     /// click carried.</summary>
     public string List = "";
