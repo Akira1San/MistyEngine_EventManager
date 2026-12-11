@@ -181,7 +181,6 @@ public partial class EventRuntime
         AdoptFreeCameraGlobals(globals);
         AdoptFramingGlobals(globals);
 
-
         float wheel = Input.mouseScrollDelta.y;
         if (Math.Abs(wheel) > 0.0001f)
             freeZoom = CameraRig.ZoomBy(freeZoom, wheel * CameraRig.ZoomStep);
@@ -365,5 +364,67 @@ public partial class EventRuntime
         freeCameraWrittenPanX = freePanX;
         freeCameraWrittenPanZ = freePanZ;
         freeCameraWritten = true;
+    }
+
+    /// <summary>
+    /// The camera's own tick (60d): a dead subject is forgotten, then the verb that owns the position
+    /// places the camera. `camera at` snaps to the actor with its captured offset; `camera follows`
+    /// eases <c>1 - exp(-damping * dt)</c> of the gap each tick, scaled by the zoom, so the camera
+    /// trails a moving subject and settles into its authored shot when it stops. Free-pan mode owns
+    /// the position itself and is placed by its own tick.
+    /// </summary>
+    private void TickCamera(double delta)
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return;
+        if (cameraState != null)
+        {
+            cameraState.ForgetDead(target => target is GameObject go && go == null);
+            if (!freeCameraArmed && cameraState.FollowTarget is GameObject follow && follow != null)
+            {
+                double scale = CameraRig.ScaleFor(CameraRig.ZoomFrom(sheetsControllerVariables));
+                Vector3 want = follow.transform.position + new Vector3(
+                    (float)cameraState.FollowOffset.X,
+                    (float)(cameraState.FollowOffset.Y * scale),
+                    (float)(cameraState.FollowOffset.Z * scale));
+                double alpha = CameraFollow.Alpha(
+                    CameraFollow.DampingFrom(sheetsControllerVariables), delta);
+                if (alpha >= 1.0)
+                    cam.transform.position = want;
+                else if (alpha > 0.0)
+                    cam.transform.position += (want - cam.transform.position) * (float)alpha;
+            }
+            else if (!freeCameraArmed && cameraState.AtTarget is GameObject at && at != null)
+            {
+                cam.transform.position = at.transform.position + new Vector3(
+                    (float)cameraState.AtOffset.X, (float)cameraState.AtOffset.Y, (float)cameraState.AtOffset.Z);
+            }
+        }
+        if (Time < shakeEnd)
+        {
+            float f = (float)((shakeEnd - Time) / shakeDuration);
+            Vector3 o = new Vector3((float)(Rng.NextDouble() * 2 - 1), (float)(Rng.NextDouble() * 2 - 1), 0f) * shakeStrength * f;
+            cam.transform.position += o - shakeOffset;
+            shakeOffset = o;
+        }
+        else if (shakeOffset.x != 0f || shakeOffset.y != 0f || shakeOffset.z != 0f)
+        {
+            cam.transform.position -= shakeOffset;
+            shakeOffset = Vector3.zero;
+        }
+    }
+
+    /// <summary>
+    /// True when the acting sheet set the `Move Relative To Camera` flag — `set my MoveRelative to 1`
+    /// (or the full name). It turns `move forward/back/left/right` into a view-relative walk (60d).
+    /// </summary>
+    private static bool MoveRelative(EventContext context, GameObject actor)
+    {
+        EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
+        if (variables == null || actor == null)
+            return false;
+        return ClickSelect.IsSelectableFlag(variables, actor, CameraRelative.FlagName) ||
+               ClickSelect.IsSelectableFlag(variables, actor, "Move Relative To Camera");
     }
 }
