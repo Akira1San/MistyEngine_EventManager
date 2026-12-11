@@ -3596,6 +3596,45 @@ public static class Program
             Check("with no scene a missing Button reads disabled",
                 Conditions.Evaluate(disabled, noRuntime));
             Check("with no scene nothing holds focus", !Conditions.Evaluate(focusCond, noRuntime));
+
+            // ---- 62c: `<thing> is pressed` / `is released` and the per-button down state ----
+            ConditionNode pressCond = Conditions.Parse(Cond("RestartButton is pressed"));
+            Check("RestartButton is pressed parses",
+                pressCond.Kind == ConditionKind.ButtonPressed && pressCond.Thing == "RestartButton" &&
+                !pressCond.Negated);
+            ConditionNode releaseCond = Conditions.Parse(Cond("RestartButton is released"));
+            Check("RestartButton is released parses",
+                releaseCond.Kind == ConditionKind.ButtonReleased && releaseCond.Thing == "RestartButton" &&
+                !releaseCond.Negated);
+            Check("is not pressed / is not released negate",
+                Conditions.Parse(Cond("RestartButton is not pressed")).Negated &&
+                Conditions.Parse(Cond("RestartButton is not released")).Negated);
+            Check("a key stays the key read",
+                Conditions.Parse(Cond("E is pressed")).Kind == ConditionKind.KeyPressed);
+            Check("with no scene a button is not pressed", !Conditions.Evaluate(pressCond, noRuntime));
+            Check("with no scene a button is not released", !Conditions.Evaluate(releaseCond, noRuntime));
+            Check("with no scene `is not pressed` reads true",
+                Conditions.Evaluate(Conditions.Parse(Cond("RestartButton is not pressed")), noRuntime));
+
+            var presses = new ButtonPressState();
+            var buttonKey = new object();
+            Check("a button with no click is neither pressed nor released",
+                !presses.IsPressed(buttonKey, 3) && !presses.IsReleased(buttonKey, 3));
+            presses.MarkDown(buttonKey, 3);
+            Check("the click frame is pressed", presses.IsPressed(buttonKey, 3));
+            Check("the click frame is not released", !presses.IsReleased(buttonKey, 3));
+            Check("the next frame is released, not pressed",
+                !presses.IsPressed(buttonKey, 4) && presses.IsReleased(buttonKey, 4));
+            presses.MarkDown(buttonKey, 7);
+            Check("a later click moves the down state",
+                presses.IsPressed(buttonKey, 7) && !presses.IsReleased(buttonKey, 7) &&
+                presses.IsReleased(buttonKey, 8));
+            Check("a gap still releases on the next frame only", !presses.IsReleased(buttonKey, 9));
+            Check("an unknown button and a null key are quiet",
+                !presses.IsPressed(new object(), 7) && !presses.IsPressed(null, 7) &&
+                !presses.IsReleased(null, 8));
+            presses.Clear();
+            Check("clear forgets the down state", !presses.IsPressed(buttonKey, 7));
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

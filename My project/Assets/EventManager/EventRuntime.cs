@@ -1186,15 +1186,17 @@ public partial class EventRuntime
             string buttonName = go.name;
             GameObject captured = go;
             button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(delegate { BroadcastButtonClick(buttonName, captured); });
+            button.onClick.AddListener(delegate { BroadcastButtonClick(buttonName, captured, button); });
         }
     }
 
     /// <summary>Raises one completed UI click (Task 32c-2) on every sheet: pressed, then
     /// clicked, then released. `Matches` decides whose trigger it is; `other` in a matched
     /// body is the button's actor.</summary>
-    private void BroadcastButtonClick(string name, GameObject actor)
+    private void BroadcastButtonClick(string name, GameObject actor, Button button)
     {
+        // The down state the pressed/released conditions read (62c): one frame per click.
+        UiPresses.MarkDown(button, Misty.Time.frameCount);
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance target = Sheets[s];
@@ -2571,6 +2573,26 @@ public partial class EventRuntime
             return false;
         EventSystem system = EventSystem.current;
         return system != null && system.currentSelectedGameObject == go;
+    }
+
+    /// <summary>The one-frame button down state behind `&lt;thing&gt; is pressed` (62c).</summary>
+    internal readonly ButtonPressState UiPresses = new ButtonPressState();
+
+    /// <summary>`&lt;thing&gt; is pressed` / `is released` (62c) — the button's down state, read
+    /// from the click that raised the matching trigger. Only the frame of the click answers
+    /// pressed; the next frame answers released.</summary>
+    internal static bool UiButtonPressed(EventContext context, string thing, bool released)
+    {
+        GameObject go = ResolveUiActor(context, thing);
+        Button button = go != null ? go.GetComponent<Button>() : null;
+        if (button == null && go != null)
+            button = go.GetComponentInChildren<Button>();
+        if (button == null)
+            return false;
+        ButtonPressState state = context.Runtime.UiPresses;
+        return released
+            ? state.IsReleased(button, Misty.Time.frameCount)
+            : state.IsPressed(button, Misty.Time.frameCount);
     }
 
     /// <summary>`text of &lt;thing&gt; is &lt;value&gt;` (62c) — a Text label's text, else an Input

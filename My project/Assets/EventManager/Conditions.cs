@@ -123,6 +123,10 @@ public enum ConditionKind
     ButtonDisabled,
     /// <summary>`&lt;thing&gt; is focused` (62c) — the thing holds the UI selection.</summary>
     Focused,
+    /// <summary>`&lt;thing&gt; is pressed` (62c) — the button's one-frame down state.</summary>
+    ButtonPressed,
+    /// <summary>`&lt;thing&gt; is released` (62c) — the frame after that click.</summary>
+    ButtonReleased,
 }
 
 public class ConditionNode
@@ -738,6 +742,30 @@ public static class Conditions
             }
         }
 
+        // `<thing> is pressed` / `is released` as conditions (62c) — a UI button's one-frame
+        // down state. A word that names a key is left to the key read below, so `E is pressed`
+        // keeps working; a name that names no key is a button.
+        int pressLast = toExclusive - 1;
+        if (pressLast > first &&
+            (words[pressLast].Text == "pressed" || words[pressLast].Text == "released"))
+        {
+            bool pressNegated = words[pressLast - 1].Text == "not";
+            int pressIs = pressNegated ? pressLast - 2 : pressLast - 1;
+            if (pressIs >= first && pressIs > first && words[pressIs].Text == "is")
+            {
+                string pressedThing = Join(words, first, pressIs);
+                if (!KeyNames.TryNormalize(pressedThing, out _))
+                {
+                    node.Kind = words[pressLast].Text == "pressed"
+                        ? ConditionKind.ButtonPressed
+                        : ConditionKind.ButtonReleased;
+                    node.Thing = pressedThing;
+                    node.Negated = pressNegated;
+                    return node;
+                }
+            }
+        }
+
         int last = toExclusive - 1;
         if (words[last].Text == "held" && last - 1 >= first && words[last - 1].Text == "is")
         {
@@ -1304,6 +1332,16 @@ public static class Conditions
             {
                 bool focused = EventRuntime.UiFocused(context, node.Thing);
                 return node.Negated ? !focused : focused;
+            }
+            case ConditionKind.ButtonPressed:
+            {
+                bool pressed = EventRuntime.UiButtonPressed(context, node.Thing, false);
+                return node.Negated ? !pressed : pressed;
+            }
+            case ConditionKind.ButtonReleased:
+            {
+                bool released = EventRuntime.UiButtonPressed(context, node.Thing, true);
+                return node.Negated ? !released : released;
             }
             case ConditionKind.ParticlePlaying:
             {
