@@ -4772,6 +4772,8 @@ public partial class EventRuntime
                             // Misty's Animator cannot report a clip's length, so the sheet's
                             // `length <s>` qualifier is the only source (0 = unknown).
                             Length = spec.HasLength ? spec.Length : 0,
+                            Marker = spec.Marker ?? "",
+                            MarkerPercent = spec.HasMarker ? spec.MarkerPercent : -1,
                         });
                         playSheet.PushQueue.Enqueue(new PushSignal
                         {
@@ -7349,13 +7351,51 @@ public partial class EventRuntime
         return true;
     }
 
-    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — Misty's Animator exposes no
-    /// Animation Events, so a marker cannot be matched; warn once and never fire.</summary>
+    /// <summary>
+    /// `when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — Misty's Animator exposes no Animation
+    /// Events, so the moment comes from the play itself: `play anim "Attack" length 1 hits
+    /// "impact" at 60%` writes the marker's time as a percentage of the clip, and this poll fires
+    /// when the latest play of that clip passes it. Once per play, like `ends` / `reaches`. A play
+    /// that wrote no marker (or no length) warns once instead of guessing.
+    /// </summary>
     private bool PollAnimHits(SheetInstance sheet, int index, TriggerDescriptor trigger)
     {
-        if (warnedActions.Add("anim-hits:" + trigger.RequireName))
-            Debug.Log("EventRuntime: when anim \"" + trigger.RequireName + "\" hits \"<marker>\" is not supported — Misty's Animator exposes no Animation Events");
-        return false;
+        AnimPlayState play = FindPlay(sheet, trigger.RequireName);
+        if (play == null)
+            return false;
+        if (!MarkerReached(play.Marker, trigger.Marker, play.MarkerPercent, play.Length, play.Elapsed))
+        {
+            if (play.Length <= 0 || play.MarkerPercent < 0)
+                WarnAnimMarker(trigger);
+            return false;
+        }
+        if (play.HitTriggers.Contains(index))
+            return false;
+        play.HitTriggers.Add(index);
+        return true;
+    }
+
+    private void WarnAnimMarker(TriggerDescriptor trigger)
+    {
+        if (warnedActions.Add("anim-hits:" + trigger.RequireName + ":" + trigger.Marker))
+            Debug.Log("EventRuntime: when anim \"" + trigger.RequireName + "\" hits \"" + trigger.Marker +
+                      "\" needs the marker's time — write `play anim \"" + trigger.RequireName +
+                      "\" length <s> hits \"" + trigger.Marker + "\" at <n>%`");
+    }
+
+    /// <summary>
+    /// The `hits` rule, kept public so the harness can test the timing without an Animator: the
+    /// play knows its length and the marker's percentage, and the marker must be the one the
+    /// trigger names.
+    /// </summary>
+    public static bool MarkerReached(string playMarker, string wantedMarker, double markerPercent,
+        double length, double elapsed)
+    {
+        if (length <= 0 || markerPercent < 0)
+            return false;
+        if (!string.Equals(playMarker, wantedMarker, System.StringComparison.OrdinalIgnoreCase))
+            return false;
+        return elapsed / length * 100.0 >= markerPercent;
     }
 
     /// <summary>The latest running play of the named clip on this sheet, or null.</summary>

@@ -161,6 +161,11 @@ public class AnimPlayState
     public double Length;
     public double Elapsed;
     public bool EndFired;
+    /// <summary>`hits "&lt;marker&gt;" at &lt;n&gt;%` on the play that started this one: the marker
+    /// and its time in the clip. Empty / −1 when the play wrote none, so a `hits` trigger warns
+    /// once instead of guessing the moment (Misty exposes no Animation Events).</summary>
+    public string Marker = "";
+    public double MarkerPercent = -1;
     public readonly HashSet<int> EndTriggers = new HashSet<int>();
     public readonly HashSet<int> ReachedTriggers = new HashSet<int>();
     public readonly HashSet<int> HitTriggers = new HashSet<int>();

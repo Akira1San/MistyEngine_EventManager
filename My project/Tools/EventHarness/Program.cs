@@ -3312,6 +3312,25 @@ public static class Program
                 liftOff.Kind == TriggerKind.LiftOff && liftOff.RequireName == "Barracks" &&
                 ownLiftOff.Kind == TriggerKind.LiftOff &&
                 string.Equals(ownLiftOff.RequireName, "me", StringComparison.OrdinalIgnoreCase));
+            TriggerDescriptor animHit = TriggerClassifier.Classify(Triggers("anim \"Attack\" hits \"impact\""));
+            Check("when an anim hits a marker classifies",
+                animHit.Kind == TriggerKind.AnimHits && animHit.RequireName == "Attack" &&
+                string.Equals(animHit.Marker, "impact", StringComparison.OrdinalIgnoreCase));
+            ActionSpec markerPlay = Actions.Parse(Raw("play anim \"Attack\" length 1 hits \"impact\" at 60%"));
+            Check("a play can write the marker's time",
+                markerPlay.Verb == ActionVerb.PlayAnimation && markerPlay.HasLength &&
+                Math.Abs(markerPlay.Length - 1) < 1e-9 && markerPlay.HasMarker &&
+                string.Equals(markerPlay.Marker, "impact", StringComparison.OrdinalIgnoreCase) &&
+                Math.Abs(markerPlay.MarkerPercent - 60) < 1e-9);
+            ActionSpec plainPlay = Actions.Parse(Raw("play anim \"Attack\" length 1"));
+            Check("a play with no marker writes none",
+                plainPlay.Verb == ActionVerb.PlayAnimation && plainPlay.HasLength && !plainPlay.HasMarker);
+            Check("a marker fires when the play passes its time",
+                EventRuntime.MarkerReached("impact", "impact", 60, 2.0, 1.3) &&
+                !EventRuntime.MarkerReached("impact", "impact", 60, 2.0, 1.1) &&
+                !EventRuntime.MarkerReached("impact", "kick", 60, 2.0, 1.5) &&
+                !EventRuntime.MarkerReached("impact", "impact", 60, 0, 5));
+
             TriggerDescriptor lands = TriggerClassifier.Classify(Triggers("Barracks lands"));
             TriggerDescriptor ownLands = TriggerClassifier.Classify(Triggers("me lands"));
             TriggerDescriptor destroyed = TriggerClassifier.Classify(Triggers("Barracks is destroyed"));

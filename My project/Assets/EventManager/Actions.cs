@@ -249,6 +249,14 @@ public class ActionSpec
     /// time against this author-supplied value (Flax read it from the clip).</summary>
     public double Length;
     public bool HasLength;
+    /// <summary>`play anim "&lt;name&gt;" length &lt;s&gt; hits "&lt;marker&gt;" at &lt;n&gt;%` — the
+    /// marker's own time in the clip, as a percentage. Misty's Animator exposes no Animation
+    /// Events, so the sheet supplies the moment `when anim "&lt;name&gt;" hits "&lt;marker&gt;"`
+    /// fires, the same way `length` supplies the clip length. <see cref="HasMarker"/> is false
+    /// when the play wrote none.</summary>
+    public string Marker = "";
+    public double MarkerPercent = -1;
+    public bool HasMarker;
     /// <summary>`select all &lt;name&gt;` / `deselect all` — the whole-selection form (Flax
     /// <c>ActionSpec.All</c>).</summary>
     public bool All;
@@ -273,6 +281,17 @@ public static class Actions
     private static bool IsWord(List<Token> words, int index, string text)
     {
         return index < words.Count && words[index].Type == TokenType.Word && words[index].Text == text;
+    }
+
+    /// <summary>`40%` — a percentage token's text, read the same way `when anim "…" reaches
+    /// <n>%` reads it (the clip-time spelling two anim verbs share).</summary>
+    private static bool TryPercent(string text, out double percent)
+    {
+        percent = 0;
+        if (string.IsNullOrEmpty(text) || !text.EndsWith("%", System.StringComparison.Ordinal))
+            return false;
+        return double.TryParse(text.Substring(0, text.Length - 1),
+            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out percent);
     }
 
     private static bool IsNumber(List<Token> words, int index)
@@ -1607,6 +1626,16 @@ public static class Actions
                     {
                         spec.Length = words[ai + 1].Number;
                         spec.HasLength = true;
+                        ai += 2;
+                    }
+                    // `hits "<marker>" at <n>%` — the marker's time in the clip, because Misty's
+                    // Animator exposes no Animation Events; `when anim "…" hits "…"` reads it.
+                    if (IsWord(words, ai, "hits") && ai + 3 < words.Count && IsStr(words, ai + 1) &&
+                        IsWord(words, ai + 2, "at") && TryPercent(words[ai + 3].Text, out double markerPercent))
+                    {
+                        spec.Marker = words[ai + 1].Text;
+                        spec.MarkerPercent = markerPercent;
+                        spec.HasMarker = true;
                     }
                 }
                 else if (IsWord(words, 1, "particle") && IsStr(words, 2))
@@ -1727,6 +1756,16 @@ public static class Actions
                     {
                         spec.Length = words[ai + 1].Number;
                         spec.HasLength = true;
+                        ai += 2;
+                    }
+                    // `hits "<marker>" at <n>%` — the marker's time in the clip, because Misty's
+                    // Animator exposes no Animation Events; `when anim "…" hits "…"` reads it.
+                    if (IsWord(words, ai, "hits") && ai + 3 < words.Count && IsStr(words, ai + 1) &&
+                        IsWord(words, ai + 2, "at") && TryPercent(words[ai + 3].Text, out double markerPercent))
+                    {
+                        spec.Marker = words[ai + 1].Text;
+                        spec.MarkerPercent = markerPercent;
+                        spec.HasMarker = true;
                     }
                 }
                 break;
