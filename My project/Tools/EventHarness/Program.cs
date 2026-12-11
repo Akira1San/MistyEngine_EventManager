@@ -3261,6 +3261,14 @@ public static class Program
             Check("when tween X ends classifies",
                 TriggerClassifier.Classify(Triggers("tween PausePanel ends")).Kind == TriggerKind.TweenEnds);
 
+            Check("when wheel scrolls up classifies",
+                TriggerClassifier.Classify(Triggers("wheel scrolls up")).Kind == TriggerKind.WheelScrollUp);
+            Check("when wheel scrolls down classifies",
+                TriggerClassifier.Classify(Triggers("wheel scrolls down")).Kind == TriggerKind.WheelScrollDown);
+            Check("a wheel trigger names no actor",
+                TriggerClassifier.Classify(Triggers("wheel scrolls up")).RequireName == "" &&
+                TriggerClassifier.Classify(Triggers("wheel scrolls down")).Kind != TriggerKind.WheelScrollUp);
+
             string expectText = null;
             foreach (BodyLineNode line in Body("when scene starts\n  expect my Count is 3"))
                 if (line.Statement is ExpectNode expectNode)

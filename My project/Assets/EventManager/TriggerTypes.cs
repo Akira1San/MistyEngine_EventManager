@@ -188,6 +188,13 @@ public enum TriggerKind
     /// <summary>`when self test ends` (47) — every self-test case settled; raised once on every
     /// sheet. Appended last so no saved enum value moves.</summary>
     SelfTestEnds,
+    /// <summary>`when wheel scrolls up` (62b) — polled on the frame's scroll delta, so it fires
+    /// once for a notch and not at all while the wheel is still. The free camera's zoom reads
+    /// the same delta, so a sheet can zoom and answer the wheel at the same time. Appended last
+    /// so no saved enum value moves.</summary>
+    WheelScrollUp,
+    /// <summary>`when wheel scrolls down` — the other direction of the same poll.</summary>
+    WheelScrollDown,
 }
 
 public class TriggerDescriptor

@@ -284,6 +284,16 @@ public static class TriggerClassifier
             };
         }
 
+        // `when wheel scrolls up` / `when wheel scrolls down` (62b). Read before the click shapes
+        // so `wheel` is never a thing name.
+        if (baseEnd == 3 && Is(words, 0, "wheel") && Is(words, 1, "scrolls"))
+        {
+            if (Is(words, 2, "up"))
+                return new TriggerDescriptor { Kind = TriggerKind.WheelScrollUp };
+            if (Is(words, 2, "down"))
+                return new TriggerDescriptor { Kind = TriggerKind.WheelScrollDown };
+        }
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "clicked"))
         {
             if (Is(words, 0, "ground"))

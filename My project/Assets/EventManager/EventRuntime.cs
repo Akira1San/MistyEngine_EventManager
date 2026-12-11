@@ -2386,6 +2386,14 @@ public partial class EventRuntime
                 case TriggerKind.GroundClicked:
                     fired = Input.GetKeyDown(KeyCode.Mouse0) && PickActor() != null;
                     break;
+                // `when wheel scrolls up/down` (62b): the same delta the free camera zooms with,
+                // polled so a notch fires once. A wheel at rest reads 0, so nothing fires.
+                case TriggerKind.WheelScrollUp:
+                    fired = Input.mouseScrollDelta.y > 0.0001f;
+                    break;
+                case TriggerKind.WheelScrollDown:
+                    fired = Input.mouseScrollDelta.y < -0.0001f;
+                    break;
                 case TriggerKind.Hovered:
                 {
                     bool hover = PickMatches(sheet, trigger.RequireName);
