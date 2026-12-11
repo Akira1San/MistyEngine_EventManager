@@ -50,6 +50,14 @@ public partial class EventRuntime
 
     private readonly Dictionary<GameObject, LiftState> liftStates = new Dictionary<GameObject, LiftState>();
 
+    /// <summary>Drops a lifted building's remembered ground without landing it — a building that
+    /// dies while up has no ground left to come back to (62b).</summary>
+    internal void RemoveLiftState(GameObject actor)
+    {
+        if (actor != null)
+            liftStates.Remove(actor);
+    }
+
     /// <summary>True while a `lift off` has not been undone by `land`.</summary>
     public bool IsLifted(GameObject actor)
     {

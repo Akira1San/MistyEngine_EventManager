@@ -294,6 +294,9 @@ public partial class EventRuntime
             hit = Combat.Apply(Variables, context.Me, victim, amount, type);
             // One floating number for the health the victim really lost (38a).
             RecordDamageNumber(victim, hit);
+            // A building that just lost its last health point goes, and the scene hears it (62b).
+            if (hit.Result.Died)
+                DestroyBuildingAtDeath(victim);
         }
         // A victim with no `Health` (or `MaxHealth`) cannot have taken the hit, so the message has
         // to carry it instead; otherwise the hit is already spent and the message carries nothing.

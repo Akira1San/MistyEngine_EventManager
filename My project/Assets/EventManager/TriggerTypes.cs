@@ -218,6 +218,11 @@ public enum TriggerKind
     /// <see cref="LiftOff"/>: the tick the building came back down. Appended last so no saved
     /// enum value moves.</summary>
     Lands,
+    /// <summary>`when &lt;building&gt; is destroyed` (62b, Flax `BuildingDestroyed`) — a building
+    /// marked with `my Building` lost its last health point, so its queues, grid cells and
+    /// selection are gone. A `cancel build` site raises nothing, so a sheet can tell a cancelled
+    /// site from a killed building. Appended last so no saved enum value moves.</summary>
+    BuildingDestroyed,
 }
 
 public class TriggerDescriptor

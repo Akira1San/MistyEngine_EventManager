@@ -785,6 +785,11 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 1, "lands"))
             return new TriggerDescriptor { Kind = TriggerKind.Lands, RequireName = Join(words, 0, 1) };
 
+        // `when <building> is destroyed` (62b, Flax `BuildingDestroyed`): raised when a building's
+        // health reaches 0; `cancel build` stays silent, so the two are different edges.
+        if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "destroyed"))
+            return new TriggerDescriptor { Kind = TriggerKind.BuildingDestroyed, RequireName = Join(words, 0, 1) };
+
         return new TriggerDescriptor { Kind = TriggerKind.Unknown };
     }
 

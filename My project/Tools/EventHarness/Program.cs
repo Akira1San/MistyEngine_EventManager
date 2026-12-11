@@ -3314,6 +3314,12 @@ public static class Program
                 string.Equals(ownLiftOff.RequireName, "me", StringComparison.OrdinalIgnoreCase));
             TriggerDescriptor lands = TriggerClassifier.Classify(Triggers("Barracks lands"));
             TriggerDescriptor ownLands = TriggerClassifier.Classify(Triggers("me lands"));
+            TriggerDescriptor destroyed = TriggerClassifier.Classify(Triggers("Barracks is destroyed"));
+            TriggerDescriptor ownDestroyed = TriggerClassifier.Classify(Triggers("me is destroyed"));
+            Check("when a building is destroyed classifies",
+                destroyed.Kind == TriggerKind.BuildingDestroyed && destroyed.RequireName == "Barracks" &&
+                ownDestroyed.Kind == TriggerKind.BuildingDestroyed &&
+                string.Equals(ownDestroyed.RequireName, "me", StringComparison.OrdinalIgnoreCase));
             Check("when a building lands classifies, and is not a lift-off",
                 lands.Kind == TriggerKind.Lands && lands.RequireName == "Barracks" &&
                 ownLands.Kind == TriggerKind.Lands &&

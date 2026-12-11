@@ -2288,7 +2288,8 @@ public partial class EventRuntime
                     break;
                 case TriggerKind.LiftOff:
                 case TriggerKind.Lands:
-                    // Pushed by the two verbs (EventRuntime.LiftOff.cs); nothing to poll.
+                case TriggerKind.BuildingDestroyed:
+                    // Pushed by the verbs and by a killed building; nothing to poll.
                     break;
                 case TriggerKind.AnimEnds:
                     fired = PollAnimEnd(sheet, i, trigger);
@@ -2741,8 +2742,10 @@ public partial class EventRuntime
                 break;
             case TriggerKind.LiftOff:
             case TriggerKind.Lands:
+            case TriggerKind.BuildingDestroyed:
             {
-                // `when <building> lifts off` / `lands`: `me`/`my` is this sheet's own actor (the
+                // `when <building> lifts off` / `lands` / `is destroyed`: `me`/`my` is this
+                // sheet's own actor (the
                 // push carries it in `Other`); anything else names the building template, and the
                 // actor's own name is accepted too, as `when <building> is placed` does (62b).
                 bool mine = string.IsNullOrEmpty(trigger.RequireName) ||
