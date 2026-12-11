@@ -177,37 +177,52 @@ public partial class EventRuntime
             SheetInstance sheet = Sheets[s];
             if (!Alive(sheet))
                 continue;
-            GameObject actor = sheet.Actor;
-            if (!ClickSelect.IsSelectable(sheet.Variables, actor, true))
-                continue;
-
-            Vector3 screen = cam.WorldToScreenPoint(actor.transform.position);
-            if (screen.z < 0f)
-                continue;
-            double x = screen.x;
-            double y = cam.pixelHeight - screen.y;
-            if (x < 0.0 || y < 0.0 || x > cam.pixelWidth || y > cam.pixelHeight)
-                continue;
-
-            int localPlayer = Fog.LocalPlayer;
-            var candidate = new BoxSelectCandidate
-            {
-                Actor = actor,
-                X = x,
-                Y = y,
-                Selectable = true,
-                OnScreen = true,
-                Friendly = BoxSelect.IsFriendly(Fog.Enabled, localPlayer,
-                    Fog.PlayerOf(actor), Fog.IsVisibleTo(localPlayer, actor)),
-                Building = IsBuildingSheet(sheet),
-            };
-            if (candidate.Building)
-                AddBuildingBounds(cam, actor, candidate);
-            candidates.Add(candidate);
+            if (TryProjectActor(cam, sheet.Actor, out BoxSelectCandidate candidate))
+                candidates.Add(candidate);
         }
 
         List<object> keep = shift ? new List<object>(Selection.Selected) : null;
         Selection.ReplaceSelection(BoxSelect.Resolve(marquee, candidates, keep));
+    }
+
+    /// <summary>
+    /// One actor as the marquee and the selection boxes see it: projected, filtered (selectable, in
+    /// front of the camera, inside the viewport, friendly under fog), with a building's bounds
+    /// measured. The drag selection and the drawn boxes share this, so a box and a drag test can
+    /// never disagree about where a unit is.
+    /// </summary>
+    private bool TryProjectActor(Camera cam, GameObject actor, out BoxSelectCandidate candidate)
+    {
+        candidate = null;
+        if (actor == null)
+            return false;
+        SheetInstance sheet = SheetForActor(actor);
+        if (!ClickSelect.IsSelectable(sheet != null ? sheet.Variables : null, actor, sheet != null))
+            return false;
+
+        Vector3 screen = cam.WorldToScreenPoint(actor.transform.position);
+        if (screen.z < 0f)
+            return false;
+        double x = screen.x;
+        double y = cam.pixelHeight - screen.y;
+        if (x < 0.0 || y < 0.0 || x > cam.pixelWidth || y > cam.pixelHeight)
+            return false;
+
+        int localPlayer = Fog.LocalPlayer;
+        candidate = new BoxSelectCandidate
+        {
+            Actor = actor,
+            X = x,
+            Y = y,
+            Selectable = true,
+            OnScreen = true,
+            Friendly = BoxSelect.IsFriendly(Fog.Enabled, localPlayer,
+                Fog.PlayerOf(actor), Fog.IsVisibleTo(localPlayer, actor)),
+            Building = IsBuildingSheet(sheet),
+        };
+        if (candidate.Building)
+            AddBuildingBounds(cam, actor, candidate);
+        return true;
     }
 
     /// <summary>

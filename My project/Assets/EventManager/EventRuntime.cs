@@ -602,6 +602,9 @@ public partial class EventRuntime
         // The free camera (60a) moves the scene camera after the follow and the shake, so the rig has
         // the last word while it is armed.
         TickFreeCamera(delta);
+        // Selection feedback (Task 32 part B): boxes, the drag rectangle, the hover box and the
+        // ground rings, drawn after the camera has settled so they land on this frame's units.
+        TickSelectionOverlay();
         // RTS construction and production advance on the event clock and raise their edges before
         // the pushes are drained, so a sheet answers `when construction completes` / `when Barracks
         // finishes training Marine` on the frame it happened (13.7d). Only managers that exist are

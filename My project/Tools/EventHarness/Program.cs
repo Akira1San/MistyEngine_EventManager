@@ -3637,6 +3637,111 @@ public static class Program
             Check("clear forgets the down state", !presses.IsPressed(buttonKey, 7));
         }
 
+        // ---- Selection boxes (62f, Flax Runtime/SelectionBoxes.cs) ----
+        {
+            var unitBox = new BoxSelectCandidate
+            {
+                Actor = new object(), X = 100, Y = 100, Selectable = true, Friendly = true, OnScreen = true,
+            };
+            Check("a unitBox at the minimum size keeps it",
+                SelectionBoxes.TryBox(unitBox, 800, 600, SelectionBoxes.MinimumSize, out BoxScreenRect small) &&
+                Math.Abs(small.Width - SelectionBoxes.MinimumSize) < 0.001 &&
+                Math.Abs(small.MinX - (100 - SelectionBoxes.MinimumSize / 2)) < 0.001);
+            Check("a unitBox is centred on its projected point",
+                Math.Abs(small.MinY - (100 - SelectionBoxes.MinimumSize / 2)) < 0.001);
+
+            var buildingCandidate = new BoxSelectCandidate
+            {
+                Actor = new object(), X = 400, Y = 300, Selectable = true, Friendly = true, OnScreen = true,
+                Building = true,
+            };
+            buildingCandidate.AddCorner(380, 260);
+            buildingCandidate.AddCorner(420, 340);
+            Check("a building is its bounds plus the margin",
+                SelectionBoxes.TryBox(buildingCandidate, 800, 600, SelectionBoxes.MinimumSize, out BoxScreenRect frame) &&
+                Math.Abs(frame.MinX - (380 - SelectionBoxes.Margin)) < 0.001 &&
+                Math.Abs(frame.MaxY - (340 + SelectionBoxes.Margin)) < 0.001);
+
+            var edge = new BoxSelectCandidate
+            {
+                Actor = new object(), X = 799, Y = 5, Selectable = true, Friendly = true, OnScreen = true,
+            };
+            Check("a box at the edge is slid inside the viewport",
+                SelectionBoxes.TryBox(edge, 800, 600, 18, out BoxScreenRect slid) &&
+                slid.MaxX <= 800.0001 && slid.MinY >= -0.0001);
+
+            var enemy = new BoxSelectCandidate { Actor = new object(), Friendly = false, Selectable = true, OnScreen = true };
+            var hidden = new BoxSelectCandidate { Actor = new object(), Friendly = true, Selectable = true, OnScreen = false };
+            var locked = new BoxSelectCandidate { Actor = new object(), Friendly = true, Selectable = false, OnScreen = true };
+            Check("an enemy, an off-screen actor and an unselectable one get no box",
+                !SelectionBoxes.TryBox(enemy, 800, 600, 18, out _) &&
+                !SelectionBoxes.TryBox(hidden, 800, 600, 18, out _) &&
+                !SelectionBoxes.TryBox(locked, 800, 600, 18, out _) &&
+                !SelectionBoxes.TryBox(null, 800, 600, 18, out _));
+            Check("a viewport with no size draws nothing",
+                !SelectionBoxes.TryBox(unitBox, 0, 600, 18, out _));
+            Check("an oversized box shrinks to the viewport",
+                SelectionBoxes.Clamp(new BoxScreenRect { MinX = -50, MinY = -50, MaxX = 900, MaxY = 700 }, 800, 600)
+                    .Width == 800 &&
+                SelectionBoxes.Clamp(new BoxScreenRect { MinX = -50, MinY = -50, MaxX = 900, MaxY = 700 }, 800, 600)
+                    .Height == 600);
+
+            var bars = new List<BoxScreenRect>();
+            SelectionBoxes.Bars(new BoxScreenRect { MinX = 10, MinY = 20, MaxX = 60, MaxY = 70 }, 2, bars);
+            Check("a box is four bars", bars.Count == 4);
+            Check("the top and bottom bars span the full width",
+                bars[0].MinX == 10 && bars[0].MaxX == 60 && bars[0].MinY == 20 && Math.Abs(bars[0].Height - 2) < 0.001 &&
+                bars[1].MinY == 68 && bars[1].MaxY == 70);
+            Check("the side bars span the full height",
+                bars[2].MinY == 20 && bars[2].MaxY == 70 && bars[2].MaxX == 12 &&
+                bars[3].MinX == 58 && bars[3].MaxX == 60);
+            var tiny = new List<BoxScreenRect>();
+            SelectionBoxes.Bars(new BoxScreenRect { MinX = 0, MinY = 0, MaxX = 4, MaxY = 3 }, 5, tiny);
+            Check("a bar thicker than the box is clamped to it",
+                tiny.Count == 4 && tiny[0].Height <= 3.0001 && tiny[2].Width <= 4.0001);
+            var none = new List<BoxScreenRect>();
+            SelectionBoxes.Bars(new BoxScreenRect { MinX = 5, MinY = 5, MaxX = 5, MaxY = 5 }, 1, none);
+            Check("an empty box draws nothing", none.Count == 0);
+
+            double wpp = SelectionBoxes.WorldPerPixel(1.0, 60.0, 1080.0);
+            Check("one pixel at 1 m with a 60 degree view is about 1.07 mm",
+                Math.Abs(wpp - 0.0010695) < 0.0001);
+            Check("the whole view height at 1 m is 2*tan(30)",
+                Math.Abs(wpp * 1080.0 - 2.0 * Math.Tan(Math.PI / 6.0)) < 0.00001);
+            Check("a zero distance or height has no scale",
+                SelectionBoxes.WorldPerPixel(0, 60, 1080) == 0 && SelectionBoxes.WorldPerPixel(1, 60, 0) == 0);
+        }
+
+        // ---- UI hit test and tooltip targets (62f, Flax Runtime/UiHitTest.cs and UiTooltipTargets.cs) ----
+        {
+            var panel = new List<UiRect> { new UiRect(0, 0, 100, 100), new UiRect(10, 10, 50, 50) };
+            Check("a point inside the control and its clips is clickable",
+                UiHitTest.IsClickablePoint(new UiRect(0, 0, 100, 100), panel, 20, 20));
+            Check("a point clipped out by a parent is not clickable",
+                !UiHitTest.IsClickablePoint(new UiRect(0, 0, 100, 100), panel, 70, 30));
+            Check("a point outside the control is not clickable",
+                !UiHitTest.IsClickablePoint(new UiRect(0, 0, 10, 10), panel, 20, 20));
+            Check("a collapsed rectangle holds nothing",
+                !new UiRect(0, 0, 0, 50).Contains(0, 10) && !new UiRect(0, 0, -5, 50).Contains(-1, 10));
+            Check("an empty clip list changes nothing",
+                UiHitTest.IsClickablePoint(new UiRect(0, 0, 10, 10), null, 5, 5));
+
+            var tree = new Dictionary<string, List<string>>
+            {
+                { "root", new List<string> { "a", "b" } },
+                { "a", new List<string> { "a1" } },
+                { "b", new List<string>() },
+                { "a1", new List<string>() },
+            };
+            List<string> targets = UiTooltipTargets.Collect("root", name => tree[name]);
+            Check("tooltip targets walk the whole subtree, parents first",
+                targets.Count == 4 && targets[0] == "root" && targets[1] == "a" &&
+                targets[2] == "a1" && targets[3] == "b");
+            Check("a null root has no targets and a leaf is its own target",
+                UiTooltipTargets.Collect<string>(null, null).Count == 0 &&
+                UiTooltipTargets.Collect("leaf", null).Count == 1);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
