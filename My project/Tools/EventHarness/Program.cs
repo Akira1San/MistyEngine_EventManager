@@ -3556,6 +3556,46 @@ public static class Program
                 Conditions.Evaluate(meleeCond, bareContext) &&
                 !Conditions.Evaluate(Conditions.Parse(Cond("me is ranged")), bareContext) &&
                 Conditions.Evaluate(Conditions.Parse(Cond("me is not ranged")), bareContext));
+
+            // ---- 62c: the five UI widget conditions ----
+            ConditionNode textIs = Conditions.Parse(Cond("text of NameBox is \"Player\""));
+            Check("text of NameBox is \"Player\" parses",
+                textIs.Kind == ConditionKind.TextIs && textIs.Thing == "NameBox" && !textIs.Negated);
+            Check("text of ... is not negates",
+                Conditions.Parse(Cond("text of NameBox is not \"Player\"")).Kind == ConditionKind.TextIs &&
+                Conditions.Parse(Cond("text of NameBox is not \"Player\"")).Negated);
+            ConditionNode progressIs = Conditions.Parse(Cond("progress of HealthBar is 1"));
+            Check("progress of HealthBar is 1 parses",
+                progressIs.Kind == ConditionKind.ProgressIs && progressIs.Thing == "HealthBar" &&
+                !progressIs.Negated);
+            ConditionNode sliderIs = Conditions.Parse(Cond("slider HealthBar is 50"));
+            Check("slider HealthBar is 50 parses",
+                sliderIs.Kind == ConditionKind.SliderIs && sliderIs.Thing == "HealthBar" &&
+                !sliderIs.Negated);
+            ConditionNode disabled = Conditions.Parse(Cond("RestartButton is disabled"));
+            Check("RestartButton is disabled parses",
+                disabled.Kind == ConditionKind.ButtonDisabled && disabled.Thing == "RestartButton" &&
+                !disabled.Negated);
+            Check("RestartButton is not disabled negates",
+                Conditions.Parse(Cond("RestartButton is not disabled")).Negated);
+            ConditionNode focusCond = Conditions.Parse(Cond("NameBox is focused"));
+            Check("NameBox is focused parses",
+                focusCond.Kind == ConditionKind.Focused && focusCond.Thing == "NameBox" &&
+                !focusCond.Negated);
+            Check("NameBox is not focused negates",
+                Conditions.Parse(Cond("NameBox is not focused")).Negated);
+            Check("text of ... is higher than 3 is not the text read",
+                Conditions.Parse(Cond("text of NameBox is higher than 3")).Kind != ConditionKind.TextIs);
+            // No scene here: no label, field, image, slider or Event System.
+            Check("with no scene the text read is false", !Conditions.Evaluate(textIs, noRuntime));
+            Check("with no scene the text read negates",
+                Conditions.Evaluate(Conditions.Parse(Cond("text of NameBox is not \"Player\"")), noRuntime));
+            Check("with no scene the progress read is false",
+                !Conditions.Evaluate(progressIs, noRuntime));
+            Check("with no scene the slider read is false", !Conditions.Evaluate(sliderIs, noRuntime));
+            Check("with no scene a missing Button reads disabled",
+                Conditions.Evaluate(disabled, noRuntime));
+            Check("with no scene nothing holds focus", !Conditions.Evaluate(focusCond, noRuntime));
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

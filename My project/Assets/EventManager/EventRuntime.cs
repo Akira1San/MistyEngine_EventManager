@@ -2573,6 +2573,87 @@ public partial class EventRuntime
         return system != null && system.currentSelectedGameObject == go;
     }
 
+    /// <summary>`text of &lt;thing&gt; is &lt;value&gt;` (62c) — a Text label's text, else an Input
+    /// Field's, on the named actor or a child of it. Null when nothing is there.</summary>
+    internal static string TextOf(EventContext context, string thing)
+    {
+        GameObject go = ResolveUiActor(context, thing);
+        if (go == null)
+            return null;
+        Text label = go.GetComponent<Text>();
+        if (label == null)
+            label = go.GetComponentInChildren<Text>();
+        if (label != null)
+            return label.text ?? "";
+        InputField field = go.GetComponent<InputField>();
+        if (field == null)
+            field = go.GetComponentInChildren<InputField>();
+        return field != null ? field.text ?? "" : null;
+    }
+
+    /// <summary>`progress of &lt;thing&gt; is &lt;value&gt;` (62c) — a filled Image's fill amount.</summary>
+    internal static bool ProgressOf(EventContext context, string thing, out double progress)
+    {
+        progress = 0;
+        GameObject go = ResolveUiActor(context, thing);
+        Image image = go != null ? go.GetComponent<Image>() : null;
+        if (image == null && go != null)
+            image = go.GetComponentInChildren<Image>();
+        if (image == null)
+            return false;
+        progress = image.fillAmount;
+        return true;
+    }
+
+    /// <summary>`slider &lt;thing&gt; is &lt;value&gt;` (62c) — the Slider's own value.</summary>
+    internal static bool SliderOf(EventContext context, string thing, out double value)
+    {
+        value = 0;
+        GameObject go = ResolveUiActor(context, thing);
+        Slider slider = go != null ? go.GetComponent<Slider>() : null;
+        if (slider == null && go != null)
+            slider = go.GetComponentInChildren<Slider>();
+        if (slider == null)
+            return false;
+        value = slider.value;
+        return true;
+    }
+
+    /// <summary>`&lt;thing&gt; is disabled` (62c) — the Button is not interactable. A missing Button
+    /// reads as disabled, which is what Flax's world answered and what keeps a card that never
+    /// got a Button from acting enabled.</summary>
+    internal static bool ButtonDisabled(EventContext context, string thing)
+    {
+        GameObject go = ResolveUiActor(context, thing);
+        Button button = go != null ? go.GetComponent<Button>() : null;
+        if (button == null && go != null)
+            button = go.GetComponentInChildren<Button>();
+        return button == null || !button.interactable;
+    }
+
+    /// <summary>`&lt;thing&gt; is focused` (62c) — the thing, or an Input Field on it, holds the UI
+    /// selection. Same focus read the `is focused` trigger uses.</summary>
+    internal static bool UiFocused(EventContext context, string thing)
+    {
+        GameObject go = ResolveUiActor(context, thing);
+        if (go == null)
+            return false;
+        if (IsUiSelected(go))
+            return true;
+        InputField field = go.GetComponent<InputField>();
+        if (field == null)
+            field = go.GetComponentInChildren<InputField>();
+        return field != null && IsUiSelected(field.gameObject);
+    }
+
+    /// <summary>The actor a UI condition names, or null when there is no scene to ask.</summary>
+    private static GameObject ResolveUiActor(EventContext context, string thing)
+    {
+        if (context == null || context.Runtime == null)
+            return null;
+        return ResolveActor(context, thing);
+    }
+
     private double PollSliderValue(string name)
     {
         GameObject go = World.FindActor(name) as GameObject;

@@ -112,6 +112,17 @@ public enum ConditionKind
     AttackTypeIs,
     /// <summary>`my type is &lt;name&gt;` (62c) — the type `enemy type` gave this actor.</summary>
     MyTypeIs,
+    /// <summary>`text of &lt;thing&gt; is &lt;value&gt;` (62c) — a label's text, else an Input Field's.</summary>
+    TextIs,
+    /// <summary>`progress of &lt;thing&gt; is &lt;value&gt;` (62c) — the filled Image's fill amount (0–1).</summary>
+    ProgressIs,
+    /// <summary>`slider &lt;thing&gt; is &lt;value&gt;` (62c) — the Slider's own value (0–100).</summary>
+    SliderIs,
+    /// <summary>`&lt;thing&gt; is disabled` (62c) — its Button is not interactable, and a missing
+    /// Button reads as disabled, as Flax's world did.</summary>
+    ButtonDisabled,
+    /// <summary>`&lt;thing&gt; is focused` (62c) — the thing holds the UI selection.</summary>
+    Focused,
 }
 
 public class ConditionNode
@@ -199,6 +210,22 @@ public static class Conditions
         if (i < toExclusive)
             variable.Name = Join(words, i, toExclusive);
         return variable;
+    }
+
+    /// <summary>The index of a word, or -1. Used by the UI shapes, which read a name and a value
+    /// on either side of `is`.</summary>
+    private static int FindToken(List<Token> words, string text, int from, int toExclusive)
+    {
+        for (int i = from; i < toExclusive; i++)
+            if (words[i].Text == text)
+                return i;
+        return -1;
+    }
+
+    /// <summary>A comparison word, which means the line is not the `is &lt;value&gt;` UI shape.</summary>
+    private static bool IsComparisonWord(string text)
+    {
+        return text == "higher" || text == "lower" || text == "greater" || text == "less";
     }
 
     private static ValueNode ReadValue(List<Token> words, int from)
@@ -608,6 +635,84 @@ public static class Conditions
                 node.Kind = ConditionKind.MyTypeIs;
                 node.Thing = words[nameAt].Text;
                 node.Negated = typeNegated;
+                return node;
+            }
+        }
+
+        // `text of <thing> is <value>` / `is not <value>` (62c) — a label's text, else an Input
+        // Field's. Read before the generic comparison, which would look for a variable named
+        // `text`.
+        if (toExclusive - first >= 5 && words[first].Text == "text" && words[first + 1].Text == "of")
+        {
+            int textIs = FindToken(words, "is", first + 2, toExclusive);
+            if (textIs > first + 2)
+            {
+                bool textNegated = textIs + 1 < toExclusive && words[textIs + 1].Text == "not";
+                int valueAt = textNegated ? textIs + 2 : textIs + 1;
+                if (valueAt < toExclusive && !IsComparisonWord(words[valueAt].Text))
+                {
+                    node.Kind = ConditionKind.TextIs;
+                    node.Thing = Join(words, first + 2, textIs);
+                    node.Right = ReadValue(words, valueAt, toExclusive);
+                    node.Negated = textNegated;
+                    return node;
+                }
+            }
+        }
+
+        // `progress of <thing> is <value>` (62c) — the filled Image's fill amount.
+        if (toExclusive - first >= 5 && words[first].Text == "progress" && words[first + 1].Text == "of")
+        {
+            int progressIs = FindToken(words, "is", first + 2, toExclusive);
+            if (progressIs > first + 2)
+            {
+                bool progressNegated = progressIs + 1 < toExclusive && words[progressIs + 1].Text == "not";
+                int valueAt = progressNegated ? progressIs + 2 : progressIs + 1;
+                if (valueAt < toExclusive && !IsComparisonWord(words[valueAt].Text))
+                {
+                    node.Kind = ConditionKind.ProgressIs;
+                    node.Thing = Join(words, first + 2, progressIs);
+                    node.Right = ReadValue(words, valueAt, toExclusive);
+                    node.Negated = progressNegated;
+                    return node;
+                }
+            }
+        }
+
+        // `slider <thing> is <value>` (62c) — the Slider's own 0–100 value.
+        if (toExclusive - first >= 4 && words[first].Text == "slider")
+        {
+            int sliderIs = FindToken(words, "is", first + 2, toExclusive);
+            if (sliderIs > first + 1)
+            {
+                bool sliderNegated = sliderIs + 1 < toExclusive && words[sliderIs + 1].Text == "not";
+                int valueAt = sliderNegated ? sliderIs + 2 : sliderIs + 1;
+                if (valueAt < toExclusive && !IsComparisonWord(words[valueAt].Text))
+                {
+                    node.Kind = ConditionKind.SliderIs;
+                    node.Thing = Join(words, first + 1, sliderIs);
+                    node.Right = ReadValue(words, valueAt, toExclusive);
+                    node.Negated = sliderNegated;
+                    return node;
+                }
+            }
+        }
+
+        // `<thing> is disabled` / `<thing> is focused` (62c) and their `is not` forms — a UI
+        // control's state, read from its Button or the UI selection.
+        int uiLast = toExclusive - 1;
+        if (uiLast > first &&
+            (words[uiLast].Text == "disabled" || words[uiLast].Text == "focused"))
+        {
+            bool uiNegated = words[uiLast - 1].Text == "not";
+            int isAt = uiNegated ? uiLast - 2 : uiLast - 1;
+            if (isAt >= first && words[isAt].Text == "is" && isAt > first)
+            {
+                node.Kind = words[uiLast].Text == "disabled"
+                    ? ConditionKind.ButtonDisabled
+                    : ConditionKind.Focused;
+                node.Thing = Join(words, first, isAt);
+                node.Negated = uiNegated;
                 return node;
             }
         }
@@ -1159,6 +1264,46 @@ public static class Conditions
                 bool same = !string.IsNullOrEmpty(actual) &&
                             string.Equals(actual, node.Thing, System.StringComparison.OrdinalIgnoreCase);
                 return node.Negated ? !same : same;
+            }
+            case ConditionKind.TextIs:
+            {
+                string actual = EventRuntime.TextOf(context, node.Thing);
+                bool same = actual != null && string.Equals(actual,
+                    ValueEvaluator.Evaluate(node.Right, context.Resolve).AsText(),
+                    System.StringComparison.Ordinal);
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.ProgressIs:
+            {
+                double progress;
+                if (!EventRuntime.ProgressOf(context, node.Thing, out progress))
+                    return false;
+                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                // `set progress of` reads a value above 1 as a percentage, so the condition does
+                // the same and the write and the read cannot disagree.
+                if (wanted > 1)
+                    wanted /= 100.0;
+                bool same = System.Math.Abs(progress - wanted) <= 0.0001;
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.SliderIs:
+            {
+                double value;
+                if (!EventRuntime.SliderOf(context, node.Thing, out value))
+                    return false;
+                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                bool same = System.Math.Abs(value - wanted) <= 0.0001;
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.ButtonDisabled:
+            {
+                bool disabled = EventRuntime.ButtonDisabled(context, node.Thing);
+                return node.Negated ? !disabled : disabled;
+            }
+            case ConditionKind.Focused:
+            {
+                bool focused = EventRuntime.UiFocused(context, node.Thing);
+                return node.Negated ? !focused : focused;
             }
             case ConditionKind.ParticlePlaying:
             {
