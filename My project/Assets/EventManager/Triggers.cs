@@ -778,6 +778,13 @@ public static class TriggerClassifier
             };
         }
 
+        // `when <building> lifts off` / `when <building> lands` (62b, Flax `LiftOff` / `Lands`):
+        // pushed by the two verbs, named by the building template, or `me` for the acting sheet.
+        if (baseEnd == 3 && Is(words, 1, "lifts") && Is(words, 2, "off"))
+            return new TriggerDescriptor { Kind = TriggerKind.LiftOff, RequireName = Join(words, 0, 1) };
+        if (baseEnd == 2 && Is(words, 1, "lands"))
+            return new TriggerDescriptor { Kind = TriggerKind.Lands, RequireName = Join(words, 0, 1) };
+
         return new TriggerDescriptor { Kind = TriggerKind.Unknown };
     }
 

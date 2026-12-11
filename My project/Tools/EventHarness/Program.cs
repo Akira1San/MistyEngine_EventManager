@@ -3306,6 +3306,19 @@ public static class Program
                 EventRuntime.BecomesFires(false, true, 4, 3, 3) &&
                 !EventRuntime.BecomesFires(false, true, 3, 4, 3));
 
+            TriggerDescriptor liftOff = TriggerClassifier.Classify(Triggers("Barracks lifts off"));
+            TriggerDescriptor ownLiftOff = TriggerClassifier.Classify(Triggers("me lifts off"));
+            Check("when a building lifts off classifies",
+                liftOff.Kind == TriggerKind.LiftOff && liftOff.RequireName == "Barracks" &&
+                ownLiftOff.Kind == TriggerKind.LiftOff &&
+                string.Equals(ownLiftOff.RequireName, "me", StringComparison.OrdinalIgnoreCase));
+            TriggerDescriptor lands = TriggerClassifier.Classify(Triggers("Barracks lands"));
+            TriggerDescriptor ownLands = TriggerClassifier.Classify(Triggers("me lands"));
+            Check("when a building lands classifies, and is not a lift-off",
+                lands.Kind == TriggerKind.Lands && lands.RequireName == "Barracks" &&
+                ownLands.Kind == TriggerKind.Lands &&
+                string.Equals(ownLands.RequireName, "me", StringComparison.OrdinalIgnoreCase));
+
             string expectText = null;
             foreach (BodyLineNode line in Body("when scene starts\n  expect my Count is 3"))
                 if (line.Statement is ExpectNode expectNode)

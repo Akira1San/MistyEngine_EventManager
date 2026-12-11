@@ -133,6 +133,14 @@ public partial class EventRuntime
         // spent stays spent, so landing resumes instead of restarting.
         Production.SetPaused(building, true);
         Research.SetPaused(building, true);
+        // `when <building> lifts off` (62b): news for the whole scene, like a placement, because
+        // the sheet reading it is usually a HUD or a rival and not the building itself.
+        RaisePushAll(new PushSignal
+        {
+            Kind = TriggerKind.LiftOff,
+            Name = BuildingNameOf(building),
+            Other = building,
+        });
     }
 
     /// <summary>
@@ -213,5 +221,11 @@ public partial class EventRuntime
         }
         Production.SetPaused(building, false);
         Research.SetPaused(building, false);
+        RaisePushAll(new PushSignal
+        {
+            Kind = TriggerKind.Lands,
+            Name = BuildingNameOf(building),
+            Other = building,
+        });
     }
 }

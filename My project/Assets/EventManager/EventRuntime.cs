@@ -2286,6 +2286,10 @@ public partial class EventRuntime
                 case TriggerKind.AnimStarts:
                     // Raised as a push when the clip is played (see PlayAnimation); nothing to poll.
                     break;
+                case TriggerKind.LiftOff:
+                case TriggerKind.Lands:
+                    // Pushed by the two verbs (EventRuntime.LiftOff.cs); nothing to poll.
+                    break;
                 case TriggerKind.AnimEnds:
                     fired = PollAnimEnd(sheet, i, trigger);
                     break;
@@ -2735,6 +2739,29 @@ public partial class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.LiftOff:
+            case TriggerKind.Lands:
+            {
+                // `when <building> lifts off` / `lands`: `me`/`my` is this sheet's own actor (the
+                // push carries it in `Other`); anything else names the building template, and the
+                // actor's own name is accepted too, as `when <building> is placed` does (62b).
+                bool mine = string.IsNullOrEmpty(trigger.RequireName) ||
+                            string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(trigger.RequireName, "my", System.StringComparison.OrdinalIgnoreCase);
+                if (mine)
+                {
+                    if (!ReferenceEquals(sheet.Actor, signal.Other))
+                        return false;
+                    break;
+                }
+                if (string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    break;
+                GameObject lifted = signal.Other as GameObject;
+                if (lifted == null ||
+                    !string.Equals(trigger.RequireName, World.NameOf(lifted), System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            }
             case TriggerKind.TweenEnds:
                 // `when tween <thing> ends` names the tweened actor.
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))

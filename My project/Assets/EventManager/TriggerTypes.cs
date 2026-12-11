@@ -209,6 +209,15 @@ public enum TriggerKind
     /// answer both ends of one flag. The first tick only records the baseline. Appended last so
     /// no saved enum value moves.</summary>
     VarBecomesNot,
+    /// <summary>`when &lt;building&gt; lifts off` (62b, Flax `LiftOff`) — a built building rose, as
+    /// news for every sheet, the same way `when &lt;building&gt; is placed` arrives. Names the
+    /// building template in the signal, with the actor in <c>Other</c>. Appended last so no saved
+    /// enum value moves.</summary>
+    LiftOff,
+    /// <summary>`when &lt;building&gt; lands` (62b, Flax `Lands`) — the mirror edge of
+    /// <see cref="LiftOff"/>: the tick the building came back down. Appended last so no saved
+    /// enum value moves.</summary>
+    Lands,
 }
 
 public class TriggerDescriptor
