@@ -410,6 +410,10 @@ public partial class EventRuntime
     private int vendorStockVersion = -1;
     private readonly Dictionary<string, List<string>> lists = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
     private readonly ChoiceManager choices = new ChoiceManager();
+    /// <summary>What each sheet's dialogue put on screen (62j, Flax `DialogueState`): the labels
+    /// its `type text` lines wrote and whether it set the speaker, so `clear dialogue` takes back
+    /// exactly what that sheet wrote.</summary>
+    private readonly DialogueState dialogueState = new DialogueState();
     private double lastTickTime;
     private readonly List<PlatformState> platforms = new List<PlatformState>();
     private readonly List<AnimState> animStates = new List<AnimState>();
@@ -503,6 +507,9 @@ public partial class EventRuntime
             skillEffects.Forget(sheet.Actor);
             // A destroyed caster must not stay in target-pick mode (38a).
             targeting.Forget(sheet.Actor);
+            // Its dialogue goes with it: a respawned actor starts with no labels or speaker (62j).
+            if (sheet.Actor != null)
+                dialogueState.Forget(sheet.Actor);
         }
         // A destroyed wearer takes its applied affix records with it (its own variables are
         // gone); a destroyed item actor forgets its roll and hands back any worn stats.

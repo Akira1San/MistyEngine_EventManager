@@ -217,10 +217,29 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>`clear dialogue` (62j, Flax `ExecuteClearDialogue`): dismisses this sheet's
+    /// dialogue in one word — the line still being typed goes without answering
+    /// `when text finishes`, every label this sheet's dialogue typed into empties, its numbered
+    /// choices hide, and the speaker it wrote clears. The backlog is history and is left alone.
+    /// Like Flax, this does not raise `DialogueEnds`: only the runner's close does, once, after
+    /// the `-> end` cleanup statement runs — a manual clear mid-conversation lets the runner
+    /// advance (its line is no longer typing) and close it then.</summary>
     private void ClearDialogue(EventContext context)
     {
-        CutVoice(context.Me);
-        ChoiceSet set = choices.Take(context.Me);
+        GameObject owner = context.Me;
+        // Misty's typing lives per sheet, so dropping this sheet's entries is Flax's
+        // Typing.TakeActor: the reveal stops and never answers `when text finishes`.
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Actor != owner)
+                continue;
+            sheet.Typing.Clear();
+        }
+        CutVoice(owner);
+        foreach (string label in dialogueState.LabelsFor(owner))
+            SetTextOfActor(label, "");
+        ChoiceSet set = choices.Take(owner);
         if (set != null)
         {
             for (int i = 0; i < set.Options.Count; i++)
@@ -230,13 +249,14 @@ public partial class EventRuntime
                     go.SetActive(false);
             }
         }
-        for (int s = 0; s < Sheets.Count; s++)
+        // Only a sheet that wrote the speaker clears it, so another NPC's line survives.
+        if (dialogueState.Spoke(owner))
         {
-            SheetInstance sheet = Sheets[s];
-            if (sheet == null || sheet.Actor != context.Me)
-                continue;
-            sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.DialogueEnds, Other = context.Me });
+            context.Write(new VariableValue { Owner = "", Name = "Speaker" }, ValueBox.OfText(""));
+            SetTextOfActor("SpeakerLabel", "");
         }
+        if (owner != null)
+            dialogueState.Forget(owner);
     }
 
     private void SetTextOfActor(string actorName, string value)
@@ -645,6 +665,8 @@ public partial class EventRuntime
                 Debug.Log("EventRuntime: \"type text into " + target + "\" needs an actor with a Text component");
             return;
         }
+        // Remembered so `clear dialogue` can empty every label this sheet's dialogue wrote (62j).
+        dialogueState.RememberLabel(context.Me, target);
         string full = text ?? "";
         if (cps <= 0)
         {

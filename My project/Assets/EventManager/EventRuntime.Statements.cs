@@ -485,6 +485,8 @@ public partial class EventRuntime
             string value = ValueEvaluator.Evaluate(setSpeaker.Value, context.Resolve).AsText();
             SetTextOfActor("SpeakerLabel", value);
             context.Write(new VariableValue { Owner = "", Name = "Speaker" }, ValueBox.OfText(value));
+            // Recorded so `clear dialogue` clears the speaker only when this sheet wrote it (62j).
+            dialogueState.MarkSpeaker(context.Me);
             return false;
         }
         if (statement is PlayVoiceNode playVoice)

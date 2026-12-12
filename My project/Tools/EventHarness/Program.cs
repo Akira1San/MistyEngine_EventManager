@@ -4262,6 +4262,43 @@ public static class Program
             }
         }
 
+        // ---- 62j: DialogueState (what `clear dialogue` takes back, per sheet) ----
+        {
+            var dialogue = new DialogueState();
+            object innkeeper = new object();
+            object quiet = new object();
+
+            dialogue.RememberLabel(innkeeper, "DialogLabel");
+            dialogue.RememberLabel(innkeeper, "DialogLabel");
+            dialogue.RememberLabel(innkeeper, "SubLabel");
+            dialogue.RememberLabel(quiet, "OtherLabel");
+            dialogue.RememberLabel(null, "NoOwner");
+            dialogue.RememberLabel(innkeeper, "");
+            Check("a sheet's dialogue remembers its labels once, in written order",
+                dialogue.LabelsFor(innkeeper).Count == 2 &&
+                dialogue.LabelsFor(innkeeper)[0] == "DialogLabel" &&
+                dialogue.LabelsFor(innkeeper)[1] == "SubLabel");
+            Check("labels are remembered per sheet, not shared",
+                dialogue.LabelsFor(quiet).Count == 1 && dialogue.LabelsFor(quiet)[0] == "OtherLabel");
+            Check("a sheet that never typed remembers nothing",
+                dialogue.LabelsFor(new object()).Count == 0 && dialogue.LabelsFor(null).Count == 0);
+
+            Check("no sheet has spoken before it sets the speaker",
+                !dialogue.Spoke(innkeeper) && !dialogue.Spoke(quiet) && !dialogue.Spoke(null));
+            dialogue.MarkSpeaker(innkeeper);
+            dialogue.MarkSpeaker(null);
+            Check("only the sheet that wrote the speaker is recorded",
+                dialogue.Spoke(innkeeper) && !dialogue.Spoke(quiet));
+
+            dialogue.Forget(innkeeper);
+            Check("forgetting a sheet drops its labels and its speaker together",
+                dialogue.LabelsFor(innkeeper).Count == 0 && !dialogue.Spoke(innkeeper) &&
+                dialogue.LabelsFor(quiet).Count == 1);
+            dialogue.Clear();
+            Check("clearing the state forgets every sheet",
+                dialogue.LabelsFor(quiet).Count == 0);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
