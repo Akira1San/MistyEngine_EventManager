@@ -3960,6 +3960,50 @@ public static class Program
                 bindValue.Name == "Player2 ShootKey");
         }
 
+        // ---- 62g: fog drawing ----
+        {
+            var fogGrid = new FogOfWarManager();
+            var fogRects = new List<FogRect>();
+            FogDraw.Rows(fogGrid, 0, 100, fogRects);
+            Check("a grid that knows no cell draws no fog", fogRects.Count == 0);
+
+            var scout = new object();
+            fogGrid.SetActor(scout, 0, 1.0, 1.0, 1.0);
+            fogGrid.Tick(null);
+            FogDraw.Rows(fogGrid, 0, 100, fogRects);
+            Check("a grid whose every cell is in live vision draws nothing", fogRects.Count == 0);
+
+            // Move the scout away: its old cells are now explored, the box around them unexplored.
+            fogGrid.SetActor(scout, 0, 6.0, 6.0, 1.0);
+            fogGrid.Tick(null);
+            FogDraw.Rows(fogGrid, 0, 100, fogRects);
+            bool anyExplored = false;
+            bool anyUnexplored = false;
+            bool anyVisible = false;
+            int widestCells = 0;
+            foreach (FogRect fogRect in fogRects)
+            {
+                if (fogRect.State == FogState.Explored) anyExplored = true;
+                if (fogRect.State == FogState.Unexplored) anyUnexplored = true;
+                if (fogRect.State == FogState.Visible) anyVisible = true;
+                int cellsWide = (int)Math.Round(fogRect.Width / fogGrid.CellSize);
+                if (cellsWide > widestCells) widestCells = cellsWide;
+            }
+            Check("a cell seen before draws explored and the untouched box unexplored",
+                anyExplored && anyUnexplored && !anyVisible);
+            Check("a row of cells in one state is one quad", fogRects.Count > 0 && fogRects.Count < 40);
+            Check("a merged quad is as wide as the cells it covers", widestCells >= 2);
+
+            var capped = new List<FogRect>();
+            FogDraw.Rows(fogGrid, 0, 1, capped);
+            Check("the fog rectangle count is capped", capped.Count == 1);
+
+            fogGrid.Enabled = false;
+            FogDraw.Rows(fogGrid, 0, 100, fogRects);
+            Check("fog off draws nothing", fogRects.Count == 0);
+            fogGrid.Enabled = true;
+        }
+
         // ---- 62f: a player action fires from a gamepad button ----
         {
             Check("button names map to the pad reading they mean",

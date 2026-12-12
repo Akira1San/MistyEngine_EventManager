@@ -576,6 +576,9 @@ public partial class EventRuntime
         // raised before the pushes are drained, so a sheet answers `when area becomes revealed` on
         // the frame the vision moved.
         TickFog();
+        // Fog drawing (62g): the seen box goes on the ground as row quads, so a cell nobody has
+        // seen is dark and one seen before is dimmer.
+        TickFogDraw();
 
         // Panels (61b): the minimap draws last frame's settled fog and terrain, throttled — the
         // snapshot walks every cell, so it does not run each tick.

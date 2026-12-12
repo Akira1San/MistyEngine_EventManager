@@ -45,8 +45,10 @@ namespace Game
     /// and Misty's world is metres, so the default cell is 0.64 m — the same number 13.7d's build
     /// grid uses, so a building's footprint and its fog rectangle line up.
     ///
-    /// Not ported: Flax's render pass (`Renderer.enabled` is Misty's only switch, and it cannot
-    /// tint remembered terrain), so `Explored` is tracked here but the scene is not dimmed.
+    /// Not ported: Flax's render pass, because `Renderer.enabled` is Misty's only switch and it
+    /// cannot blend. The drawing is re-expressed instead: <c>FogDraw.cs</c> plans row quads over the
+    /// seen box (dark unexplored, dimmer explored) and <c>EventRuntime.FogDraw.cs</c> puts them on the
+    /// ground (Task 62g).
     /// </summary>
     public class FogOfWarManager
     {
@@ -185,6 +187,46 @@ namespace Game
         {
             if (TryGetActor(actor, out FogActor info))
                 info.Radius = Math.Max(0, radius);
+        }
+
+        /// <summary>
+        /// The state of one cell by its grid coordinates, for the drawing half. A cell the grid has
+        /// never touched answers false and unexplored — the dark part of the seen box.
+        /// </summary>
+        public bool TryState(int player, int cellX, int cellZ, out FogState state)
+        {
+            state = FogState.Unexplored;
+            return _states.TryGetValue(player, out Dictionary<(int X, int Z), FogState> cells) &&
+                   cells.TryGetValue((cellX, cellZ), out state);
+        }
+
+        /// <summary>
+        /// The smallest cell rectangle that holds every cell this player knows, or false when the
+        /// player knows no cell. The drawing half fills it, so the fog ends at a rectangle and not at
+        /// an edge of scattered cells.
+        /// </summary>
+        public bool TryBounds(int player, out int minX, out int maxX, out int minZ, out int maxZ)
+        {
+            minX = maxX = minZ = maxZ = 0;
+            if (!_states.TryGetValue(player, out Dictionary<(int X, int Z), FogState> cells) ||
+                cells.Count == 0)
+                return false;
+            bool first = true;
+            foreach ((int X, int Z) cell in cells.Keys)
+            {
+                if (first)
+                {
+                    minX = maxX = cell.X;
+                    minZ = maxZ = cell.Z;
+                    first = false;
+                    continue;
+                }
+                if (cell.X < minX) minX = cell.X;
+                if (cell.X > maxX) maxX = cell.X;
+                if (cell.Z < minZ) minZ = cell.Z;
+                if (cell.Z > maxZ) maxZ = cell.Z;
+            }
+            return true;
         }
 
         /// <summary>The fog state one world point shows to <paramref name="player"/>.</summary>

@@ -13,8 +13,9 @@ using Misty;
 /// ordering an attack (<see cref="IsFogHidden"/>), which is Flax's `HiddenFromPlayer`
 /// (<c>Bridge/FlaxActions/FlaxActions.Orders.cs:365</c>). Flax swapped draw passes so a hidden unit's
 /// collider still caught the ray; Misty has no such pass and does not hide the model, so the click
-/// gate is the whole visible effect of fog here — the grid itself is what `me is hidden`,
-/// `me is visible to enemy` and the three edges read.
+/// gate is one visible effect of fog here; the other is the drawing in <c>EventRuntime.FogDraw.cs</c>
+/// (Task 62g), which lays dark quads over the cells the local player has not seen — the grid itself
+/// is what `me is hidden`, `me is visible to enemy` and the three edges read.
 ///
 /// A scene that never writes `my Player` puts everyone on player 0, so nobody is ever hidden and
 /// every existing sheet behaves exactly as before.
