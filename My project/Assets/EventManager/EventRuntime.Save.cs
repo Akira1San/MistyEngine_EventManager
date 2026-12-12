@@ -23,10 +23,11 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     // ---- the scene half (ISaveSceneBridge) ----
 
     /// <summary>
-    /// Reloads the saved level. Misty's <c>SceneManager</c> has no build-settings list and no
-    /// active-scene query, so a name that is not in the build is only discovered when the loader
-    /// fails; this answers true and the loader reports the miss. The refusal path is still the
-    /// snapshot's, and the harness checks it with a bridge that answers false.
+    /// Reloads the saved level by name, the Misty way: <c>SceneManager.LoadScene</c> resolves the
+    /// name against the build settings, so there is no list to read here. A name that is not in the
+    /// build is reported by the loader itself when it fails, which is why this answers true; the
+    /// refusal path is still the snapshot's, and the harness checks it with a bridge that answers
+    /// false.
     /// </summary>
     public bool LoadScene(string name)
     {
@@ -55,15 +56,27 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     }
 
     /// <summary>
-    /// The scene section for a save: the loaded level and its overlays. Misty gives no way to ask
-    /// which scenes are loaded, so the level is the one this runtime last asked for, else the name
-    /// the game was started with (<see cref="SceneName"/>); the overlays are the ones this runtime
-    /// loaded itself. A scene someone else put on top, or a level the game was started in by the
-    /// engine rather than by a load, is not known — that limit stays in tasks.md 40e.
+    /// The scene section for a save: the loaded level and its overlays.
+    ///
+    /// <b>The Misty rule:</b> there is no scene query and no build-settings list, and none is needed.
+    /// A Misty scene names itself — the `EventManager` actor in that scene authors its `SceneName`,
+    /// which is the same field `restart scene` already reloads by. A save takes that name, so it
+    /// always names the scene the game is really in; a scene loaded since then by a load takes the
+    /// name the runtime asked for (<see cref="lastLoadedScene"/>). A scene that leaves the field empty
+    /// saves no level name, and a load then keeps the level it is already in instead of reloading
+    /// one — a save that names no scene is still a complete save.
+    ///
+    /// The overlays are the additive scenes this runtime loaded (HUDs, menus). A scene the engine
+    /// opened by itself is unknown, and does not need to be known: what a load must put back is what
+    /// the runtime put on top, which is exactly this list.
     /// </summary>
     private SaveScene SaveSceneNow()
     {
         string name = string.IsNullOrEmpty(lastLoadedScene) ? SceneName ?? "" : lastLoadedScene;
+        if (string.IsNullOrEmpty(name) && warnedActions.Add("save-no-scene"))
+        {
+            Debug.Log("EventRuntime: this scene has no `SceneName` on its EventManager, so a save keeps no level name and a load stays in the current scene. Set the field in the Inspector, the way `restart scene` uses it.");
+        }
         var scene = new SaveScene { Name = name };
         for (int i = 0; i < saveOverlays.Count; i++)
         {

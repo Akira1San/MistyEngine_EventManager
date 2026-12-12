@@ -128,7 +128,9 @@
           "list": [
             {
               "enabled": true,
-              "fields": {},
+              "fields": {
+                "SceneName": "MinimapTest"
+              },
               "path": "Assets/EventManager/EventManager.cs"
             }
           ]

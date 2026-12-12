@@ -128,7 +128,9 @@
           "list": [
             {
               "enabled": true,
-              "fields": {},
+              "fields": {
+                "SceneName": "RTS_Camera"
+              },
               "path": "Assets/EventManager/EventManager.cs"
             }
           ]
