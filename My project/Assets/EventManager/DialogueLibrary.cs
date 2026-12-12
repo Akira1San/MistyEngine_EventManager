@@ -107,6 +107,10 @@ namespace Game
                 if (string.IsNullOrEmpty(result.Error))
                 {
                     fresh[result.Name] = result.Program;
+                    // A file that parses can still have a leftover node or a jump circle; those
+                    // warn at load and play anyway (Task 50 Part D).
+                    foreach (string note in DialogueAudit.Warnings(result.Program))
+                        warnings.Add($"Dialogue file {result.Name}.dialog: {note}");
                     continue;
                 }
                 // A broken edit keeps what was playing, exactly like a broken `.events` file.

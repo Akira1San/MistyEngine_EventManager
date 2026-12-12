@@ -29,7 +29,11 @@ using Game;
 /// writes nothing for an unknown type, so `my Type` stays unset and `when all enemies dead` (and
 /// `my type is <name>`) misread the actor. The table is read from the folder's own
 /// `EnemyTypes.events`, so a folder without that file knows only the built-in Zombie and Turret;
-/// `enemy type my name` is the actor's own name and is not checked here.
+/// `enemy type my name` is the actor's own name and is not checked here. Every shipped `.dialog`
+/// conversation is audited the same way `DialogueLibrary.Load` audits it at play time (62j): a node
+/// nothing reaches or a jump-only circle is a finding, and a conversation that does not parse is one
+/// too — the runner's hop guard stops a circle from hanging, but the leftover is the writer's to fix.
+/// A gate reading a `my` value no shipped sheet (or `@flag`) ever sets is a finding as well.
 /// </summary>
 public static class Program
 {
@@ -64,6 +68,8 @@ public static class Program
         int conditions = 0;
         int states = 0;
         int types = 0;
+        int dialogues = 0;
+        int dialogueFindings = 0;
 
         // `enemy type` is validated against the table, so the table has to exist before the first
         // sheet is walked — and the file that fills it is one of the sheets being walked.
@@ -101,6 +107,64 @@ public static class Program
                 Walk(name, ev.Body, findings, ref actions, ref conditions, ref types);
         }
 
+        // The shipped conversations, audited exactly as DialogueLibrary.Load audits them at play
+        // time (62j): the same loader, the same warnings — here they fail the run instead of
+        // logging once, so a leftover node or a jump circle is caught before play reaches it. A
+        // gate over a `my` value no shipped sheet sets is a finding too (the typo'd-variable
+        // check): what the sheets set is every `set my … to …` line plus every `@flag` the
+        // conversations themselves write, the same collection the Flax shipped tests use.
+        List<DialogueFileResult> shippedDialogs = DialogueFiles.LoadAll(gameFiles);
+        var setMyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string sheetPath in Directory.GetFiles(gameFiles, "*.events", SearchOption.AllDirectories))
+        {
+            foreach (string line in File.ReadAllLines(sheetPath))
+            {
+                int at = line.IndexOf("set my ", StringComparison.Ordinal);
+                if (at < 0)
+                    continue;
+                string rest = line.Substring(at + "set my ".Length).Trim();
+                int to = rest.LastIndexOf(" to ", StringComparison.Ordinal);
+                if (to > 0)
+                    setMyNames.Add(rest.Substring(0, to).Trim());
+            }
+        }
+        foreach (DialogueFileResult shipped in shippedDialogs)
+        {
+            if (shipped.Program == null)
+                continue;
+            foreach (DialogueNodeDef node in shipped.Program.Nodes)
+                foreach (string flag in node.Flags)
+                    setMyNames.Add(flag);
+        }
+        foreach (DialogueFileResult result in shippedDialogs)
+        {
+            dialogues++;
+            string fileName = string.IsNullOrEmpty(result.Name) ? "dialogue" : result.Name + ".dialog";
+            if (!string.IsNullOrEmpty(result.Error))
+            {
+                dialogueFindings++;
+                findings.Add(new Finding { File = fileName, Line = 0, Kind = "dialogue", Text = result.Name ?? "", Why = result.Error });
+                continue;
+            }
+            foreach (string note in DialogueAudit.Warnings(result.Program))
+            {
+                dialogueFindings++;
+                findings.Add(new Finding { File = fileName, Line = 0, Kind = "dialogue", Text = result.Name ?? "", Why = note });
+            }
+            foreach (string gate in DialogueAudit.UnknownGateVariables(result.Program, setMyNames))
+            {
+                dialogueFindings++;
+                findings.Add(new Finding
+                {
+                    File = fileName,
+                    Line = 0,
+                    Kind = "dialogue gate",
+                    Text = "my " + gate,
+                    Why = "gated on by this conversation but no shipped sheet sets it — likely a typo'd variable",
+                });
+            }
+        }
+
         foreach (Finding finding in findings)
         {
             string where = finding.Line > 0 ? finding.File + ":" + finding.Line : finding.File;
@@ -112,7 +176,8 @@ public static class Program
 
         Console.WriteLine(sheets + " sheets, " + actions + " action lines, " + conditions + " conditions, " +
                           states + " unset states, " + types + " unknown enemy types, " +
-                          (findings.Count - states - types) + " unreadable");
+                          dialogues + " dialogues, " + dialogueFindings + " dialogue findings, " +
+                          (findings.Count - states - types - dialogueFindings) + " unreadable");
         return findings.Count == 0 ? 0 : 1;
     }
 

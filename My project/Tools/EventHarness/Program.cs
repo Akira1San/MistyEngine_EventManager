@@ -4208,6 +4208,60 @@ public static class Program
                 TriggerClassifier.Classify(Triggers("Submit is pressed")).Kind == TriggerKind.ButtonPressed);
         }
 
+        // ---- 62j: the dialogue audit (unreachable nodes, jump circles, gate variables) ----
+        {
+            DialogueProgram ParseDialog(string source)
+            {
+                return new DialogueFileParser().Parse(source, "test.dialog");
+            }
+
+            Check("a conversation whose nodes all lead somewhere audits clean", DialogueAudit.Warnings(ParseDialog("== a ==\n> Stay. -> a\n> Leave. -> end\n")).Count == 0);
+
+            DialogueProgram leftover = ParseDialog("== a ==\nHello.\n-> end\n\n== leftover ==\nNobody comes here.\n-> end\n");
+            List<string> leftoverWarnings = DialogueAudit.Warnings(leftover);
+            Check("an unreachable node warns by name instead of failing the load", leftoverWarnings.Count == 1 && leftoverWarnings[0].Contains("leftover"));
+            Check("the audit names the nodes no path reaches, so an editor can point at them", DialogueAudit.Unreachable(leftover).Count == 1 &&
+                  DialogueAudit.Unreachable(leftover)[0].Name == "leftover");
+
+            DialogueProgram circle = ParseDialog("== a ==\n-> b\n\n== b ==\n-> a\n");
+            List<string> circleWarnings = DialogueAudit.Warnings(circle);
+            Check("a jump-only circle is warned about once at load, as the loop it is", circleWarnings.Count == 1 && circleWarnings[0].Contains("a -> b -> a"));
+            Check("a jump chain that ends at `end` is not a circle", DialogueAudit.Warnings(ParseDialog("== a ==\n-> b\n\n== b ==\nLast words.\n-> end\n")).Count == 0);
+            Check("a choice back to a node already seen is a conversation loop, not a jump circle", DialogueAudit.JumpCycles(ParseDialog("== a ==\n> Back. -> a\n> Leave. -> end\n")).Count == 0);
+
+            DialogueProgram gateAudit = ParseDialog(
+                "== a ==\n" +
+                "@if my RentedRoom is true\n" +
+                "The room is yours.\n" +
+                "> Pay. if my Gold is higher than 2 -> end\n");
+            List<string> gateNames = DialogueAudit.GateVariables(gateAudit);
+            Check("the audit reads which `my` values a conversation's gates ask about", gateNames.Count == 2 && gateNames.Contains("RentedRoom") && gateNames.Contains("Gold"));
+            List<string> unknownGates = DialogueAudit.UnknownGateVariables(gateAudit, new[] { "RentedRoom" });
+            Check("a gate over a `my` value nothing sets is the one reported, like a typo'd word", unknownGates.Count == 1 && unknownGates[0] == "Gold");
+            Check("a gate that is not about a `my` value is not a variable the audit can check", DialogueAudit.GateVariables(ParseDialog("== a ==\n@if me is on ground\nJumping is easy.\n")).Count == 0);
+
+            // The load surfaces those warnings beside the file they came from, and still plays the tree.
+            string auditFolder = Path.Combine(Path.GetTempPath(), "event-manager-dialog-audit-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(auditFolder);
+                File.WriteAllText(Path.Combine(auditFolder, "Orphan.dialog"),
+                    "== only ==\nHello.\n-> end\n\n== stranded ==\nNobody comes here.\n-> end\n");
+                File.WriteAllText(Path.Combine(auditFolder, "Neat.dialog"), "== only ==\nHello.\n-> end\n");
+                var auditLibrary = new DialogueLibrary();
+                List<string> loadWarnings = auditLibrary.Load(auditFolder);
+                Check("a load reports an unreachable node once, naming the file", loadWarnings.Count == 1 && loadWarnings[0].Contains("Orphan.dialog") &&
+                      loadWarnings[0].Contains("stranded"));
+                Check("a conversation with only audit warnings still loads and can be talked to", auditLibrary.Find("Orphan") != null && auditLibrary.Find("Neat") != null &&
+                      auditLibrary.ErrorFor("Orphan").Length == 0);
+            }
+            finally
+            {
+                if (Directory.Exists(auditFolder))
+                    Directory.Delete(auditFolder, true);
+            }
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
