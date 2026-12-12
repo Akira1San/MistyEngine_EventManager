@@ -367,16 +367,29 @@ public partial class EventRuntime
             case PadButton.Select: return Read(pad[GamepadButton.Select], edge);
             case PadButton.LeftStick: return Read(pad[GamepadButton.LeftStick], edge);
             case PadButton.RightStick: return Read(pad[GamepadButton.RightStick], edge);
-            case PadButton.LeftStickLeft: return pad.leftStick.ReadValue().x <= -0.5f;
-            case PadButton.LeftStickRight: return pad.leftStick.ReadValue().x >= 0.5f;
-            case PadButton.LeftStickUp: return pad.leftStick.ReadValue().y >= 0.5f;
-            case PadButton.LeftStickDown: return pad.leftStick.ReadValue().y <= -0.5f;
-            case PadButton.RightStickLeft: return pad.rightStick.ReadValue().x <= -0.5f;
-            case PadButton.RightStickRight: return pad.rightStick.ReadValue().x >= 0.5f;
-            case PadButton.RightStickUp: return pad.rightStick.ReadValue().y >= 0.5f;
-            case PadButton.RightStickDown: return pad.rightStick.ReadValue().y <= -0.5f;
+            // A stick direction has no edge of its own, so the tracker makes the first tick it
+            // goes past half way the edge; `is held` still reads the raw state.
+            case PadButton.LeftStickLeft: return Stick(wanted, pad, pad.leftStick.ReadValue().x <= -0.5f, edge);
+            case PadButton.LeftStickRight: return Stick(wanted, pad, pad.leftStick.ReadValue().x >= 0.5f, edge);
+            case PadButton.LeftStickUp: return Stick(wanted, pad, pad.leftStick.ReadValue().y >= 0.5f, edge);
+            case PadButton.LeftStickDown: return Stick(wanted, pad, pad.leftStick.ReadValue().y <= -0.5f, edge);
+            case PadButton.RightStickLeft: return Stick(wanted, pad, pad.rightStick.ReadValue().x <= -0.5f, edge);
+            case PadButton.RightStickRight: return Stick(wanted, pad, pad.rightStick.ReadValue().x >= 0.5f, edge);
+            case PadButton.RightStickUp: return Stick(wanted, pad, pad.rightStick.ReadValue().y >= 0.5f, edge);
+            case PadButton.RightStickDown: return Stick(wanted, pad, pad.rightStick.ReadValue().y <= -0.5f, edge);
             default: return false;
         }
+    }
+
+    /// <summary>The last tick's stick readings, per pad and direction.</summary>
+    private static readonly PadEdgeTracker StickEdges = new PadEdgeTracker();
+
+    /// <summary>One stick direction: its edge (the first tick past half way) or its raw state.</summary>
+    private static bool Stick(PadButton wanted, Gamepad pad, bool down, bool edge)
+    {
+        if (!edge)
+            return down;
+        return StickEdges.Update(pad.index + ":" + (int)wanted, Misty.Time.frameCount, down);
     }
 
     /// <summary>The edge or the held state of one button control.</summary>

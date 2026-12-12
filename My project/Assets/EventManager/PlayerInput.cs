@@ -42,6 +42,36 @@ public enum PadButton
 }
 
 /// <summary>
+/// A frame edge for a reading that has none of its own: a stick direction is only ever "past half
+/// way" or not, and the engine gives a button's edge but no edge for a stick. The tracker
+/// remembers the last tick's reading per id, so the first tick a direction goes past half way is
+/// an edge and the rest are not. It takes the frame number as an argument, so a test can drive it.
+/// </summary>
+public sealed class PadEdgeTracker
+{
+    readonly Dictionary<string, bool> now = new Dictionary<string, bool>();
+    readonly Dictionary<string, bool> before = new Dictionary<string, bool>();
+    int frame = int.MinValue;
+
+    /// <summary>True on the first tick <paramref name="down"/> is true for this id.</summary>
+    public bool Update(string id, int frameNumber, bool down)
+    {
+        if (frameNumber != frame)
+        {
+            frame = frameNumber;
+            before.Clear();
+            foreach (KeyValuePair<string, bool> pair in now)
+                before[pair.Key] = pair.Value;
+            now.Clear();
+        }
+        bool was;
+        before.TryGetValue(id, out was);
+        now[id] = down;
+        return down && !was;
+    }
+}
+
+/// <summary>
 /// Per-player input bindings (Flax <c>Runtime/PlayerInput.cs</c>, Task 16 input follow-ups). The map
 /// is player + action → key, engine-free, so the routing rules are testable without a scene.
 ///

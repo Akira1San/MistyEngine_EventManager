@@ -3974,6 +3974,19 @@ public static class Program
             Check("a captured button is the one that is asked for",
                 padMap.ButtonFor(2, "Shoot") == "B" && padMap.ButtonFor(1, "Shoot") == "A");
 
+            var stickEdges = new PadEdgeTracker();
+            Check("a stick direction edges only on the first tick past half way",
+                !stickEdges.Update("p1:Left", 10, false) &&
+                stickEdges.Update("p1:Left", 11, true) &&
+                stickEdges.Update("p1:Left", 11, true) &&
+                !stickEdges.Update("p1:Left", 12, true) &&
+                !stickEdges.Update("p1:Left", 13, false) &&
+                stickEdges.Update("p1:Left", 14, true));
+            Check("stick edges are kept per pad and direction",
+                stickEdges.Update("p1:Right", 14, true) &&
+                !stickEdges.Update("p1:Right", 15, true) &&
+                stickEdges.Update("p2:Left", 15, true));
+
             Func<int, string, bool, bool> previousPad = EventRuntime.GamepadRead;
             int seenPlayer = -1;
             string seenButton = "";
