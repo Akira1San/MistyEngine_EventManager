@@ -33,25 +33,43 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         if (string.IsNullOrEmpty(name))
             return true;
         SceneManager.LoadScene(name);
+        lastLoadedScene = name;
         return true;
     }
 
-    /// <summary>Puts one additive overlay (a HUD, a menu) back on top of the level.</summary>
+    /// <summary>The level this runtime last asked the engine to load, so a second save keeps it.</summary>
+    private string lastLoadedScene;
+
+    /// <summary>The additive overlays this runtime knows it put on top of the level, in load order.</summary>
+    private readonly List<string> saveOverlays = new List<string>();
+
+    /// <summary>Puts one additive overlay (a HUD, a menu) back on top of the level, and remembers
+    /// it so the next save lists it.</summary>
     public void AddScene(string name)
     {
-        if (!string.IsNullOrEmpty(name))
-            SceneManager.LoadScene(name, LoadSceneMode.Additive);
+        if (string.IsNullOrEmpty(name))
+            return;
+        SceneManager.LoadScene(name, LoadSceneMode.Additive);
+        if (!saveOverlays.Contains(name))
+            saveOverlays.Add(name);
     }
 
     /// <summary>
     /// The scene section for a save: the loaded level and its overlays. Misty gives no way to ask
-    /// which scenes are loaded, so the level is the name the game was started with
-    /// (<see cref="SceneName"/>) and the overlays are not known yet — a port gap, recorded in
-    /// tasks.md 40e.
+    /// which scenes are loaded, so the level is the one this runtime last asked for, else the name
+    /// the game was started with (<see cref="SceneName"/>); the overlays are the ones this runtime
+    /// loaded itself. A scene someone else put on top, or a level the game was started in by the
+    /// engine rather than by a load, is not known — that limit stays in tasks.md 40e.
     /// </summary>
     private SaveScene SaveSceneNow()
     {
-        var scene = new SaveScene { Name = SceneName ?? "" };
+        string name = string.IsNullOrEmpty(lastLoadedScene) ? SceneName ?? "" : lastLoadedScene;
+        var scene = new SaveScene { Name = name };
+        for (int i = 0; i < saveOverlays.Count; i++)
+        {
+            if (!scene.Additive.Contains(saveOverlays[i]))
+                scene.Additive.Add(saveOverlays[i]);
+        }
         return scene;
     }
 
@@ -132,18 +150,47 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     }
 
     /// <summary>
-    /// A saved actor whose sheet this scene cannot provide would have to be rebuilt from its
-    /// source, and the programs live on <c>EventManager</c>, not on the runtime. Until a load can
-    /// ask for one, the actor keeps its variables, bag and place and says so once.
+    /// Builds a saved actor's sheet from its <c>.events</c> source when this scene has none: the
+    /// programs live on <c>EventManager</c>, so the runtime asks it for the parsed program (it parses
+    /// the file on demand when the file was not loaded at start), then attaches it to the actor —
+    /// either to the sheet the actor already has or to a new one. The pushes a new sheet would
+    /// start are dropped by the <c>WriteSheet</c> that follows, so a rebuild is a load, not a fresh
+    /// `me appears`. False and one sentence when the source is gone.
     /// </summary>
     public bool RebuildSheet(object actor, string source)
     {
-        if (warnedActions.Add("save-rebuild:" + source))
+        GameObject body = actor as GameObject;
+        if (body == null || string.IsNullOrEmpty(source))
+            return false;
+        EventManager manager = EventManager.Instance;
+        ProgramFile program = manager != null ? manager.TryGetProgram(source) : null;
+        if (program == null)
         {
-            Debug.Log("EventRuntime: a load needs a sheet from \"" + source +
-                      "\", but this build has no way to build one — the actor keeps its variables, bag and place");
+            if (warnedActions.Add("save-rebuild:" + source))
+            {
+                Debug.Log("EventRuntime: a load needs a sheet from \"" + source +
+                          "\", but this game has no program by that name — the actor keeps its variables, bag and place");
+            }
+            return false;
         }
-        return false;
+        SheetInstance sheet = SheetForActor(body);
+        if (sheet == null)
+        {
+            sheet = new SheetInstance
+            {
+                Actor = body,
+                ActorName = body.name,
+                Source = source,
+                Program = program,
+            };
+            Add(sheet);
+        }
+        else
+        {
+            sheet.Source = source;
+            SwapSheetProgram(sheet, program);
+        }
+        return true;
     }
 
     /// <summary>The bag is replaced, not merged: what the actor carried at save time is the truth.
@@ -358,8 +405,12 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
             return saved;
         Vector3 position = body.transform.position;
         Quaternion rotation = body.transform.rotation;
+        Vector3 scale = body.transform.localScale;
         saved.Position = new SaveVector { X = position.x, Y = position.y, Z = position.z };
         saved.Orientation = new SaveQuaternion { X = rotation.x, Y = rotation.y, Z = rotation.z, W = rotation.w };
+        // The scale is written too (62g): a stretched barrier or a shrunk prop came back its
+        // authored size without it.
+        saved.Scale = new SaveVector { X = scale.x, Y = scale.y, Z = scale.z };
         return saved;
     }
 
@@ -373,6 +424,9 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
             body.transform.rotation = new Quaternion(
                 (float)saved.Orientation.X, (float)saved.Orientation.Y,
                 (float)saved.Orientation.Z, (float)saved.Orientation.W);
+        if (saved.Scale != null)
+            body.transform.localScale = new Vector3(
+                (float)saved.Scale.X, (float)saved.Scale.Y, (float)saved.Scale.Z);
     }
 
     /// <summary>Every global the run has, merged from every sheet's store. Sheets share the one

@@ -20,6 +20,27 @@ public class EventManager : MonoBehaviour
     public IEventWorld World { get; private set; }
     public EventRuntime Runtime { get; private set; }
     public int ProgramCount { get { return programs.Count; } }
+
+    /// <summary>
+    /// The parsed program for one <c>.events</c> source, read the way <see cref="LoadAll"/> reads
+    /// it: the cached one when the game loaded it at start, else parsed from the GameFiles folder
+    /// on demand. Null when there is no such file — a save whose source this project no longer has.
+    /// The save words use it to rebuild a missing sheet (62g).
+    /// </summary>
+    public ProgramFile TryGetProgram(string source)
+    {
+        if (string.IsNullOrEmpty(source))
+            return null;
+        ProgramFile program;
+        if (programs.TryGetValue(source, out program))
+            return program;
+        if (string.IsNullOrEmpty(folder))
+            return null;
+        string path = Path.Combine(folder, source + ".events");
+        if (!File.Exists(path))
+            return null;
+        return ParseFile(path);
+    }
     public int SheetCount { get { return Runtime.Sheets.Count; } }
 
     private string folder;

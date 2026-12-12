@@ -3960,6 +3960,57 @@ public static class Program
                 bindValue.Name == "Player2 ShootKey");
         }
 
+        // ---- 62g: the save carries the transform scale and the scene overlays ----
+        {
+            var scaleView = new SaveActorView
+            {
+                Host = new object(),
+                Source = "ScaleTest",
+                Actor = "Scaling",
+                Transform = new SaveTransform
+                {
+                    Position = new SaveVector { X = 1, Y = 2, Z = 3 },
+                    Orientation = new SaveQuaternion { X = 0, Y = 0, Z = 0, W = 1 },
+                    Scale = new SaveVector { X = 2, Y = 3, Z = 4 },
+                },
+            };
+            SaveActor capturedScale = SaveActors.CaptureOne(new EventVariables(), scaleView);
+            Check("a saved actor carries its transform scale",
+                capturedScale.Transform.Scale != null &&
+                capturedScale.Transform.Scale.X == 2 &&
+                capturedScale.Transform.Scale.Y == 3 &&
+                capturedScale.Transform.Scale.Z == 4);
+
+            string scaleRoot = Path.Combine(Path.GetTempPath(), "em-scale-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var scaleData = new SaveData();
+                scaleData.Actors.Add(capturedScale);
+                scaleData.EnsureSections();
+                SaveFile.Write(scaleRoot, "scale", scaleData);
+                SaveFileResult scaleRead = SaveFile.TryRead(scaleRoot, "scale");
+                Check("the transform scale survives the save file",
+                    scaleRead.Status == SaveFileStatus.Ok && scaleRead.Data.Actors.Count == 1 &&
+                    scaleRead.Data.Actors[0].Transform.Scale.X == 2 &&
+                    scaleRead.Data.Actors[0].Transform.Scale.Y == 3 &&
+                    scaleRead.Data.Actors[0].Transform.Scale.Z == 4);
+            }
+            finally
+            {
+                if (Directory.Exists(scaleRoot))
+                    Directory.Delete(scaleRoot, true);
+            }
+
+            var sceneIn = new SaveScene { Name = "Main" };
+            sceneIn.Additive.Add("HUD");
+            sceneIn.Additive.Add("Menu");
+            sceneIn.Additive.Add("HUD");
+            SaveScene sceneOut = SaveSnapshot.CaptureScene(new EventVariables(), sceneIn);
+            Check("the scene section keeps the level and lists each overlay once",
+                sceneOut.Name == "Main" && sceneOut.Additive.Count == 2 &&
+                sceneOut.Additive[0] == "HUD" && sceneOut.Additive[1] == "Menu");
+        }
+
         // ---- 62g: the camera shake, ported from the source ----
         {
             Check("a shake falls to zero over its duration",
