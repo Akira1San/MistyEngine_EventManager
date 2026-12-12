@@ -53,6 +53,23 @@ namespace Game
     /// reattaches the rolled items last. Restored first, the globals would be overwritten by the
     /// level that was just reloaded.
     /// </summary>
+    /// <summary>
+    /// Which level name the runtime holds after a load (62g). A Misty scene load finishes between
+    /// frames, so the runtime reloads with <c>LoadSceneAsync</c> and applies the save later; the name
+    /// must then be the level that was loaded, or the next save would still name the level the game
+    /// came from. A save with no level name reloads nothing, so the current name stays. Engine-free,
+    /// so the harness checks it.
+    /// </summary>
+    public static class SceneNaming
+    {
+        /// <summary>The name to hold after a load: the saved level when the save named one, else
+        /// the name the game already had.</summary>
+        public static string AfterLoad(string savedSceneName, string currentSceneName)
+        {
+            return string.IsNullOrEmpty(savedSceneName) ? currentSceneName ?? "" : savedSceneName;
+        }
+    }
+
     public static class SaveSnapshot
     {
         /// <summary>The global a sheet reads as its level's name. Nothing writes it until task 45

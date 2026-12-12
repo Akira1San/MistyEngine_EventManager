@@ -37,7 +37,7 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         if (string.IsNullOrEmpty(name))
             return true;
         SceneManager.LoadScene(name);
-        lastLoadedScene = name;
+        SceneName = SceneNaming.AfterLoad(name, SceneName);
         return true;
     }
 
@@ -45,9 +45,6 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     // themselves and wait for it (see `LoadGameWord`), because a Misty load finishes between frames
     // and a synchronous call would return while the old actors were still the live ones. This method
     // stays for the snapshot's own contract and for a bridge a test drives.
-
-    /// <summary>The level this runtime last asked the engine to load, so a second save keeps it.</summary>
-    private string lastLoadedScene;
 
     /// <summary>The additive overlays this runtime knows it put on top of the level, in load order.</summary>
     private readonly List<string> saveOverlays = new List<string>();
@@ -69,8 +66,9 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     /// <b>The Misty rule:</b> there is no scene query and no build-settings list, and none is needed.
     /// A Misty scene names itself — the `EventManager` actor in that scene authors its `SceneName`,
     /// which is the same field `restart scene` already reloads by. A save takes that name, so it
-    /// always names the scene the game is really in; a scene loaded since then by a load takes the
-    /// name the runtime asked for (<see cref="lastLoadedScene"/>). A scene that leaves the field empty
+    /// always names the scene the game is really in; a level loaded since then — by a load's own
+    /// reload, on either the synchronous or the deferred path — becomes <c>SceneName</c> itself, so
+    /// the next save names the new level and `restart scene` reloads it. A scene that leaves the field empty
     /// saves no level name, and a load then keeps the level it is already in instead of reloading
     /// one — a save that names no scene is still a complete save.
     ///
@@ -80,7 +78,7 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     /// </summary>
     private SaveScene SaveSceneNow()
     {
-        string name = string.IsNullOrEmpty(lastLoadedScene) ? SceneName ?? "" : lastLoadedScene;
+        string name = SceneName ?? "";
         if (string.IsNullOrEmpty(name) && warnedActions.Add("save-no-scene"))
         {
             Debug.Log("EventRuntime: this scene has no `SceneName` on its EventManager, so a save keeps no level name and a load stays in the current scene. Set the field in the Inspector, the way `restart scene` uses it.");
@@ -270,6 +268,9 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     private AsyncOperation pendingSceneLoad;
     private SaveData pendingLoadData;
     private string pendingLoadSlot = "";
+    /// <summary>The level this pending load is bringing in, held until it is up — the deferred path
+    /// never goes through <see cref="LoadScene"/>, so it must name the new level itself.</summary>
+    private string pendingLoadSceneName = "";
     private double pendingLoadStart;
     private bool pendingLoadSawDone;
 
@@ -307,6 +308,7 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         pendingSceneLoad = SceneManager.LoadSceneAsync(sceneName);
         pendingLoadData = data;
         pendingLoadSlot = slot;
+        pendingLoadSceneName = sceneName;
         pendingLoadStart = Time;
         pendingLoadSawDone = false;
     }
@@ -328,6 +330,7 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                 WarnSave("the saved scene did not finish loading in 10 seconds, so the load was dropped and the current scene kept");
                 pendingSceneLoad = null;
                 pendingLoadData = null;
+                pendingLoadSceneName = "";
                 pendingLoadSawDone = false;
             }
             return;
@@ -339,9 +342,15 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         }
         SaveData data = pendingLoadData;
         string slot = pendingLoadSlot;
+        string sceneName = pendingLoadSceneName;
         pendingSceneLoad = null;
         pendingLoadData = null;
+        pendingLoadSceneName = "";
         pendingLoadSawDone = false;
+        // The new level is up: the runtime is in it now, so `restart scene` and the next save must
+        // name it, not the level the game came from. This is the deferred path's own bookkeeping —
+        // it never went through `LoadScene`.
+        SceneName = SceneNaming.AfterLoad(sceneName, SceneName);
         if (data != null)
             CompleteLoad(data, slot);
     }

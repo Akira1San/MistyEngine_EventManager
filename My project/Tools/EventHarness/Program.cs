@@ -4027,6 +4027,12 @@ public static class Program
                 plainData, plainBridge);
             Check("a plain load still reloads the scene it names",
                 plainLoaded && plainBridge.Looks.Count == 1 && plainBridge.Looks[0] == "Main");
+
+            Check("a load into another level leaves the runtime in that level",
+                SceneNaming.AfterLoad("RTS_Camera", "MinimapTest") == "RTS_Camera");
+            Check("a save with no level name leaves the current level name alone",
+                SceneNaming.AfterLoad("", "MinimapTest") == "MinimapTest" &&
+                SceneNaming.AfterLoad(null, null) == "");
         }
 
         // ---- 62g: the camera shake, ported from the source ----
