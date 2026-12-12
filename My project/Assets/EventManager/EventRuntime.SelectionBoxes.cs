@@ -25,6 +25,10 @@ using Misty;
 /// cyan for the drag rectangle. They are written to each bar's own material, so a scene's template
 /// colour does not matter.
 ///
+/// <b>Cost:</b> the tick is free when the selection is empty and no drag runs — no camera read, no
+/// ray, no allocation. The hover box belongs to the selected view, so it is drawn while something
+/// is selected or a drag is running, and its ray is cast only when the pointer moved.
+///
 /// <b>What is not drawn:</b> the marquee's translucent fill (an opaque quad would hide the units
 /// the drag is choosing between) and the control-group labels (a text panel is scene content, not a
 /// view of the selection).
@@ -65,11 +69,17 @@ public partial class EventRuntime
 
     private SelectionBarPool selectionBars;
 
-    /// <summary>The candidates and boxes are rebuilt every frame; keeping the lists avoids garbage
-    /// in a system that runs even when nothing is selected.</summary>
+    /// <summary>The candidate pool for the selected boxes and the hover box, reused every frame so
+    /// a tick allocates nothing. A pooled candidate is refilled in place, bounds included.</summary>
     private readonly List<BoxSelectCandidate> overlayCandidates = new List<BoxSelectCandidate>();
-    private readonly List<BoxScreenRect> overlayBoxes = new List<BoxScreenRect>();
+    private BoxSelectCandidate hoverCandidate;
     private readonly List<BoxScreenRect> overlayBarRects = new List<BoxScreenRect>();
+
+    /// <summary>The pointer position the hover ray was last cast for, and the actor it found. A
+    /// still pointer keeps the actor and only reprojects it; a moved one looks again.</summary>
+    private Vector3 hoverMouse;
+    private bool hoverMouseKnown;
+    private GameObject hoverActor;
 
     /// <summary>The actors that were given a ring last frame, so a deselected unit's ring is turned
     /// off without searching the whole scene.</summary>
@@ -83,11 +93,27 @@ public partial class EventRuntime
 
     /// <summary>
     /// One frame of selection feedback, run after the camera has settled so the boxes land where the
-    /// units are drawn this frame. Cheap when nothing is selected and no box is hovered or dragged:
-    /// the pool is hidden and no projection runs.
+    /// units are drawn this frame. The idle path is free: with nothing selected and no drag there is
+    /// no box, no camera read and no ray, and the rings have nothing to change once they are off.
     /// </summary>
     private void TickSelectionOverlay()
     {
+        IReadOnlyList<object> selected = Selection.Selected;
+        if (selected.Count == 0 && !selectionDragging)
+        {
+            if (selectionBars != null && selectionBars.Used > 0)
+            {
+                selectionBars.Used = 0;
+                HideUnusedBars();
+            }
+            // Nothing is hovered while the feature is idle, so the next selection looks again.
+            hoverMouseKnown = false;
+            hoverActor = null;
+            if (ringedActors.Count > 0)
+                TickSelectionRings();
+            return;
+        }
+
         if (selectionBars == null)
             selectionBars = new SelectionBarPool();
         selectionBars.Used = 0;
@@ -101,59 +127,97 @@ public partial class EventRuntime
         }
 
         EnsureSelectionBarTemplate();
-
-        IReadOnlyList<object> selected = Selection.Selected;
         int drawn = 0;
-
-        if (selected.Count > 0 && selectionBars.Template != null)
+        if (selectionBars.Template != null)
         {
-            overlayCandidates.Clear();
-            for (int i = 0; i < selected.Count; i++)
-            {
-                var actor = selected[i] as GameObject;
-                if (actor != null && TryProjectActor(cam, actor, out BoxSelectCandidate candidate))
-                    overlayCandidates.Add(candidate);
-            }
-            overlayBoxes.Clear();
-            overlayBoxes.AddRange(SelectionBoxes.Boxes(overlayCandidates, cam.pixelWidth, cam.pixelHeight));
-            for (int i = 0; i < overlayBoxes.Count; i++)
-            {
-                DrawScreenBox(cam, overlayBoxes[i], SelectionBorderPixels, SelectionColor);
+            drawn += DrawSelectedBoxes(cam, selected);
+            if (selectionDragging && DrawDragRectangle(cam))
                 drawn++;
-            }
-        }
-
-        // The drag rectangle: the same marquee the release will resolve, drawn while the button is
-        // down and the pointer has travelled past the click threshold.
-        if (selectionDragging && selectionBars.Template != null)
-        {
-            Vector3 mouse = Input.mousePosition;
-            BoxScreenRect marquee = BoxScreenRect.FromCorners(selectionPressX, selectionPressY,
-                mouse.x, cam.pixelHeight - mouse.y);
-            marquee = SelectionBoxes.Clamp(marquee, cam.pixelWidth, cam.pixelHeight);
-            if (marquee.Width > 0.0 && marquee.Height > 0.0)
-            {
-                DrawScreenBox(cam, marquee, SelectionBorderPixels, SelectionColor);
+            if (DrawHoverBox(cam))
                 drawn++;
-            }
-        }
-
-        if (selectionBars.Template != null && TryHoveredActor(cam, out GameObject hovered) &&
-            TryProjectActor(cam, hovered, out BoxSelectCandidate hoverCandidate))
-        {
-            var one = new List<BoxSelectCandidate> { hoverCandidate };
-            List<BoxScreenRect> boxes = SelectionBoxes.Boxes(one, cam.pixelWidth, cam.pixelHeight);
-            if (boxes.Count > 0)
-            {
-                DrawScreenBox(cam, boxes[0], HoverBorderPixels, HoverColor);
-                drawn++;
-            }
         }
 
         HideUnusedBars();
         if (drawn == 0 && selected.Count > 0 && selectionBars.Template == null)
             WarnSelectionBarMissing();
         TickSelectionRings();
+    }
+
+    /// <summary>
+    /// Draws the box of every selected actor, projecting only those. The candidate objects come from
+    /// a pool and are refilled in place, so a tick allocates nothing; an actor that fails the
+    /// filters does not take a pool slot.
+    /// </summary>
+    private int DrawSelectedBoxes(Camera cam, IReadOnlyList<object> selected)
+    {
+        int used = 0;
+        int drawn = 0;
+        for (int i = 0; i < selected.Count; i++)
+        {
+            var actor = selected[i] as GameObject;
+            if (actor == null)
+                continue;
+            BoxSelectCandidate candidate;
+            if (used < overlayCandidates.Count)
+            {
+                candidate = overlayCandidates[used];
+            }
+            else
+            {
+                candidate = new BoxSelectCandidate();
+                overlayCandidates.Add(candidate);
+            }
+            if (!ProjectActor(cam, actor, candidate))
+                continue;
+            used++;
+            if (!SelectionBoxes.TryBox(candidate, cam.pixelWidth, cam.pixelHeight,
+                    SelectionBoxes.MinimumSize, out BoxScreenRect box))
+                continue;
+            DrawScreenBox(cam, box, SelectionBorderPixels, SelectionColor);
+            drawn++;
+        }
+        return drawn;
+    }
+
+    /// <summary>The drag rectangle: the same marquee the release will resolve, drawn while the
+    /// button is down and the pointer has travelled past the click threshold.</summary>
+    private bool DrawDragRectangle(Camera cam)
+    {
+        Vector3 mouse = Input.mousePosition;
+        BoxScreenRect marquee = BoxScreenRect.FromCorners(selectionPressX, selectionPressY,
+            mouse.x, cam.pixelHeight - mouse.y);
+        marquee = SelectionBoxes.Clamp(marquee, cam.pixelWidth, cam.pixelHeight);
+        if (marquee.Width <= 0.0 || marquee.Height <= 0.0)
+            return false;
+        DrawScreenBox(cam, marquee, SelectionBorderPixels, SelectionColor);
+        return true;
+    }
+
+    /// <summary>
+    /// The amber box around the actor under the pointer. The ray is cast only when the pointer
+    /// moved; between moves the actor it found is projected again, so a turning camera keeps the box
+    /// on the actor and a still pointer costs no ray. A pooled candidate holds the result.
+    /// </summary>
+    private bool DrawHoverBox(Camera cam)
+    {
+        Vector3 mouse = Input.mousePosition;
+        if (!hoverMouseKnown || mouse.x != hoverMouse.x || mouse.y != hoverMouse.y)
+        {
+            hoverMouse = mouse;
+            hoverMouseKnown = true;
+            hoverActor = TryHoveredActor(cam, out GameObject found) ? found : null;
+        }
+        if (hoverActor == null)
+            return false;
+        if (hoverCandidate == null)
+            hoverCandidate = new BoxSelectCandidate();
+        if (!ProjectActor(cam, hoverActor, hoverCandidate))
+            return false;
+        if (!SelectionBoxes.TryBox(hoverCandidate, cam.pixelWidth, cam.pixelHeight,
+                SelectionBoxes.MinimumSize, out BoxScreenRect box))
+            return false;
+        DrawScreenBox(cam, box, HoverBorderPixels, HoverColor);
+        return true;
     }
 
     /// <summary>The actor under the pointer that deserves a hover box: one with a sheet, and not

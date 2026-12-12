@@ -193,7 +193,34 @@ public partial class EventRuntime
     /// </summary>
     private bool TryProjectActor(Camera cam, GameObject actor, out BoxSelectCandidate candidate)
     {
-        candidate = null;
+        candidate = new BoxSelectCandidate();
+        if (!ProjectActor(cam, actor, candidate))
+        {
+            candidate = null;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The same projection into a candidate the caller owns, so a once-a-frame view can reuse one
+    /// object instead of allocating one per selected actor per frame. Every field is reset first,
+    /// so a reused candidate never carries the last actor's bounds.
+    /// </summary>
+    private bool ProjectActor(Camera cam, GameObject actor, BoxSelectCandidate candidate)
+    {
+        if (candidate == null)
+            return false;
+        candidate.Actor = null;
+        candidate.X = 0;
+        candidate.Y = 0;
+        candidate.Bounds = default;
+        candidate.HasBounds = false;
+        candidate.Building = false;
+        candidate.Selectable = false;
+        candidate.OnScreen = false;
+        candidate.Friendly = false;
+
         if (actor == null)
             return false;
         SheetInstance sheet = SheetForActor(actor);
@@ -209,17 +236,14 @@ public partial class EventRuntime
             return false;
 
         int localPlayer = Fog.LocalPlayer;
-        candidate = new BoxSelectCandidate
-        {
-            Actor = actor,
-            X = x,
-            Y = y,
-            Selectable = true,
-            OnScreen = true,
-            Friendly = BoxSelect.IsFriendly(Fog.Enabled, localPlayer,
-                Fog.PlayerOf(actor), Fog.IsVisibleTo(localPlayer, actor)),
-            Building = IsBuildingSheet(sheet),
-        };
+        candidate.Actor = actor;
+        candidate.X = x;
+        candidate.Y = y;
+        candidate.Selectable = true;
+        candidate.OnScreen = true;
+        candidate.Friendly = BoxSelect.IsFriendly(Fog.Enabled, localPlayer,
+            Fog.PlayerOf(actor), Fog.IsVisibleTo(localPlayer, actor));
+        candidate.Building = IsBuildingSheet(sheet);
         if (candidate.Building)
             AddBuildingBounds(cam, actor, candidate);
         return true;
