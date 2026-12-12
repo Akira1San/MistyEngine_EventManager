@@ -28,7 +28,9 @@ using Misty;
 ///
 /// <b>Cost:</b> the tick is free when the selection is empty and no drag runs — no camera read, no
 /// ray, no allocation. The hover box belongs to the selected view, so it is drawn while something
-/// is selected or a drag is running, and its ray is cast only when the pointer moved.
+/// is selected or a drag is running, and its ray is cast only when the pointer moved. A drawn
+/// frame allocates nothing: the bars, their renderers and one material wrapper each are pooled,
+/// and the candidate objects are refilled in place.
 ///
 /// <b>What is not drawn:</b> the marquee's translucent fill (an opaque quad would hide the units
 /// the drag is choosing between) and the control-group labels (a text panel is scene content, not a
@@ -68,6 +70,9 @@ public partial class EventRuntime
         public bool TemplateMissing;
         public readonly List<GameObject> Bars = new List<GameObject>();
         public readonly List<Renderer> Renderers = new List<Renderer>();
+        /// <summary>One <see cref="Material"/> wrapper per bar, taken once when the clone is made:
+        /// asking the renderer each frame would make a new wrapper every frame.</summary>
+        public readonly List<Material> Materials = new List<Material>();
         /// <summary>How many bars this frame's boxes used; the rest are hidden.</summary>
         public int Used;
     }
@@ -281,13 +286,16 @@ public partial class EventRuntime
 
         Renderer renderer = selectionBars.Renderers[selectionBars.Used];
         if (renderer != null)
-        {
             renderer.enabled = true;
-            // A template still on the engine's Default-Material cannot take a colour, and the
-            // engine throws for it; the box is then drawn in the template's own colour.
+        // The wrapper is the pooled one, so a drawn frame makes no Material object. A template still
+        // on the engine's Default-Material cannot take a colour, and the engine throws for it; the
+        // box is then drawn in the template's own colour.
+        Material material = selectionBars.Materials[selectionBars.Used];
+        if (material != null)
+        {
             try
             {
-                renderer.material.color = color;
+                material.color = color;
             }
             catch (InvalidOperationException)
             {
@@ -337,6 +345,7 @@ public partial class EventRuntime
 
         selectionBars.Bars.Add(clone);
         selectionBars.Renderers.Add(renderer);
+        selectionBars.Materials.Add(renderer != null ? renderer.material : null);
         return clone;
     }
 
