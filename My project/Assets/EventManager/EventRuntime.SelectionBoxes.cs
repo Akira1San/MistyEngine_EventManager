@@ -11,9 +11,10 @@ using Misty;
 ///
 /// <b>Why quads and not a canvas:</b> the engine has no canvas, no rectangle stroke and no
 /// immediate-mode drawing. It does have flat meshes and a camera, so a screen box is drawn as four
-/// thin quads placed <see cref="OverlayDepth"/> metres in front of the camera, turned with it and
-/// scaled by <see cref="SelectionBoxes.WorldPerPixel"/>. The numbers behind that are engine-free
-/// and checked headlessly; the quads themselves are only as good as the scene's template.
+/// thin quads placed twice the camera's near clip distance in front of it (never a fixed depth, or
+/// a camera with a large near plane would clip them away), turned with it and scaled by
+/// <see cref="SelectionBoxes.WorldPerPixel"/>. The numbers behind that are engine-free and checked
+/// headlessly; the quads themselves are only as good as the scene's template.
 ///
 /// <b>What a scene must hold:</b> one flat quad (a 1 m × 1 m plate is the natural one) named
 /// <c>SelectionBoxBar</c>, facing +Z. It is the stamp, not a bar: every bar is a clone of it, so
@@ -41,9 +42,13 @@ public partial class EventRuntime
     /// <summary>The optional child actor that marks one unit as selected on the ground.</summary>
     public const string SelectionRingName = "SelectionRing";
 
-    /// <summary>How far in front of the camera the bars sit, in metres — past the near plane and
-    /// past anything the camera is allowed to see.</summary>
-    private const float OverlayDepth = 0.75f;
+    /// <summary>How far in front of the camera the bars sit, in metres — twice the camera's own near
+    /// clip plane, so a camera that clips closer than 0.75 m still shows them.
+    /// See <see cref="SelectionBoxes.OverlayDepth"/>.</summary>
+    private static float OverlayDepthOf(Camera cam)
+    {
+        return (float)global::SelectionBoxes.OverlayDepth(cam.nearClipPlane);
+    }
 
     /// <summary>Border width of a selection box, in pixels.</summary>
     private const double SelectionBorderPixels = 1.5;
@@ -238,16 +243,16 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// Draws one screen rectangle's four edges. Each edge becomes a quad at
-    /// <see cref="OverlayDepth"/>, turned with the camera: the horizontal and vertical side of the
-    /// view are the camera's own, so the rectangle stays parallel to the screen however the view
-    /// turns.
+    /// Draws one screen rectangle's four edges. Each edge becomes a quad just past the camera's
+    /// near clip plane, turned with the camera: the horizontal and vertical side of the view are
+    /// the camera's own, so the rectangle stays parallel to the screen however the view turns.
     /// </summary>
     private void DrawScreenBox(Camera cam, BoxScreenRect box, double thicknessPixels, Color color)
     {
         if (box.Width <= 0.0 || box.Height <= 0.0)
             return;
-        double worldPerPixel = SelectionBoxes.WorldPerPixel(OverlayDepth, cam.fieldOfView,
+        float depth = OverlayDepthOf(cam);
+        double worldPerPixel = SelectionBoxes.WorldPerPixel(depth, cam.fieldOfView,
             cam.pixelHeight);
         if (worldPerPixel <= 0.0)
             return;
@@ -255,11 +260,11 @@ public partial class EventRuntime
         overlayBarRects.Clear();
         SelectionBoxes.Bars(box, thicknessPixels, overlayBarRects);
         for (int i = 0; i < overlayBarRects.Count; i++)
-            DrawBar(cam, overlayBarRects[i], worldPerPixel, color);
+            DrawBar(cam, overlayBarRects[i], depth, worldPerPixel, color);
     }
 
     /// <summary>Places one bar, or hides it when the pool cannot grow.</summary>
-    private void DrawBar(Camera cam, BoxScreenRect rect, double worldPerPixel, Color color)
+    private void DrawBar(Camera cam, BoxScreenRect rect, float depth, double worldPerPixel, Color color)
     {
         GameObject bar = TakeBar();
         if (bar == null)
@@ -268,7 +273,7 @@ public partial class EventRuntime
         // Pixels are top-left with Y down; the camera's points are bottom-left with Y up.
         float screenX = (float)(rect.MinX + rect.Width * 0.5);
         float screenY = cam.pixelHeight - (float)(rect.MinY + rect.Height * 0.5);
-        bar.transform.position = cam.ScreenToWorldPoint(new Vector3(screenX, screenY, OverlayDepth));
+        bar.transform.position = cam.ScreenToWorldPoint(new Vector3(screenX, screenY, depth));
         bar.transform.rotation = cam.transform.rotation;
         Vector3 scale = bar.transform.localScale;
         bar.transform.localScale = new Vector3(

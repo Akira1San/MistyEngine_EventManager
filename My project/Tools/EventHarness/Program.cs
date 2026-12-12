@@ -3703,6 +3703,16 @@ public static class Program
             SelectionBoxes.Bars(new BoxScreenRect { MinX = 5, MinY = 5, MaxX = 5, MaxY = 5 }, 1, none);
             Check("an empty box draws nothing", none.Count == 0);
 
+            Check("the overlay depth is twice the near clip plane",
+                SelectionBoxes.OverlayDepth(0.3) == 0.6 && SelectionBoxes.OverlayDepth(5.0) == 10.0);
+            Check("the overlay depth is always past the near plane",
+                SelectionBoxes.OverlayDepth(5.0) > 5.0 && SelectionBoxes.OverlayDepth(0.01) > 0.01 &&
+                SelectionBoxes.OverlayDepth(100.0) > 100.0);
+            Check("a camera with no usable near plane gets the fallback depth",
+                SelectionBoxes.OverlayDepth(0) == SelectionBoxes.DefaultOverlayDepth &&
+                SelectionBoxes.OverlayDepth(-2) == SelectionBoxes.DefaultOverlayDepth &&
+                SelectionBoxes.OverlayDepth(double.NaN) == SelectionBoxes.DefaultOverlayDepth);
+
             double wpp = SelectionBoxes.WorldPerPixel(1.0, 60.0, 1080.0);
             Check("one pixel at 1 m with a 60 degree view is about 1.07 mm",
                 Math.Abs(wpp - 0.0010695) < 0.0001);

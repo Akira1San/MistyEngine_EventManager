@@ -146,6 +146,26 @@ public static class SelectionBoxes
         into.Add(new BoxScreenRect { MinX = box.MaxX - vertical, MinY = box.MinY, MaxX = box.MaxX, MaxY = box.MaxY });
     }
 
+    /// <summary>How many near-clip planes in front of the camera the overlay sits. Two leaves room
+    /// for the plane itself and any clipping slop.</summary>
+    public const double OverlayNearFactor = 2.0;
+
+    /// <summary>The depth used when a camera reports no usable near plane, in metres.</summary>
+    public const double DefaultOverlayDepth = 0.75;
+
+    /// <summary>
+    /// How far in front of the camera the drawn quads sit, in metres — past the near clip plane,
+    /// which would otherwise cut them away entirely. A camera with a 5 m near plane needs its
+    /// quads at 10 m, not at a fixed 0.75 m. A zero, negative or NaN near plane answers the
+    /// fallback depth.
+    /// </summary>
+    public static double OverlayDepth(double nearClipPlane)
+    {
+        if (double.IsNaN(nearClipPlane) || nearClipPlane <= 0.0)
+            return DefaultOverlayDepth;
+        return nearClipPlane * OverlayNearFactor;
+    }
+
     /// <summary>
     /// How many metres one pixel spans at <paramref name="distance"/> metres in front of a camera
     /// with a vertical field of view of <paramref name="fieldOfViewDegrees"/>, on a screen
