@@ -68,6 +68,8 @@ public enum ActionVerb
     LoadBindings,
     EnemyType,
     NextLevel,
+    /// <summary>`set level to &lt;n&gt;` — records the run's level without loading a scene (62f).</summary>
+    SetLevel,
     PlayerJoins,
     PlayerDies,
     PlayerKills,
@@ -2110,6 +2112,13 @@ public static class Actions
                 break;
 
             case "set":
+                if (IsWord(words, 1, "level") && IsWord(words, 2, "to"))
+                {
+                    // `set level to <n>` (62f) — the level the run is on, not a variable.
+                    spec.Verb = ActionVerb.SetLevel;
+                    ReadAmount(words, 3, spec);
+                    break;
+                }
                 if (IsWord(words, 1, "rally") && IsWord(words, 2, "point") && IsWord(words, 3, "to"))
                 {
                     // `set rally point to <target|there>` (13.7c-5) — the same thing an order

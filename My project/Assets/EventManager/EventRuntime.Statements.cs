@@ -177,6 +177,11 @@ public partial class EventRuntime
             context.Write(add.Target, ValueBox.OfNumber(current.AsNumber() + amount));
             return false;
         }
+        if (statement is AddKillNode addKill)
+        {
+            ExecuteAddKill(context, addKill);
+            return false;
+        }
         if (statement is BagRemoveNode bagRemove)
         {
             if (TakeBagItem(context.Me, bagRemove.Thing))

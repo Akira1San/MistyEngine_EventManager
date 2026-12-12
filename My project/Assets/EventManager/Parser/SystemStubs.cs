@@ -23,7 +23,6 @@ namespace Game
         public const string FallbackVariable = "cursor fallback";
         public const string ImageVariable = "cursor image";
     }
-    public static class AttackTypes { public const string Variable = "attack type"; }
     // `UnitTypes` is a real class now (13.7f / 57c): the parser reads `my unit type` through it,
     // and the matchup table names the three types through the same file.
     public static class ChoiceManager { public const string PickedVariable = "picked choice"; }
@@ -33,11 +32,10 @@ namespace Game
     // through the names `Resources.events` declares, and the runtime reads and charges them.
     // `Tech` is a real class now (13.7d research): the parser reads `Player2 StimPack` through it
     // and research raises the same global, so the level a sheet reads is the level research wrote.
-    public static class Levels
-    {
-        public static bool TryReadStatName(List<Token> words, int index, out string statName, out int statUsed)
-        { statName = null; statUsed = 0; return false; }
-    }
+    // `Levels` is a real class now (62f): it owns `LevelName`, `LevelNumber`, `Kills Total`,
+    // `Kills <type>`, `Shots`, `Hits`, `Accuracy` and `Time Elapsed`, and the parser reads every
+    // statistic through its `TryReadStatName`.
+    // `AttackTypes` is a real class now (62f): the two types, their spellings and the per-unit read.
     public static class PlayerInput
     {
         public static bool TryReadSettingName(string first, string second, out int player, out string action)

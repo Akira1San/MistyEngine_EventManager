@@ -294,9 +294,16 @@ public partial class EventRuntime
             hit = Combat.Apply(Variables, context.Me, victim, amount, type);
             // One floating number for the health the victim really lost (38a).
             RecordDamageNumber(victim, hit);
-            // A building that just lost its last health point goes, and the scene hears it (62b).
+            // Level statistics (62f): a landed hit on an enemy feeds `accuracy`, and its death
+            // counts one kill for that enemy type.
+            if (hit.Result.HealthLost > 0 || hit.Result.Died)
+                NoteLevelHit(victim);
             if (hit.Result.Died)
+            {
+                NoteLevelKill(victim);
+                // A building that just lost its last health point goes, and the scene hears it (62b).
                 DestroyBuildingAtDeath(victim);
+            }
         }
         // A victim with no `Health` (or `MaxHealth`) cannot have taken the hit, so the message has
         // to carry it instead; otherwise the hit is already spent and the message carries nothing.

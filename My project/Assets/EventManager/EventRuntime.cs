@@ -283,6 +283,10 @@ public class EventContext
 
     public ValueBox ReadGlobal(string name)
     {
+        // A level statistic (62f) reads its zero before anything wrote it, so `kills Zombie` on a
+        // fresh scene is 0 instead of an unset-variable warning.
+        if (global::Levels.IsStatName(name) && !Sheet.Variables.HasGlobal(name))
+            return global::Levels.DefaultFor(name);
         return Sheet.Variables.GetGlobal(name);
     }
 
@@ -585,6 +589,9 @@ public partial class EventRuntime
         // Player slots (13.7g): each `Player1` / `Player2` sheet actor is bound to its slot and
         // `Player<n> Score` is polled, so `when player 2 score changes` answers a direct write too.
         TickPlayers();
+        // Level run (62f): the level name/number, the level clock and the accuracy, on the same
+        // event clock. It also seeds the run on the first tick a sheet exists.
+        TickLevels();
 
         Runner.Tick(this);
         PollChoiceKeys();

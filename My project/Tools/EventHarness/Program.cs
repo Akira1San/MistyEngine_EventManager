@@ -3752,6 +3752,109 @@ public static class Program
                 UiTooltipTargets.Collect("leaf", null).Count == 1);
         }
 
+        // ---- Levels and AttackTypes (62f ports) ----
+        {
+            var levelWords = new List<Token>
+            {
+                new Token { Type = TokenType.Word, Text = "kills" },
+                new Token { Type = TokenType.Word, Text = "Zombie" },
+            };
+            Check("`kills Zombie` reads a level statistic and uses two words",
+                Levels.TryReadStatName(levelWords, 0, out string killStat, out int killUsed) &&
+                killStat == "Kills Zombie" && killUsed == 2);
+            levelWords[1].Text = "total";
+            Check("`kills total` is the total statistic",
+                Levels.TryReadStatName(levelWords, 0, out string totalStat, out _) && totalStat == "Kills Total");
+            var levelWords2 = new List<Token>
+            {
+                new Token { Type = TokenType.Word, Text = "level" },
+                new Token { Type = TokenType.Word, Text = "number" },
+            };
+            Check("`level number` and `level name` read their statistics",
+                Levels.TryReadStatName(levelWords2, 0, out string numberStat, out _) && numberStat == "LevelNumber");
+            levelWords2[1].Text = "name";
+            Check("`level name` is the name statistic",
+                Levels.TryReadStatName(levelWords2, 0, out string nameStat, out _) && nameStat == "LevelName");
+            var accuracyWords = new List<Token> { new Token { Type = TokenType.Word, Text = "accuracy" } };
+            Check("`accuracy` is one word",
+                Levels.TryReadStatName(accuracyWords, 0, out _, out int accuracyUsed) && accuracyUsed == 1);
+            var notStat = new List<Token> { new Token { Type = TokenType.Word, Text = "Health" } };
+            Check("an ordinary word is not a level statistic",
+                !Levels.TryReadStatName(notStat, 0, out _, out _));
+            Check("a statistic reads its zero before anything writes it",
+                Levels.IsStatName("Kills Zombie") && Levels.IsStatName("Accuracy") &&
+                Levels.DefaultFor("Kills Zombie").AsNumber() == 0 &&
+                Levels.DefaultFor("LevelName").AsText() == "");
+
+            var levelVars = new EventVariables();
+            var levelRun = new Levels();
+            levelRun.Start("Level 1", levelVars, 10);
+            Check("a level start writes its name and a clock zero",
+                levelRun.Current == "Level 1" &&
+                levelVars.GetGlobal("LevelName").AsText() == "Level 1" &&
+                levelVars.GetGlobal("Time Elapsed").AsNumber() == 0);
+            Check("a level outside the order has number 0", levelRun.Number == 0);
+            levelRun.Tick(13, levelVars);
+            Check("the level clock counts from the start",
+                Math.Abs(levelVars.GetGlobal("Time Elapsed").AsNumber() - 3) < 0.001);
+            levelRun.CountShot(levelVars);
+            levelRun.CountShot(levelVars);
+            levelRun.CountHit(levelVars);
+            levelRun.Tick(13, levelVars);
+            Check("accuracy is hits over shots as a percentage",
+                Math.Abs(levelVars.GetGlobal("Accuracy").AsNumber() - 50) < 0.001);
+            levelRun.CountKill("Zombie", 1, levelVars);
+            Check("a kill counts for its type and for the total",
+                levelVars.GetGlobal("Kills Zombie").AsNumber() == 1 &&
+                levelVars.GetGlobal("Kills Total").AsNumber() == 1);
+            levelRun.CountKill("", 1, levelVars);
+            Check("an empty type leaves the total alone",
+                levelVars.GetGlobal("Kills Total").AsNumber() == 1);
+
+            var ordered = new Levels();
+            ordered.SetOrder(new[] { "Level 1", "Level 2", "Level 3" });
+            ordered.Start("Level 1", levelVars, 0);
+            Check("a level in the order is 1-based", ordered.Number == 1);
+            Check("the next name follows the order", ordered.NextName() == "Level 2");
+            ordered.SetNumber(3, levelVars);
+            Check("`set level to 3` records the name and number",
+                ordered.Number == 3 && levelVars.GetGlobal("LevelName").AsText() == "Level 3" &&
+                ordered.NextName() == null);
+            ordered.SetNumber(9, levelVars);
+            Check("a number past the order has no name and no next level",
+                ordered.Number == 9 && ordered.Current == "" && ordered.NextName() == null);
+
+            var attackVars = new EventVariables();
+            var fighter = new object();
+            Check("a unit with no attack type is melee",
+                AttackTypes.TypeOf(attackVars, fighter) == AttackTypes.Melee &&
+                !AttackTypes.IsRanged(AttackTypes.TypeOf(attackVars, fighter)));
+            attackVars.SetLocal(fighter, "attack type", ValueBox.OfText("Ranged"));
+            Check("a ranged unit reads ranged in either case",
+                AttackTypes.TypeOf(attackVars, fighter) == AttackTypes.Ranged &&
+                AttackTypes.IsRanged(AttackTypes.TypeOf(attackVars, fighter)));
+            Check("an unknown type is melee, and canonical spellings are known",
+                AttackTypes.TypeOf(attackVars, new object()) == AttackTypes.Melee &&
+                AttackTypes.Canonical("MELEE") == AttackTypes.Melee &&
+                AttackTypes.Canonical("magic") == null &&
+                AttackTypes.IsVariableName("AttackType"));
+        }
+
+        // ---- 62f: the parser now reads level stats and set level ----
+        {
+            Check("the parser turns `kills total` into the statistic name",
+                FirstSet("when scene starts\n  set KillLabel to kills total") != null &&
+                FirstSet("when scene starts\n  set KillLabel to kills total").Value is VariableValue killValue &&
+                killValue.Name == "Kills Total");
+            Check("`add 1 to kills Zombie` parses as a kill statement",
+                Body("when scene starts\n  add 1 to kills Zombie")[0].Statement is AddKillNode killNode &&
+                killNode.EnemyType == "Zombie");
+            Check("`set level to 2` parses as a level action",
+                Raw("set level to 2").Count > 0 &&
+                global::Actions.Parse(Raw("set level to 2")).Verb == ActionVerb.SetLevel &&
+                global::Actions.Parse(Raw("set level to 2")).Number == 2);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

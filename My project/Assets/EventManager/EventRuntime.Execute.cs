@@ -487,6 +487,13 @@ public partial class EventRuntime
             }
             case ActionVerb.NextLevel:
                 levelCompletedVersion++;
+                // The next scene comes from the level order, which this engine cannot read (no
+                // build-settings list), so a run with no order says why instead of going nowhere.
+                if (levels.NextName() == null && warnedActions.Add("next-level-order"))
+                    Debug.Log("EventRuntime: `next level` needs a level order, and this engine has no scene list; use `load scene \"<name>\"` instead.");
+                break;
+            case ActionVerb.SetLevel:
+                ExecuteSetLevel(context, spec);
                 break;
             case ActionVerb.PlayerJoins:
             {

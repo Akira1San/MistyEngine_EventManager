@@ -30,6 +30,9 @@ public partial class EventRuntime
             return;
         }
         bool isBullet = string.Equals(templateName, "Bullet", StringComparison.OrdinalIgnoreCase);
+        // One `spawn Bullet` on a player's sheet is a shot fired — the accuracy denominator (62f).
+        if (isBullet)
+            NoteLevelShot(context.Sheet);
         WeaponStats weapon = null;
         if (isBullet)
         {

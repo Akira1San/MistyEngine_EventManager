@@ -178,17 +178,7 @@ namespace Game
         /// </summary>
         public static bool IsRanged(EventVariables variables, object unit)
         {
-            if (variables == null || unit == null)
-                return false;
-            foreach (string name in AttackTypeNames)
-            {
-                if (!variables.HasLocal(unit, name))
-                    continue;
-                if (string.Equals(variables.GetLocal(unit, name).AsText(), "ranged",
-                        StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-            return false;
+            return AttackTypes.IsRanged(AttackTypes.TypeOf(variables, unit));
         }
 
         /// <summary>The reach of an attack type that declared no range: melee touch, ranged shot.</summary>
