@@ -3960,6 +3960,54 @@ public static class Program
                 bindValue.Name == "Player2 ShootKey");
         }
 
+        // ---- 62f: a player action fires from a gamepad button ----
+        {
+            Check("button names map to the pad reading they mean",
+                PlayerInput.ButtonOf("A") == PadButton.South &&
+                PlayerInput.ButtonOf("cross") == PadButton.South &&
+                PlayerInput.ButtonOf("DPadUp") == PadButton.DpadUp &&
+                PlayerInput.ButtonOf("LeftStickLeft") == PadButton.LeftStickLeft &&
+                PlayerInput.ButtonOf("Teleport") == PadButton.None &&
+                PlayerInput.ButtonOf("") == PadButton.None);
+            var padMap = new PlayerInput();
+            padMap.SetButton(2, "Shoot", "B");
+            Check("a captured button is the one that is asked for",
+                padMap.ButtonFor(2, "Shoot") == "B" && padMap.ButtonFor(1, "Shoot") == "A");
+
+            Func<int, string, bool, bool> previousPad = EventRuntime.GamepadRead;
+            int seenPlayer = -1;
+            string seenButton = "";
+            bool seenEdge = false;
+            EventRuntime.GamepadRead = (player, button, edge) =>
+            {
+                seenPlayer = player;
+                seenButton = button;
+                seenEdge = edge;
+                return true;
+            };
+            Check("a pad press fires the player action edge",
+                EventRuntime.PlayerActionDown(2, "Shoot") && seenPlayer == 2 &&
+                seenButton == "A" && seenEdge);
+            Check("the held read asks for the held state",
+                EventRuntime.PlayerActionHeld(1, "Shoot") && !seenEdge);
+            EventRuntime.GamepadRead = (player, button, edge) => false;
+            Check("no pad press and no key is not a press",
+                !EventRuntime.PlayerActionDown(1, "Shoot") && !EventRuntime.PlayerActionHeld(1, "Shoot"));
+            EventRuntime.GamepadRead = previousPad;
+
+            TriggerDescriptor shootPress = TriggerClassifier.Classify(Triggers("shoot is pressed"));
+            Check("`when shoot is pressed` is a player action, not a UI button",
+                shootPress.Kind == TriggerKind.PlayerPressed && shootPress.RequireName == "Shoot" &&
+                shootPress.PlayerId == 0);
+            Check("`when fire is pressed` reads the alias as the same action",
+                TriggerClassifier.Classify(Triggers("fire is pressed")).RequireName == "Shoot");
+            Check("`when turn left is held` is a held player action",
+                TriggerClassifier.Classify(Triggers("turn left is held")).Kind == TriggerKind.PlayerHeld);
+            Check("a key press and a UI button press keep their own shapes",
+                TriggerClassifier.Classify(Triggers("Space is pressed")).Kind == TriggerKind.KeyPressed &&
+                TriggerClassifier.Classify(Triggers("Submit is pressed")).Kind == TriggerKind.ButtonPressed);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

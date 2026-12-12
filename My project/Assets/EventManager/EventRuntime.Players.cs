@@ -302,20 +302,87 @@ public partial class EventRuntime
         return PlayerInput.TryReadAction(written, out action);
     }
 
+    /// <summary>
+    /// The gamepad read: player, button name and whether the edge or the held state is wanted.
+    /// Replaceable, so a test can drive the pad path without hardware; the shipped read asks the
+    /// engine's <c>Gamepad</c>.
+    /// </summary>
+    public static Func<int, string, bool, bool> GamepadRead = DefaultGamepadButton;
+
+    /// <summary>True on the frame the player's action was pressed: its key, or its gamepad button.</summary>
     public static bool PlayerActionDown(int player, string action)
     {
         KeyCode code;
-        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code))
-            return Input.GetKeyDown(code);
-        return false;
+        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code) &&
+            Input.GetKeyDown(code))
+            return true;
+        return GamepadRead != null &&
+               GamepadRead(player, playerInput.ButtonFor(player, action), true);
     }
 
+    /// <summary>True while the player's action is held: its key, or its gamepad button.</summary>
     public static bool PlayerActionHeld(int player, string action)
     {
         KeyCode code;
-        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code))
-            return Input.GetKey(code);
-        return false;
+        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code) &&
+            Input.GetKey(code))
+            return true;
+        return GamepadRead != null &&
+               GamepadRead(player, playerInput.ButtonFor(player, action), false);
+    }
+
+    /// <summary>
+    /// The shipped pad read: player 1 takes the first connected pad, player 2 the second (falling
+    /// back to the most recently used one), and a direction of a stick counts past half way. An
+    /// unmapped name or a missing pad answers false, so a keyboard-only game is unaffected.
+    /// </summary>
+    private static bool DefaultGamepadButton(int player, string button, bool edge)
+    {
+        PadButton wanted = PlayerInput.ButtonOf(button);
+        if (wanted == PadButton.None)
+            return false;
+        Gamepad pad = null;
+        Gamepad[] pads = Gamepad.all;
+        int index = PlayerInput.GamepadFor(player);
+        if (index >= 0 && index < pads.Length)
+            pad = pads[index];
+        if (pad == null)
+            pad = Gamepad.current;
+        if (pad == null)
+            return false;
+
+        switch (wanted)
+        {
+            case PadButton.South: return Read(pad[GamepadButton.South], edge);
+            case PadButton.East: return Read(pad[GamepadButton.East], edge);
+            case PadButton.West: return Read(pad[GamepadButton.West], edge);
+            case PadButton.North: return Read(pad[GamepadButton.North], edge);
+            case PadButton.DpadUp: return Read(pad[GamepadButton.DpadUp], edge);
+            case PadButton.DpadDown: return Read(pad[GamepadButton.DpadDown], edge);
+            case PadButton.DpadLeft: return Read(pad[GamepadButton.DpadLeft], edge);
+            case PadButton.DpadRight: return Read(pad[GamepadButton.DpadRight], edge);
+            case PadButton.LeftShoulder: return Read(pad[GamepadButton.LeftShoulder], edge);
+            case PadButton.RightShoulder: return Read(pad[GamepadButton.RightShoulder], edge);
+            case PadButton.Start: return Read(pad[GamepadButton.Start], edge);
+            case PadButton.Select: return Read(pad[GamepadButton.Select], edge);
+            case PadButton.LeftStick: return Read(pad[GamepadButton.LeftStick], edge);
+            case PadButton.RightStick: return Read(pad[GamepadButton.RightStick], edge);
+            case PadButton.LeftStickLeft: return pad.leftStick.ReadValue().x <= -0.5f;
+            case PadButton.LeftStickRight: return pad.leftStick.ReadValue().x >= 0.5f;
+            case PadButton.LeftStickUp: return pad.leftStick.ReadValue().y >= 0.5f;
+            case PadButton.LeftStickDown: return pad.leftStick.ReadValue().y <= -0.5f;
+            case PadButton.RightStickLeft: return pad.rightStick.ReadValue().x <= -0.5f;
+            case PadButton.RightStickRight: return pad.rightStick.ReadValue().x >= 0.5f;
+            case PadButton.RightStickUp: return pad.rightStick.ReadValue().y >= 0.5f;
+            case PadButton.RightStickDown: return pad.rightStick.ReadValue().y <= -0.5f;
+            default: return false;
+        }
+    }
+
+    /// <summary>The edge or the held state of one button control.</summary>
+    private static bool Read(ButtonControl control, bool edge)
+    {
+        return edge ? control.wasPressedThisFrame : control.isPressed;
     }
 
     private static string NormalizeBinding(string s)

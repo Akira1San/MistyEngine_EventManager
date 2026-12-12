@@ -210,6 +210,24 @@ public static class TriggerClassifier
         if (pIs > 2 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, baseEnd - 1, "pressed"))
             return new TriggerDescriptor { Kind = TriggerKind.PlayerPressed, PlayerId = (int)trigger[1].Number, RequireName = Join(words, 2, pIs) };
 
+        // `when shoot is pressed` / `when turn left is held` (62f): an action name or alias from the
+        // player input catalogue is a player action, not a UI button on an actor called "shoot".
+        // Player 0 means "the sheet's own player slot", read when the trigger polls.
+        if (baseEnd >= 3 && Is(words, baseEnd - 2, "is"))
+        {
+            string actionSubject = Join(words, 0, baseEnd - 2);
+            bool actionPressed = Is(words, baseEnd - 1, "pressed");
+            bool actionHeld = Is(words, baseEnd - 1, "held");
+            if ((actionPressed || actionHeld) && !IsKeyName(actionSubject) &&
+                PlayerInput.TryReadAction(actionSubject, out string actionName))
+                return new TriggerDescriptor
+                {
+                    Kind = actionPressed ? TriggerKind.PlayerPressed : TriggerKind.PlayerHeld,
+                    PlayerId = 0,
+                    RequireName = actionName,
+                };
+        }
+
         // `when <thing> is pressed` / `when <thing> is released` — button edge triggers
         // (Task 32c-2). Read before the generic key shape below, but only when the subject is
         // NOT a key name: `when W is pressed` stays a key press. `me`/`my` mean this sheet's

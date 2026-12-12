@@ -41,6 +41,8 @@ public enum TriggerKind
     PlayerScoreChanges,
     AllPlayersDead,
     PlayerPressed,
+    /// <summary>`when <action> is held` — a player action's key or gamepad button, held (62f).</summary>
+    PlayerHeld,
     ReloadComplete,
     Touches,
     /// <summary>`when me arrives at &lt;thing&gt;` — the arrival edge of a walk (Flax

@@ -150,6 +150,20 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>
+    /// The player a player-input trigger answers for: the one it names, or — for
+    /// `when shoot is pressed`, which names none — the sheet's own slot from its actor name, player
+    /// 1 when the actor has no number. So one `Player2` sheet fires its own sign-off key.
+    /// </summary>
+    private static int PlayerOfTrigger(SheetInstance sheet, TriggerDescriptor trigger)
+    {
+        if (trigger.PlayerId > 0)
+            return trigger.PlayerId;
+        if (sheet != null && Players.TryReadNumber(sheet.ActorName, out int own))
+            return own;
+        return 1;
+    }
+
     private void PollTriggers(SheetInstance sheet)
     {
         // Hidden sheets do not poll (Task 32a-1 decision, above DrainPushes).
@@ -558,7 +572,10 @@ public partial class EventRuntime
                     break;
                 }
                 case TriggerKind.PlayerPressed:
-                    fired = EventRuntime.PlayerActionDown(trigger.PlayerId, trigger.RequireName);
+                    fired = EventRuntime.PlayerActionDown(PlayerOfTrigger(sheet, trigger), trigger.RequireName);
+                    break;
+                case TriggerKind.PlayerHeld:
+                    fired = EventRuntime.PlayerActionHeld(PlayerOfTrigger(sheet, trigger), trigger.RequireName);
                     break;
                 case TriggerKind.DoubleClicked:
                 {

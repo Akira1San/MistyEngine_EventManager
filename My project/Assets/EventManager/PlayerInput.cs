@@ -13,6 +13,34 @@ public class InputAction
     public string Button;
 }
 
+/// <summary>One gamepad reading: a button, or a direction of a stick read past half way.</summary>
+public enum PadButton
+{
+    None,
+    South,
+    East,
+    West,
+    North,
+    DpadUp,
+    DpadDown,
+    DpadLeft,
+    DpadRight,
+    LeftShoulder,
+    RightShoulder,
+    Start,
+    Select,
+    LeftStick,
+    RightStick,
+    LeftStickLeft,
+    LeftStickRight,
+    LeftStickUp,
+    LeftStickDown,
+    RightStickLeft,
+    RightStickRight,
+    RightStickUp,
+    RightStickDown,
+}
+
 /// <summary>
 /// Per-player input bindings (Flax <c>Runtime/PlayerInput.cs</c>, Task 16 input follow-ups). The map
 /// is player + action → key, engine-free, so the routing rules are testable without a scene.
@@ -243,6 +271,79 @@ public class PlayerInput
                 if (string.Equals(NormalizeKeyName(KeyFor(player, entry.Name)), wanted, StringComparison.OrdinalIgnoreCase))
                     return player;
         return 0;
+    }
+
+    /// <summary>
+    /// The gamepad reading a button name stands for. Catalogue defaults name the left stick's four
+    /// directions (<c>LeftStickLeft</c>), a captured button names itself (<c>A</c>, <c>DPadUp</c>),
+    /// and the platform spellings (<c>South</c>, <c>Cross</c>) mean the same as the letter.
+    /// Engine-free, so the table can be checked without a pad.
+    /// </summary>
+    public static PadButton ButtonOf(string buttonName)
+    {
+        if (string.IsNullOrWhiteSpace(buttonName))
+            return PadButton.None;
+        switch (buttonName.Trim().ToLowerInvariant())
+        {
+            case "a":
+            case "south":
+            case "cross":
+                return PadButton.South;
+            case "b":
+            case "east":
+            case "circle":
+                return PadButton.East;
+            case "x":
+            case "west":
+            case "square":
+                return PadButton.West;
+            case "y":
+            case "north":
+            case "triangle":
+                return PadButton.North;
+            case "dpadup":
+            case "dpad up":
+                return PadButton.DpadUp;
+            case "dpaddown":
+            case "dpad down":
+                return PadButton.DpadDown;
+            case "dpadleft":
+            case "dpad left":
+                return PadButton.DpadLeft;
+            case "dpadright":
+            case "dpad right":
+                return PadButton.DpadRight;
+            case "leftshoulder":
+                return PadButton.LeftShoulder;
+            case "rightshoulder":
+                return PadButton.RightShoulder;
+            case "start":
+                return PadButton.Start;
+            case "select":
+                return PadButton.Select;
+            case "leftstick":
+                return PadButton.LeftStick;
+            case "rightstick":
+                return PadButton.RightStick;
+            case "leftstickleft":
+                return PadButton.LeftStickLeft;
+            case "leftstickright":
+                return PadButton.LeftStickRight;
+            case "leftstickup":
+                return PadButton.LeftStickUp;
+            case "leftstickdown":
+                return PadButton.LeftStickDown;
+            case "rightstickleft":
+                return PadButton.RightStickLeft;
+            case "rightstickright":
+                return PadButton.RightStickRight;
+            case "rightstickup":
+                return PadButton.RightStickUp;
+            case "rightstickdown":
+                return PadButton.RightStickDown;
+            default:
+                return PadButton.None;
+        }
     }
 
     /// <summary>
