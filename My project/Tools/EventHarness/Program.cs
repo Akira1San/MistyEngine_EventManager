@@ -3880,6 +3880,23 @@ public static class Program
                 !deathRun.AbsorbsAuthoredKill(new object(), "Zombie", 1));
         }
 
+        // ---- 62f: only a changed level global is copied ----
+        {
+            Check("two equal numbers are the same value",
+                ValueBox.Same(ValueBox.OfNumber(3), ValueBox.OfNumber(3)));
+            Check("a changed number is not the same value",
+                !ValueBox.Same(ValueBox.OfNumber(3), ValueBox.OfNumber(4)));
+            Check("the same text is the same value and a change is not",
+                ValueBox.Same(ValueBox.OfText("Level 1"), ValueBox.OfText("Level 1")) &&
+                !ValueBox.Same(ValueBox.OfText("Level 1"), ValueBox.OfText("Level 2")));
+            Check("a number and text are never the same value",
+                !ValueBox.Same(ValueBox.OfNumber(1), ValueBox.OfText("1")) &&
+                !ValueBox.Same(ValueBox.OfBoolean(true), ValueBox.OfNumber(1)));
+            Check("a null box matches only another null box",
+                ValueBox.Same(null, null) && !ValueBox.Same(ValueBox.OfNumber(1), null) &&
+                !ValueBox.Same(null, ValueBox.OfNumber(0)));
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

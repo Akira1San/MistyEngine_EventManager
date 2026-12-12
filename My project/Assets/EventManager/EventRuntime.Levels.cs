@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game;
 using Misty;
 
@@ -34,27 +35,102 @@ public partial class EventRuntime
     /// <summary>The store level globals are written to — the first live sheet's store.</summary>
     private EventVariables LevelStore { get { return sheetsControllerVariables; } }
 
+    /// <summary>Each level global's last copied value, so an unchanged one is not copied again.</summary>
+    private ValueBox[] levelLastValue;
+    private bool[] levelLastKnown;
+
+    /// <summary>Every name that changed since the last copy, reused so a tick allocates none.</summary>
+    private readonly List<string> levelChangedNames = new List<string>();
+
+    /// <summary>The sheets the globals were last copied into. A sheet that is missing here is new and
+    /// gets every global once, whatever changed this tick.</summary>
+    private readonly Dictionary<SheetInstance, bool> levelMirrored = new Dictionary<SheetInstance, bool>();
+    /// <summary>Scratch list for forgetting sheets that are gone, so the stamp table cannot grow.</summary>
+    private readonly List<SheetInstance> levelStaleSheets = new List<SheetInstance>();
+
     /// <summary>
-    /// After any write, copies the level globals to every live sheet, so a read on any sheet answers
-    /// the value the run is on rather than the zero its own store started with.
+    /// Copies the level globals each live sheet does not agree with, so a read on any sheet answers
+    /// the value the run is on. Only a name whose value really changed is copied: a quiet tick (the
+    /// accuracy unchanged, the clock already settled) writes nothing at all, and a new sheet gets
+    /// all of them once.
     /// </summary>
     private void LevelsChanged()
     {
         EventVariables from = LevelStore;
         if (from == null)
             return;
+        if (levelLastValue == null)
+        {
+            levelLastValue = new ValueBox[LevelGlobals.Length];
+            levelLastKnown = new bool[LevelGlobals.Length];
+        }
+
+        // A destroyed sheet's stamp is dropped, so a long run of spawns does not keep its entries.
+        if (levelMirrored.Count > Sheets.Count)
+        {
+            levelStaleSheets.Clear();
+            foreach (KeyValuePair<SheetInstance, bool> pair in levelMirrored)
+            {
+                if (pair.Key == null || !Alive(pair.Key))
+                    levelStaleSheets.Add(pair.Key);
+            }
+            for (int s = 0; s < levelStaleSheets.Count; s++)
+                levelMirrored.Remove(levelStaleSheets[s]);
+        }
+
+        levelChangedNames.Clear();
+        bool anyKnownValue = false;
+        for (int g = 0; g < LevelGlobals.Length; g++)
+        {
+            string name = LevelGlobals[g];
+            if (!from.HasGlobal(name))
+                continue;
+            anyKnownValue = true;
+            ValueBox value = from.GetGlobal(name);
+            if (levelLastKnown[g] && ValueBox.Same(levelLastValue[g], value))
+                continue;
+            levelLastValue[g] = ValueBox.Copy(value);
+            levelLastKnown[g] = true;
+            levelChangedNames.Add(name);
+        }
+
+        bool anyFreshSheet = false;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet != null && Alive(sheet) && !levelMirrored.ContainsKey(sheet))
+            {
+                anyFreshSheet = true;
+                break;
+            }
+        }
+        if (!anyKnownValue || (levelChangedNames.Count == 0 && !anyFreshSheet))
+            return;
+
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
             if (sheet == null || !Alive(sheet) || sheet.Variables == null ||
                 ReferenceEquals(sheet.Variables, from))
                 continue;
-            for (int g = 0; g < LevelGlobals.Length; g++)
+            bool fresh = !levelMirrored.ContainsKey(sheet);
+            if (fresh)
             {
-                string name = LevelGlobals[g];
-                if (from.HasGlobal(name))
-                    sheet.Variables.SetGlobal(name, from.GetGlobal(name));
+                // A sheet that has never had them takes every known name, not just this tick's
+                // changes, or it would read a zero for a statistic that changed before it began.
+                for (int g = 0; g < LevelGlobals.Length; g++)
+                {
+                    string name = LevelGlobals[g];
+                    if (from.HasGlobal(name))
+                        sheet.Variables.SetGlobal(name, from.GetGlobal(name));
+                }
+                levelMirrored[sheet] = true;
+                continue;
             }
+            if (levelChangedNames.Count == 0)
+                continue;
+            for (int c = 0; c < levelChangedNames.Count; c++)
+                sheet.Variables.SetGlobal(levelChangedNames[c], from.GetGlobal(levelChangedNames[c]));
         }
     }
 

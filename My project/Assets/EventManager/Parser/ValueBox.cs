@@ -26,6 +26,29 @@ namespace Game
         public static ValueBox OfBoolean(bool value)
             => new ValueBox { Kind = ValueKind.Boolean, Boolean = value };
 
+        /// <summary>
+        /// True when two boxes hold the same value and kind, so a copy step can skip an unchanged
+        /// one. A null box equals only another null box.
+        /// </summary>
+        public static bool Same(ValueBox a, ValueBox b)
+        {
+            if (a == null || b == null)
+                return a == null && b == null;
+            if (a.Kind != b.Kind)
+                return false;
+            switch (a.Kind)
+            {
+                case ValueKind.Number:
+                    return a.Number == b.Number;
+                case ValueKind.Text:
+                    return string.Equals(a.Text, b.Text, System.StringComparison.Ordinal);
+                case ValueKind.Boolean:
+                    return a.Boolean == b.Boolean;
+                default:
+                    return true;
+            }
+        }
+
         public static ValueBox Copy(ValueBox value)
         {
             if (value == null)
