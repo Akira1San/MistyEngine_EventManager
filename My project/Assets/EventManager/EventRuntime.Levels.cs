@@ -97,7 +97,11 @@ public partial class EventRuntime
         string type = EnemyTypes.TypeOf(store, victim);
         if (string.IsNullOrEmpty(type))
             return;
-        levels.CountKill(EnemyTypes.CanonicalFor(store, type) ?? type, 1, store);
+        string canonical = EnemyTypes.CanonicalFor(store, type) ?? type;
+        levels.CountKill(canonical, 1, store);
+        // The victim's own `add 1 to kills my Type` line is this same death, so it must not count
+        // a second time; the record is what tells the two apart (see AbsorbsAuthoredKill).
+        levels.NoteAutoKill(victim, canonical);
         LevelsChanged();
     }
 
@@ -136,7 +140,12 @@ public partial class EventRuntime
             return;
         }
         string canonical = EnemyTypes.CanonicalFor(store, type) ?? type;
-        levels.CountKill(canonical, ValueEvaluator.Evaluate(node.Amount, context.Resolve).AsNumber(), store);
+        double amount = ValueEvaluator.Evaluate(node.Amount, context.Resolve).AsNumber();
+        // `add 1 to kills my Type` on a death the runtime already counted is that same kill: the
+        // death counts once, whichever place reports it first.
+        if (levels.AbsorbsAuthoredKill(context.Me, canonical, amount))
+            return;
+        levels.CountKill(canonical, amount, store);
         LevelsChanged();
     }
 

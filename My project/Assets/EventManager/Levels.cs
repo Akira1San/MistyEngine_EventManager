@@ -31,6 +31,11 @@ public class Levels
     private bool started;
     private double startedAt;
 
+    /// <summary>The actor whose death the runtime counted itself, and its type. The sheet's own
+    /// <c>add 1 to kills my Type</c> on that death is the same kill and is absorbed once.</summary>
+    private object autoKilledActor;
+    private string autoKilledType = "";
+
     /// <summary>The level order `next level` walks: scene names, in build order. The engine has no
     /// build-settings list, so nothing fills it yet and it stays empty.</summary>
     public IReadOnlyList<string> Order => order;
@@ -146,6 +151,36 @@ public class Levels
             return;
         Add(variables, KillsVariable(enemyType), amount);
         Add(variables, KillsTotalVariable, amount);
+    }
+
+    /// <summary>
+    /// Remembers a death the runtime already counted (an enemy that lost its last health point), so
+    /// the victim's own <c>add 1 to kills my Type</c> line is recognised as the same kill instead of
+    /// a second one. The next death replaces the record.
+    /// </summary>
+    public void NoteAutoKill(object actor, string type)
+    {
+        autoKilledActor = actor;
+        autoKilledType = type ?? "";
+    }
+
+    /// <summary>
+    /// True when this authored kill line describes a death the runtime has already counted: the same
+    /// actor, the same type and an amount of exactly one. The record is used up, so a second line on
+    /// the same death still counts. A line from another actor, for another type, or for a different
+    /// amount is a separate kill and counts normally.
+    /// </summary>
+    public bool AbsorbsAuthoredKill(object actor, string type, double amount)
+    {
+        if (actor == null || autoKilledActor == null || amount != 1.0)
+            return false;
+        if (!Equals(autoKilledActor, actor))
+            return false;
+        if (!string.Equals(type ?? "", autoKilledType, StringComparison.OrdinalIgnoreCase))
+            return false;
+        autoKilledActor = null;
+        autoKilledType = "";
+        return true;
     }
 
     /// <summary>One <c>spawn Bullet</c> from a player's sheet — the denominator of `accuracy`.</summary>

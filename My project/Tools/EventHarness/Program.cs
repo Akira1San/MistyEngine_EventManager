@@ -3855,6 +3855,31 @@ public static class Program
                 global::Actions.Parse(Raw("set level to 2")).Number == 2);
         }
 
+        // ---- 62f: one death counts one kill, not two ----
+        {
+            var deathVars = new EventVariables();
+            var deathRun = new Levels();
+            var zombie = new object();
+            // The runtime counts the death, then the victim's own death block runs its line.
+            deathRun.CountKill("Zombie", 1, deathVars);
+            deathRun.NoteAutoKill(zombie, "Zombie");
+            Check("the victim's own `add 1 to kills my Type` is the death already counted",
+                deathRun.AbsorbsAuthoredKill(zombie, "zombie", 1) &&
+                deathVars.GetGlobal("Kills Zombie").AsNumber() == 1 &&
+                deathVars.GetGlobal("Kills Total").AsNumber() == 1);
+            Check("the death record is used up, so a second line is not absorbed",
+                !deathRun.AbsorbsAuthoredKill(zombie, "Zombie", 1));
+            deathRun.NoteAutoKill(zombie, "Zombie");
+            Check("another actor's kill line is not absorbed",
+                !deathRun.AbsorbsAuthoredKill(new object(), "Zombie", 1));
+            deathRun.NoteAutoKill(zombie, "Zombie");
+            Check("another type or another amount is not absorbed",
+                !deathRun.AbsorbsAuthoredKill(zombie, "Orc", 1) &&
+                !deathRun.AbsorbsAuthoredKill(zombie, "Zombie", 3));
+            Check("a kill line with no death before it counts normally",
+                !deathRun.AbsorbsAuthoredKill(new object(), "Zombie", 1));
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
