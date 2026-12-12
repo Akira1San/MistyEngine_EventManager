@@ -3960,6 +3960,57 @@ public static class Program
                 bindValue.Name == "Player2 ShootKey");
         }
 
+        // ---- 62g: the camera shake, ported from the source ----
+        {
+            Check("a shake falls to zero over its duration",
+                Math.Abs(CameraShake.Amplitude(0.5, 1.0, 0.0) - 0.5) < 1e-12 &&
+                Math.Abs(CameraShake.Amplitude(0.5, 1.0, 0.5) - 0.25) < 1e-12 &&
+                CameraShake.Amplitude(0.5, 1.0, 1.0) == 0.0 &&
+                CameraShake.Amplitude(0.5, 1.0, 9.0) == 0.0 &&
+                CameraShake.Amplitude(0.5, 0.0, 0.1) == 0.0 &&
+                Math.Abs(CameraShake.Amplitude(-0.5, 1.0, 0.0) - 0.5) < 1e-12);
+
+            var shakeKeys = new HashSet<string>();
+            bool insideAmplitude = true;
+            for (long tick = 0; tick < 20; tick++)
+            {
+                CameraShake.Offset(0.1, 7, tick, out double ox, out double oy, out double oz);
+                if (Math.Abs(ox) > 0.1 || Math.Abs(oy) > 0.1 || Math.Abs(oz) > 0.1)
+                    insideAmplitude = false;
+                shakeKeys.Add(ox + "," + oy + "," + oz);
+            }
+            CameraShake.Offset(0.1, 7, 3, out double shakeX, out double shakeY, out double shakeZ);
+            CameraShake.Offset(0.1, 7, 3, out double againX, out double againY, out double againZ);
+            Check("a shake offset stays inside the amplitude and repeats for one seed and tick",
+                insideAmplitude && shakeKeys.Count == 20 &&
+                shakeX == againX && shakeY == againY && shakeZ == againZ);
+            CameraShake.Offset(0.0, 7, 3, out double calmX, out double calmY, out double calmZ);
+            Check("a zero amplitude is exactly zero",
+                calmX == 0.0 && calmY == 0.0 && calmZ == 0.0);
+
+            CameraShake.Merge(0.2, 0.3, 0.6, 0.5, 0.1, out double mergeStrength, out double mergeDuration);
+            Check("a second shake keeps the stronger pull and the longer time",
+                Math.Abs(mergeStrength - 0.5) < 1e-12 && Math.Abs(mergeDuration - 0.3) < 1e-12);
+            CameraShake.Merge(0.6, 0.1, 0.2, 0.2, 0.9, out double weakStrength, out double longDuration);
+            Check("a weaker second shake only lengthens the wobble",
+                Math.Abs(weakStrength - 0.6) < 1e-12 && Math.Abs(longDuration - 0.9) < 1e-12);
+
+            var shakeState = new CameraState();
+            shakeState.Shake = new CameraState.ShakeState
+            {
+                Strength = 0.2,
+                Duration = 0.4,
+                Offset = new CameraPoint(1, 2, 3),
+            };
+            Check("a camera state keeps the shake offset and gives each shake a fresh seed",
+                shakeState.IsShaking && shakeState.ShakeOffset.X == 1 &&
+                shakeState.ShakeOffset.Y == 2 && shakeState.ShakeOffset.Z == 3 &&
+                shakeState.NextShakeSeed() == 1 && shakeState.NextShakeSeed() == 2);
+            shakeState.Release();
+            Check("releasing the camera stops the shake",
+                !shakeState.IsShaking && shakeState.ShakeOffset.X == 0.0);
+        }
+
         // ---- 62g: fog drawing ----
         {
             var fogGrid = new FogOfWarManager();

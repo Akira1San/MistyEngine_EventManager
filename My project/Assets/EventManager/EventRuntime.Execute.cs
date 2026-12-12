@@ -1434,9 +1434,7 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.ShakeCamera:
-                shakeStrength = spec.HasNumber ? (float)spec.Number : 0.2f;
-                shakeDuration = spec.Duration > 0 ? spec.Duration : 0.3;
-                shakeEnd = Time + shakeDuration;
+                StartCameraShake(context, spec);
                 break;
             default:
                 if (warnedActions.Add(spec.Leftover))

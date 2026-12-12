@@ -1,0 +1,37 @@
+when scene starts
+  print "RTS camera: wheel zooms, edge and WASD pan, J follows, K snaps, L/O zoom, P pans, H shakes"
+  set CameraZoom to 1
+  set CameraHeight to 14
+  set CameraDepth to -10
+  set CameraPitch to 41
+  set CameraEdgePan to 1
+  set CameraEdgeThickness to 12
+  set CameraPanSpeed to 6
+  set CameraPanX to 0
+  set CameraPanZ to 6
+  camera free
+
+when J is pressed
+  print "RTS camera: following Scout"
+  camera follows Scout
+
+when K is pressed
+  print "RTS camera: free again, then snapped to Scout"
+  camera free
+  camera at Scout
+
+when L is pressed
+  camera zoom in
+
+when O is pressed
+  camera zoom out
+
+when P is pressed
+  pan camera left by 5
+
+when H is pressed
+  shake camera strength 0.1 for 0.5 seconds
+
+when G is pressed
+  print "RTS camera: switched to Main Camera"
+  camera switch Main Camera

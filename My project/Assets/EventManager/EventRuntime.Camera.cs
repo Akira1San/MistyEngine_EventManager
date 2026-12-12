@@ -144,6 +144,9 @@ public partial class EventRuntime
             freePanZ = measuredFocusZ;
 
         freeCameraArmed = true;
+        // The rig places the camera from the pan focus, so a wobble must not be seeded from one.
+        if (cameraState != null)
+            cameraState.ClearShake();
         freeCameraWritten = false;
         // The camera shows the measured framing now; anything authored that differs is placed once.
         freeCameraAppliedZoom = measured ? CameraRig.DefaultZoom : freeZoom;
@@ -270,10 +273,10 @@ public partial class EventRuntime
         Camera cam = Camera.main;
         if (cam == null)
             return;
-        double height = CameraRig.HeightFor(freeHeight, freeZoom);
-        double depth = CameraRig.DepthFor(freeDepth, freeZoom);
-        cam.transform.position = new Vector3((float)freePanX, (float)height,
-            (float)(freePanZ + depth));
+        // Free-pan mode owns the framing absolutely, so a running shake is layered on top here
+        // rather than being wiped by this write (the shake step runs before this tick).
+        CameraPoint shake = cameraState != null ? cameraState.ShakeOffset : CameraPoint.Zero;
+        cam.transform.position = FreeCameraFraming() + CameraVector(shake);
         cam.transform.rotation = Quaternion.Euler((float)freePitch, 0f, 0f);
         freeCameraAppliedZoom = freeZoom;
         freeCameraAppliedPanX = freePanX;
@@ -401,18 +404,118 @@ public partial class EventRuntime
                     (float)cameraState.AtOffset.X, (float)cameraState.AtOffset.Y, (float)cameraState.AtOffset.Z);
             }
         }
-        if (Time < shakeEnd)
+        StepCameraShake(delta);
+    }
+
+    /// <summary>
+    /// One tick of a running shake, ported from the source's <c>StepCameraShake</c>: decay the
+    /// amplitude, add the tick's offset to the framing underneath the wobble, and put the camera
+    /// exactly back where it was once the time runs out. The framing is the rig's while a rig places
+    /// the camera (free-pan mode's own framing is rebuilt from the pan focus, not read off a wobbling
+    /// transform), and the captured frame otherwise.
+    /// </summary>
+    private void StepCameraShake(double delta)
+    {
+        Camera cam = Camera.main;
+        if (cameraState == null || !cameraState.IsShaking)
+            return;
+        if (cam == null)
         {
-            float f = (float)((shakeEnd - Time) / shakeDuration);
-            Vector3 o = new Vector3((float)(Rng.NextDouble() * 2 - 1), (float)(Rng.NextDouble() * 2 - 1), 0f) * shakeStrength * f;
-            cam.transform.position += o - shakeOffset;
-            shakeOffset = o;
+            cameraState.ClearShake();
+            return;
         }
-        else if (shakeOffset.x != 0f || shakeOffset.y != 0f || shakeOffset.z != 0f)
+        CameraState.ShakeState shake = cameraState.Shake;
+        Vector3 basePosition;
+        if (freeCameraArmed)
+            basePosition = FreeCameraFraming();
+        else if (cameraState.FollowTarget != null || cameraState.AtTarget != null)
+            basePosition = cam.transform.position;
+        else
+            basePosition = CameraVector(shake.BasePosition);
+
+        shake.Elapsed += delta;
+        shake.Tick++;
+        double amplitude = CameraShake.Amplitude(shake.Strength, shake.Duration, shake.Elapsed);
+        if (amplitude <= 0.0)
         {
-            cam.transform.position -= shakeOffset;
-            shakeOffset = Vector3.zero;
+            // Exact framing back, not an offset of zero.
+            cam.transform.position = basePosition;
+            cameraState.ClearShake();
+            return;
         }
+        CameraShake.Offset(amplitude, shake.Seed, shake.Tick,
+            out double ox, out double oy, out double oz);
+        shake.Offset = new CameraPoint(ox, oy, oz);
+        cam.transform.position = basePosition + new Vector3((float)ox, (float)oy, (float)oz);
+    }
+
+    /// <summary>The framing free-pan mode wants, with no shake offset mixed in.</summary>
+    private Vector3 FreeCameraFraming()
+    {
+        double height = CameraRig.HeightFor(freeHeight, freeZoom);
+        double depth = CameraRig.DepthFor(freeDepth, freeZoom);
+        return new Vector3((float)freePanX, (float)height, (float)(freePanZ + depth));
+    }
+
+    private static Vector3 CameraVector(CameraPoint point)
+        => new Vector3((float)point.X, (float)point.Y, (float)point.Z);
+
+    private static CameraPoint CameraPointOf(Vector3 value)
+        => new CameraPoint(value.x, value.y, value.z);
+
+    /// <summary>
+    /// `shake camera strength &lt;n&gt; for &lt;s&gt;`, ported from the source's <c>StartCameraShake</c>:
+    /// a bare call takes the default strength and length; a second call while one runs keeps the
+    /// stronger strength and the longer remaining time, so a burst of slams lengthens the wobble
+    /// instead of stacking amplitudes. The framing underneath is captured once, so the wobble can
+    /// never accumulate into a drift.
+    /// </summary>
+    private void StartCameraShake(EventContext context, ActionSpec spec)
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            if (warnedActions.Add("shake-camera"))
+                Debug.Log("EventRuntime: `shake camera` needs a Camera in the scene.");
+            return;
+        }
+        double written = spec.AmountNode != null
+            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            : spec.HasNumber ? spec.Number : 0;
+        double strength = Math.Abs(written);
+        if (strength < 0.01)
+            strength = CameraShake.DefaultStrength;
+        double duration = spec.Duration > 0 ? spec.Duration : CameraShake.DefaultDuration;
+
+        if (cameraState == null)
+            cameraState = new CameraState();
+        // A running shake has already displaced the camera: the framing underneath it is the captured
+        // one, unless a rig owns the camera (then the rig writes it every tick).
+        Vector3 basePosition = freeCameraArmed
+            ? FreeCameraFraming()
+            : cameraState.FollowTarget != null || cameraState.AtTarget != null
+                ? cam.transform.position
+                : cameraState.IsShaking ? CameraVector(cameraState.Shake.BasePosition) : cam.transform.position;
+
+        if (cameraState.IsShaking)
+        {
+            CameraState.ShakeState running = cameraState.Shake;
+            CameraShake.Merge(running.Strength, running.Elapsed, running.Duration, strength, duration,
+                out double mergedStrength, out double mergedDuration);
+            running.Strength = mergedStrength;
+            running.Duration = running.Elapsed + mergedDuration;
+            running.BasePosition = CameraPointOf(basePosition);
+            return;
+        }
+        cameraState.Shake = new CameraState.ShakeState
+        {
+            Strength = strength,
+            Duration = duration,
+            Elapsed = 0.0,
+            Seed = cameraState.NextShakeSeed(),
+            Tick = 0,
+            BasePosition = CameraPointOf(basePosition),
+        };
     }
 
     /// <summary>

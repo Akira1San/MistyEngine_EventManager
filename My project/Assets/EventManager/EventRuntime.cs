@@ -361,10 +361,6 @@ public partial class EventRuntime
             return cameraState;
         }
     }
-    private float shakeStrength;
-    private double shakeEnd;
-    private double shakeDuration;
-    private Vector3 shakeOffset;
     private readonly List<string> cursorStack = new List<string>();
     private string sheetCursor = "";
     private bool cursorHidden;

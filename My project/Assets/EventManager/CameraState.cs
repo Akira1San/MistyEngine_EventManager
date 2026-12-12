@@ -33,8 +33,10 @@ public struct CameraPoint
 /// position source, so each verb clears exactly what it must not fight with. No engine types live
 /// here: targets are plain handles, and the bridge decides liveness with <see cref="ForgetDead"/>.
 ///
-/// <b>Not ported:</b> the source's first-person slot (this port has no first-person camera rig yet) and
-/// its shake state (the port's own <c>TickCamera</c> shake stands in). Both are noted in <c>tasks.md</c>.
+/// <b>Ported:</b> the ownership rules and the shake state (<see cref="ShakeState"/>), so a running
+/// <c>shake camera</c> is an offset on top of whichever rig places the camera, never a saved position.
+/// <b>Not ported:</b> the source's first-person slot, because this port has no first-person camera
+/// rig; it waits for the FPS cluster in <c>tasks.md</c> 62g.
 /// </summary>
 public sealed class CameraState
 {
@@ -63,6 +65,38 @@ public sealed class CameraState
 
     /// <summary>Actor the camera aims at (<c>camera looks at &lt;thing&gt;</c>).</summary>
     public object LookAtTarget;
+
+    /// <summary>
+    /// One running <c>shake camera</c> (ported from the source's <c>ShakeState</c>): its strength and
+    /// length, how far in it is, the seed its wobble comes from, the framing it started over, and the
+    /// displacement this tick produced.
+    /// </summary>
+    public sealed class ShakeState
+    {
+        public double Strength;
+        public double Duration;
+        public double Elapsed;
+        public int Seed;
+        public long Tick;
+        public CameraPoint BasePosition;
+        public CameraPoint Offset;
+    }
+
+    /// <summary>Null when nothing is shaking. There is one shake, refreshed rather than stacked, so
+    /// two slams in a row cannot make the view drift.</summary>
+    public ShakeState Shake;
+
+    private int shakeSeed;
+
+    public bool IsShaking => Shake != null;
+
+    /// <summary>The offset to layer on the rig's framing this tick (zero when calm).</summary>
+    public CameraPoint ShakeOffset => Shake != null ? Shake.Offset : CameraPoint.Zero;
+
+    /// <summary>A fresh seed per shake, so two shakes never wobble identically.</summary>
+    public int NextShakeSeed() => ++shakeSeed;
+
+    public void ClearShake() => Shake = null;
 
     /// <summary>Which word places the camera right now. A follow outranks a snap (they clear each
     /// other, so this is a safety net), and free-pan only owns the camera when nothing else does.</summary>
@@ -124,8 +158,8 @@ public sealed class CameraState
             LookAtTarget = null;
     }
 
-    /// <summary><c>camera free</c> / <c>camera switch</c> / teardown: every target goes, so the next
-    /// verb starts from a clean camera.</summary>
+    /// <summary><c>camera free</c> / <c>camera switch</c> / teardown: every target goes and the shake
+    /// stops, so the next verb starts from a clean camera.</summary>
     public void Release()
     {
         FollowTarget = null;
@@ -133,6 +167,7 @@ public sealed class CameraState
         AtTarget = null;
         AtOffset = CameraPoint.Zero;
         LookAtTarget = null;
+        Shake = null;
     }
 
     public void Reset() => Release();
