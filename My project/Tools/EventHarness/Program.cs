@@ -4299,6 +4299,55 @@ public static class Program
                 dialogue.LabelsFor(quiet).Count == 0);
         }
 
+        // ---- 62j: the backlog (history, cap, recent lines) ----
+        {
+            var backlogVars = new EventVariables();
+            var backlog = new BacklogManager();
+            object chronicler = new object();
+
+            Check("no BacklogLimit written means the default cap",
+                BacklogManager.LimitOf(backlogVars) == BacklogManager.DefaultLimit);
+            backlogVars.SetGlobal("BacklogLimit", ValueBox.OfNumber(2));
+            Check("a positive BacklogLimit is the cap in force",
+                BacklogManager.LimitOf(backlogVars) == 2);
+            backlogVars.SetGlobal("BacklogLimit", ValueBox.OfNumber(0));
+            Check("a BacklogLimit of 0 falls back to the default",
+                BacklogManager.LimitOf(backlogVars) == BacklogManager.DefaultLimit);
+            backlogVars.SetGlobal("BacklogLimit", ValueBox.OfNumber(2));
+
+            backlog.Add(backlogVars, chronicler, "Innkeeper: Welcome.");
+            backlog.Add(backlogVars, chronicler, "Hero: A room, please.");
+            Check("backlog lines keep the order they were written, with their owner",
+                backlog.Count == 2 &&
+                backlog.Lines[0].Text == "Innkeeper: Welcome." && backlog.Lines[0].Owner == chronicler &&
+                backlog.Lines[1].Text == "Hero: A room, please.");
+
+            backlog.Add(backlogVars, chronicler, "Innkeeper: Third door.");
+            Check("BacklogLimit keeps only the newest lines",
+                backlog.Count == 2 &&
+                backlog.Lines[0].Text == "Hero: A room, please." &&
+                backlog.Lines[1].Text == "Innkeeper: Third door.");
+
+            List<BacklogLine> recentOne = backlog.Recent(1);
+            Check("Recent(1) is the newest line alone",
+                recentOne.Count == 1 && recentOne[0].Text == "Innkeeper: Third door.");
+            Check("Recent past the end is the whole history, and Recent(0) is empty",
+                backlog.Recent(9).Count == 2 && backlog.Recent(0).Count == 0);
+
+            var uncapped = new BacklogManager();
+            var uncappedVars = new EventVariables();
+            for (int i = 1; i <= BacklogManager.DefaultLimit + 5; i++)
+                uncapped.Add(uncappedVars, chronicler, "line " + i);
+            Check("the default cap keeps the newest 100 lines",
+                uncapped.Count == BacklogManager.DefaultLimit &&
+                uncapped.Lines[0].Text == "line 6" &&
+                uncapped.Lines[uncapped.Count - 1].Text == "line " + (BacklogManager.DefaultLimit + 5));
+
+            backlog.Clear();
+            Check("clearing the backlog forgets every line",
+                backlog.Count == 0 && backlog.Recent(3).Count == 0);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

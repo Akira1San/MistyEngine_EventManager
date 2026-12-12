@@ -52,6 +52,32 @@ public partial class EventRuntime
         return rows;
     }
 
+    /// <summary>`add to backlog` painting (62j, Flax `FlaxActions.SetBacklog`): the newest lines
+    /// fill the scene's authored `BacklogRow1..n` labels through the list painter, anchored the
+    /// Flax way — the newest line in the last row. Unfilled rows blank rather than hide (Misty
+    /// finds rows by name among active actors only, so a hidden row would vanish from the next
+    /// repaint). No rows at all warns once, and only when a line was actually added (a repaint
+    /// at scene start, before any panel loads, is not a mistake). The context is unused by the
+    /// list painter; the scene-start repaint passes null.</summary>
+    private void PaintBacklog(EventContext context, bool warnIfMissing)
+    {
+        int authored = 0;
+        while (FindRowActor("Backlog", authored + 1) != null)
+            authored++;
+        if (authored == 0)
+        {
+            if (warnIfMissing)
+                WarnOnce("backlog-rows",
+                    "I couldn't find the backlog. Create one actor per visible line, named \u201CBacklogRow1\u201D, \u201CBacklogRow2\u201D, \u2026 (under a \u201CBacklogList\u201D panel if the list is long).");
+            return;
+        }
+        List<BacklogLine> recent = backlog.Recent(authored);
+        var rows = new List<string>(recent.Count);
+        foreach (BacklogLine line in recent)
+            rows.Add(line.Text);
+        PaintList(context, "Backlog", rows);
+    }
+
     private void PaintList(EventContext context, string listName, List<string> rows)
     {
         if (string.IsNullOrEmpty(listName))

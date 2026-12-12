@@ -495,10 +495,16 @@ public partial class EventRuntime
             PlayVoice(context, value);
             return false;
         }
-        if (statement is AddBacklogNode backlog)
+        if (statement is AddBacklogNode addBacklog)
         {
-            string value = ValueEvaluator.Evaluate(backlog.Value, context.Resolve).AsText();
-            Debug.Log("EventManager: backlog += " + value);
+            // Flax `ExecuteAddBacklog` (62j): a blank line never joins the history; a real one
+            // appends (capped by `BacklogLimit`) and repaints the scene's backlog rows.
+            string text = ValueEvaluator.Evaluate(addBacklog.Value, context.Resolve).AsText();
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                backlog.Add(context.Variables, context.Me, text);
+                PaintBacklog(context, warnIfMissing: true);
+            }
             return false;
         }
         if (statement is SetPortraitNode portrait)

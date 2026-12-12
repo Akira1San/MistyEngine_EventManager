@@ -414,6 +414,10 @@ public partial class EventRuntime
     /// its `type text` lines wrote and whether it set the speaker, so `clear dialogue` takes back
     /// exactly what that sheet wrote.</summary>
     private readonly DialogueState dialogueState = new DialogueState();
+    /// <summary>The game's dialogue history (62j, Flax `BacklogManager`): runtime state on the
+    /// long-lived runtime, so lines survive a scene change until `BacklogLimit` (or a clear)
+    /// drops them. The newest lines paint into the scene's `BacklogRow<n>` labels.</summary>
+    private readonly BacklogManager backlog = new BacklogManager();
     private double lastTickTime;
     private readonly List<PlatformState> platforms = new List<PlatformState>();
     private readonly List<AnimState> animStates = new List<AnimState>();
@@ -494,6 +498,9 @@ public partial class EventRuntime
         Sheets.Add(sheet);
         sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Appears });
         sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.SceneStart });
+        // A scene that authors backlog rows shows the history it already has (62j, Flax's
+        // scene-start OnBacklogChanged): the lines survive the scene change that brought us here.
+        PaintBacklog(null, warnIfMissing: false);
     }
 
     public void Remove(SheetInstance sheet)
