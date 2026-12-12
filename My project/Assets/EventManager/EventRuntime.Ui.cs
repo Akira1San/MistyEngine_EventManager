@@ -249,6 +249,52 @@ public partial class EventRuntime
             label.text = value ?? "";
     }
 
+    /// <summary>
+    /// `set image of &lt;thing&gt; to &lt;sprite&gt;` and `set portrait of &lt;thing&gt; to "&lt;sprite&gt;"`
+    /// (62g's UI gap): the engine's <c>Image</c> has no sprite, so the art is a hidden child actor
+    /// called <c>Sprite_&lt;name&gt;</c> — the same scene-content rule a cursor follows. The line hides
+    /// every <c>Sprite_*</c> child of that actor and shows the one it names; an empty name clears the
+    /// art. A name with no child behind it warns once, so a typo does not silently show nothing.
+    /// </summary>
+    private void SetImageOf(string thing, string sprite)
+    {
+        if (string.IsNullOrEmpty(thing))
+            return;
+        GameObject target = World.FindActor(thing) as GameObject;
+        if (target == null)
+        {
+            WarnOnce("image-actor:" + thing,
+                "`set image of " + thing + "` found no actor with that name, so the art did not change");
+            return;
+        }
+
+        bool clear = UiSprites.IsClear(sprite);
+        int shown = 0;
+        Transform parent = target.transform;
+        int count = parent.childCount;
+        for (int i = 0; i < count; i++)
+        {
+            Transform child = parent.GetChild(i);
+            if (child == null)
+                continue;
+            GameObject art = child.gameObject;
+            if (art == null || !UiSprites.TrySpriteOf(art.name, out string _))
+                continue;
+            bool on = !clear && UiSprites.Matches(sprite, art.name);
+            if (on)
+                shown++;
+            if (art.activeSelf != on)
+                art.SetActive(on);
+        }
+
+        if (!clear && shown == 0)
+        {
+            WarnOnce("image-missing:" + UiSprites.ActorNameFor(sprite),
+                "`set image of " + thing + "` needs a child actor called \"" + UiSprites.ActorNameFor(sprite) +
+                "\" \u2014 the engine's Image has no sprite, so the art is a scene actor named `Sprite_<name>`");
+        }
+    }
+
     private void DoCombine(EventContext context, string first, string second, string target)
     {
         Inventory bag = InventoryOf(context.Me);

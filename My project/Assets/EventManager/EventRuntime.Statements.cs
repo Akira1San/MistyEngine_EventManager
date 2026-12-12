@@ -501,7 +501,12 @@ public partial class EventRuntime
         }
         if (statement is SetPortraitNode portrait)
         {
-            SetTextOfActor(portrait.Thing, portrait.Sprite);
+            SetImageOf(portrait.Thing, portrait.Sprite);
+            return false;
+        }
+        if (statement is SetImageBrushNode image)
+        {
+            SetImageOf(image.Thing, image.Sprite);
             return false;
         }
         if (statement is SetNode set)

@@ -3960,6 +3960,23 @@ public static class Program
                 bindValue.Name == "Player2 ShootKey");
         }
 
+        // ---- 62g: UI images are scene actors named Sprite_<name> ----
+        {
+            Check("a sprite name maps to its actor name",
+                UiSprites.ActorNameFor("innkeeper") == "Sprite_innkeeper" &&
+                UiSprites.ActorNameFor("  Full ") == "Sprite_Full");
+            Check("a sprite actor name gives its sprite back",
+                UiSprites.TrySpriteOf("Sprite_full", out string fullSprite) && fullSprite == "full" &&
+                !UiSprites.TrySpriteOf("Sprite_", out string emptySprite) && emptySprite == "" &&
+                !UiSprites.TrySpriteOf("HeartIcon", out string notSprite) && notSprite == "");
+            Check("a sprite matches its actor without case, and an empty name matches none",
+                UiSprites.Matches("Full", "Sprite_full") &&
+                UiSprites.Matches("FULL", "Sprite_Full") &&
+                !UiSprites.Matches("Full", "Sprite_empty") &&
+                !UiSprites.Matches("", "Sprite_full") &&
+                UiSprites.IsClear("  "));
+        }
+
         // ---- 62g: the save carries the transform scale and the scene overlays ----
         {
             var scaleView = new SaveActorView
