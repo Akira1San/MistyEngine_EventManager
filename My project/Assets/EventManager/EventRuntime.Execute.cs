@@ -437,7 +437,13 @@ public partial class EventRuntime
             case ActionVerb.Bind:
             {
                 string target = NormalizeBinding(spec.Thing);
-                keyBindings[target] = (spec.To ?? "").Trim();
+                string boundKey = (spec.To ?? "").Trim();
+                // A player action goes into the per-player map (62f); anything else stays a loose
+                // binding, so a scene's own `bind <thing> to <key>` behaves as it did.
+                if (TryParseBindingTarget(target, out int bindPlayer, out string bindAction))
+                    playerInput.SetBinding(bindPlayer, bindAction, boundKey);
+                else
+                    looseBindings[target] = boundKey;
                 if (capturing && string.Equals(captureTarget, target, StringComparison.OrdinalIgnoreCase))
                     capturing = false;
                 bindingsVersion++;
@@ -446,7 +452,20 @@ public partial class EventRuntime
             case ActionVerb.SaveBindings:
             {
                 var sb = new System.Text.StringBuilder();
-                foreach (var kv in keyBindings)
+                for (int player = 1; player <= PlayerInput.MaxPlayers; player++)
+                {
+                    foreach (InputAction entry in PlayerInput.Actions)
+                    {
+                        string key = playerInput.KeyFor(player, entry.Name);
+                        if (string.IsNullOrEmpty(key))
+                            continue;
+                        if (sb.Length > 0)
+                            sb.Append('\n');
+                        sb.Append("player ").Append(player).Append(' ').Append(entry.Name.ToLowerInvariant())
+                            .Append('=').Append(key);
+                    }
+                }
+                foreach (var kv in looseBindings)
                 {
                     if (sb.Length > 0)
                         sb.Append('\n');
@@ -458,15 +477,22 @@ public partial class EventRuntime
             }
             case ActionVerb.LoadBindings:
             {
-                keyBindings.Clear();
+                playerInput.Reset();
+                looseBindings.Clear();
                 string raw = PlayerPrefs.GetString("eventmanager.bindings", "");
                 foreach (string line in raw.Split('\n'))
                 {
                     int eq = line.IndexOf('=');
-                    if (eq > 0)
-                        keyBindings[line.Substring(0, eq)] = line.Substring(eq + 1);
+                    if (eq <= 0)
+                        continue;
+                    string target = line.Substring(0, eq);
+                    string key = line.Substring(eq + 1);
+                    if (TryParseBindingTarget(target, out int loadPlayer, out string loadAction))
+                        playerInput.SetBinding(loadPlayer, loadAction, key);
+                    else
+                        looseBindings[target] = key;
                 }
-                if (keyBindings.Count > 0)
+                if (looseBindings.Count > 0 || playerInput.KeyFor(1, "Shoot").Length > 0)
                     bindingsVersion++;
                 break;
             }

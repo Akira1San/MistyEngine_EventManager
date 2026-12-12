@@ -36,10 +36,6 @@ namespace Game
     // `Kills <type>`, `Shots`, `Hits`, `Accuracy` and `Time Elapsed`, and the parser reads every
     // statistic through its `TryReadStatName`.
     // `AttackTypes` is a real class now (62f): the two types, their spellings and the per-unit read.
-    public static class PlayerInput
-    {
-        public static bool TryReadSettingName(string first, string second, out int player, out string action)
-        { player = 0; action = null; return false; }
-        public static string SettingName(int player, string action) => null;
-    }
+    // `PlayerInput` is a real class now (62f): the action catalogue, aliases, player + action → key
+    // map, gamepad buttons and the `Player1 ShootKey` setting names.
 }

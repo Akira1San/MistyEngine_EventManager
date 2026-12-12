@@ -3897,6 +3897,69 @@ public static class Program
                 !ValueBox.Same(null, ValueBox.OfNumber(0)));
         }
 
+        // ---- PlayerInput (62f port of Runtime/PlayerInput.cs) ----
+        {
+            Check("the action catalogue finds an action by name and by id",
+                PlayerInput.Find("shoot") != null && PlayerInput.Find("Shoot").Name == "Shoot" &&
+                PlayerInput.Find("TurnLeft").Name == "Turn Left");
+            Check("short forms read as the action they mean",
+                PlayerInput.TryReadAction("fire", out string fireAction) && fireAction == "Shoot" &&
+                PlayerInput.TryReadAction("forward", out string forwardAction) && forwardAction == "Move Forward" &&
+                !PlayerInput.TryReadAction("teleport", out _));
+            Check("a setting name is `Player<n> <Action>Key`",
+                PlayerInput.SettingName(1, "Shoot") == "Player1 ShootKey" &&
+                PlayerInput.SettingName(2, "Turn Left") == "Player2 TurnLeftKey" &&
+                PlayerInput.SettingName(2, "Move Forward") == "Player2 ForwardKey");
+            Check("a setting name reads back into player and action",
+                PlayerInput.TryReadSettingName("Player1", "ShootKey", out int settingPlayer, out string settingAction) &&
+                settingPlayer == 1 && settingAction == "Shoot" &&
+                !PlayerInput.TryReadSettingName("Player1", "Health", out _, out _) &&
+                !PlayerInput.TryReadSettingName("Player1", "BogusKey", out _, out _) &&
+                !PlayerInput.TryReadSettingName("Nowhere", "ShootKey", out _, out _));
+
+            var bindings = new PlayerInput();
+            Check("a fresh map answers no key",
+                bindings.KeyFor(1, "Shoot") == "" && bindings.KeyFor(1, "nonsense") == "");
+            bindings.SetBinding(1, "shoot", "F");
+            bindings.SetBinding(2, "Shoot", "NumPad0");
+            Check("a binding is stored per player and read by alias",
+                bindings.KeyFor(1, "Shoot") == "F" && bindings.KeyFor(2, "Shoot") == "NumPad0" &&
+                bindings.KeyFor(3, "Shoot") == "");
+            Check("a written action resolves to this player's key",
+                bindings.Resolve(2, "shoot") == "NumPad0" && bindings.Resolve(1, "shoot") == "F");
+            bindings.SetBinding(1, "Turn Left", "Left Arrow");
+            bindings.SetBinding(2, "Turn Left", "A");
+            Check("a written key resolves to the player's own action key",
+                bindings.Resolve(2, "Left Arrow") == "A" && bindings.TryActionFor("Left Arrow", out string keyAction) &&
+                keyAction == "Turn Left");
+            bindings.SetBinding(1, "Weapon 1", "4");
+            Check("D4 and 4 are the same key when the owner is asked",
+                bindings.OwnerOf("D4") == 1 && bindings.OwnerOf("P") == 0);
+            Check("a gamepad button has a default and can be overridden",
+                PlayerInput.DefaultButtonFor("Shoot") == "A" && bindings.ButtonFor(1, "Shoot") == "A");
+            bindings.SetButton(1, "Shoot", "X");
+            Check("the captured button wins for that player only",
+                bindings.ButtonFor(1, "Shoot") == "X" && bindings.ButtonFor(2, "Shoot") == "A" &&
+                PlayerInput.GamepadFor(2) == 1);
+
+            var bindingVars = new EventVariables();
+            bindings.SaveTo(bindingVars);
+            Check("bindings save as `Player1 ShootKey` globals",
+                bindingVars.GetGlobal("Player1 ShootKey").AsText() == "F" &&
+                bindingVars.GetGlobal("Player2 TurnLeftKey").AsText() == "A");
+            var loaded = new PlayerInput();
+            loaded.LoadFrom(bindingVars);
+            Check("bindings load back from the same globals",
+                loaded.KeyFor(1, "Shoot") == "F" && loaded.KeyFor(2, "Turn Left") == "A");
+            loaded.Reset();
+            Check("a reset forgets every binding", loaded.KeyFor(1, "Shoot") == "" && loaded.KeyFor(2, "Turn Left") == "");
+
+            SetNode bindSetting = FirstSet("when scene starts\n  set KeyLabel to Player2 ShootKey");
+            Check("the parser reads `Player2 ShootKey` through the real class",
+                bindSetting != null && bindSetting.Value is VariableValue bindValue &&
+                bindValue.Name == "Player2 ShootKey");
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

@@ -10,7 +10,12 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
-    private static readonly Dictionary<string, string> keyBindings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The player bindings: player + action → key, with the action catalogue, aliases and
+    /// gamepad buttons (62f port of Flax <c>PlayerInput</c>).</summary>
+    private static readonly PlayerInput playerInput = new PlayerInput();
+    /// <summary>A binding whose target is not a player action (an arbitrary named key), kept beside
+    /// the per-player map so an existing sheet's `bind <thing> to <key>` still works.</summary>
+    private static readonly Dictionary<string, string> looseBindings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     private static bool capturing;
     private static string captureTarget = "";
     private static int bindingsVersion;
@@ -266,7 +271,36 @@ public partial class EventRuntime
 
     public static bool Capturing { get { return capturing; } }
     public static int BindingsVersion { get { return bindingsVersion; } }
-    public static string BindingFor(string target) { return keyBindings.TryGetValue(target ?? "", out string k) ? k : ""; }
+    /// <summary>The per-player binding table, for a HUD, an options menu or a test.</summary>
+    public static PlayerInput PlayerBindings { get { return playerInput; } }
+
+    public static string BindingFor(string target)
+    {
+        if (string.IsNullOrEmpty(target))
+            return "";
+        if (TryParseBindingTarget(target, out int player, out string action))
+            return playerInput.KeyFor(player, action);
+        return looseBindings.TryGetValue(target.Trim(), out string key) ? key : "";
+    }
+
+    /// <summary>
+    /// Reads a binding target of the form <c>player &lt;n&gt; &lt;action&gt;</c> into a player and a
+    /// catalogue action. Any other target (a scene's own named key) is not a player binding.
+    /// </summary>
+    internal static bool TryParseBindingTarget(string target, out int player, out string action)
+    {
+        player = 0;
+        action = "";
+        if (string.IsNullOrWhiteSpace(target))
+            return false;
+        string[] words = target.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length < 3 || !string.Equals(words[0], "player", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!Players.TryReadNumber(words[1], out player))
+            return false;
+        string written = string.Join(" ", words, 2, words.Length - 2);
+        return PlayerInput.TryReadAction(written, out action);
+    }
 
     public static bool PlayerActionDown(int player, string action)
     {
