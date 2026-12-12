@@ -1,0 +1,7 @@
+when scene starts
+  set my Player to 0
+  set my VisionRadius to 6
+  print "minimap test: the scout sees 6 m and is drawn as a blue dot"
+
+when every 2 seconds
+  reveal area around me by 6

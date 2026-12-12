@@ -1,0 +1,4 @@
+when scene starts
+  set my Player to 1
+  set my VisionRadius to 5
+  print "minimap test: the enemy is player 1, drawn as a red dot while seen"

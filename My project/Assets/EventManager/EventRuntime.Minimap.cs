@@ -8,7 +8,10 @@ using Misty;
 /// snapshot from <see cref="Minimap"/> and puts it in the world with pooled clones.
 ///
 /// <b>What a scene must hold</b> (three actors, all authored by hand — this engine cannot build a
-/// UI hierarchy from code, so the panel has to be placed in the scene):
+/// UI hierarchy from code, so the panel has to be placed in the scene).
+/// <c>Assets/Scenes/MinimapTest.scene</c> is the acceptance scene that holds them. Use a 1 m Cube
+/// for the panel and the templates, not the 10 m <c>Plane</c> mesh: the panel's side is read from
+/// <c>localScale.x</c> as metres, so the mesh itself must be one metre wide:
 /// <list type="bullet">
 /// <item><c>Minimap</c> — the panel: a flat quad lying in the world, facing up. Its
 /// <c>localScale.x</c> is the panel's side in metres, so scaling the quad scales the map. Its
