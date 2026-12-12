@@ -6,7 +6,10 @@ using Misty;
 /// <summary>
 /// The Misty half of the save system (port task 40e): the scene bridge, the actor world, the
 /// engine calls a load needs, and the four words <c>save game</c>, <c>autosave</c>,
-/// <c>load game</c> and <c>delete save</c>. The engine-free half (file, snapshot, actors, spawns,
+/// <c>load game</c> and <c>delete save</c>. A load of a named level takes two steps, because a
+/// Misty scene load finishes between frames: <c>LoadGameWord</c> starts the reload and
+/// <c>TickPendingLoad</c> applies the save to the fresh scene afterwards — applying it in the same
+/// tick would write onto the actors the reload replaces. The engine-free half (file, snapshot, actors, spawns,
 /// items, coordinator) lives in <c>SaveFile.cs</c>, <c>SaveSnapshot.cs</c>, <c>SaveActors.cs</c>,
 /// <c>SaveSpawns.cs</c>, <c>SaveItems.cs</c> and <c>SaveGames.cs</c>, so the harness can run it
 /// without a scene.
@@ -37,6 +40,11 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         lastLoadedScene = name;
         return true;
     }
+
+    // The four words do not call `LoadScene` for a named level: they start the asynchronous load
+    // themselves and wait for it (see `LoadGameWord`), because a Misty load finishes between frames
+    // and a synchronous call would return while the old actors were still the live ones. This method
+    // stays for the snapshot's own contract and for a bridge a test drives.
 
     /// <summary>The level this runtime last asked the engine to load, so a second save keeps it.</summary>
     private string lastLoadedScene;
@@ -258,19 +266,113 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
             WarnSave(result.Message);
     }
 
+    /// <summary>A scene reload in flight, with the save it belongs to and when it started.</summary>
+    private AsyncOperation pendingSceneLoad;
+    private SaveData pendingLoadData;
+    private string pendingLoadSlot = "";
+    private double pendingLoadStart;
+    private bool pendingLoadSawDone;
+
+    /// <summary>
+    /// `load game`: reads the slot, then reloads the saved level and applies the state afterwards.
+    ///
+    /// <b>Why two steps:</b> a Misty scene load finishes <b>between frames</b>, so
+    /// `SceneManager.LoadScene` returns before the new actors exist. Applying the save in the same
+    /// tick would write the state onto the objects the reload is about to replace — they would be
+    /// destroyed with it and the loaded game would come up as the authored scene. So the word starts
+    /// `LoadSceneAsync`, remembers the save, and <see cref="TickPendingLoad"/> applies it once the
+    /// fresh scene is up. A save with no level name reloads nothing and is applied at once.
+    /// </summary>
     private void LoadGameWord(ActionSpec spec, EventContext context)
     {
-        EventVariables store = context.Variables ?? SaveGlobals();
-        SaveGames.Result result = SaveGames.Load(spec.Thing, store, affixes, this, SaveHooks(store));
-        if (result.Outcome != SaveGames.Outcome.Loaded)
+        if (pendingSceneLoad != null)
         {
-            WarnSave(result.Message);
+            WarnSave("a load is already in progress, so the new one was ignored");
             return;
         }
-        // Every sheet keeps its own copy of the globals, so a load hands the restored set to all
-        // of them; otherwise the sheet that asked would be the only one that saw the run.
+        SaveFileResult read = SaveGames.Read(spec.Thing);
+        if (!read.Loaded)
+        {
+            WarnSave(read.Message);
+            return;
+        }
+        SaveData data = read.Data;
+        string sceneName = data != null && data.Scene != null ? data.Scene.Name ?? "" : "";
+        string slot = SaveFile.NormalizeSlot(spec.Thing);
+        if (sceneName.Length == 0)
+        {
+            CompleteLoad(data, slot);
+            return;
+        }
+        pendingSceneLoad = SceneManager.LoadSceneAsync(sceneName);
+        pendingLoadData = data;
+        pendingLoadSlot = slot;
+        pendingLoadStart = Time;
+        pendingLoadSawDone = false;
+    }
+
+    /// <summary>
+    /// Waits for a pending scene reload, then applies its save. The state is applied one tick after
+    /// the load reports done, so the reloaded actors have run `Awake`/`Start` and registered their
+    /// sheets first. A reload that never finishes (a scene name the build does not have) is dropped
+    /// after ten seconds with one sentence, and the game keeps its current scene.
+    /// </summary>
+    private void TickPendingLoad()
+    {
+        if (pendingSceneLoad == null)
+            return;
+        if (!pendingSceneLoad.isDone)
+        {
+            if (Time - pendingLoadStart > 10.0)
+            {
+                WarnSave("the saved scene did not finish loading in 10 seconds, so the load was dropped and the current scene kept");
+                pendingSceneLoad = null;
+                pendingLoadData = null;
+                pendingLoadSawDone = false;
+            }
+            return;
+        }
+        if (!pendingLoadSawDone)
+        {
+            pendingLoadSawDone = true;
+            return;
+        }
+        SaveData data = pendingLoadData;
+        string slot = pendingLoadSlot;
+        pendingSceneLoad = null;
+        pendingLoadData = null;
+        pendingLoadSawDone = false;
+        if (data != null)
+            CompleteLoad(data, slot);
+    }
+
+    /// <summary>
+    /// Applies a save whose scene is already in place. Every sheet keeps its own copy of the globals,
+    /// so a load hands the restored set to all of them; otherwise the sheet that asked would be the
+    /// only one that saw the run.
+    /// </summary>
+    private void CompleteLoad(SaveData data, string slot)
+    {
+        if (data == null)
+            return;
+        EventVariables store = SaveGlobals();
+        bool loaded;
+        try
+        {
+            loaded = SaveSnapshot.Load(store, affixes, data, this, SaveHooks(store), true);
+        }
+        catch (Exception error)
+        {
+            WarnSave("I could not load the save (" + error.Message + "). The game may be partway through the load.");
+            return;
+        }
+        if (!loaded)
+        {
+            WarnSave("the save could not be restored, so the current game was left alone");
+            return;
+        }
         ShareGlobals(store);
-        RaisePushAll(new PushSignal { Kind = TriggerKind.GameLoads, Name = result.Slot });
+        RaisePushAll(new PushSignal { Kind = TriggerKind.GameLoads, Name = slot });
     }
 
     private void DeleteSaveWord(ActionSpec spec)

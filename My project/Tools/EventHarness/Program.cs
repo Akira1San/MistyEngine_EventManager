@@ -4009,6 +4009,24 @@ public static class Program
             Check("the scene section keeps the level and lists each overlay once",
                 sceneOut.Name == "Main" && sceneOut.Additive.Count == 2 &&
                 sceneOut.Additive[0] == "HUD" && sceneOut.Additive[1] == "Menu");
+
+            // A Misty scene load finishes between frames, so the runtime reloads first and asks for
+            // the state afterwards: that second pass must not reload the scene again.
+            var deferredBridge = new StubSaveBridge();
+            var deferredData = new SaveData { Scene = new SaveScene { Name = "Main" } };
+            deferredData.EnsureSections();
+            bool deferredLoaded = SaveSnapshot.Load(new EventVariables(), new ItemAffixes(),
+                deferredData, deferredBridge, null, true);
+            Check("a load whose scene is already up applies without reloading it again",
+                deferredLoaded && deferredBridge.Looks.Count == 0);
+
+            var plainBridge = new StubSaveBridge();
+            var plainData = new SaveData { Scene = new SaveScene { Name = "Main" } };
+            plainData.EnsureSections();
+            bool plainLoaded = SaveSnapshot.Load(new EventVariables(), new ItemAffixes(),
+                plainData, plainBridge);
+            Check("a plain load still reloads the scene it names",
+                plainLoaded && plainBridge.Looks.Count == 1 && plainBridge.Looks[0] == "Main");
         }
 
         // ---- 62g: the camera shake, ported from the source ----

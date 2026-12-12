@@ -125,7 +125,7 @@ namespace Game
         /// load was refused.
         /// </summary>
         public static bool Load(EventVariables variables, ItemAffixes affixes, SaveData data,
-            ISaveSceneBridge scene, SaveSnapshotHooks hooks = null)
+            ISaveSceneBridge scene, SaveSnapshotHooks hooks = null, bool sceneAlreadyLoaded = false)
         {
             if (variables == null)
                 throw new ArgumentNullException(nameof(variables));
@@ -134,8 +134,15 @@ namespace Game
             hooks ??= new SaveSnapshotHooks();
             data.EnsureSections();
 
+            // A Misty scene load finishes between frames, so the runtime reloads first and calls
+            // this again with `sceneAlreadyLoaded: true` once the fresh scene is in place. Then the
+            // saved state lands on the new objects, not on the ones the load replaced.
             string sceneName = data.Scene.Name ?? "";
-            if (sceneName.Length > 0)
+            if (sceneName.Length > 0 && sceneAlreadyLoaded)
+            {
+                // The runtime already reloaded this level; asking again would wipe the state.
+            }
+            else if (sceneName.Length > 0)
             {
                 if (scene == null || !scene.LoadScene(sceneName))
                 {

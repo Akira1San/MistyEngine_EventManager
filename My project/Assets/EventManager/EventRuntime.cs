@@ -528,6 +528,9 @@ public partial class EventRuntime
         lastTickTime = time;
         Time = time;
         UpdateAudio();
+        // A `load game` that has a scene to reload applies its state only after that scene is up
+        // (a Misty load finishes between frames), so the first thing a tick does is finish one.
+        TickPendingLoad();
         var snapshot = new List<SheetInstance>();
         for (int s = 0; s < Sheets.Count; s++)
         {

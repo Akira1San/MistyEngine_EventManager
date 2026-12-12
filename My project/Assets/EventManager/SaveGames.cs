@@ -106,6 +106,26 @@ namespace Game
         }
 
         /// <summary>
+        /// The slot's file, read but not applied. The load word needs the saved scene name before it
+        /// touches the running game, because a Misty scene reload finishes between frames: the word
+        /// reloads first and applies the state afterwards.
+        /// </summary>
+        public static SaveFileResult Read(string slot, string folder = null)
+        {
+            string root = folder ?? ProjectFolder;
+            string normalized = SaveFile.NormalizeSlot(slot);
+            if (string.IsNullOrEmpty(root))
+            {
+                return new SaveFileResult
+                {
+                    Status = SaveFileStatus.Missing,
+                    Message = "I could not find the project folder, so there is nowhere to read saves from. Loading is off for this session.",
+                };
+            }
+            return SaveFile.TryRead(root, normalized);
+        }
+
+        /// <summary>
         /// <c>load game</c> / <c>load game from "slot"</c>: reads the slot first, so a missing,
         /// damaged or newer file never changes the running game, then hands the data to
         /// <see cref="SaveSnapshot.Load"/>. Only a complete restore answers <see cref="Outcome.Loaded"/>.
