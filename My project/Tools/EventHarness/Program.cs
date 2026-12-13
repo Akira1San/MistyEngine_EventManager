@@ -4263,6 +4263,66 @@ public static class Program
                 TriggerClassifier.Classify(Triggers("Submit is pressed")).Kind == TriggerKind.ButtonPressed);
         }
 
+        // ---- 32a-2: `focus` / `unfocus` and the logical focus model ----
+        {
+            ActionSpec focusSpec = Actions.Parse(Raw("focus NameBox"));
+            Check("`focus NameBox` parses with its target",
+                focusSpec.Verb == ActionVerb.Focus && focusSpec.Thing == "NameBox" && focusSpec.Leftover == "");
+            ActionSpec unfocusSpec = Actions.Parse(Raw("unfocus NameBox"));
+            Check("`unfocus NameBox` parses with its target",
+                unfocusSpec.Verb == ActionVerb.Unfocus && unfocusSpec.Thing == "NameBox");
+            // A bare `focus` parses as an action line but names nothing, so it stays unknown
+            // and the runtime's warning fires instead of a focus on an empty name.
+            Check("a bare `focus` with no target is not the verb",
+                Actions.Parse(Raw("focus")).Verb != ActionVerb.Focus &&
+                Actions.Parse(Raw("unfocus")).Verb != ActionVerb.Unfocus);
+            Check("the two focus triggers and the condition still classify",
+                TriggerClassifier.Classify(Triggers("PausePanel is focused")).Kind == TriggerKind.FieldFocused &&
+                TriggerClassifier.Classify(Triggers("PausePanel loses focus")).Kind == TriggerKind.FieldLostFocus &&
+                Conditions.Parse(Cond("PausePanel is focused")).Kind == ConditionKind.Focused);
+
+            var focus = new UiFocus();
+            Check("nothing is focused before a sheet focuses something",
+                focus.Focused == "" && !focus.IsFocused("NameBox"));
+            Check("focus names the actor", focus.Focus("NameBox") && focus.IsFocused("NameBox") &&
+                focus.IsFocused("namebox"));
+            Check("focusing the same actor again is not a change", !focus.Focus("NameBox"));
+            Check("focus on another actor replaces the first",
+                focus.Focus("PausePanel") && focus.IsFocused("PausePanel") && !focus.IsFocused("NameBox"));
+            Check("unfocus only clears the actor that holds the focus",
+                !focus.Unfocus("NameBox") && focus.IsFocused("PausePanel"));
+            Check("unfocus clears it", focus.Unfocus("PausePanel") && focus.Focused == "");
+            Check("an empty focus name is refused", !focus.Focus(""));
+
+            focus.Focus("NameBox");
+            Check("an empty selection leaves the logical focus alone",
+                !focus.SelectionMoved("") && focus.IsFocused("NameBox"));
+            Check("a selection on the focused actor keeps it",
+                !focus.SelectionMoved("NameBox") && focus.IsFocused("NameBox"));
+            Check("a selection on another actor takes the focus from the model",
+                focus.SelectionMoved("PausePanel") && focus.Focused == "");
+
+            // A logical focus taken while another control was already selected must survive: that
+            // selection has not moved, so it is not a reason to lose the focus (the bug this
+            // check pins down — a panel focused by `focus PausePanel` used to be cleared on the
+            // very next tick).
+            var pre = new UiFocus();
+            pre.Focus("PausePanel", "NameBox");
+            Check("a selection that was already there does not clear the focus",
+                !pre.SelectionMoved("NameBox") && pre.IsFocused("PausePanel"));
+            Check("a selection that moves afterwards does clear it",
+                pre.SelectionMoved("OKButton") && pre.Focused == "" && pre.SelectionWhenFocused == "");
+            var unf = new UiFocus();
+            unf.Focus("PausePanel", "NameBox");
+            Check("unfocus forgets the remembered selection",
+                unf.Unfocus("PausePanel") && unf.SelectionWhenFocused == "");
+            var again = new UiFocus();
+            again.Focus("PausePanel", "NameBox");
+            again.Focus("PausePanel", "OKButton");
+            Check("refocusing the same actor remembers the newer selection",
+                again.SelectionWhenFocused == "OKButton");
+        }
+
         // ---- 62j: the dialogue audit (unreachable nodes, jump circles, gate variables) ----
         {
             DialogueProgram ParseDialog(string source)

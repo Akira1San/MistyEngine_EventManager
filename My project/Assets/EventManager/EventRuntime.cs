@@ -559,6 +559,9 @@ public partial class EventRuntime
 
         for (int s = 0; s < snapshot.Count; s++)
             EnsureBuilt(snapshot[s]);
+        // A selection that moved on its own (a click, the keyboard) takes the focus from the
+        // logical model, so the focus reads stay one answer (32a-2).
+        TickUiFocus();
 
         for (int s = 0; s < snapshot.Count; s++)
         {

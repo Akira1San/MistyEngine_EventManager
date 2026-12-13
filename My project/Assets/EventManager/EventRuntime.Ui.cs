@@ -31,6 +31,129 @@ public partial class EventRuntime
         return system != null && system.currentSelectedGameObject == go;
     }
 
+    /// <summary>The logical focus behind `focus` / `unfocus` (32a-2). The engine's selection
+    /// answers for an Input Field, Button or Slider; this model covers every other control and
+    /// gives the focus reads one name to compare.</summary>
+    internal readonly UiFocus Focus = new UiFocus();
+
+    /// <summary>`focus &lt;thing&gt;` / `unfocus &lt;thing&gt;` (32a-2). A control the engine can select
+    /// takes the real selection as well, so typing and keyboard navigation work on it; any other
+    /// actor is the logical focus only. Flax's real `Control.Focus()` has no Misty counterpart.</summary>
+    internal void SetUiFocus(EventContext context, string thing, bool focused)
+    {
+        GameObject go = ResolveUiActor(context, thing);
+        if (go == null)
+        {
+            if (warnedActions.Add((focused ? "focus:" : "unfocus:") + thing))
+                Debug.Log("EventRuntime: " + (focused ? "focus" : "unfocus") + " \"" + thing +
+                          "\" needs a scene actor with that name");
+            return;
+        }
+        if (focused)
+        {
+            // Remember what the engine had selected when the focus was taken. Without it a
+            // logical focus on an actor with no selectable control would be dropped on the very
+            // next tick by a selection that was already there (see UiFocus.SelectionMoved).
+            Focus.Focus(go.name, CurrentSelectionName());
+            GameObject control = SelectableOn(go);
+            if (control != null && EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(control);
+                // The engine now owns the focus; the remembered selection would be stale.
+                Focus.SelectionWhenFocused = control.name;
+            }
+        }
+        else
+        {
+            Focus.Unfocus(go.name);
+            // Only clear the engine selection when it belongs to this actor: a sheet unfocusing
+            // something else must not take the selection from the control that has it.
+            GameObject control = SelectableOn(go);
+            if (control != null && IsUiSelected(control) && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(null);
+        }
+    }
+
+    /// <summary>The control on the actor (or a child of it) that the engine can select — an
+    /// Input Field, Button or Slider — or null when the actor has none.</summary>
+    private static GameObject SelectableOn(GameObject go)
+    {
+        if (go == null)
+            return null;
+        InputField field = go.GetComponent<InputField>();
+        if (field == null)
+            field = go.GetComponentInChildren<InputField>();
+        if (field != null)
+            return field.gameObject;
+        Button button = go.GetComponent<Button>();
+        if (button == null)
+            button = go.GetComponentInChildren<Button>();
+        if (button != null)
+            return button.gameObject;
+        Slider slider = go.GetComponent<Slider>();
+        if (slider == null)
+            slider = go.GetComponentInChildren<Slider>();
+        return slider != null ? slider.gameObject : null;
+    }
+
+    /// <summary>The name of what the engine has selected, or empty when nothing is selected.</summary>
+    private static string CurrentSelectionName()
+    {
+        EventSystem system = EventSystem.current;
+        GameObject selected = system != null ? system.currentSelectedGameObject : null;
+        return selected != null ? selected.name : "";
+    }
+
+    /// <summary>True when `thing` holds the focus: the logical name `focus` wrote, or the engine's
+    /// selection on the actor or a control under it (32a-2).</summary>
+    internal bool UiFocusIs(string thing)
+    {
+        if (string.IsNullOrEmpty(thing))
+            return false;
+        if (Focus.IsFocused(thing))
+            return true;
+        GameObject go = World.FindActor(thing) as GameObject;
+        if (go == null)
+            return false;
+        if (IsUiSelected(go))
+            return true;
+        GameObject control = SelectableOn(go);
+        return control != null && IsUiSelected(control);
+    }
+
+    /// <summary>Drops the logical focus when the engine's selection lands on another actor, so a
+    /// click on a second control cannot leave two controls focused (32a-2). An empty selection
+    /// keeps the logical focus: that is the case the model exists for.</summary>
+    private void TickUiFocus()
+    {
+        if (Focus.Focused.Length == 0)
+            return;
+        EventSystem system = EventSystem.current;
+        GameObject selected = system != null ? system.currentSelectedGameObject : null;
+        if (selected == null)
+            return;
+        GameObject focusedActor = World.FindActor(Focus.Focused) as GameObject;
+        if (focusedActor != null && IsSameOrChild(selected, focusedActor))
+            return;
+        // SelectionMoved ignores a selection that was already there when `focus` ran, so a
+        // logical focus on a panel is not undone by an untouched selection elsewhere.
+        Focus.SelectionMoved(selected.name);
+    }
+
+    private static bool IsSameOrChild(GameObject child, GameObject root)
+    {
+        if (child == null || root == null)
+            return false;
+        Transform t = child.transform;
+        for (int depth = 0; t != null && depth < 16; depth++)
+        {
+            if (t.gameObject == root)
+                return true;
+            t = t.parent;
+        }
+        return false;
+    }
+
     /// <summary>The one-frame button down state behind `&lt;thing&gt; is pressed` (62c).</summary>
     internal readonly ButtonPressState UiPresses = new ButtonPressState();
 
@@ -113,6 +236,10 @@ public partial class EventRuntime
     /// selection. Same focus read the `is focused` trigger uses.</summary>
     internal static bool UiFocused(EventContext context, string thing)
     {
+        // The logical focus `focus <thing>` wrote wins over nothing: when no sheet ever focused
+        // anything, the engine's selection answers exactly as before (32a-2).
+        if (context.Runtime != null && context.Runtime.Focus.IsFocused(thing))
+            return true;
         GameObject go = ResolveUiActor(context, thing);
         if (go == null)
             return false;

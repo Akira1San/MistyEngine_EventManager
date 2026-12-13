@@ -246,12 +246,10 @@ public partial class EventRuntime
                 case TriggerKind.FieldFocused:
                 case TriggerKind.FieldLostFocus:
                 {
-                    // Misty has no per-control focus read, so the UI selection is the focus: the
-                    // field is focused while it is what EventSystem has selected (Task 32a-2).
-                    InputField field = FindInputField(trigger.RequireName);
-                    if (field == null)
-                        break;
-                    bool focused = IsUiSelected(field.gameObject);
+                    // The focus is the logical name `focus <thing>` wrote, else the engine's
+                    // selection on the actor or a control under it — no longer only an Input
+                    // Field, so `focus PausePanel` fires this too (Task 32a-2).
+                    bool focused = UiFocusIs(trigger.RequireName);
                     WatchState state = sheet.Watch[i];
                     bool was = state.HasValue && state.LastValue > 0;
                     fired = trigger.Kind == TriggerKind.FieldFocused ? focused && !was : was && !focused;

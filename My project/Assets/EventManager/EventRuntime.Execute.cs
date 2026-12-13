@@ -651,6 +651,12 @@ public partial class EventRuntime
                 // a controller what kind a parameter is.
                 WriteAnimParam(context, spec);
                 break;
+            case ActionVerb.Focus:
+                SetUiFocus(context, spec.Thing, true);
+                break;
+            case ActionVerb.Unfocus:
+                SetUiFocus(context, spec.Thing, false);
+                break;
             case ActionVerb.Jump:
             {
                 if (context.Me == null)

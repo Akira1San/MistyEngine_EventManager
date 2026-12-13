@@ -102,6 +102,11 @@ public enum ActionVerb
     Select,
     /// <summary>`deselect me` / `deselect all` (13.7a).</summary>
     Deselect,
+    /// <summary>`focus &lt;thing&gt;` (32a-2) — moves the UI focus to that actor, and the engine's
+    /// selection when the actor holds a control the engine can select.</summary>
+    Focus,
+    /// <summary>`unfocus &lt;thing&gt;` (32a-2) — clears the focus when this actor holds it.</summary>
+    Unfocus,
     /// <summary>`selected units goto there` / `selected buildings stop` / `selected move left speed 2`
     /// — one order run once per selected actor (13.7a part C).</summary>
     Selected,
@@ -1770,6 +1775,32 @@ public static class Actions
                     }
                 }
                 spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            // `focus <thing>` / `unfocus <thing>` (32a-2): a UI control, not a variable. The
+            // target takes the same shapes every other thing does (`NameBox`, `nearest Button`).
+            case "focus":
+            {
+                string focusTarget = ReadQualifiedThing(words, 1, out int focusUsed);
+                if (!string.IsNullOrEmpty(focusTarget))
+                {
+                    spec.Verb = ActionVerb.Focus;
+                    spec.Thing = focusTarget;
+                    spec.Leftover = 1 + focusUsed < words.Count ? Join(words, 1 + focusUsed, words.Count) : "";
+                }
+                break;
+            }
+
+            case "unfocus":
+            {
+                string unfocusTarget = ReadQualifiedThing(words, 1, out int unfocusUsed);
+                if (!string.IsNullOrEmpty(unfocusTarget))
+                {
+                    spec.Verb = ActionVerb.Unfocus;
+                    spec.Thing = unfocusTarget;
+                    spec.Leftover = 1 + unfocusUsed < words.Count ? Join(words, 1 + unfocusUsed, words.Count) : "";
+                }
                 break;
             }
 
