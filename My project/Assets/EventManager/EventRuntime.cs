@@ -752,7 +752,12 @@ public partial class EventRuntime
                 Runtime = this,
                 Sheet = sheet,
             };
-            RunBody(sheet, run.EventIndex, run.Body, run.LineIndex, run.Gate, run.ConditionGate, context);
+            // A wait taken inside a `repeat` resumes through its frame chain (Task 65.2):
+            // finish the pass, keep looping, then continue the enclosing body.
+            if (run.Repeats != null && run.Repeats.Count > 0)
+                ResumeRepeatChain(sheet, run, context);
+            else
+                RunBody(sheet, run.EventIndex, run.Body, run.LineIndex, run.Gate, run.ConditionGate, context);
         }
     }
 

@@ -43,7 +43,7 @@ public static class TriggerClassifier
         return variable;
     }
 
-    private static ValueNode ReadValue(List<Token> tokens, int from)
+    internal static ValueNode ReadValue(List<Token> tokens, int from)
     {
         if (from >= tokens.Count)
             return new NumberValue();

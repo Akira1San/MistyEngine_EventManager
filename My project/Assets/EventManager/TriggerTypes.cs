@@ -350,4 +350,42 @@ public class PendingRun
     public bool ConditionGate;
     public double ResumeAt;
     public List<BodyLineNode> Body;
+    /// <summary>The `repeat` loops this suspension sits inside (Task 65.2), innermost first,
+    /// so a resumed wait can finish its iteration and keep looping. Null outside a repeat.</summary>
+    public List<RepeatFrame> Repeats;
+}
+
+/// <summary>One live `repeat` loop's cursor (Task 65.2): where the loop got to, what it
+/// iterates, and where to continue the enclosing body when it finishes. Rides on the
+/// <see cref="PendingRun"/> created by a `wait` inside the loop body.</summary>
+public class RepeatFrame
+{
+    public BodyLineNode Line;
+    public List<BodyLineNode> Body;
+    public List<BodyLineNode> ParentBody;
+    public int ParentIndex;
+    public bool Gate;
+    public bool ConditionGate;
+    public RepeatKind Kind;
+    /// <summary>Count form: passes to run. While form: unused (the condition decides).</summary>
+    public int Total;
+    /// <summary>For-each form: the actor snapshot taken at loop entry.</summary>
+    public List<object> Items;
+    /// <summary>While form: the condition's tokens, re-parsed and re-read every pass.</summary>
+    public List<Token> ConditionWords;
+    /// <summary>The pass currently in progress (0-based; also what `my repeat index` reads).</summary>
+    public int Iteration;
+    /// <summary>For-each form: the actor bound as `other` on the current pass.</summary>
+    public object CurrentOther;
+    public bool BindingsSaved;
+    public object SavedOther;
+    public bool HadIndex;
+    public ValueBox SavedIndex;
+}
+
+public enum RepeatKind
+{
+    Count,
+    ForEach,
+    While,
 }

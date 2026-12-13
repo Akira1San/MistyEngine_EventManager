@@ -131,6 +131,16 @@ public partial class EventRuntime
                     return true;
                 continue;
             }
+            if (line.IsRepeat)
+            {
+                // Task 65.2 loops: gated off by an enclosing `if` they do not run at all;
+                // otherwise the loop owns its body until it finishes, suspends, or stops.
+                if (!gate)
+                    continue;
+                if (RunRepeat(sheet, eventIndex, body, i, line, gate, conditionGate, context))
+                    return true;
+                continue;
+            }
             if (!gate)
                 continue;
             if (line.Statement != null && RunStatement(sheet, eventIndex, body, line, i, gate, conditionGate, context))

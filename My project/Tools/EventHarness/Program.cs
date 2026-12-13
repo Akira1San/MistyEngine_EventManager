@@ -4453,6 +4453,60 @@ public static class Program
                 sphere.Verb == ActionVerb.Explode && !sphere.CrossBlast && sphere.Number == 2);
         }
 
+        // ---- 65.2: loops (`repeat`, `repeat for each`, `repeat while`) ----
+        {
+            List<BodyLineNode> counted = Body("when scene starts\n  repeat 3 times\n    print \"x\"");
+            Check("a repeat line owns its indented block like an if does",
+                counted.Count == 1 && counted[0].IsRepeat && counted[0].Body != null && counted[0].Body.Count == 1);
+            EventRuntime.RepeatSpec countSpec = EventRuntime.ParseRepeat(counted[0].Words);
+            Check("`repeat 3 times` reads a literal count of three",
+                countSpec.Kind == RepeatKind.Count && countSpec.CountNode is NumberValue three && three.Value == 3);
+
+            List<BodyLineNode> varCount = Body("when scene starts\n  repeat my Count times\n    print \"x\"");
+            EventRuntime.RepeatSpec varSpec = EventRuntime.ParseRepeat(varCount[0].Words);
+            VariableValue countVar = varSpec.CountNode as VariableValue;
+            Check("`repeat my Count times` reads the count as this sheet's variable",
+                varSpec.Kind == RepeatKind.Count && countVar != null &&
+                countVar.Owner == "my" && countVar.Name == "Count");
+
+            List<BodyLineNode> each = Body("when scene starts\n  repeat for each Enemy\n    print \"x\"");
+            EventRuntime.RepeatSpec eachSpec = EventRuntime.ParseRepeat(each[0].Words);
+            Check("`repeat for each Enemy` names the iterated actors",
+                eachSpec.Kind == RepeatKind.ForEach && eachSpec.Thing == "Enemy");
+
+            List<BodyLineNode> whileBody = Body("when scene starts\n  repeat while my Health is higher than 0\n    print \"x\"");
+            EventRuntime.RepeatSpec whileSpec = EventRuntime.ParseRepeat(whileBody[0].Words);
+            Check("`repeat while …` keeps the condition's words for per-pass reads",
+                whileSpec.Kind == RepeatKind.While && whileSpec.ConditionWords.Count == 6);
+
+            List<BodyLineNode> nested = Body("when scene starts\n  if my Health is higher than 0\n    repeat 2 times\n      print \"x\"");
+            Check("a repeat inside an if block parses and attaches",
+                nested.Count == 1 && nested[0].Body != null && nested[0].Body.Count == 1 &&
+                nested[0].Body[0].IsRepeat && nested[0].Body[0].Body != null);
+
+            bool bareRefused = false;
+            try
+            {
+                Parse("when scene starts\n  repeat\n    print \"x\"\n");
+            }
+            catch (ParseException)
+            {
+                bareRefused = true;
+            }
+            Check("a bare `repeat` fails at load with the shapes named", bareRefused);
+
+            bool eachRefused = false;
+            try
+            {
+                Parse("when scene starts\n  repeat for Enemy\n    print \"x\"\n");
+            }
+            catch (ParseException)
+            {
+                eachRefused = true;
+            }
+            Check("`repeat for Enemy` without `each` fails at load", eachRefused);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

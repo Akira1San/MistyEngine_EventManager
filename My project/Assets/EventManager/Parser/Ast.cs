@@ -28,6 +28,9 @@ namespace Game
         public bool IsCondition;
         /// <summary><c>otherwise</c>/<c>else</c>: runs when the condition line above it was false.</summary>
         public bool IsOtherwise;
+        /// <summary><c>repeat …</c> (Task 65.2): runs its indented block repeatedly — the third
+        /// kind of block-owning line beside condition and otherwise.</summary>
+        public bool IsRepeat;
         public StatementNode Statement;
         /// <summary>Nested block indented under an <c>if</c>/<c>unless</c>/<c>otherwise</c> line (null when the line has no block).</summary>
         public List<BodyLineNode> Body;

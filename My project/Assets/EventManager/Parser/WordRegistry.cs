@@ -505,6 +505,9 @@ namespace Game
             new WordEntry { Kind = "action", Word = "debug", Example = "debug \"health = \" + my health" },
             new WordEntry { Kind = "structural", Word = "if", Example = "if Score is 0" },
             new WordEntry { Kind = "structural", Word = "otherwise", Example = "otherwise" },
+            new WordEntry { Kind = "structural", Word = "repeat <n> times", Example = "repeat 3 times", AltShape = "runs its indented block `<n>` times — a number, `my Count` or a bare global (the count is read once, at loop entry) · `my repeat index` is the 0-based pass counter inside · a `wait` in the block pauses the loop and resumes mid-block · the block ends at the dedent, like an `if` block (no `end repeat`)" },
+            new WordEntry { Kind = "structural", Word = "repeat for each <thing>", Example = "repeat for each Enemy", AltShape = "runs the block once per actor with that name (numbered clones count) or tag, snapshotted at loop entry — spawns and deaths mid-loop do not change the set · each actor is bound as `other`; `me` stays this sheet's actor · `my repeat index` counts the passes" },
+            new WordEntry { Kind = "structural", Word = "repeat while <condition>", Example = "repeat while my Health is higher than 0", AltShape = "re-reads the condition before every pass, up to 1000 passes, then warns once and stops · `my repeat index` counts the passes" },
         };
 
         public static readonly string[] ActionWords = BuildActionWords();

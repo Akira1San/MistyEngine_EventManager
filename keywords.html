@@ -557,7 +557,15 @@
   </section>
   <section id="structural">
     <h2>Structural words</h2>
-    <p><span class="kw">when</span> <span class="kw">unless</span> <span class="kw">if</span> <span class="kw">otherwise</span> <span class="kw">else</span> <span class="kw">and</span> <span class="kw">not</span> <span class="kw">my</span> <span class="kw">me</span> <span class="kw">other</span> <span class="kw">to</span> <span class="kw">state</span> <span class="kw">bind</span></p>
+    <p><span class="kw">when</span> <span class="kw">unless</span> <span class="kw">if</span> <span class="kw">otherwise</span> <span class="kw">else</span> <span class="kw">repeat</span> <span class="kw">and</span> <span class="kw">not</span> <span class="kw">my</span> <span class="kw">me</span> <span class="kw">other</span> <span class="kw">to</span> <span class="kw">state</span> <span class="kw">bind</span></p>
+    <table>
+      <tbody>
+        <tr><td><span class="kw">repeat &lt;n&gt; times</span></td><td><span class="example">repeat 3 times</span></td><td>runs its indented block `&lt;n&gt;` times — a number, `my Count` or a bare global (read once, at loop entry) · `my repeat index` is the 0-based pass counter · a `wait` inside pauses and resumes mid-block · the block ends at the dedent, like an `if` block (no `end repeat`)</td></tr>
+        <tr><td><span class="kw">repeat for each &lt;thing&gt;</span></td><td><span class="example">repeat for each Enemy</span></td><td>runs the block once per actor with that name (numbered clones count) or tag, snapshotted at loop entry · each actor is bound as `other`; `me` stays this sheet's actor · `my repeat index` counts the passes</td></tr>
+        <tr><td><span class="kw">repeat while &lt;condition&gt;</span></td><td><span class="example">repeat while my Health is higher than 0</span></td><td>re-reads the condition before every pass, up to 1000 passes, then warns once and stops</td></tr>
+        <tr><td><span class="kw">my repeat index</span></td><td><span class="example">print my repeat index</span></td><td>the current pass number (0-based) inside any `repeat` block; restored when a nested loop ends</td></tr>
+      </tbody>
+    </table>
   </section>
 </div>
 </body>

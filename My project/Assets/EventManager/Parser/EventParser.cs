@@ -284,8 +284,8 @@ namespace Game
                     if (body.Count == 0)
                         throw new ParseException("this indented block needs an `if`/`unless`/`otherwise` line right above it", t.Line);
                     BodyLineNode parent = body[body.Count - 1];
-                    if (!parent.IsCondition && !parent.IsOtherwise)
-                        throw new ParseException("this indented block needs an `if`/`unless`/`otherwise` line right above it", t.Line);
+                    if (!parent.IsCondition && !parent.IsOtherwise && !parent.IsRepeat)
+                        throw new ParseException("this indented block needs an `if`/`unless`/`otherwise`/`repeat` line right above it", t.Line);
                     parent.Body = new List<BodyLineNode>();
                     ParseBody(parent.Body);
                     continue;
@@ -464,6 +464,33 @@ namespace Game
                 throw new ParseException("put an `if`/`unless` line right above `otherwise`", line.Line);
         }
 
+        /// <summary>The three loop shapes (Task 65.2): `repeat &lt;n&gt; [times]`, `repeat for each
+        /// &lt;thing&gt;`, `repeat while &lt;condition&gt;`. Light shape check here; the runtime
+        /// (`EventRuntime.ParseRepeat`) reads the operands.</summary>
+        private static void ValidateRepeat(BodyLineNode line)
+        {
+            var words = line.Words;
+            if (words.Count < 2)
+                throw new ParseException("`repeat` needs a count, `for each <thing>`, or `while <condition>` after it — like `repeat 3 times`", line.Line);
+            if (words[1].Text == "for")
+            {
+                if (words.Count < 4 || words[2].Text != "each")
+                    throw new ParseException("`repeat for each` names the actors to loop over — like `repeat for each Enemy`", line.Line);
+                return;
+            }
+            if (words[1].Text == "while")
+            {
+                if (words.Count < 3)
+                    throw new ParseException("`repeat while` needs a condition after it — like `repeat while my Health is higher than 0`", line.Line);
+                return;
+            }
+            int last = words.Count - 1;
+            if (last >= 2 && words[last].Text == "times")
+                last--;
+            if (last < 1)
+                throw new ParseException("`repeat` needs a count — like `repeat 3 times` or `repeat my Count times`", line.Line);
+        }
+
         private void Classify(BodyLineNode line)
         {
             var first = line.Words[0];
@@ -486,6 +513,12 @@ namespace Game
                 if (line.Words.Count > 1)
                     throw new ParseException("`otherwise` stands alone on its line — it opens the block that runs when the condition above it is false", first.Line);
                 line.IsOtherwise = true;
+                return;
+            }
+            if (first.Text == "repeat")
+            {
+                ValidateRepeat(line);
+                line.IsRepeat = true;
                 return;
             }
             if (first.Text == "unless")

@@ -2503,6 +2503,84 @@ Already covered elsewhere, no new work filed here: `set portrait of` writes the 
 - Source: engine message list in `My project\Library\ScriptAssemblies\build\MistyEngine.cs` (`OnCollisionEnter` naming table) and the porting-fidelity note under Open notes: there is no arcade task doc in the Flax tree — this is port-native work, so document each verb's semantics in `keywords.html` rather than citing a Flax file.
 - Acceptance: `SnakeDemo.events` ticks, steps cell to cell, grows on food touch, dies on self/wall touch, and speeds up through a variable interval; `PacmanDemo.events` moves in four directions on key edges, eats pellets with `touches` + `destroy` + `add`, frightens ghosts with a timed buff, and clears the level on the gone-edge; `PongDemo.events` moves two paddles on per-player binds and scores + respawns the ball on a goal-zone touch. **Sheets shipped 2026-12-12** (`SnakeDemo`/`PacmanDemo`/`PongDemo` + `PongPaddleL`/`PongPaddleR` — key binds can't be told apart by actor name from one sheet, so paddles got their own small files; each header lists its scene contract: actor names, colliders/tags, facings). Sweep clean (99 sheets). **Play acceptance pending:** author the contract actors and watch each demo — Snake's segment follow-chain is scene-side authoring, noted in its header. `keywords.html` rows added for every new word (step/snap, collides edges, all-gone, variable every). Bomberman set added at the same sitting (`BomberDemo` player + `BomberBomb` fuse/`explode cross 2` + `BomberEnemy` hunt + `BomberCrate`, sweep clean at 103 sheets; its level-clear edge is `when no Enemy is left`). The bomb uses `explode cross <n>`, the port-native Bomberman variant of `explode`: flame cells on the grid stopped by `wall`-tagged cells and after the first crate, 1 stamped damage per flame cell (the radius form reaches through walls and stamps no number); `Explosion` template clones once per flame cell.
 
+### 65 Engine gaps for arcade/board games (Tetris, Mario, Flappy Bird, Chess)
+
+## 1. Grid/board queries (unblocks Tetris + Chess)
+- [ ] Add value reads for a piece's grid cell: `my cell x`, `my cell z` (cell index, not metre position), resolving through the same `ArcadeCellSize` chain (`my CellSize` -> `GridSize` -> `BuildGridSize` -> 1 m).
+- [ ] Add condition: `cell <x>,<z> is occupied [by <thing|any>]` — true when any actor (optionally tag/name-filtered) stands on that grid cell, matching the occupancy test `step` already uses.
+- [ ] Add condition: `cell <x>,<z> is free` (negation form of the above).
+- [ ] Add value: `count of <thing>` (e.g. `count of Block`), so a sheet can ask how many actors of a name exist right now — needed for row-fullness tests and inventories of pieces.
+- [ ] Add value: `count of <thing> in row <n>` (and `in column <n>`) — the row-scan that Tetris line clears and chess rank/file checks need.
+- [ ] Add action: `move <thing> to cell <x>,<z>` — teleport a named actor to a cell centre, not just `me` (`step` only moves the acting actor, by facing).
+
+## 2. Loops in the sheet language (unblocks Tetris line clears, general authoring)
+- [x] Support `repeat <n> [times]` / `end repeat` blocks in `EventParser` + `EventRuntime.RunBody`, with a per-sheet repeat cursor so nested triggers can't corrupt it.
+- [x] Support `repeat for each <thing>` — iterate the actors with that name/tag, binding each as `me` (or as `other`) for the block body; used by clear-row and settle-columns logic.
+- [x] Support `repeat while <condition>` with a tick-bounded iteration cap (like the dialogue runner's 16-hop cap) so a bad sheet warns instead of hanging the frame.
+- [x] Expose the loop counter as `my repeat index` inside the block so sheets can compute cell coordinates (`set X to my repeat index`). **Done 2026-12-13:** indent-closed blocks (no `end repeat` needed — dedent closes, like `if`). `repeat for each` binds as `other` (never `me`, so `my` locals keep meaning this sheet), snapshot at entry, name-or-tag match. `repeat while` re-reads its condition per pass, capped at 1000 with a warn-once. `my repeat index` is saved/restored around nested loops. Suspension: a `wait` inside a loop rides the usual `PendingRun` with a `RepeatFrame` chain (innermost first) and resumes mid-loop, then unwinds outward through the enclosing bodies; `stop` aborts frame-less as before. Harness +9 checks (parser attach/shapes/refusals + spec reads), `ALL OK`; sweep clean. Loop execution over live actors is Play-verified.
+
+## 3. Piece rotation (Tetris)
+- [ ] Extend `turn` with grid-snapped rotation: `turn by 90 [on grid]` — rotate `me` and its parented children by exact quarter turns, then `snap to grid` every child so blocks stay cell-aligned.
+- [ ] Add condition `me fits [at cell <x>,<z>]` — footprint trial like `GridInventory.TryPlace` but against world grid occupancy, so rotation/kick logic can be authored in sheets instead of C#.
+
+## 4. Falling pieces (Tetris)
+- [ ] Add action `fall <n> cells [speed <n>]` or extend `step` with a `down` direction that ignores facing, so gravity descent is cell-quantised rather than continuous movement.
+- [ ] Add trigger `when me lands` — fires the tick a cell-below test first refuses (block or floor), the lock event a falling piece needs.
+- [ ] Add action `lock to grid` — freeze the acting piece: clear its fall state, tag its blocks so occupancy queries see them as settled board cells.
+
+## 5. Line clear / board mutation (Tetris)
+- [ ] Add action `clear row <n>` — destroy every actor occupying that row (reuse the actor scan from the Bomberman blast) and raise a `RowCleared` push carrying the row number in `PushSignal.Name`/slot.
+- [ ] Add action `settle column <n>` — move each actor above a cleared row down by one cell; composable with `repeat for each` if preferred, but a verb keeps sheets short.
+- [ ] Add trigger `when row <n> is full` — enter-edge of the row's occupancy count reaching `GridWidth` (or the global the sheet declares).
+
+## 6. Turn manager (Chess + any board/turn game)
+- [ ] Add action `end turn` — advance a `CurrentPlayer` global (1 -> 2 -> 1, or over `PlayerCount`), and raise a `TurnStarts` push to every sheet carrying the new player number.
+- [ ] Add trigger `when my turn starts` / condition `my turn` — per-actor gate reading the actor's `my Player` against `CurrentPlayer`, so only the mover's sheet runs.
+- [ ] Add trigger `when turn <n> starts` — the global form, for HUD/clock sheets.
+- [ ] Add condition `me belongs to player <n>` if not already readable via `my Player`, so capture rules can compare sides.
+
+## 7. Move legality helpers (Chess)
+- [ ] Add condition `path from <thing> to cell <x>,<z> is clear` — straight-line (orthogonal/diagonal) occupancy scan between the two cells, the rook/bishop/queen test.
+- [ ] Add condition `cell <x>,<z> is occupied by friend|enemy [of me]` — side-aware occupancy for capture vs. blocked moves.
+- [ ] Leave piece move-pattern legality (knight L, pawn rules, check/checkmate) to authored sheets on top of the above primitives; do not bake chess rules into the engine.
+
+## 8. Already covered — verify with a smoke scene, no new verbs needed
+- [ ] Mario: confirm `jump` / `jump again` / wall jump / bounce / moving platform / checkpoint / respawn / camera follow / `next level` chain end-to-end in one test scene.
+- [x] Flappy: confirm gravity fall + `jump`, `spawn` on `every <n> seconds`, `when me collides with` death, `PlayerScoreChanges` scoring in one test scene. **Sheet shipped 2026-12-12, Play confirmation pending scene authoring:** `FlappyDemo.events` (bird — `jump again` flaps under authored Rigidbody gravity, dies on `collides with Pipe`/`Ground`, scores `Player1 Score` via the `ScoreGate` trigger child + prints on `when player 1 score changes`), `FlappySpawner.events` (2.2 s `spawn PipePair` cycling gap heights via marker teleports), `FlappyPipe.events` (tick-crawl left + timed self-destroy). Sweep clean (106 sheets). In-scene confirmation still owed: author Bird/PipePair/Ground/markers per the headers and fly it.
+- [ ] Chess input: confirm click-select (`Clicked`, `select`), `move to cell`, `destroy` capture, and `when all <thing> are gone` win edge once tasks 1 and 6 land.
+
+# Engine additions — round 2 (language, gameplay, tooling, data)
+
+## 9. Language / authoring
+- [ ] Add `stop repeating` — early-exit verb for loop bodies (leaves the innermost `repeat`, continues the enclosing event), sibling to the existing `stop event`.
+- [ ] Add local scratch variables: `set local <name> to <value>` — scoped to the running event body, dropped when the block ends, so loop intermediates (`R`, `C`, `X`) stop leaking into actor/global variable space.
+- [ ] Add arithmetic in value positions: `set X to X + 1`, `set Score to Rows * Columns`, `set Half to my Health / 2` — two-variable expressions parsed by `Expressions.cs`, with `add`/`set` kept as the plain forms.
+- [ ] Add named blocks: `run "<name>"` jumps to a labelled body so several triggers share one block; reuse the dialogue jump-cycle audit to report infinite `run` chains at load.
+- [ ] Add list verbs/values for grid boards: `add <thing> to list <thing>`, `remove <thing> from list <thing>`, value `row <n> of list <thing>` — a sheet-visible mirror of the existing `Row<n>` UI lists.
+
+## 10. Gameplay
+- [ ] Extend `end turn` with an order source: `set turn order to "Player1, Player2, AI1"` — more than two sides and skip-dead-player rules become data, not verbs.
+- [ ] Add an AI pacing verb: `think for <n> seconds then end turn` — chess-bot and enemy-turn delays without per-frame polling.
+- [ ] Add high-score support: `set best score to <var>` gated on `Score is higher than BestScore`, plus trigger `when new high score` — Flappy/Tetris finish line.
+- [ ] Expose `my level` as a readable value (the `set level to <n>` chain already writes it) so sheets scale difficulty: fall speed (`every 20 minus my level seconds`), pipe gaps, spawn rates.
+- [ ] Add parameterised camera follow: `camera follow me at height <n> depth <n>` — side-scroller vs. top-down framing becomes a sheet choice through the existing rig.
+
+## 11. Tooling / trust
+- [ ] Add a load-time lint pass for event sheets (model on `DialogueAudit`): report triggers whose conditions can never pass, two triggers writing the same global, `bind`s pointing at variables nothing sets, unreachable named blocks.
+- [ ] Add sheet hot-reload in play mode: rebuild one actor's `SheetInstance` when its `.events` file changes, preserving variable state where possible — the parser/runtime split already allows rebuilding one sheet.
+- [ ] Add a `watch <expression>` debug verb that logs the value only when it changes — quieter than `print` inside loops.
+- [ ] Ship a self-test case per new primitive (loop counters, grid queries, turn manager, expressions) using the existing `expect` block machinery in `SelfTest.cs` — e.g. `repeat 3 times` + expect the counter to read 3.
+
+## 12. Data / content
+- [ ] Support per-sheet declarations at the top of a file (`var <name> = <value>`, `const <name> = <value>`) — initialisation stops living in `when game starts`, and save/load can snapshot declared game-state variables without guessing at ad-hoc globals.
+- [ ] Add a `Movement.events` data table (rows like `Knight Shape L`, `Rook Slide 8`) — keeps chess move patterns out of both the engine and per-trigger condition chains.
+
+## 13. Priority slice if only three land
+- [ ] Arithmetic expressions (9, third item) — removes most future pressure for narrow verbs.
+- [ ] Sheet hot-reload (11, second item) — makes every existing sheet cheaper to iterate.
+- [ ] Event-sheet lint pass (11, first item) — catches authoring mistakes before play mode.
+
+
 ## Open notes
 
 - **Porting fidelity (read the source first):** these are ports of the Flax EventManager. Before implementing a verb/trigger/condition, read the original source under `C:\Users\plame\Documents\akira\New\EventManager\EventManager\Source\Game\` (esp. `Runtime\*.cs` and `Bridge\FlaxActions\*.cs`) **and** the originating task doc so the semantics match the original, not a guess:
