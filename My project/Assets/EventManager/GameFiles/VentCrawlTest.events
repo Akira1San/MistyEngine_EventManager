@@ -1,0 +1,33 @@
+# ---- VentCrawlTest.events (62f: the duct crawl, Flax Task_FPS Phase 9 Part A) ----
+# Put this on the player's EventSheet. Put `VentDuct.events` on an empty actor, size that actor to
+# the shaft and tick `Vent Volume` on its EventSheet. Walk in crouched: the duct keeps the body on
+# its axis, holds the crouch and refuses `stand` until the body crawls out the far end.
+#
+# There is no `crawl` word: a duct is scene geometry, and entering is walking in. The runtime writes
+# the ordinary `my Stance` the sheet already reads, so one word (`crouch`) and one variable are the
+# whole contract.
+#
+# The body's radius: `my CrawlRadius` in metres, else the global `VentRadius`, else 0.25 m. It is
+# what keeps the shoulders off the walls; a wide body in a narrow duct is pushed to the middle.
+# No Play run yet: no duct has been crawled in the editor.
+
+when scene starts
+  set VentRadius to 0.25
+  set my CrawlRadius to 0.25
+  set my Stance to "stand"
+  print "Vent: C crouch, walk into the duct; V tries to stand inside it"
+
+when C is pressed
+  crouch
+
+when V is pressed
+  stand
+
+# ---- what the duct did ----------------------------------------------------------------------
+# The duct locks the crouch on entering, so `stand` inside it warns once in the console and keeps
+# the body down. These blocks only report the state; the duct owns the rail.
+when my Stance becomes "crouch"
+  print "Vent: crouched"
+
+when my Stance becomes "stand"
+  print "Vent: standing"

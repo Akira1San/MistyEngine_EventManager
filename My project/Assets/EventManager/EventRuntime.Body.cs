@@ -87,6 +87,14 @@ public partial class EventRuntime
     {
         if (context.Sheet == null || context.Sheet.Crouched == crouched)
             return;
+        // A duct holds the posture (62f): standing up inside a shaft would push the body through the
+        // roof, so `stand` warns once and changes nothing until the crawl is over.
+        if (!crouched && context.Runtime != null && context.Me is GameObject blockedBody &&
+            context.Runtime.IsVentLocked(blockedBody))
+        {
+            context.Runtime.WarnVentLock(blockedBody);
+            return;
+        }
         context.Sheet.Crouched = crouched;
         WriteMirror(context, StanceVariable, ValueBox.OfText(crouched ? "crouch" : "stand"));
     }

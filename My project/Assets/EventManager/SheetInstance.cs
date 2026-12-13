@@ -18,6 +18,9 @@ public class SheetInstance
     /// <summary>Copied from the actor's <see cref="EventSheet.SecurityCamera"/> flag: this sheet's
     /// actor is a security camera, so the runtime measures its cone and fills its meter (62f).</summary>
     public bool SecurityCamera;
+    /// <summary>Copied from the actor's <see cref="EventSheet.VentVolume"/> flag: this sheet's actor
+    /// is a duct, so the runtime rails crawlers to its box and holds their crawl posture (62f).</summary>
+    public bool VentVolume;
     public ProgramFile Program;
     public EventVariables Variables = new EventVariables();
     public List<TriggerDescriptor> Triggers = new List<TriggerDescriptor>();

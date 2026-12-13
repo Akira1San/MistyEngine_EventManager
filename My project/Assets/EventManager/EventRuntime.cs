@@ -674,6 +674,9 @@ public partial class EventRuntime
         // Security cameras (62f): the cone, the wall and the meter, on the same scaled clock, so a
         // sheet's `when CameraDetection becomes 100` reads this tick's number.
         TickSecurityCameras(delta);
+        // Ducts (62f): the rail, the crawl lock and the stand refusal, after the bodies moved this
+        // tick, so a clamp lands on the frame's own position.
+        TickVents();
         TickClimbs(delta);
         TickGrabs(delta);
         TickWander(delta);

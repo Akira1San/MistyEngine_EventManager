@@ -16,6 +16,10 @@ public class EventSheet : MonoBehaviour
     /// forward, asks the world about walls and fills the meter named by `my CameraMeter` (Flax
     /// `Task_FPS` Phase 5 Part C). A lens without the tick is inert.</summary>
     public bool SecurityCamera = false;
+    /// <summary>Tick this on a duct: the runtime clamps a crawling body to the actor's own box,
+    /// forces the crawl posture inside it and refuses `stand` until the body leaves (Flax
+    /// `Task_FPS` Phase 9 Part A). A volume without the tick is inert.</summary>
+    public bool VentVolume = false;
 
     void Awake()
     {

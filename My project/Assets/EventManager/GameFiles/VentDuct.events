@@ -1,0 +1,23 @@
+# ---- VentDuct.events (62f: the duct volume half, Flax Task_FPS Phase 9 Part A) ----
+# Put this on an empty actor in the scene and tick `Vent Volume` on its EventSheet. Size the actor
+# to the shaft: its origin is the duct's centre and its local forward runs down the duct, so a
+# rotated and scaled actor is a rotated and scaled duct. Nothing else is needed.
+#
+# The numbers below are the actor's own, in metres, and are all optional — a duct that writes none
+# uses the source's defaults:
+#   my VentWidth        1.1 m across
+#   my VentHeight       0.9 m tall (a body taller than this cannot stand inside it)
+#   my VentLength       5 m long, along the actor's forward
+#   my VentForceCrouch  1 holds the crawl posture (the default) / 0 rails movement only
+# The actor's scale multiplies these, so one sheet fits any shaft size.
+#
+# The duct does not name the body and the body does not name the duct: the volume finds every body
+# actor that has a collider, and a sheet only reacts to `my Stance`.
+# No Play run yet: no duct has been crawled in the editor.
+
+when scene starts
+  set my VentWidth to 1.1
+  set my VentHeight to 0.9
+  set my VentLength to 5
+  set my VentForceCrouch to 1
+  print "Duct: 1.1 x 0.9 x 5 m, crawlers are held crouched"

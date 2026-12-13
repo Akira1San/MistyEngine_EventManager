@@ -135,6 +135,7 @@ public class EventManager : MonoBehaviour
             FirstPerson = sheet.FirstPerson,
             StealthAware = sheet.StealthAware,
             SecurityCamera = sheet.SecurityCamera,
+            VentVolume = sheet.VentVolume,
         };
         ProgramFile program;
         if (programs.TryGetValue(inst.Source, out program))

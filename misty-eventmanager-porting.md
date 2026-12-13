@@ -70,9 +70,9 @@ kinds**. They cover the Flax vocabulary of these areas:
   cooldowns, the in-game self-test, tweens, messages and patterns.
 
 **What a word does not do yet** is written in its registry row. Two groups are
-missing on purpose: the rest of the FPS/stealth/hacking cluster (§62f — vents,
+missing on purpose: the rest of the FPS/stealth/hacking cluster (§62f —
 root motion, the debug sight overlay; the first-person look, the aug energy
-system, the stealth sighting and the security camera's cone are ported) and the words that
+system, the stealth sighting, the security camera's cone and the vent crawl are ported) and the words that
 need an engine API Misty does not expose (§62h — real keyboard focus, Canvas
 hover and tooltips, pointer drag-and-drop, dynamic icons, `stop anim`, root
 motion, `set anim speed`). The animator parameter words (§62e) do call
@@ -116,8 +116,8 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
 - **Two checks, not one.** `Tools/EventHarness` drives the parser and every
-  engine-free class and prints `ALL OK` (1172 checks); `Tools/SheetSweep` parses every
-  shipped sheet and dialogue (120 sheets, 835 action lines, 208 conditions) and
+  engine-free class and prints `ALL OK` (1184 checks); `Tools/SheetSweep` parses every
+  shipped sheet and dialogue (122 sheets, 841 action lines, 208 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
   findings.
 
@@ -174,8 +174,8 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   speed`, root motion and engine-state animation timing wait for upstream PR
   #25 (open) to merge into the engine build.
 - **§62f — whole subsystems:** the rest of the FPS/stealth/hacking cluster
-  (`VentCrawl`, `SightDebug`, …; `MouseLook` with the camera's first-person
-  slot, the aug manager, the stealth system and the security camera's cone are ported), scale pathfinding (`Separation`,
+  (`SightDebug`, root motion, …; `MouseLook` with the camera's first-person
+  slot, the aug manager, the stealth system, the security camera's cone and the vent crawl are ported), scale pathfinding (`Separation`,
   `Steering`, 200+ units), and the UI hit-test/tooltip rules (ported and tested,
   but nothing calls them).
 - **§62h — engine-API-blocked:** a per-control focus read (`focus` covers the rest),

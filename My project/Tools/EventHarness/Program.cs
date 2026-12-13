@@ -2430,6 +2430,53 @@ public static class Program
                 SecurityCone.Meter(100, false, 0.1, 2.5, 0) == 0);
         }
 
+        // ---- 62f: the duct crawl (Flax Runtime/VentCrawl.cs + Bridge/VentVolume.cs) ----
+        {
+            Check("the duct's defaults are the source's values in metres",
+                VentCrawl.DefaultWidth == 1.1 && VentCrawl.DefaultHeight == 0.9 &&
+                VentCrawl.DefaultLength == 5 && VentCrawl.DefaultRadius == 0.25);
+            Check("a correction under 5 mm is not worth writing",
+                Math.Abs(VentCrawl.MoveEpsilon - 0.005) < 1e-12);
+            Check("a point inside the box is inside, and the walls and ends count too",
+                VentCrawl.Inside(0, 0, 0, 1.1, 0.9, 5) &&
+                VentCrawl.Inside(1.1, 0.9, 5, 1.1, 0.9, 5) &&
+                VentCrawl.Inside(-1.1, -0.9, -5, 1.1, 0.9, 5));
+            Check("a point past a wall or an end is outside",
+                !VentCrawl.Inside(1.11, 0, 0, 1.1, 0.9, 5) &&
+                !VentCrawl.Inside(0, 0, 5.01, 1.1, 0.9, 5));
+            Check("a box with a flat axis has no room on that axis, so only its centre is inside",
+                VentCrawl.Inside(0, 0, 0, -4, 0.9, 5) &&
+                !VentCrawl.Inside(0.1, 0, 0, -4, 0.9, 5));
+            Check("an axis holds a value inside the walls less the body's radius",
+                VentCrawl.Axis(0.3, 1.1, 0.25) == 0.3 &&
+                Math.Abs(VentCrawl.Axis(5, 1.1, 0.25) - 0.85) < 1e-9 &&
+                Math.Abs(VentCrawl.Axis(-5, 1.1, 0.25) + 0.85) < 1e-9);
+            Check("a duct thinner than the body centres that axis instead of inverting it",
+                VentCrawl.Axis(0.8, 0.2, 0.25) == 0 &&
+                VentCrawl.Axis(-0.8, 0.2, 0.25) == 0 &&
+                VentCrawl.Axis(0.5, 0.2, 0.5) == 0);
+            Check("a negative radius or half-width counts as zero, never as a wider duct",
+                VentCrawl.Axis(0.9, 1.1, -1) == 0.9 &&
+                VentCrawl.Axis(0.9, -1.1, 0.25) == 0);
+            Check("a body that poked through a wall is brought back by its radius",
+                VentCrawl.Clamp(5, 5, 5, 1.1, 0.9, 5, 0.25,
+                    out double cx, out double cy, out double cz) &&
+                Math.Abs(cx - 0.85) < 1e-9 && Math.Abs(cy - 0.65) < 1e-9 &&
+                Math.Abs(cz - 4.75) < 1e-9);
+            Check("a point already inside comes back unchanged and asks for no write",
+                !VentCrawl.Clamp(0.5, 0, 1, 1.1, 0.9, 5, 0.25,
+                    out double ix, out double iy, out double iz) &&
+                ix == 0.5 && iy == 0 && iz == 1);
+            Check("a correction under the 5 mm epsilon is clamped but not written",
+                !VentCrawl.Clamp(0.8505, 0, 0, 1.1, 0.9, 5, 0.25,
+                    out double ex, out _, out _) &&
+                Math.Abs(ex - 0.85) < 1e-9);
+            Check("a body wider than the duct is centred on every axis",
+                VentCrawl.Clamp(0.6, 0.6, 0.6, 0.2, 0.2, 0.2, 0.25,
+                    out double wx, out double wy, out double wz) &&
+                wx == 0 && wy == 0 && wz == 0);
+        }
+
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
         Check("a buff's time-left name is built the source's way",
             Buffs.TimeLeftName("stim") == "buff stim time left" &&
