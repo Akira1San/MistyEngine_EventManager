@@ -606,7 +606,9 @@ public static class TriggerClassifier
 
         // `when anim "<name>" starts` / `... ends` / `... reaches <n>%` / `... hits "<marker>"` —
         // the clip edges a sheet times an attack against (Task 33). The name is a state in the
-        // actor's Animator Controller; `hits` matches an Animation Event function name. Checked
+        // actor's Animator Controller. All four time a play from the `length` the sheet wrote
+        // (and, for `hits`, the marker's percentage); none reads engine state, because Misty's
+        // Animator exposes no state or length. Checked
         // before the generic `<var> changes` / `becomes` shapes so `anim` is never read as a
         // variable, and before the key `is` shape so a clip called "is" is not a key edge.
         if (baseEnd >= 3 && Is(words, 0, "anim") && trigger[1].Type == TokenType.Str)

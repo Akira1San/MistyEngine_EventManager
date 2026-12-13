@@ -69,13 +69,17 @@ public enum TriggerKind
     /// <c>AnimStarts</c>). Raised as a push when `play anim` / `loop anim` runs. Appended last so
     /// no saved enum value moves.</summary>
     AnimStarts,
-    /// <summary>`when anim "&lt;name&gt;" ends` — the clip played through to its last frame.</summary>
+    /// <summary>`when anim "&lt;name&gt;" ends` — that play's clock reached the `length &lt;s&gt;`
+    /// the sheet wrote. A timer, not the engine: Misty cannot report a clip's length or a state.
+    /// A play with no `length` warns once and never ends.</summary>
     AnimEnds,
-    /// <summary>`when anim "&lt;name&gt;" reaches &lt;n&gt;%` — the clip crossed that normalised
-    /// time (0 % on the first tick, 100 % on the last frame).</summary>
+    /// <summary>`when anim "&lt;name&gt;" reaches &lt;n&gt;%` — the same authored clock crossed
+    /// that normalised time (0 % on the first tick, 100 % on the last frame), so it also needs
+    /// `play anim "…" length &lt;s&gt;` and is a timer, not a state read.</summary>
     AnimReaches,
-    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — a Marker Anim Event on the
-    /// clip's Animation Event track matched by function name.</summary>
+    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — the same authored clock passed
+    /// the percentage the sheet wrote on the play (`hits "&lt;marker&gt;" at &lt;n&gt;%`). Misty
+    /// exposes no Animation Events, so the marker's moment is authored, not fired by a clip.</summary>
     AnimHits,
     /// <summary>`when resources change` / `when ResourcesChange` (13.7b) — polled once per tick
     /// against the signature of every declared resource, so it fires once for a tick in which any
@@ -266,8 +270,8 @@ public class TriggerDescriptor
     /// <summary>For `when &lt;building&gt; finishes training &lt;unit&gt;` / `starts producing
     /// &lt;unit&gt;`: the unit the edge must name (13.7d).</summary>
     public string RequireUnit = "";
-    /// <summary>For <c>when anim "&lt;name&gt;" hits "&lt;marker&gt;"</c>: the Animation Event
-    /// function name the clip must fire (Task 33).</summary>
+    /// <summary>For <c>when anim "&lt;name&gt;" hits "&lt;marker&gt;"</c>: the marker name the
+    /// sheet wrote on the play (Task 33). The percentage is <c>MarkerPercent</c>; no clip fires it.</summary>
     public string Marker = "";
 
     /// <summary>For <c>when me touches wall</c>: contact with geometry rather than an actor — the

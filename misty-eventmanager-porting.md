@@ -115,7 +115,7 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   by name before the first tick.
 - **Two checks, not one.** `Tools/EventHarness` (1068 checks) drives the parser
   and every engine-free class and prints `ALL OK`; `Tools/SheetSweep` parses every
-  shipped sheet and dialogue (107 sheets, 750 action lines, 152 conditions) and
+  shipped sheet and dialogue (112 sheets, 761 action lines, 154 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
   findings.
 
@@ -158,9 +158,12 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   real selection, anything else is the logical focus, and both answer the focus
   triggers and condition. `navigate` is called by a sheet, not polled, and ranks
   controls by their projected centre and scale because Misty has no layout
-  rectangle. A per-control focus read and `ActivateInputField` are still missing
-  (§62h); no menu has been navigated in Play.
-- **§62e — animator parameters:** the verbs, the read and the name check are
+  rectangle. `Assets/Scenes/FocusTest.scene` is the Play scene for both slices. A
+  per-control focus read and `ActivateInputField` are still missing (§62h); no
+  menu has been navigated in Play yet.
+- **§62e — animator parameters:** the anim words' timing rule is closed (§30: the four anim
+  triggers stay timers over the authored `length` and marker percentage, and no comment, row or
+  doc now claims engine-state timing). The parameter verbs, the read and the name check are
   in (`58a`/`58b`/`58c`), and `Assets/anim/AnimParamTest.controller` now
   declares `Speed`/`Grounded`/`AnimLayer`/`Attack` with a blend tree, so the
   check runs against real declarations. The check stays project-wide: a name
