@@ -342,13 +342,13 @@ public partial class EventRuntime
     private readonly HashSet<string> warnedEnemyTypes = new HashSet<string>();
     private bool sessionStarted;
     private AudioSource currentMusic;
-    private float musicVolume = 1f;
-    private float soundVolume = 1f;
-    private float masterVolume = 1f;
-    private bool musicFading;
-    private float musicFadeStart, musicFadeTarget, musicFadeDuration, musicFadeElapsed;
-    private bool musicDucked;
-    private float musicDuckAmount, musicDuckRestoreAt;
+    /// <summary>The one dialogue voice-over source (62g). One channel: a new line stops the old
+    /// clip, so two speakers never talk over each other.</summary>
+    private AudioSource voiceSource;
+    /// <summary>The music mix (62g): master/music/sound levels, fades and the duck, ported from
+    /// the source's <c>Runtime/AudioMix.cs</c>. Misty has no mixer asset, so this is the mixer; the
+    /// tracks and one-shots themselves stay pre-authored bank actors.</summary>
+    public readonly AudioMix Audio = new AudioMix();
     /// <summary>Which verb owns the camera (60d): follow, snap, aim or free, and the offsets they
     /// keep. Created on first use so a scene with no camera verbs pays nothing.</summary>
     private CameraState cameraState;
@@ -450,6 +450,10 @@ public partial class EventRuntime
     public EventRuntime(IEventWorld world)
     {
         World = world;
+        // The voice-over channel plays through this runtime now (62g): `@voice` used to reach an
+        // empty delegate, so a dialogue line's clip was named and never played.
+        OnPlayVoice = PlayVoiceClip;
+        OnStopVoice = StopVoiceClip;
     }
 
     /// <summary>

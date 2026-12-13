@@ -3960,6 +3960,61 @@ public static class Program
                 bindValue.Name == "Player2 ShootKey");
         }
 
+        // ---- 62g: the music mix (fade, duck, crossfade, volume groups) ----
+        {
+            var mix = new Game.AudioMix();
+            mix.SetMusicVolume(0.5);
+            mix.FadeMusicTo(0, 2);
+            mix.Update(1);
+            Check("a fade moves the music level over its own time",
+                Math.Abs(mix.Music - 0.25) < 1e-6 && mix.Fading);
+            mix.Update(2);
+            Check("a fade out lands on 0 and keeps the authored level",
+                Math.Abs(mix.Music) < 1e-9 && Math.Abs(mix.MusicSetting - 0.5) < 1e-9 && !mix.Fading);
+
+            mix.StartMusic("theme", true);
+            mix.Update(Game.AudioMix.CrossfadeSeconds);
+            Check("a new track fades back to the authored level",
+                Math.Abs(mix.Music - 0.5) < 1e-9 && mix.Playing && mix.Track == "theme" && mix.TrackLooping);
+
+            mix.SetMasterVolume(0.5);
+            mix.SetSoundVolume(0.5);
+            Check("a one-shot plays at master times the sound level",
+                Math.Abs(mix.EffectiveSoundVolume - 0.25) < 1e-9);
+
+            mix.SetMusicVolume(1);
+            mix.DuckMusic(0.6, 4);
+            mix.Update(0.125);
+            Check("a duck ramps down instead of dipping at once",
+                Math.Abs(mix.DuckMultiplier - 0.7) < 1e-9 && mix.Ducking);
+            mix.Update(0.175);
+            Check("a duck holds its depth", Math.Abs(mix.EffectiveMusicVolume - 0.2) < 1e-9);
+            mix.Update(3.45);
+            Check("a duck ramps back up before its time is out",
+                Math.Abs(mix.DuckMultiplier - 0.7) < 1e-9);
+            mix.Update(0.3);
+            Check("a duck ends and restores the music",
+                !mix.Ducking && Math.Abs(mix.DuckMultiplier - 1) < 1e-9 &&
+                Math.Abs(mix.EffectiveMusicVolume - 0.5) < 1e-9);
+
+            mix.StopMusic();
+            Check("stop music keeps the level for the next track",
+                !mix.Playing && mix.Track == "" && Math.Abs(mix.Music - 1) < 1e-9);
+
+            var choices = Game.AudioMix.SplitChoices("menu, level1,,");
+            Check("a music list is split, trimmed and drops its empties",
+                choices.Count == 2 && choices[0] == "menu" && choices[1] == "level1");
+            Check("a roll of 1 picks the last track, and a bad roll picks the first",
+                Game.AudioMix.PickChoice(choices, 1) == "level1" &&
+                Game.AudioMix.PickChoice(choices, 0) == "menu" &&
+                Game.AudioMix.PickChoice(choices, double.NaN) == "menu" &&
+                Game.AudioMix.PickChoice(new System.Collections.Generic.List<string>(), 0.5) == "");
+            Check("a volume clamps to 0-1 and a bad number reads 0",
+                Math.Abs(Game.AudioMix.Clamp01(3) - 1) < 1e-9 &&
+                Math.Abs(Game.AudioMix.Clamp01(-1)) < 1e-9 &&
+                Math.Abs(Game.AudioMix.Clamp01(double.NaN)) < 1e-9);
+        }
+
         // ---- 62g: UI images are scene actors named Sprite_<name> ----
         {
             Check("a sprite name maps to its actor name",

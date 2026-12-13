@@ -77,30 +77,57 @@ public partial class EventRuntime
         return found;
     }
 
+    /// <summary>
+    /// The audio tick (Task 31): <see cref="AudioMix"/> advances its fade, duck and playhead, and
+    /// the one music source takes the mix's volume. The duck now has an attack and a release ramp
+    /// (62g, the source's rule) instead of a hard dip, and a fade out then in comes back to the
+    /// authored level.
+    /// </summary>
     private void UpdateAudio()
     {
-        if (currentMusic == null)
+        Audio.Update(Misty.Time.deltaTime);
+        if (currentMusic != null)
+        {
+            double playhead = Audio.Playhead;
+            currentMusic.volume = (float)Audio.EffectiveMusicVolume;
+            Audio.Playhead = playhead;
+        }
+    }
+
+    /// <summary>
+    /// One dialogue voice-over (Task 50 Part C, wired for 62g). Misty cannot load a clip at run
+    /// time, so the clip name resolves to a bank actor of that name — the same rule `play sound`
+    /// and `play music` follow. One channel: the playing clip stops first. The bank plays flat (it
+    /// is a plain `AudioSource`, not a spatial one), and the voice is put on the sound bus so
+    /// `when me hears` can answer it.
+    /// </summary>
+    private void PlayVoiceClip(EventContext context, string clip)
+    {
+        StopVoiceClip();
+        if (string.IsNullOrEmpty(clip))
             return;
-        float vol = musicVolume * masterVolume;
-        if (musicFading)
+        GameObject bank = GameObject.Find(clip);
+        AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
+        if (source == null)
         {
-            musicFadeElapsed += Misty.Time.deltaTime;
-            float t = musicFadeDuration <= 0f ? 1f : Mathf.Clamp01(musicFadeElapsed / musicFadeDuration);
-            vol = Mathf.Lerp(musicFadeStart, musicFadeTarget, t);
-            if (t >= 1f)
-            {
-                musicFading = false;
-                musicVolume = masterVolume <= 0f ? musicFadeTarget : musicFadeTarget / masterVolume;
-            }
+            WarnOnce("voice:" + clip,
+                "`@voice " + clip + "` has no bank actor of that name with an AudioSource — add one with the clip, the way `play sound` finds its banks");
+            return;
         }
-        if (musicDucked)
-        {
-            if (Misty.Time.time >= musicDuckRestoreAt)
-                musicDucked = false;
-            else
-                vol = Mathf.Max(0f, vol - musicDuckAmount);
-        }
-        currentMusic.volume = vol;
+        source.volume = (float)Audio.EffectiveSoundVolume;
+        source.Play();
+        voiceSource = source;
+        RecordSound(clip, bank.transform.position);
+    }
+
+    /// <summary>Cuts the dialogue voice-over: a skip, `clear dialogue` or the close. Nothing
+    /// playing is not an error.</summary>
+    private void StopVoiceClip()
+    {
+        if (voiceSource == null)
+            return;
+        voiceSource.Stop();
+        voiceSource = null;
     }
 
     /// <summary>
@@ -117,7 +144,7 @@ public partial class EventRuntime
         AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
         if (source == null)
             return;
-        source.volume = soundVolume * masterVolume;
+        source.volume = (float)Audio.EffectiveSoundVolume;
         source.Play();
     }
 }

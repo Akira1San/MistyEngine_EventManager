@@ -434,7 +434,7 @@ public partial class EventRuntime
                 AudioSource source = target.GetComponent<AudioSource>();
                 if (source != null)
                 {
-                    source.volume = soundVolume * masterVolume;
+                    source.volume = (float)Audio.EffectiveSoundVolume;
                     source.Play();
                 }
                 else if (warnedActions.Add("audio:" + spec.Thing))
@@ -605,7 +605,10 @@ public partial class EventRuntime
                 if (currentMusic != null && currentMusic != source)
                     currentMusic.Stop();
                 source.loop = true;
-                source.volume = musicVolume * masterVolume;
+                // The mix owns the level: a new track returns it to `set music volume`'s number, fading
+                // in from a faded-out level (62g, the source's crossfade).
+                Audio.StartMusic(name, true);
+                source.volume = (float)Audio.EffectiveMusicVolume;
                 source.Play();
                 currentMusic = source;
                 break;
@@ -624,39 +627,23 @@ public partial class EventRuntime
                     currentMusic.Stop();
                     currentMusic = null;
                 }
-                musicFading = false;
-                musicDucked = false;
+                Audio.StopMusic();
                 break;
             case ActionVerb.FadeMusic:
-                if (currentMusic != null)
-                {
-                    musicFadeStart = currentMusic.volume;
-                    musicFadeTarget = spec.HasNumber ? (float)spec.Number : 0f;
-                    musicFadeDuration = (float)spec.Duration;
-                    musicFadeElapsed = 0f;
-                    musicFading = true;
-                    musicDucked = false;
-                }
+                // A fade moves the mix, so it works even before a track starts (the next track then
+                // comes in at the faded level) and keeps the setting after a fade to 0.
+                Audio.FadeMusicTo(spec.HasNumber ? spec.Number : 0, spec.Duration);
                 break;
             case ActionVerb.DuckMusic:
-                if (currentMusic != null)
-                {
-                    musicDuckAmount = spec.HasNumber ? (float)spec.Number : 0f;
-                    musicDuckRestoreAt = Misty.Time.time + (float)spec.Duration;
-                    musicDucked = true;
-                    musicFading = false;
-                }
+                Audio.DuckMusic(spec.HasNumber ? spec.Number : 0, spec.Duration);
                 break;
             case ActionVerb.SetVolume:
                 if (spec.Thing == "music")
-                {
-                    musicVolume = spec.HasNumber ? (float)spec.Number : 1f;
-                    musicFading = false;
-                }
+                    Audio.SetMusicVolume(spec.HasNumber ? spec.Number : 1);
                 else if (spec.Thing == "sound")
-                    soundVolume = spec.HasNumber ? (float)spec.Number : 1f;
+                    Audio.SetSoundVolume(spec.HasNumber ? spec.Number : 1);
                 else
-                    masterVolume = spec.HasNumber ? (float)spec.Number : 1f;
+                    Audio.SetMasterVolume(spec.HasNumber ? spec.Number : 1);
                 break;
             case ActionVerb.Jump:
             {
