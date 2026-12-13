@@ -71,7 +71,11 @@ kinds**. They cover the Flax vocabulary of these areas:
 missing on purpose: the FPS/stealth/hacking cluster (§62f) and the words that
 need an engine API Misty does not expose (§62h — real keyboard focus, Canvas
 hover and tooltips, pointer drag-and-drop, dynamic icons, `stop anim`, root
-motion). The animator parameter verbs (§62e) have an API but are not built.
+motion, `set anim speed`). The animator parameter verbs (§62e) have an engine
+API in the build (`Animator.SetFloat`/`GetFloat`/`SetInteger`/`SetBool`/
+`SetTrigger`), but no word calls it yet. Engine state queries, `speed`, root
+motion and a legacy `Animation` component with events are in upstream Misty PR
+#25 (open, not merged), so nothing is written against them.
 
 ## 3. Architecture
 
@@ -149,8 +153,10 @@ motion). The animator parameter verbs (§62e) have an API but are not built.
 - **§62d — UI extras:** logical `focus`/`unfocus` and `navigate` (the keyboard
   focus itself is engine-blocked).
 - **§62e — animator parameters:** `set anim float/bool/integer/trigger` and the
-  matching read; the `Animator.Set*` API exists, nothing calls it yet. `stop anim`
-  and root motion wait for engine members.
+  matching read. The `Animator.Set*` API is in the build and nothing calls it
+  yet; the read must catch its throw for an unknown name. `stop anim`,
+  `set anim speed`, root motion and engine-state animation timing wait for
+  upstream PR #25 (open) to merge into the engine build.
 - **§62f — whole subsystems:** the FPS/stealth/hacking cluster (`AugManager`,
   `StealthSystem`, `MouseLook`, `VentCrawl`, …), scale pathfinding (`Separation`,
   `Steering`, 200+ units), and the UI hit-test/tooltip rules (ported and tested,
