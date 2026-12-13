@@ -1,0 +1,7 @@
+# BomberCrate.events (Task 64 bomberman acceptance) — attach to every breakable crate
+# actor named "Crate". One blast hit smashes it (the `destroy` verb's gone-edge hears
+# the loss; BomberDemo's level-clear edge counts Enemies, not crates).
+
+when message "damage" arrives
+  print "Crate smashed!"
+  destroy me

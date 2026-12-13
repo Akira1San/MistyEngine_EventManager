@@ -1,0 +1,83 @@
+# BomberDemo.events (Task 64 bomberman acceptance) — attach to the "Bomber" actor.
+#
+# Scene contract:
+# - Bomber authored facing +Z (north) so the sheet's `my Dir` start ("up") is true.
+#   Indestructible borders are `wall`-tagged actors (step refuses those cells);
+#   breakable crates are actors named "Crate" with BomberCrate.events. Enemies are
+#   actors named "Enemy" (numbered clones count with them) with BomberEnemy.events.
+#   A template actor named "Bomb" carrying BomberBomb.events sits parked in the scene
+#   for `place` to clone. Cell size 1 m (the arcade default) — author the maze on it.
+#
+# Controls: WASD steer (turn-relative to the current heading), Space plants a bomb
+# (max 3 live — the bomb sheet hands the slot back when it goes off). Movement is the
+# 64a step tick; bombs are `place … on grid` plus a timed `explode radius`.
+# Your own blast hurts: the damage message applies to you too — plant and run.
+
+when scene starts
+  set my Dir to "up"
+  set my Health to 3
+  set BombsPlaced to 0
+  snap to grid
+  print "Bomberman: WASD steer, Space plants a bomb (max 3). Clear every Enemy!"
+
+when every 0.12 seconds
+  step 1 cells forward
+
+when W is pressed
+  if my Dir is "left"
+    turn right by 90
+  otherwise
+    if my Dir is "right"
+      turn left by 90
+    otherwise
+      if my Dir is "down"
+        turn left by 180
+  set my Dir to "up"
+
+when S is pressed
+  if my Dir is "left"
+    turn left by 90
+  otherwise
+    if my Dir is "right"
+      turn right by 90
+    otherwise
+      if my Dir is "up"
+        turn left by 180
+  set my Dir to "down"
+
+when A is pressed
+  if my Dir is "up"
+    turn left by 90
+  otherwise
+    if my Dir is "down"
+      turn right by 90
+    otherwise
+      if my Dir is "right"
+        turn left by 180
+  set my Dir to "left"
+
+when D is pressed
+  if my Dir is "up"
+    turn right by 90
+  otherwise
+    if my Dir is "down"
+      turn left by 90
+    otherwise
+      if my Dir is "left"
+        turn left by 180
+  set my Dir to "right"
+
+when Space is pressed
+  if BombsPlaced is lower than 3
+    place Bomb at me on grid
+    add 1 to BombsPlaced
+    print "Bomb planted (" + BombsPlaced + " of 3)"
+
+when message "damage" arrives
+  add -other's damage to my Health
+  if my Health is lower than 1
+    print "Bomber caught in his own blast!"
+    destroy me
+
+when no Enemy is left
+  print "All enemies cleared!"
