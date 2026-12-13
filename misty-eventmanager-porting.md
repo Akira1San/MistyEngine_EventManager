@@ -1,8 +1,13 @@
-# Porting the Flax EventManager to Misty (MVP)
+# Porting the Flax EventManager to Misty
 
-This document records how the Flax **EventManager** was ported to Misty 0.5.0
-for the MVP. It covers the API mapping, word coverage, architecture, caveats,
-and next steps.
+This document records how the Flax **EventManager** was ported to Misty 0.5.0. It
+covers the API mapping, word coverage, architecture, caveats, and what is still
+open. It is written from the port backlog in `tasks.md` §62 (2026-12-12), so it
+describes the port as it stands and not the 2026 MVP.
+
+The truth for any single word is `My project/Assets/EventManager/Parser/WordRegistry.cs`
+(480 rows, each with its caveats) and the generated `keywords.html`. The truth for
+what is missing is `tasks.md` §62d–§62j.
 
 ## 1. Flax → Misty API mapping
 
@@ -15,79 +20,147 @@ and next steps.
 | `Actor.transform.Rotate/LookAt` | `Transform.Rotate/LookAt` |
 | `Actor.transform.localScale` | `Transform.localScale` |
 | `Object.FindObjectsOfType<T>()` | `Misty.Object.FindObjectsOfType<T>()` |
-| `GameObject.Find(name)` | `GameObject.Find(name)` |
+| `GameObject.Find(name)` | `GameObject.Find(name)` (active objects only) |
 | `GameObject.FindGameObjectsWithTag` | `GameObject.FindGameObjectsWithTag` |
 | `Physics.Raycast` | `Physics.Raycast` |
 | `Rigidbody.velocity` | `Rigidbody.velocity` |
-| `Input.GetKey(KeyCode)` | `Input.GetKey(KeyCode)` |
+| `Input.GetKey(KeyCode)` | `Input.GetKey(KeyCode)`, plus gamepad buttons and sticks (`PlayerInput`) |
 | `Object.Instantiate` / `Object.Destroy` | `Misty.Object.Instantiate` / `Misty.Object.Destroy` |
-| `Application.persistentDataPath` | **absent** — GameFiles located by walking up from base/CWD/assembly dir |
+| Prefab path (`Content.Load<Prefab>`) | **absent** — a scene template actor named after the prefab is cloned |
+| `AudioClip` at run time | **absent** — a sound, music or voice clip is a bank actor with a pre-authored `AudioSource` |
+| Audio mix asset / buses | **absent** — `AudioMix.cs` is the mixer and the runtime sets each source's volume |
+| Sprite / texture at run time | **absent** — UI art is a hidden child actor named `Sprite_<name>` (`UiSprites.cs`) |
+| `Canvas` / `RectTransform` | **absent** — `Text`, `Image`, `Button` and `Slider` sit on ordinary GameObjects |
+| Animation Events | **absent** — a marker's time is authored on the play (`hits "<marker>" at <n>%`) |
+| `Application.persistentDataPath` | **absent** — GameFiles are found by walking up from base/CWD/assembly dir |
 
 ## 2. Word coverage
 
-### Implemented (MVP)
+The runtime runs **132 action verbs**, **103 trigger kinds** and **71 condition
+kinds**. They cover the Flax vocabulary of these areas:
 
-- **Triggers**: `scene starts`, `game starts`, `me appears`, `<key> is pressed/held/released`, `every <n> seconds`, `message "<name>" arrives`, `<var> becomes <value>`, `<var> changes`, `slider <thing> changes`, `<subject> is near <thing> [by <dist>]`, `<subject> sees <thing> [by <dist>]`, `text [of <thing>] finishes`, `path blocked`, `"<name>" is done`, plus `and <condition>` extras.
-- **Conditions**: `is` / `is not` / `higher than` / `lower than`, `<thing> exists` / `does not exist`, `<subject> is [not] near <thing> [by <dist>]`, `<subject> is touching <thing>`, `<subject> is [not] above <thing> [by <dist>]`, `<subject> is [not] in range of <target>`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
-- **Actions**: `move`, `stop moving`, `turn`, `look at`, `face`, `goto` (navmesh), `teleport`, `set scale`/`scale`, `spawn` (incl. `prefab "<name>"`), `destroy`, `send message`, `set`, `add`, `hide`, `show`, `toggle`, `set text of <thing> to <value>`, `show text "<value>"` / `hide text`, `set button <thing> enabled/disabled`, `set slider <thing> to <n>`, `set progress of <thing> to <n>`, `set color of <thing> to "r g b [a]"`, `print "<text>"` / `debug "<text>"`, `type text "<text>" into <thing> speed <n>`, `play music "<name>"` / `loop music "<name>"` / `play music random from "a, b"`, `load scene "<name>"` / `restart scene`, `camera follows/looks at/at/switch/free`, `zoom`/`pan`/`shake camera`, `wait`, `stop this event`.
-- **Conditions**: `is`, `is not`, `is higher than`, `is lower than`, `exists`, `does not exist`, `chance <n>%`, `<key> is held`, `me is moving`, `me is on ground`, `me has tag "<tag>"`.
+- **Movement and body:** `move`, `stop moving`, `still`, `wander`, `goto` (nav
+  mesh with a straight-line fallback), `teleport`, `face`, `look at`, `turn`,
+  `climb`, `fly`, `grab`/`throw`, `push`, `altitude`, formations, terrain gates.
+- **Combat:** `damage`/`damage area` (typed hit: resist, armour, shield, health),
+  `aim`/`cancel aim`, `shoot`, weapons and bullet stamps, `bounce`, `explode`,
+  buffs, spells, skills, tech, `heal`, floating damage numbers.
+- **RTS:** selection (click, box, group, hover), orders and queues, resources,
+  construction, production, research, players and scores, fog of war (model and
+  drawn plates), terrain map, minimap (world-space panel, click-to-pan, text
+  mode), lift-off and landing.
+- **Items and economy:** loot tables, item bases, affixes and runewords, bags and
+  grid inventory, equipment, recipes, vendors, shops, checkpoints, quests and
+  objectives.
+- **UI:** text and typewriter reveal, buttons, sliders, progress and fills,
+  colours, image swap through `Sprite_<name>` children, portraits, cursors,
+  lists and their rows, dialogue choices, backlog rows.
+- **Dialogue:** `.dialog` files with speaker, portrait, voice, choices, backlog
+  history, `clear dialogue`, and a load-time audit.
+- **Audio:** `play sound`, `play music`/`loop music` (+ `random from`), step
+  sounds, the music mix (fades, duck, three volume levels), `@voice`.
+- **Camera:** follow, look-at, snap, switch, free pan, zoom, edge and key pan,
+  framing, camera-relative movement, shake.
+- **Animation:** `play anim`/`loop anim` with authored length, `ends`, `reaches`,
+  `hits`, upper-body slot, and a data-driven marker.
+- **Session:** saves and loads (actors, bags, quests, checkpoints, overlays,
+  scene name), `load scene`/`restart scene`, levels and statistics, timers and
+  cooldowns, the in-game self-test, tweens, messages and patterns.
 
-### Deferred (not in MVP)
-
-- Collisions, navmesh, RTS, inventory/equipment, objectives, save/load,
-  timers/cooldowns, and the full Flax word set. The parser already *recognizes*
-  many of these words (they become `RawActionNode`/`Unknown` and log once), so
-  they fail safe rather than crash.
-- **UI beyond text/button/slider/image** — `set image of`, `set portrait of` (no runtime
-  sprite loading), and layout/anchoring (no `Canvas`/`RectTransform` in the C# API).
-  `play music` / `loop music` are deferred for the same audio-clip reason.
+**What a word does not do yet** is written in its registry row. Two groups are
+missing on purpose: the FPS/stealth/hacking cluster (§62f) and the words that
+need an engine API Misty does not expose (§62h — real keyboard focus, Canvas
+hover and tooltips, pointer drag-and-drop, dynamic icons, `stop anim`, root
+motion). The animator parameter verbs (§62e) have an API but are not built.
 
 ## 3. Architecture
 
-- **Parser reuse** — the Flax `Parser/` layer (Lexer, `EventParser`,
-  `WordRegistry`, AST, `Values`, `ValueBox`, `ValueEvaluator`,
-  `EventVariables`, `EventFiles`, `Token`, `Expressions`, `SystemStubs`) is
-  copied in unchanged (only `SystemStubs` provides the `System.Math`/`Reflection`
-  shims the preview lacks). `.events` files parse to a `ProgramFile`.
-- **Slim runtime** — `EventRuntime` owns the tick loop (snapshot → clear
-  `FiredThisTick` → resume waits → drain pushes → poll), `RunEvent`/`RunBody`
-  with `if`/`unless`/`otherwise` gates, `wait`/`stop this event`, and `Execute`.
-  `SheetInstance` holds per-actor state (variables, triggers, push queue, waits,
-  watch state).
-- **Bridge** — all world access goes through `IEventWorld`; `MistyWorld`
-  implements it over `Misty.*`, and `NullEventWorld` gives the parser/tests a
-  headless default. `KeyNames` maps Flax sheet key names to Misty `KeyCode`.
-- **Loading** — `EventManager` (singleton, `DontDestroyOnLoad`) scans
-  `GameFiles/*.events`, binds each `EventSheet` to a program by `EventFile`, and
-  hot-reloads changed files (keep variables, reset triggers).
+- **Parser reuse.** The Flax `Parser/` layer (Lexer, `EventParser`, `WordRegistry`,
+  AST, `Values`, `ValueBox`, `ValueEvaluator`, `EventVariables`, `EventFiles`,
+  `Token`, `Expressions`, `SystemStubs`, plus the dialogue-file parser and
+  program) is copied in, with `SystemStubs` providing what the preview lacks.
+  `.events` files parse to a program; `.dialog` files parse to a dialogue
+  program.
+- **One runtime, split by area.** `EventRuntime` is a partial class across 40
+  files (`EventRuntime.Audio.cs`, `EventRuntime.Save.cs`,
+  `EventRuntime.Minimap.cs`, …). The core tick is in `EventRuntime.cs`: snapshot
+  → clear `FiredThisTick` → apply a pending load → resume waits → drain pushes →
+  poll triggers. `EventRuntime.Execute.cs` runs one action;
+  `EventRuntime.Statements.cs` runs one parsed statement; `RunEvent`/`RunBody`
+  handle `if`/`unless`/`otherwise`, `wait` and `stop this event`.
+  `SheetInstance` holds one sheet's state (variables, triggers, push queue,
+  waits, anim play, watch state).
+- **Engine-free model classes.** The Flax `Runtime/` rules that do not touch the
+  engine are ported as their own classes in namespace `Game` and tested without
+  a scene: `AudioMix`, `Buffs`, `CameraState`/`CameraShake`/`CameraFollow`,
+  `CombatHit`/`DamageTypes`, `ConstructionManager`, `DialogueRunner`/
+  `DialogueAudit`, `FogOfWar`/`FogDraw`, `GridInventory`, `ItemAffixes`, `Loot`,
+  `Minimap`, `OrderManager`, `PlayerInput`, `ProductionManager`, `Quests`,
+  `SelectionBoxes`, `SelfTest`, `TerrainMap`, `Tweens`, `UiSprites`,
+  `VoiceChannel` and more. The bridge calls them; they call nothing back.
+- **Bridge.** All world access goes through `IEventWorld`; `MistyWorld`
+  implements it over `Misty.*`, and `NullEventWorld` gives the harness a
+  headless default. `KeyNames` maps sheet key names to `KeyCode`.
+- **Loading.** `EventManager` (singleton, `DontDestroyOnLoad`) scans
+  `GameFiles/*.events` and `*.dialog`, binds each `EventSheet` to a program by its
+  `EventFile` field, and hot-reloads a changed file (keep variables, reset
+  triggers). Data files such as `ItemData.events` and `WeaponData.events` load
+  by name before the first tick.
+- **Two checks, not one.** `Tools/EventHarness` (1015 checks) drives the parser
+  and every engine-free class and prints `ALL OK`; `Tools/SheetSweep` parses every
+  shipped sheet and dialogue (106 sheets, 741 action lines, 150 conditions) and
+  reports unreadable lines, unknown enemy types, unset states and dialogue-audit
+  findings.
 
 ## 4. Caveats
 
-- **C# preview gaps** — no `Application.persistentDataPath`, no
-  `KeyCode.CapsLock`, no prefab-path loader. The GameFiles folder is found by
-  walking up from `AppContext.BaseDirectory`, CWD, and the assembly directory;
-  unknown key names are warned once and read as not-held.
-- **Key-name mapping** — Flax sheet names (`left shift`, `space`, `mouse 0`, …)
-  are normalized to `KeyCode` via `KeyNames.TryNormalize`; single letters/digits
-  map to `KeyCode.A`…/`Alpha0`….
-- **Path base** — because `persistentDataPath` is missing, the loader is
-  CWD/assembly-relative; run from the project root (the editor does this).
-- **Re-Play** — `EventManager` is `DontDestroyOnLoad`; a fresh instance takes
-  over from a stale one and the runtime skips destroyed actors, so stop→Play is
-  stable.
-- **UI** — `Text` / `Image` / `Button` are `UIBehaviour` components on ordinary
-  GameObjects (no `Canvas`/`RectTransform` in the C# API). `set text of` /
-  `show text` / `hide text` / `set button … enabled` resolve the actor with
-  `GameObject.Find` (active objects only) and read/write the component; a
-  missing component warns once. `show text` / `hide text` use a `GameText` actor
-  by convention, falling back to the sheet's own `Text`.
-- **Units** — Flax cm → Misty m (÷100).
+- **No runtime asset loading.** A sound, a music track and a voice-over are each
+  an actor with an authored `AudioSource`, found by name. A UI image is a hidden
+  child actor named `Sprite_<name>` under its box. A prefab is a template actor
+  in the scene. A missing one warns once and the line does nothing.
+- **No mixer.** `AudioMix.cs` keeps the master, music and sound levels, the fade
+  ramp and the duck; the runtime writes the volume onto each source it plays.
+- **No Canvas or RectTransform in the C# API.** `Text`, `Image`, `Button` and
+  `Slider` are components on ordinary GameObjects, so there is no layout, no
+  anchoring and no clipping. UI hover and tooltips are 3-D raycast only; real
+  keyboard focus, navigation and pointer drag-and-drop wait for an engine API
+  (`tasks.md` §62h).
+- **No animation events.** `when anim "<name>" ends`/`reaches <n>%`/`hits
+  "<marker>"` time the play from the `length` and the marker percentage the sheet
+  writes, not from the controller.
+- **Units.** Flax works in centimetres and Misty in metres: authored Flax
+  distances and speeds divide by 100 (150 cm → 1.5 m).
+- **Path base.** `persistentDataPath` is missing, so GameFiles are located from
+  `AppContext.BaseDirectory`, the CWD and the assembly directory. Run from the
+  project root; the editor does.
+- **Key names.** Flax sheet names (`left shift`, `space`, `mouse 0`, …) go
+  through `KeyNames.TryNormalize`; an unknown name warns once and reads as not
+  held.
+- **Two-player input.** A pad button has an engine edge; a stick direction does
+  not, so `PadEdgeTracker` makes the first tick past half way the edge.
+- **Re-Play.** `EventManager` is `DontDestroyOnLoad`; a fresh instance takes over
+  from a stale one and the runtime skips destroyed actors, so stop→Play is stable.
+- **Scenes name themselves.** Misty has no active-scene query, so the
+  `EventManager.SceneName` field names the scene for `restart scene` and for a
+  save. A scene that leaves it empty saves no level name.
 
-## 5. Next steps (v2)
+## 5. What is still open
 
-- Collisions + damage, navmesh or steering for chase, a real bullet with velocity.
-- Prefab/instantiate loader; UI/HUD beyond text/button (image swap, progress,
-  slider, color) once the preview exposes sprite loading and a canvas.
-- Flesh out the deferred word set (objectives, inventory, save/load, timers).
-- Replace the template-actor spawn and the CWD-relative path base once the
-  preview exposes them.
+- **§62d — UI extras:** logical `focus`/`unfocus` and `navigate` (the keyboard
+  focus itself is engine-blocked).
+- **§62e — animator parameters:** `set anim float/bool/integer/trigger` and the
+  matching read; the `Animator.Set*` API exists, nothing calls it yet. `stop anim`
+  and root motion wait for engine members.
+- **§62f — whole subsystems:** the FPS/stealth/hacking cluster (`AugManager`,
+  `StealthSystem`, `MouseLook`, `VentCrawl`, …), scale pathfinding (`Separation`,
+  `Steering`, 200+ units), and the UI hit-test/tooltip rules (ported and tested,
+  but nothing calls them).
+- **§62h — engine-API-blocked:** real keyboard focus, Canvas hover and tooltips,
+  pointer drag-and-drop, dynamic icons, `stop anim`/root motion/parameter
+  enumeration, a screen-space minimap panel.
+- **§62i — content and verification debt:** the Flax `GameFiles/` sheets not yet
+  copied (FPS, platformer, RPG, RTS examples), RTS Task 25 enemy AI and Task 31
+  flow fields, the Flax test suite, and the Play-mode pass that most slices still
+  owe. Everything is compile-and-harness verified; only a Play run can check the
+  feel of the camera, the drawn selection boxes, the fog plates, the minimap
+  panel and the sound.

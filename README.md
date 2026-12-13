@@ -1,9 +1,12 @@
-# Misty EventManager (MVP port)
+# Misty EventManager
 
 A Misty 0.5.0 port of the Flax **EventManager** — a data-driven event system
-where game logic lives in plain-text `.events` files instead of code. This is
-the **MVP subset**: the Flax parser is reused as-is, and a small runtime drives
-sheets (per-actor event programs) through triggers, conditions, and actions.
+where game logic lives in plain-text `.events` files instead of code. The Flax
+parser is reused, and a runtime drives sheets (per-actor event programs) through
+triggers, conditions and actions. The port covers the whole Flax vocabulary
+(combat, RTS, items, dialogue, saves, camera, minimap) except the pieces listed
+under **Known gaps**; `misty-eventmanager-porting.md` is the map and `tasks.md`
+§62 is what is still open.
 
 ## Requirements
 
@@ -28,7 +31,12 @@ EventManager: loaded <N> program(s)
 ManagerProbe: programs=<N> sheets=2
 ```
 
-## MVP word list
+## Word list (a quick look)
+
+The full list is `keywords.html`, generated from
+`Parser/WordRegistry.cs` (480 rows, each with its caveats). A sheet can say 132
+action verbs, 103 trigger kinds and 71 condition kinds; the tables below are the
+common shapes only.
 
 ### Triggers (`when …`)
 
@@ -50,7 +58,7 @@ ManagerProbe: programs=<N> sheets=2
 | `when path blocked` | the NavMeshAgent's path is invalid |
 | `when "<name>" is done` | a named AudioSource stops playing |
 | `when <thing> is clicked` | a left-click on that actor (raycast pick) |
-| `when <thing> is hovered` | the pointer enters that actor (raycast pick) |
+| `when <thing> is hovered` | the pointer enters that actor (3-D raycast pick; a Canvas control has no hover) |
 
 Any trigger accepts `and <condition>` clauses (all must hold).
 
@@ -59,7 +67,7 @@ Any trigger accepts `and <condition>` clauses (all must hold).
 | Sheet line | Effect |
 |---|---|
 | `move <forward/back/left/right> speed <n>` | one-shot step |
-| `stop moving` | no-op (MVP one-shot model) |
+| `stop moving` | halts the walk and keeps the ordered queue |
 | `turn <left/right> degrees <n>` | yaw |
 | `look at <thing>` / `face <thing>` | snap rotation |
 | `teleport me to <thing>` / `teleport <thing> to <thing>` | set position |
@@ -123,21 +131,46 @@ My project/Assets/
   Scripts/         # Rotator, ParseTest, WorldProbe, ManagerProbe
 ```
 
+The runtime is one partial class across 40 files (`EventRuntime.Audio.cs`,
+`EventRuntime.Save.cs`, `EventRuntime.Minimap.cs`, …), and the rules that do
+not touch the engine are their own classes in namespace `Game` (`AudioMix`,
+`OrderManager`, `SelectionBoxes`, `FogDraw`, `SaveSnapshot`, …). Two checks keep
+them honest: `Tools/EventHarness` (`ALL OK`) and `Tools/SheetSweep`.
+
 ## Known gaps
 
-- **No collisions / navmesh / RTS** — "hit" is a key press; chase is
-  `face` + `move` on a timer.
-- **UI is text/button/slider/image only** — `set text of`, `show text`/`hide text`,
-  `set button … enabled/disabled`, `set slider`, `set progress of` (filled Image),
-  `set color of`. No image/sprite swap or layout (the C# API has no
-  `Canvas`/`RectTransform` and no runtime sprite loading); `play sound` needs a
-  pre-authored `AudioSource` (no runtime clip loading).
-- **Prefab loading** uses a template actor named after the prefab
-  (`GameObject.Find(Thing)`); there is no prefab-path loader in the C# preview.
-- **C# preview API gaps** — e.g. no `Application.persistentDataPath`, no
-  `KeyCode.CapsLock`; the GameFiles folder is located by walking up from the
-  base/CWD/assembly directory, and key names are mapped through `KeyNames`.
-- **Bullet is a static clone** — `spawn Bullet at me` does not give it velocity.
+These are the current limits. `tasks.md` §62h holds the ones that need an engine
+API, §62f the missing subsystems, and §62i the content sheets and the Play pass
+that are still owed.
+
+- **No asset loading at run time.** A sound, a music track and a `@voice` clip
+  are each an actor with a pre-authored `AudioSource`, found by name. A prefab is
+  a template actor in the scene. A missing bank or template warns once.
+- **No mixer.** `AudioMix.cs` holds the master, music and sound levels, the fade
+  and the duck; the runtime writes the volume onto each source it plays.
+- **No Canvas or RectTransform.** `Text`, `Image`, `Button` and `Slider` are
+  components on ordinary GameObjects, so there is no layout, anchoring or
+  clipping. Image art is a hidden child actor named `Sprite_<name>`
+  (`set image of`, `set portrait of`), because the engine's `Image` has no sprite.
+- **Canvas hover, tooltips, keyboard focus and pointer drag-and-drop are not
+  available.** `when <thing> is hovered` and clicks are 3-D raycasts. Click then
+  click (`hold inventory slot` + `move held item`) stands in for drag-and-drop.
+- **No animation events.** `when anim … ends`/`reaches`/`hits` are timed from the
+  `length` and the marker percentage the sheet writes, not from the controller.
+  `stop anim`, `set anim speed` and root motion have no engine member yet, and the
+  animator parameter verbs are not built.
+- **Not ported yet:** the FPS/stealth/hacking cluster (augs, stealth, security
+  cones, vents, mouse look) and scale pathfinding for 200+ units (flow fields,
+  steering, separation). The minimap is a world-space panel, not a screen-space
+  one, and `when <thing> is hovered` on UI waits with the Canvas gap above.
+- **Verification debt.** Almost every slice is compile-and-harness verified; the
+  camera feel, the drawn selection boxes, the fog plates, the minimap panel and
+  the sound have not been watched in Play. The harness reports `ALL OK` (1015
+  checks) and `SheetSweep` parses every sheet and dialogue clean.
+- **Path base and keys.** No `Application.persistentDataPath` and no
+  `KeyCode.CapsLock`; the GameFiles folder is found by walking up from the
+  base/CWD/assembly directory, and key names go through `KeyNames` (an unknown
+  name warns once and reads as not held).
 
 ## Units
 
