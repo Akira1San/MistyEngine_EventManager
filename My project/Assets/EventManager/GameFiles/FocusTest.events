@@ -1,0 +1,71 @@
+# Focus and navigation (Tasks 32a-2 and 32a-3). This sheet is the SheetSweep coverage for the
+# new words: `focus`, `unfocus`, `navigate up/down/left/right`, the two focus triggers and the
+# `is focused` condition.
+#
+# Runs in Assets/Scenes/FocusTest.scene, which supplies the contract: a camera tagged
+# MainCamera, a World Space Canvas, and these controls (each also carries its own small sheet,
+# FocusNameBox / FocusPlayButton / FocusBackButton / FocusVolume, which reacts to its own focus):
+#   NameBox     - Input Field (takes the engine's real selection)
+#   PlayButton  - Button
+#   BackButton  - Button
+#   Volume      - Slider
+# This sheet — the arrow keys and the `navigate` steps — sits on the Canvas alone. A copy on each
+# control would step the focus once per control per press.
+# NameBox sits at the top, PlayButton and Volume share the next row (Play left, Volume right),
+# and BackButton is under Play, so every direction has somewhere to go. `focus` on an actor with
+# none of the three still works: it is the logical focus only.
+
+when scene starts
+  set my Steps to 0
+  focus NameBox
+
+# Tab moves the focus to a button the engine can select itself.
+when Tab is pressed
+  focus PlayButton
+
+# Escape takes the focus away only if PlayButton holds it.
+when Escape is pressed
+  unfocus PlayButton
+
+# One focus step per arrow press. Nothing else in the sheet polls the arrows, so each press is
+# one step, which is the Flax rule the port keeps (a sheet calls the step; there is no frame poll).
+when Up is pressed
+  navigate up
+  add 1 to my Steps
+
+when Down is pressed
+  navigate down
+  add 1 to my Steps
+
+when Left is pressed
+  navigate left
+  add 1 to my Steps
+
+when Right is pressed
+  navigate right
+  add 1 to my Steps
+
+# The two focus triggers: they answer the logical focus `focus` wrote and the engine's selection.
+when NameBox is focused
+  set my LastFocus to "NameBox"
+  print "focus: NameBox"
+
+when NameBox loses focus
+  print "focus left: NameBox"
+
+when PlayButton is focused
+  set my LastFocus to "PlayButton"
+
+when PlayButton loses focus
+  set my LastFocus to "none"
+
+# The condition, read every half second so a change shows without another event.
+when every 0.5 seconds
+  if Volume is focused
+    set my SliderFocused to 1
+  otherwise
+    set my SliderFocused to 0
+  if NameBox is not focused
+    set my NameBoxBlurred to 1
+  otherwise
+    set my NameBoxBlurred to 0

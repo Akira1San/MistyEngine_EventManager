@@ -1,0 +1,11 @@
+# NameBox's own sheet (the FocusTest scene). It reacts to its own focus only. The arrow keys and
+# the four `navigate` steps live in FocusTest, on the Canvas, so nothing here repeats them.
+#
+# NameBox is an Input Field, so `set text of NameBox` would rewrite the field's text. This sheet
+# only prints.
+
+when NameBox is focused
+  print "NameBox: focused"
+
+when NameBox loses focus
+  print "NameBox: lost focus"

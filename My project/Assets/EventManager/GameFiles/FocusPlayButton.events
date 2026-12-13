@@ -1,0 +1,8 @@
+# PlayButton's own sheet (the FocusTest scene): shows its own focus on its label. No arrow
+# triggers and no `navigate` steps — those are in FocusTest, on the Canvas.
+
+when PlayButton is focused
+  set text of PlayButton to "Play (focused)"
+
+when PlayButton loses focus
+  set text of PlayButton to "Play"

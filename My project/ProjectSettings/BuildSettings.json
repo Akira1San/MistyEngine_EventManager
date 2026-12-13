@@ -7,6 +7,10 @@
     {
       "path": "Assets/Scenes/AnimParamTest.scene",
       "enabled": true
+    },
+    {
+      "path": "Assets/Scenes/FocusTest.scene",
+      "enabled": true
     }
   ],
   "product_name": "My project",

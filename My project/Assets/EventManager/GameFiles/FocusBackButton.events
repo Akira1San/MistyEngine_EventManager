@@ -1,0 +1,8 @@
+# BackButton's own sheet (the FocusTest scene): shows its own focus on its label. No arrow
+# triggers and no `navigate` steps — those are in FocusTest, on the Canvas.
+
+when BackButton is focused
+  set text of BackButton to "Back (focused)"
+
+when BackButton loses focus
+  set text of BackButton to "Back"

@@ -1,0 +1,8 @@
+# Volume's own sheet (the FocusTest scene): shows its own focus on its label. No arrow triggers
+# and no `navigate` steps — those are in FocusTest, on the Canvas.
+
+when Volume is focused
+  set text of Volume to "Volume (focused)"
+
+when Volume loses focus
+  set text of Volume to "Volume"
