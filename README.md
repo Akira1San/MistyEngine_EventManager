@@ -34,8 +34,8 @@ ManagerProbe: programs=<N> sheets=2
 ## Word list (a quick look)
 
 The full list is `keywords.html`, generated from
-`Parser/WordRegistry.cs` (480 rows, each with its caveats). A sheet can say 132
-action verbs, 103 trigger kinds and 71 condition kinds; the tables below are the
+`Parser/WordRegistry.cs` (481 rows, each with its caveats). A sheet can say 132
+action verbs, 103 trigger kinds and 72 condition kinds; the tables below are the
 common shapes only.
 
 ### Triggers (`when …`)

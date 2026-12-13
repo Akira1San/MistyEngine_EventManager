@@ -130,6 +130,12 @@ public enum ConditionKind
     /// <summary>`&lt;actor&gt; anim "&lt;name&gt;" is &lt;value&gt;` (58b) — a controller parameter read by
     /// name, the same parameter `set anim …` writes.</summary>
     AnimIs,
+    /// <summary>`me sees &lt;thing&gt; [by &lt;dist&gt;]` — the distance plus line-of-sight test the
+    /// `when me sees` trigger watches, asked as a state instead of an edge, so a state machine
+    /// can branch on sight inside an `if`. `me does not see &lt;thing&gt;` is the negation.
+    /// Port-added 2026-12-13: Flax had the trigger and `me is visible to enemy` (fog only),
+    /// never a "does this actor see that one" condition.</summary>
+    Sees,
 }
 
 public class ConditionNode
@@ -980,6 +986,51 @@ public static class Conditions
             return node;
         }
 
+        // `me sees <thing> [by <dist>]` — the same distance plus line-of-sight test the
+        // `when me sees` trigger watches, asked as a state instead of an edge, so a state machine
+        // can branch on sight inside an `if` (`if me sees Player by my SightDistance`).
+        // `me does not see <thing>` is the negation. Port-added: Flax had the trigger and
+        // `me is visible to enemy` (fog), never a "does this actor see that one" condition.
+        if (toExclusive - first >= 3 && words[first].Text == "me")
+        {
+            int seesFrom = -1;
+            bool seesNegated = false;
+            if (words[first + 1].Text == "sees")
+                seesFrom = first + 2;
+            else if (toExclusive - first >= 5 && words[first + 1].Text == "does" &&
+                     words[first + 2].Text == "not" && words[first + 3].Text == "see")
+            {
+                seesFrom = first + 4;
+                seesNegated = true;
+            }
+            if (seesFrom > 0)
+            {
+                int byIndex = -1;
+                for (int i = seesFrom; i < toExclusive; i++)
+                {
+                    if (words[i].Text == "by")
+                    {
+                        byIndex = i;
+                        break;
+                    }
+                }
+                int thingEnd = byIndex >= 0 ? byIndex : toExclusive;
+                string thing = Join(words, seesFrom, thingEnd);
+                if (thing.Length > 0)
+                {
+                    node.Kind = ConditionKind.Sees;
+                    node.Thing = thing;
+                    node.Negated = seesNegated;
+                    if (byIndex >= 0 && byIndex + 1 < toExclusive)
+                    {
+                        node.HasDistance = true;
+                        node.Right = ReadValue(words, byIndex + 1, toExclusive);
+                    }
+                    return node;
+                }
+            }
+        }
+
         if (first + 4 < toExclusive && words[first].Text == "me" && words[first + 1].Text == "hears" &&
             words[first + 2].Type == TokenType.Str && words[first + 3].Text == "by" && words[first + 4].Type == TokenType.Number)
         {
@@ -1185,6 +1236,17 @@ public static class Conditions
                     : context.Runtime.BagHasRoom(context.Me,
                         context.Sheet != null ? context.Sheet.Variables : null, node.Thing);
                 return node.Negated ? !room : room;
+            }
+            case ConditionKind.Sees:
+            {
+                if (context.Me == null)
+                    return false;
+                object seen = context.Runtime.World.FindActor(node.Thing);
+                double reach = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 8.0;
+                bool sees = seen != null &&
+                            context.Runtime.World.Distance2D(context.Me, seen) <= reach &&
+                            context.Runtime.World.CanSee(context.Me, seen);
+                return node.Negated ? !sees : sees;
             }
             case ConditionKind.Hears:
             {

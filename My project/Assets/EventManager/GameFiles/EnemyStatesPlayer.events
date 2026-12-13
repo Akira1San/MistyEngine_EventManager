@@ -1,0 +1,20 @@
+# ---- EnemyStatesPlayer.events (the target of the Task 57 enemy state machine) ----
+# The Player in Assets/Scenes/EnemyStatesTest.scene. Space fires a gunshot, which
+# the guard hears through `when me hears "gunshot" by 12` — walk out of its sight,
+# press Space, and it turns suspicious instead of walking on.
+# The guard's `damage` hits come in on the "damage" message; the health is real
+# (the `damage` verb spends the message itself, so nothing is subtracted here).
+
+when me appears
+  set my Health to 100
+  print "Player: ready — Space fires a gunshot"
+
+when Space is pressed
+  play sound "gunshot"
+
+when message "damage" arrives
+  set my DamageTaken to other's damage
+
+when my Health becomes 0
+  set state dead
+  still

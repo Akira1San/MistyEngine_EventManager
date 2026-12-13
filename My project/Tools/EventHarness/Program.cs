@@ -121,6 +121,24 @@ public static class Program
             score.Kind == ConditionKind.Higher && score.Target.Name == "Player1 Score");
         Check("the attack gate still parses", Conditions.Parse(body[1].Words).Kind == ConditionKind.CanAttack);
 
+        // ---- `me sees` (port-added for the 57 state machine; Flax had only the trigger) ----
+        ConditionNode seesBare = Conditions.Parse(Cond("me sees Player"));
+        Check("me sees Player parses", seesBare.Kind == ConditionKind.Sees && seesBare.Thing == "Player" &&
+                                      !seesBare.Negated && !seesBare.HasDistance);
+        ConditionNode seesBy = Conditions.Parse(Cond("me sees Player by 8"));
+        Check("me sees Player by 8 reads the distance", seesBy.Kind == ConditionKind.Sees && seesBy.HasDistance);
+        ConditionNode seesVar = Conditions.Parse(Cond("me sees Player by my SightDistance"));
+        Check("me sees reads a variable distance",
+            seesVar.Kind == ConditionKind.Sees && seesVar.HasDistance && seesVar.Right != null);
+        Check("me does not see Player negates",
+            Conditions.Parse(Cond("me does not see Player")).Kind == ConditionKind.Sees &&
+            Conditions.Parse(Cond("me does not see Player")).Negated);
+        Check("a real comparison is not the sight test",
+            Conditions.Parse(Cond("my SightDistance is higher than 3")).Kind == ConditionKind.Higher);
+        Check("with no actor the sight test is false",
+            !Conditions.Evaluate(seesBare,
+                new EventContext { Runtime = new EventRuntime(new NullEventWorld()), Me = null, Sheet = null }));
+
         // ---- 13.7a: the selection set (pure) ----
         var runtime = new EventRuntime(new NullEventWorld());
         global::Selection selection = runtime.Selection;

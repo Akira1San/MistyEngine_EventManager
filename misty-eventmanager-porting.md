@@ -6,7 +6,7 @@ open. It is written from the port backlog in `tasks.md` §62 (2026-12-12), so it
 describes the port as it stands and not the 2026 MVP.
 
 The truth for any single word is `My project/Assets/EventManager/Parser/WordRegistry.cs`
-(480 rows, each with its caveats) and the generated `keywords.html`. The truth for
+(481 rows, each with its caveats) and the generated `keywords.html`. The truth for
 what is missing is `tasks.md` §62d–§62j.
 
 ## 1. Flax → Misty API mapping
@@ -36,7 +36,7 @@ what is missing is `tasks.md` §62d–§62j.
 
 ## 2. Word coverage
 
-The runtime runs **132 action verbs**, **103 trigger kinds** and **71 condition
+The runtime runs **132 action verbs**, **103 trigger kinds** and **72 condition
 kinds**. They cover the Flax vocabulary of these areas:
 
 - **Movement and body:** `move`, `stop moving`, `still`, `wander`, `goto` (nav
@@ -113,9 +113,9 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   `EventFile` field, and hot-reloads a changed file (keep variables, reset
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
-- **Two checks, not one.** `Tools/EventHarness` (1068 checks) drives the parser
+- **Two checks, not one.** `Tools/EventHarness` (1074 checks) drives the parser
   and every engine-free class and prints `ALL OK`; `Tools/SheetSweep` parses every
-  shipped sheet and dialogue (112 sheets, 761 action lines, 154 conditions) and
+  shipped sheet and dialogue (114 sheets, 789 action lines, 164 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
   findings.
 

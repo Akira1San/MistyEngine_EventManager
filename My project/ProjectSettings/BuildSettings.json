@@ -11,6 +11,10 @@
     {
       "path": "Assets/Scenes/FocusTest.scene",
       "enabled": true
+    },
+    {
+      "path": "Assets/Scenes/EnemyStatesTest.scene",
+      "enabled": true
     }
   ],
   "product_name": "My project",

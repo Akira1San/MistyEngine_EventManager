@@ -1,0 +1,137 @@
+# ---- EnemyStatesTest.events (Task 57: the enemy state machine, one sheet) ----
+# The §57 vocabulary, composed from words that already exist. The route:
+#   idle  ->  patrol            nothing seen (a look once a second)
+#   patrol -> suspicious        heard a gunshot, or lost the target
+#   suspicious -> alert -> chase -> attack
+#   chase -> flank -> chase     after 5 s of chase, or at low health -> flee
+#   damage -> staggered -> chase / dead
+# State names are one word. `state <name>` gates a trigger, and `my state is "…"`
+# re-checks after a `wait`, so a block stops when the state moved on.
+# The stats come from EnemyTypes (`enemy type "Pistolboy"`), so the sheet never
+# hard-codes sight, speed or health: `my SightDistance` is the data's 2.5 m.
+# Needs scene actors: this enemy, Player, Waypoint(s), AttackPoint(s), and a
+# `gunshot` sound-bank actor (the Player's Space key plays it). `play anim "Attack"`
+# needs an Animator on the enemy; the scene uses AnimParamTest.controller, whose
+# states are Locomotion, Attack and Fly, so the death beat only prints.
+# No Play run yet: the scene has never been opened.
+
+when me appears
+  enemy type "Pistolboy"
+  # Demo tuning: the table is Flax's centimetres divided by 100, so a Pistolboy walks at
+  # 0.7 m/s and sees 2.5 m — too small for an 11 m ground. Double the walk, widen the eye
+  # to 8 m and keep the rest of the table (health, weapon, level, hostile) as it is.
+  set my Speed to 1.4
+  set my SightDistance to 8
+  set my ChaseSpeed to my Speed * 1.8
+  set my FleeSpeed to my Speed * 1.4
+  set my Damage to 4
+  set my AttackRange to 1.5
+  set state idle
+  still
+
+# ---- idle: guard stance; a look every second, otherwise back to the route ----
+when every 1 seconds state idle
+  if me sees Player by my SightDistance
+    set state alert
+  otherwise
+    set state patrol
+
+# ---- patrol: walk the route, pause, then take the next leg ----
+when state is patrol
+  goto random Waypoint speed my Speed facing forward
+
+when me arrives at Waypoint state patrol
+  wait random 0.5 to 2 seconds
+  my state is "patrol"
+  goto random Waypoint speed my Speed facing forward
+
+# ---- suspicious: a gunshot, or a target that left sight. Look, then decide ----
+when me hears "gunshot" by 12 state patrol
+  set state suspicious
+
+when me hears "gunshot" by 12 state idle
+  set state suspicious
+
+when state is suspicious
+  face nearest player
+  still
+  wait 1.5 seconds
+  my state is "suspicious"
+  if me sees Player by my SightDistance
+    set state alert
+  otherwise
+    set state patrol
+
+# ---- alert: turn to the target and call out before committing ----
+when state is alert
+  face nearest player
+  print "Guard: alert"
+  wait 1 seconds
+  my state is "alert"
+  set state chase
+
+# ---- chase: close the gap; in reach, strike ----
+when state is chase
+  goto nearest player speed my ChaseSpeed facing forward
+
+when me is near Player by my AttackRange state chase
+  set state attack
+
+when me stops seeing Player by my SightDistance state chase
+  set state suspicious
+
+when every 5 seconds state chase
+  if my Health is lower than 15
+    set state flee
+  otherwise
+    set state flank
+
+# ---- flank: take another approach point, then close in again ----
+when state is flank
+  goto nearest AttackPoint speed my ChaseSpeed facing forward
+  wait 2 seconds
+  my state is "flank"
+  set state chase
+
+# ---- attack: strike once a second until hurt or out of reach ----
+when state is attack
+  face nearest player
+  play anim "Attack" length 0.8
+  damage Player by my Damage
+  wait 1 seconds
+  my state is "attack"
+  if my Health is lower than 15
+    set state flee
+  otherwise
+    set state chase
+
+# ---- staggered: a hit stops the turn for half a second ----
+when message "damage" arrives
+  set state staggered
+
+when state is staggered
+  still
+  wait 0.5 seconds
+  my state is "staggered"
+  if my Health is lower than 1
+    set state dead
+  otherwise
+    set state chase
+
+# ---- flee: run to the nearest point of the route ----
+when state is flee
+  goto nearest Waypoint speed my FleeSpeed facing forward
+
+when me arrives at Waypoint state flee
+  set state patrol
+
+# ---- dead: hold still, then go away ----
+when my Health becomes 0
+  set state dead
+
+when state is dead
+  still
+  print "Guard: dead"
+  wait 2 seconds
+  my state is "dead"
+  destroy me
