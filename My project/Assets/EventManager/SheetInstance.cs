@@ -7,6 +7,17 @@ public class SheetInstance
     public GameObject Actor;
     public string ActorName = "";
     public string Source = "";
+    /// <summary>Copied from the actor's <see cref="EventSheet.FirstPerson"/> flag: this sheet's
+    /// actor is a first-person player, so its camera child is the view and the mouse aims it
+    /// (Flax <c>Task_FPS</c> Phase 1, 62f).</summary>
+    public bool FirstPerson;
+    /// <summary>Copied from the actor's <see cref="EventSheet.StealthAware"/> flag: this sheet is a
+    /// stealth guard, so the runtime reads its `my mode` / `my Zone` and narrows its
+    /// `my SightDistance` by the shadow zones (62f).</summary>
+    public bool StealthAware;
+    /// <summary>Copied from the actor's <see cref="EventSheet.SecurityCamera"/> flag: this sheet's
+    /// actor is a security camera, so the runtime measures its cone and fills its meter (62f).</summary>
+    public bool SecurityCamera;
     public ProgramFile Program;
     public EventVariables Variables = new EventVariables();
     public List<TriggerDescriptor> Triggers = new List<TriggerDescriptor>();

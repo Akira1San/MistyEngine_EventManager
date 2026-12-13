@@ -33,10 +33,10 @@ public struct CameraPoint
 /// position source, so each verb clears exactly what it must not fight with. No engine types live
 /// here: targets are plain handles, and the bridge decides liveness with <see cref="ForgetDead"/>.
 ///
-/// <b>Ported:</b> the ownership rules and the shake state (<see cref="ShakeState"/>), so a running
-/// <c>shake camera</c> is an offset on top of whichever rig places the camera, never a saved position.
-/// <b>Not ported:</b> the source's first-person slot, because this port has no first-person camera
-/// rig; it waits for the FPS cluster in <c>tasks.md</c> 62g.
+/// <b>Ported:</b> the ownership rules, the shake state (<see cref="ShakeState"/>), so a running
+/// <c>shake camera</c> is an offset on top of whichever rig places the camera, never a saved position,
+/// and the first-person slot (<see cref="FirstPerson"/>, 62f): a sheet with First Person ticked owns
+/// the camera and its look angles, so the rigs stay quiet while it is on.
 /// </summary>
 public sealed class CameraState
 {
@@ -49,6 +49,10 @@ public sealed class CameraState
         Follow,
         /// <summary><c>camera at &lt;thing&gt;</c>.</summary>
         At,
+        /// <summary>A first-person player (a sheet with First Person ticked): the camera is the
+        /// player's own camera child and the mouse aims it. It owns the camera like the other
+        /// modes do, so the follow / snap / aim / free rigs stay quiet while it is on.</summary>
+        FirstPerson,
         /// <summary><c>camera free</c>, steered by the panning input.</summary>
         Free,
     }
@@ -65,6 +69,15 @@ public sealed class CameraState
 
     /// <summary>Actor the camera aims at (<c>camera looks at &lt;thing&gt;</c>).</summary>
     public object LookAtTarget;
+
+    /// <summary>The first-person player, or null when no sheet drives a first-person camera.</summary>
+    public object FirstPersonSubject;
+    /// <summary>Look angles in degrees: yaw turns the body (world Y), pitch tilts the camera
+    /// child (local X). Positive yaw is to the right, positive pitch is downward.</summary>
+    public double LookYaw;
+    public double LookPitch;
+
+    public bool IsFirstPerson => FirstPersonSubject != null;
 
     /// <summary>
     /// One running <c>shake camera</c> (ported from the source's <c>ShakeState</c>): its strength and
@@ -106,15 +119,50 @@ public sealed class CameraState
             return PositionSource.Follow;
         if (AtTarget != null)
             return PositionSource.At;
+        if (FirstPersonSubject != null)
+            return PositionSource.FirstPerson;
         return freeArmed ? PositionSource.Free : PositionSource.None;
     }
 
     public bool OwnsPosition(bool freeArmed) => PositionFor(freeArmed) != PositionSource.None;
 
-    /// <summary>True when free-pan mode is what places the camera: it is armed and no follow, snap
-    /// or aim has taken the camera back.</summary>
+    /// <summary>True when free-pan mode is what places the camera: it is armed and no follow, snap,
+    /// aim or first-person player has taken the camera back.</summary>
     public bool FreeOwns(bool freeArmed)
-        => freeArmed && FollowTarget == null && AtTarget == null && LookAtTarget == null;
+        => freeArmed && FollowTarget == null && AtTarget == null && LookAtTarget == null &&
+           FirstPersonSubject == null;
+
+    /// <summary>
+    /// Takes the camera for a first-person player (Flax <c>Task_FPS</c> Phase 1). Like every other
+    /// mode it releases the rigs it must not fight, and it starts from the player's own facing so
+    /// the view does not jump when the mode comes on.
+    /// </summary>
+    public void EnterFirstPerson(object subject, double yaw, double pitch)
+    {
+        FollowTarget = null;
+        AtTarget = null;
+        AtOffset = CameraPoint.Zero;
+        LookAtTarget = null;
+        FirstPersonSubject = subject;
+        LookYaw = MouseLook.WrapYaw(yaw);
+        LookPitch = MouseLook.ClampPitch(pitch);
+    }
+
+    /// <summary>This frame's look answer, already wrapped and clamped by <see cref="MouseLook"/>.</summary>
+    public void SetLook(double yaw, double pitch)
+    {
+        LookYaw = yaw;
+        LookPitch = pitch;
+    }
+
+    /// <summary>The first-person player left the scene, the sheet stopped driving it, or another
+    /// camera verb took the camera back.</summary>
+    public void EndFirstPerson()
+    {
+        FirstPersonSubject = null;
+        LookYaw = 0.0;
+        LookPitch = 0.0;
+    }
 
     /// <summary><c>camera follows &lt;thing&gt;</c>: takes the position and releases both the snap
     /// and the aim — following and aiming must not fight each tick.</summary>
@@ -125,6 +173,7 @@ public sealed class CameraState
         AtTarget = null;
         AtOffset = CameraPoint.Zero;
         LookAtTarget = null;
+        EndFirstPerson();
     }
 
     /// <summary><c>camera at &lt;thing&gt;</c>: takes the position and releases the follow, but keeps a
@@ -134,6 +183,7 @@ public sealed class CameraState
         AtTarget = target;
         AtOffset = offset;
         FollowTarget = null;
+        EndFirstPerson();
     }
 
     /// <summary><c>camera looks at &lt;thing&gt;</c>: takes the aim and releases the follow so the aim
@@ -142,6 +192,7 @@ public sealed class CameraState
     {
         LookAtTarget = target;
         FollowTarget = null;
+        EndFirstPerson();
     }
 
     /// <summary>Drops every target the caller reports as gone. Each slot is forgotten on its own:
@@ -156,6 +207,8 @@ public sealed class CameraState
             AtTarget = null;
         if (LookAtTarget != null && dead(LookAtTarget))
             LookAtTarget = null;
+        if (FirstPersonSubject != null && dead(FirstPersonSubject))
+            EndFirstPerson();
     }
 
     /// <summary><c>camera free</c> / <c>camera switch</c> / teardown: every target goes and the shake
@@ -167,6 +220,9 @@ public sealed class CameraState
         AtTarget = null;
         AtOffset = CameraPoint.Zero;
         LookAtTarget = null;
+        FirstPersonSubject = null;
+        LookYaw = 0.0;
+        LookPitch = 0.0;
         Shake = null;
     }
 

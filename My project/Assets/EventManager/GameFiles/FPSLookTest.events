@@ -1,0 +1,46 @@
+# ---- FPSLookTest.events (62f: the first-person look, Flax Task_FPS Phase 1) ----
+# Tick First Person on the Player's EventSheet in FPSLookTest.scene. The player then owns
+# the view through its own Camera child: the mouse turns the body (yaw) and tilts the
+# camera (pitch), and `set my MoveRelative to 1` makes the move words walk where the player
+# looks. The look's feel is three globals: LookSensitivity (degrees per pixel), LookInvertX
+# and LookInvertY. The RTS camera verbs stay quiet while First Person is on.
+# Keys: mouse = look, WASD = walk, C = crouch, Escape = free pointer, R = grab it again,
+# Y / U = invert the pitch on / off.
+# No Play run yet: the scene has never been opened, so the feel is unchecked on screen.
+
+when scene starts
+  set LookSensitivity to 0.12
+  set LookInvertX to 0
+  set LookInvertY to 0
+  set my MoveRelative to 1
+  print "FPS look: mouse looks, WASD walks, C crouches, Escape frees the pointer, R grabs it"
+  lock cursor
+
+when Escape is pressed
+  unlock cursor
+
+when R is pressed
+  lock cursor
+
+when Y is pressed
+  set LookInvertY to 1
+  print "FPS look: pitch inverted"
+
+when U is pressed
+  set LookInvertY to 0
+  print "FPS look: pitch back to normal"
+
+when W is held
+  move forward speed 10
+
+when S is held
+  move back speed 3
+
+when A is held
+  move left speed 3
+
+when D is held
+  move right speed 3
+
+when C is pressed
+  toggle crouch

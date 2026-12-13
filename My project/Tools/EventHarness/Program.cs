@@ -2024,6 +2024,412 @@ public static class Program
         stateForget.ForgetDead(target => ReferenceEquals(target, stateAtActor));
         Check("a dead snap is forgotten and the aim that is still alive stays",
             stateForget.AtTarget == null && stateForget.LookAtTarget != null);
+        // ---- 62f: first-person look (Flax Runtime/MouseLook.cs + CameraState first-person slot) ----
+        {
+            var lookVars = new EventVariables();
+            Check("the look defaults to 0.12 degrees per pixel and 89 degrees of pitch",
+                MouseLook.DefaultSensitivity == 0.12 && MouseLook.MaxPitch == 89.0 &&
+                MouseLook.SensitivityFrom(null) == 0.12 && MouseLook.SensitivityFrom(lookVars) == 0.12);
+            lookVars.SetGlobal(MouseLook.SensitivityVariable, ValueBox.OfNumber(0.2));
+            Check("a sheet's LookSensitivity wins over the default",
+                Math.Abs(MouseLook.SensitivityFrom(lookVars) - 0.2) < 1e-12);
+            lookVars.SetGlobal(MouseLook.SensitivityVariable, ValueBox.OfNumber(0));
+            bool zeroSensitivity = Math.Abs(MouseLook.SensitivityFrom(lookVars) - 0.12) < 1e-12;
+            lookVars.SetGlobal(MouseLook.SensitivityVariable, ValueBox.OfNumber(-3));
+            Check("a zero or negative LookSensitivity cannot freeze the look",
+                zeroSensitivity && Math.Abs(MouseLook.SensitivityFrom(lookVars) - 0.12) < 1e-12);
+            Check("the invert knobs are off unless a sheet sets them",
+                !MouseLook.InvertFrom(lookVars, MouseLook.InvertXVariable) &&
+                !MouseLook.InvertFrom(null, MouseLook.InvertYVariable));
+            lookVars.SetGlobal(MouseLook.InvertXVariable, ValueBox.OfNumber(1));
+            lookVars.SetGlobal(MouseLook.InvertYVariable, ValueBox.OfNumber(0));
+            Check("LookInvertX 1 flips the turn and LookInvertY 0 does not",
+                MouseLook.InvertFrom(lookVars, MouseLook.InvertXVariable) &&
+                !MouseLook.InvertFrom(lookVars, MouseLook.InvertYVariable));
+
+            MouseLook.Step(10, -5, 0, 0, 0.12, false, false, out double stillYaw, out double stillPitch);
+            Check("a still mouse is exactly a no-op",
+                stillYaw == 10 && stillPitch == -5);
+            MouseLook.Step(0, 0, 10, 10, 0.12, false, false, out double moveYaw, out double movePitch);
+            Check("a right and down flick turns right and tilts the view down",
+                Math.Abs(moveYaw - 1.2) < 1e-12 && Math.Abs(movePitch - 1.2) < 1e-12);
+            MouseLook.Step(0, 0, 10, 10, 0.12, true, true, out double invertYaw, out double invertPitch);
+            Check("inverting both axes turns the flick into the opposite look",
+                Math.Abs(invertYaw + 1.2) < 1e-12 && Math.Abs(invertPitch + 1.2) < 1e-12);
+            MouseLook.Step(0, 0, 10, 0, 0, false, false, out double fallbackYaw, out _);
+            Check("a zero sensitivity falls back to the default",
+                Math.Abs(fallbackYaw - 1.2) < 1e-12);
+
+            // The source's rule keeps 180 and -180 as they are, so the wrapped range is [-180, 180].
+            Check("yaw wraps a full turn back into [-180, 180]",
+                Math.Abs(MouseLook.WrapYaw(190) + 170) < 1e-12 &&
+                Math.Abs(MouseLook.WrapYaw(-190) - 170) < 1e-12 &&
+                MouseLook.WrapYaw(180) == 180 && MouseLook.WrapYaw(-180) == -180 &&
+                MouseLook.WrapYaw(45) == 45 && MouseLook.WrapYaw(540) == -180);
+            Check("pitch clamps just short of straight up and down",
+                MouseLook.ClampPitch(100) == 89 && MouseLook.ClampPitch(-100) == -89 &&
+                MouseLook.ClampPitch(30) == 30);
+
+            var lookState = new CameraState();
+            var lookPlayer = new object();
+            lookState.Follow(new object(), new CameraPoint(0, 5, -5));
+            lookState.LookAt(new object());
+            lookState.EnterFirstPerson(lookPlayer, 190, 120);
+            Check("a first-person player takes the camera from every other owner",
+                lookState.IsFirstPerson && lookState.FollowTarget == null &&
+                lookState.AtTarget == null && lookState.LookAtTarget == null &&
+                lookState.PositionFor(true) == CameraState.PositionSource.FirstPerson &&
+                lookState.PositionFor(false) == CameraState.PositionSource.FirstPerson &&
+                lookState.OwnsPosition(true) && !lookState.FreeOwns(true));
+            Check("entering first person starts level from the body's facing",
+                Math.Abs(lookState.LookYaw + 170) < 1e-12 && lookState.LookPitch == 89);
+            lookState.SetLook(-30, -40);
+            Check("the look reads back the frame's wrapped and clamped answer",
+                lookState.LookYaw == -30 && lookState.LookPitch == -40);
+            lookState.SnapTo(new object(), CameraPoint.Zero);
+            Check("camera at takes the view and ends the first-person mode",
+                !lookState.IsFirstPerson && lookState.AtTarget != null &&
+                lookState.PositionFor(false) == CameraState.PositionSource.At);
+            lookState.EnterFirstPerson(lookPlayer, 0, 0);
+            lookState.Follow(new object(), CameraPoint.Zero);
+            Check("camera follows takes the view and ends the first-person mode",
+                !lookState.IsFirstPerson && lookState.FollowTarget != null);
+            lookState.EnterFirstPerson(lookPlayer, 0, 0);
+            lookState.LookAt(new object());
+            Check("camera looks at takes the aim and ends the first-person mode",
+                !lookState.IsFirstPerson && lookState.LookAtTarget != null);
+
+            var lookForget = new CameraState();
+            lookForget.EnterFirstPerson(lookPlayer, 0, 0);
+            lookForget.ForgetDead(target => !ReferenceEquals(target, lookPlayer));
+            Check("a dead follow does not end a live first-person player", lookForget.IsFirstPerson);
+            lookForget.ForgetDead(target => ReferenceEquals(target, lookPlayer));
+            Check("a destroyed first-person player is forgotten",
+                !lookForget.IsFirstPerson && lookForget.LookYaw == 0 && lookForget.LookPitch == 0);
+            lookForget.EnterFirstPerson(lookPlayer, 40, -20);
+            lookForget.Release();
+            Check("releasing the camera leaves no first-person look behind",
+                !lookForget.IsFirstPerson && lookForget.LookYaw == 0 && lookForget.LookPitch == 0);
+        }
+
+        // ---- 62f: augs (Flax Runtime/AugManager.cs) ----
+        {
+            Check("an aug level is the bare Aug_ variable",
+                AugManager.IsLevelVariable("Aug_Cloak") && AugManager.IsLevelVariable("Aug_Jump"));
+            // The suffix test ignores case, so `Aug_Speed` is a level but `aug_speed` is that
+            // aug's speed knob. The source behaves the same way.
+            Check("a lowercase speed knob is that aug's knob, not a new aug",
+                !AugManager.IsLevelVariable("aug_speed"));
+            Check("an aug's active flag is not a level",
+                !AugManager.IsLevelVariable("Aug_Cloak_Active"));
+            Check("an aug's cooldown is not a level",
+                !AugManager.IsLevelVariable("Aug_Cloak_Cooldown"));
+            Check("an aug's drain is not a level",
+                !AugManager.IsLevelVariable("Aug_Cloak_Drain"));
+            Check("an aug's speed knob is not a level",
+                !AugManager.IsLevelVariable("Aug_Cloak_Speed"));
+            Check("an aug's hide knob is not a level",
+                !AugManager.IsLevelVariable("Aug_Cloak_Hide"));
+            Check("a plain variable is not an aug level",
+                !AugManager.IsLevelVariable("Praxis") && !AugManager.IsLevelVariable(""));
+            Check("an aug name is prefixed once, so `Cloak` and `Aug_Cloak` are one aug",
+                AugManager.LevelVariable("Cloak") == "Aug_Cloak" &&
+                AugManager.LevelVariable("Aug_Cloak") == "Aug_Cloak" &&
+                AugManager.LevelVariable(" Aug_Cloak ") == "Aug_Cloak" &&
+                AugManager.AugName("Aug_Cloak") == "Cloak" && AugManager.AugName("Cloak") == "Cloak");
+            Check("the four knob names hang off the level name",
+                AugManager.ActiveVariable("Cloak") == "Aug_Cloak_Active" &&
+                AugManager.CooldownVariable("Cloak") == "Aug_Cloak_Cooldown" &&
+                AugManager.DrainVariable("Cloak") == "Aug_Cloak_Drain" &&
+                AugManager.SpeedVariable("Cloak") == "Aug_Cloak_Speed" &&
+                AugManager.HideVariable("Cloak") == "Aug_Cloak_Hide");
+
+            var augVars = new EventVariables();
+            var augHost = new object();
+            var aug = AugManager.For(augVars, augHost);
+            Check("the pool and its feel default to the source's numbers",
+                aug.MaxEnergy() == 100 && aug.RegenPerSecond() == 4 &&
+                aug.DrainPerSecond("Cloak") == 10 && aug.Energy() == 0 && aug.Praxis() == 0);
+            augVars.SetLocal(augHost, "AugEnergyMax", ValueBox.OfNumber(0));
+            augVars.SetLocal(augHost, "AugEnergyRegen", ValueBox.OfNumber(-2));
+            augVars.SetLocal(augHost, "Aug_Cloak_Drain", ValueBox.OfNumber(-4));
+            Check("a zero ceiling and a negative regen or drain fall back to the defaults",
+                aug.MaxEnergy() == 100 && aug.RegenPerSecond() == 0 &&
+                aug.DrainPerSecond("Cloak") == 10);
+            augVars.SetLocal(augHost, "Aug_Cloak_Drain", ValueBox.OfNumber(0));
+            Check("an authored drain of 0 is honoured, so a free aug stays free",
+                aug.DrainPerSecond("Cloak") == 0);
+            // Back to the numbers the rest of the checks rely on.
+            augVars.SetLocal(augHost, "AugEnergyMax", ValueBox.OfNumber(100));
+            augVars.SetLocal(augHost, "AugEnergyRegen", ValueBox.OfNumber(4));
+            augVars.SetLocal(augHost, "Aug_Cloak_Drain", ValueBox.OfNumber(12));
+
+            Check("a locked, cooling or short-pool aug cannot start",
+                !aug.CanActivate("Cloak"));
+            augVars.SetLocal(augHost, "Aug_Cloak", ValueBox.OfNumber(1));
+            Check("a bought aug with an empty pool still cannot start", !aug.CanActivate("Cloak"));
+            augVars.SetLocal(augHost, "AugEnergy", ValueBox.OfNumber(100));
+            Check("a bought aug with a full pool can start", aug.CanActivate("Cloak"));
+            augVars.SetLocal(augHost, "Aug_Cloak_Cooldown", ValueBox.OfNumber(2));
+            Check("a cooling aug cannot start even with a full pool", !aug.CanActivate("Cloak"));
+            augVars.SetLocal(augHost, "Aug_Cloak_Cooldown", ValueBox.OfNumber(0));
+            Check("TryActivate writes the flag and the level stays",
+                aug.TryActivate("Cloak") && aug.IsActive("Cloak") &&
+                augVars.GetLocal(augHost, "Aug_Cloak").AsNumber() == 1);
+
+            // One second with one aug on: 12/s of drain off a 100 pool.
+            AugTickReport augTick = aug.Tick(1.0);
+            Check("an active aug drains its own rate once per tick",
+                Math.Abs(augTick.Energy - 88) < 1e-9 && augTick.AnyActive &&
+                !augTick.Depleted && augTick.Deactivated.Count == 0);
+            aug.Deactivate("Cloak");
+            Check("Deactivate writes the flag off", !aug.IsActive("Cloak"));
+
+            augVars.SetLocal(augHost, "AugEnergy", ValueBox.OfNumber(50));
+            augTick = aug.Tick(1.0);
+            Check("with nothing on, the pool refills by the regen rate and stops at the ceiling",
+                Math.Abs(augTick.Energy - 54) < 1e-9 && !augTick.AnyActive);
+            augVars.SetLocal(augHost, "AugEnergy", ValueBox.OfNumber(99));
+            augTick = aug.Tick(1.0);
+            Check("the refill never passes the ceiling", Math.Abs(augTick.Energy - 100) < 1e-9);
+
+            // A flag written under the activation floor is refused and written back off.
+            augVars.SetLocal(augHost, "AugEnergy", ValueBox.OfNumber(5));
+            augVars.SetLocal(augHost, "Aug_Cloak_Active", ValueBox.OfBoolean(true));
+            augTick = aug.Tick(0.0);
+            Check("an active flag under the 10-energy floor is refused",
+                !aug.IsActive("Cloak") && augTick.Deactivated.Contains("Aug_Cloak") &&
+                !augTick.AnyActive);
+
+            // A locked aug cannot be switched on by a flag either.
+            augVars.SetLocal(augHost, "AugEnergy", ValueBox.OfNumber(100));
+            augVars.SetLocal(augHost, "Aug_Locked", ValueBox.OfNumber(0));
+            augVars.SetLocal(augHost, "Aug_Locked_Active", ValueBox.OfBoolean(true));
+            augTick = aug.Tick(0.0);
+            Check("a flag on a locked aug is refused",
+                !augVars.GetLocal(augHost, "Aug_Locked_Active").AsBoolean() &&
+                augTick.Deactivated.Contains("Aug_Locked"));
+
+            // Running the pool empty switches every active aug off in the same tick.
+            augVars.SetLocal(augHost, "AugEnergy", ValueBox.OfNumber(20));
+            augVars.SetLocal(augHost, "Aug_Cloak_Cooldown", ValueBox.OfNumber(0));
+            aug.Deactivate("Cloak");
+            bool startedOnTwenty = aug.TryActivate("Cloak");
+            augTick = aug.Tick(2.0); // 12/s for two seconds costs 24, and the pool holds 20
+            Check("an empty pool switches the aug off and reports the depletion",
+                startedOnTwenty && augTick.Depleted && !augTick.AnyActive &&
+                Math.Abs(augTick.Energy) < 1e-9 &&
+                !aug.IsActive("Cloak") && augTick.Deactivated.Contains("Aug_Cloak"));
+
+            augVars.SetLocal(augHost, "Aug_Cloak_Cooldown", ValueBox.OfNumber(1.5));
+            augTick = aug.Tick(1.0);
+            Check("a cooldown ticks down and only reports the aug when it reaches 0",
+                Math.Abs(aug.Cooldown("Cloak") - 0.5) < 1e-9 && augTick.Ready.Count == 0);
+            augTick = aug.Tick(0.5);
+            Check("a cooldown that reaches 0 is reported ready", augTick.Ready.Contains("Aug_Cloak"));
+
+            // A fresh actor, so the pool, cooldowns and flags of the checks above cannot leak in.
+            var speedVars = new EventVariables();
+            var speedHost = new object();
+            var speedAug = AugManager.For(speedVars, speedHost);
+            speedVars.SetLocal(speedHost, "AugEnergy", ValueBox.OfNumber(100));
+            speedVars.SetLocal(speedHost, "Aug_Haste", ValueBox.OfNumber(1));
+            speedVars.SetLocal(speedHost, "Aug_Haste_Active", ValueBox.OfBoolean(true));
+            speedVars.SetLocal(speedHost, "Aug_Haste_Speed", ValueBox.OfNumber(1.5));
+            speedVars.SetLocal(speedHost, "Aug_Legs", ValueBox.OfNumber(1));
+            speedVars.SetLocal(speedHost, "Aug_Legs_Active", ValueBox.OfBoolean(true));
+            speedVars.SetLocal(speedHost, "Aug_Legs_Speed", ValueBox.OfNumber(2));
+            speedAug.Tick(0.0);
+            Check("active augs multiply their speeds together",
+                Math.Abs(speedAug.SpeedFactor() - 3) < 1e-9);
+            speedVars.SetLocal(speedHost, "Aug_Legs_Speed", ValueBox.OfNumber(100));
+            Check("a typo cannot launch an actor: the product clamps at 10",
+                Math.Abs(speedAug.SpeedFactor() - 10) < 1e-9);
+            speedVars.SetLocal(speedHost, "Aug_Legs_Speed", ValueBox.OfNumber(0.01));
+            Check("a typo cannot stop an actor: the product clamps at 0.1",
+                Math.Abs(speedAug.SpeedFactor() - 0.1) < 1e-9);
+            Check("an aug named Speed is read as its own speed knob, so it is not found",
+                !speedAug.AugNames().Contains("Aug_Speed"));
+            speedAug.Deactivate("Haste");
+            speedAug.Deactivate("Legs");
+            Check("nothing active means a speed factor of exactly 1", speedAug.SpeedFactor() == 1.0);
+
+            augVars.SetLocal(augHost, "Aug_Cloak_Hide", ValueBox.OfNumber(1));
+            augVars.SetLocal(augHost, "Aug_Cloak_Active", ValueBox.OfBoolean(true));
+            Check("an active `_Hide` aug asks for the body to be hidden", aug.HidesBody());
+            augVars.SetLocal(augHost, "Aug_Cloak_Hide", ValueBox.OfNumber(0));
+            Check("an inactive `_Hide` flag hides nothing", !aug.HidesBody());
+            augVars.SetLocal(augHost, "Aug_Speed", ValueBox.OfNumber(1));
+            Check("an aug named Speed is not in the list either",
+                !aug.AugNames().Contains("Aug_Speed"));
+
+            augVars.SetLocal(augHost, "Praxis", ValueBox.OfNumber(12));
+            Check("Praxis short of the price spends nothing",
+                !aug.TrySpendPraxis(13) && aug.Praxis() == 12);
+            Check("Praxis pays the price and leaves the rest",
+                aug.TrySpendPraxis(5) && Math.Abs(aug.Praxis() - 7) < 1e-9);
+            augVars.SetLocal(augHost, "Aug_Jump", ValueBox.OfNumber(1));
+            Check("an unlock that cannot be paid leaves the level alone",
+                !aug.TryUnlock("Jump", 100) && aug.Level("Jump") == 1);
+            Check("an unlock that is paid raises the level by one",
+                aug.TryUnlock("Jump", 2) && aug.Level("Jump") == 2 &&
+                Math.Abs(aug.Praxis() - 5) < 1e-9);
+            Check("the aug list holds only levels, sorted, without duplicates",
+                aug.AugNames().Contains("Aug_Cloak") && aug.AugNames().Contains("Aug_Jump") &&
+                !aug.AugNames().Contains("Aug_Cloak_Active") &&
+                !aug.AugNames().Contains("Aug_Cloak_Hide"));
+        }
+
+        // ---- 62f: stealth (Flax Runtime/StealthSystem.cs + Runtime/AwarenessRegistry.cs) ----
+        {
+            Check("the stealth factors and the shadow radius are the source's numbers",
+                StealthSystem.DefaultShadowFactor == 0.35 &&
+                StealthSystem.DefaultCrouchFactor == 0.7 &&
+                StealthSystem.DefaultShadowRadius == 1.5);
+            Check("a guard in the light sees its full distance",
+                StealthSystem.SightRadius(10, false, false) == 10);
+            Check("a shadow keeps 35% of the sight",
+                Math.Abs(StealthSystem.SightRadius(10, true, false) - 3.5) < 1e-9);
+            Check("a crouching player keeps 70% of the sight",
+                Math.Abs(StealthSystem.SightRadius(10, false, true) - 7) < 1e-9);
+            Check("a crouching player in shadow keeps 0.35 x 0.7 of the sight",
+                Math.Abs(StealthSystem.SightRadius(10, true, true) - 2.45) < 1e-9);
+            Check("a factor above 1 is treated as 1, so a typo cannot widen a sight line",
+                Math.Abs(StealthSystem.SightRadius(10, true, false, 5) - 10) < 1e-9 &&
+                Math.Abs(StealthSystem.SightRadius(10, false, true, 0.35, 4) - 10) < 1e-9);
+            Check("a negative factor hides the player completely",
+                StealthSystem.SightRadius(10, true, false, -1) == 0);
+            Check("a guard authored blind stays blind",
+                StealthSystem.SightRadius(0, false, false) == 0 &&
+                StealthSystem.SightRadius(-5, false, false) == 0);
+            Check("a point inside a shadow zone is in shadow, and the edge counts too",
+                StealthSystem.InShadow(0, 0, 0, 0, 2) &&
+                StealthSystem.InShadow(2, 0, 0, 0, 2) &&
+                StealthSystem.InShadow(1.2, 1.2, 0, 0, 2));
+            Check("a point outside the circle, or a zone with no radius, is not in shadow",
+                !StealthSystem.InShadow(2.01, 0, 0, 0, 2) &&
+                !StealthSystem.InShadow(0, 0, 0, 0, 0) &&
+                !StealthSystem.InShadow(0, 0, 0, 0, -3));
+            Check("zones are measured centre to centre",
+                Math.Abs(StealthSystem.ZoneDistance(0, 0, 3, 4) - 5) < 1e-9 &&
+                StealthSystem.ZoneDistance(1, 1, 1, 1) == 0);
+
+            Check("the four modes rank from normal to hostile, and anything else is down",
+                Awareness.RankOf("normal") == 0 && Awareness.RankOf("suspicious") == 1 &&
+                Awareness.RankOf("alarmed") == 2 && Awareness.RankOf("hostile") == 3 &&
+                Awareness.RankOf("down") == Awareness.DownRank &&
+                Awareness.RankOf("SPOTTED") == Awareness.DownRank &&
+                Awareness.RankOf("") == Awareness.DownRank && Awareness.RankOf(null) == Awareness.DownRank);
+            Check("a mode is trimmed and compared without case",
+                Awareness.RankOf(" Hostile ") == Awareness.HostileRank &&
+                Awareness.RankOf("ALARMED") == Awareness.AlarmedRank);
+            Check("a rank turns back into the same mode word",
+                Awareness.ModeOf(0) == "normal" && Awareness.ModeOf(1) == "suspicious" &&
+                Awareness.ModeOf(2) == "alarmed" && Awareness.ModeOf(3) == "hostile" &&
+                Awareness.ModeOf(Awareness.DownRank) == "down");
+            Check("the sighting globals keep the source's names",
+                Awareness.PositionXVariable == "LastKnownPlayerX" &&
+                Awareness.PositionYVariable == "LastKnownPlayerY" &&
+                Awareness.PositionZVariable == "LastKnownPlayerZ" &&
+                Awareness.AgeVariable == "LastKnownPlayerAge" &&
+                Awareness.ZoneAlertVariable == "ZoneAlert" &&
+                Awareness.ZonePrefix == "ZoneAlert_" &&
+                Awareness.DefaultMemorySeconds == 30);
+
+            var aware = new Awareness();
+            Check("no sighting reads as no memory",
+                !aware.HasSighting && aware.Age == 0 && aware.X == 0);
+            aware.ReportSighting(3, 1.5, -4, 100);
+            aware.Tick(110);
+            Check("a sighting ages from the clock reading it was made at",
+                aware.HasSighting && Math.Abs(aware.Age - 10) < 1e-9 &&
+                aware.X == 3 && aware.Y == 1.5 && aware.Z == -4);
+            aware.Tick(140);
+            Check("past the memory window the sighting is forgotten but the place stays readable",
+                !aware.HasSighting && aware.Age == 0 && aware.X == 3 && aware.Z == -4);
+            aware.ReportSighting(1, 0, 1, 0);
+            aware.Tick(10000, 0);
+            Check("a memory of 0 keeps a sighting forever", aware.HasSighting);
+            aware.Forget();
+            Check("Forget drops the sighting outright", !aware.HasSighting && aware.Age == 0);
+            aware.ReportSighting(1, 0, 1, 50);
+            aware.Tick(40);
+            Check("a clock that runs backwards never gives a negative age",
+                aware.HasSighting && aware.Age == 0);
+
+            var zones = new Awareness();
+            zones.RaiseZone("Atrium", Awareness.NormalRank);
+            zones.RaiseZone("Atrium", Awareness.HostileRank);
+            Check("a zone rises to its hottest report", zones.ZoneLevel("Atrium") == Awareness.HostileRank);
+            zones.RaiseZone("Atrium", Awareness.NormalRank);
+            Check("a lower report never lowers a zone", zones.ZoneLevel("Atrium") == Awareness.HostileRank);
+            zones.RaiseZone("atrium", Awareness.SuspiciousRank);
+            Check("zone names are compared without case", zones.ZoneLevel("ATRIUM") == Awareness.HostileRank);
+            zones.RaiseZone("", Awareness.HostileRank);
+            zones.RaiseZone("Cellar", Awareness.DownRank);
+            Check("a nameless zone and a downed report raise nothing",
+                zones.ZoneLevel("") == Awareness.DownRank &&
+                zones.ZoneLevel("Cellar") == Awareness.DownRank);
+            zones.ClearZones();
+            Check("ClearZones empties the table the runtime rebuilds", zones.ZoneLevel("Atrium") == Awareness.DownRank);
+        }
+
+        // ---- 62f: the security cone (Flax Runtime/SecurityCone.cs + Bridge/SecurityCamera.cs) ----
+        {
+            Check("the camera's numbers are the source's values in metres",
+                SecurityCone.DefaultFieldOfView == 70 &&
+                SecurityCone.DefaultRange == 9 &&
+                SecurityCone.DefaultFillSeconds == 2.5 &&
+                SecurityCone.DefaultDrainSeconds == 4 &&
+                SecurityCone.Full == 100 &&
+                Math.Abs(SecurityCone.DefaultTargetHeight - 0.9) < 1e-9);
+            Check("the meter, the kill switch and the alarm keep the source's global names",
+                SecurityCone.DetectionVariable == "CameraDetection" &&
+                SecurityCone.LiveVariable == "CamerasLive" &&
+                SecurityCone.AlarmVariable == "AlarmRaised");
+            Check("a body straight ahead and in range is in the cone",
+                SecurityCone.InCone(0, 0, 5, 0, 0, 1, 70, 9) &&
+                SecurityCone.InCone(0, 0, 9, 0, 0, 1, 70, 9));
+            Check("a body past the range, or behind the lens, is outside the cone",
+                !SecurityCone.InCone(0, 0, 9.01, 0, 0, 1, 70, 9) &&
+                !SecurityCone.InCone(0, 0, -5, 0, 0, 1, 70, 9));
+            double edge = 35 * Math.PI / 180;
+            double over = 36 * Math.PI / 180;
+            Check("half of the width is the edge, and the edge counts as inside",
+                SecurityCone.InCone(Math.Sin(edge) * 4, 0, Math.Cos(edge) * 4, 0, 0, 1, 70, 9) &&
+                !SecurityCone.InCone(Math.Sin(over) * 4, 0, Math.Cos(over) * 4, 0, 0, 1, 70, 9));
+            Check("a lens with no forward vector sees nothing, and a body on the lens is inside",
+                !SecurityCone.InCone(0, 0, 5, 0, 0, 0, 70, 9) &&
+                SecurityCone.InCone(0, 0, 0, 0, 0, 1, 70, 9));
+            Check("a range of zero or less sees nothing",
+                !SecurityCone.InCone(0, 0, 0, 0, 0, 1, 70, 0) &&
+                !SecurityCone.InCone(0, 0, 1, 0, 0, 1, 70, -3));
+            Check("a width outside 0..360 is clamped, so it cannot wrap and see backwards",
+                SecurityCone.InCone(Math.Sin(edge) * 4, 0, Math.Cos(edge) * 4, 0, 0, 1, -10, 9) == false &&
+                !SecurityCone.InCone(Math.Sin(180 * Math.PI / 180) * 4, 0, Math.Cos(180 * Math.PI / 180) * 4,
+                    0, 0, 1, 70, 9) &&
+                SecurityCone.InCone(0, 0, -4, 0, 0, 1, 360, 9) &&
+                SecurityCone.InCone(4, 0, 0, 0, 0, 1, 400, 9));
+            Check("a sighting needs both the cone and a clear wall question",
+                SecurityCone.Seen(true, true) && !SecurityCone.Seen(true, false) &&
+                !SecurityCone.Seen(false, true));
+            Check("the meter fills over the fill time and empties over the drain time",
+                SecurityCone.Meter(0, true, 2.5, 2.5, 4) == 100 &&
+                Math.Abs(SecurityCone.Meter(0, true, 1.25, 2.5, 4) - 50) < 1e-9 &&
+                SecurityCone.Meter(100, false, 4, 2.5, 4) == 0 &&
+                Math.Abs(SecurityCone.Meter(50, false, 2, 2.5, 4) - 0) < 1e-9);
+            Check("the meter stays inside 0..100 through a long stare or a long wait",
+                SecurityCone.Meter(100, true, 100, 2.5, 4) == 100 &&
+                SecurityCone.Meter(0, false, 100, 2.5, 4) == 0 &&
+                SecurityCone.Clamp(-5) == 0 && SecurityCone.Clamp(150) == 100 &&
+                SecurityCone.Clamp(37) == 37);
+            Check("a zero-length tick changes nothing, and a zero fill or drain time is a step",
+                SecurityCone.Meter(40, true, 0, 2.5, 4) == 40 &&
+                SecurityCone.Meter(40, false, -1, 2.5, 4) == 40 &&
+                SecurityCone.Meter(0, true, 0.1, 0, 4) == 100 &&
+                SecurityCone.Meter(100, false, 0.1, 2.5, 0) == 0);
+        }
+
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
         Check("a buff's time-left name is built the source's way",
             Buffs.TimeLeftName("stim") == "buff stim time left" &&

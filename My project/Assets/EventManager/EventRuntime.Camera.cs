@@ -166,6 +166,9 @@ public partial class EventRuntime
     /// </summary>
     private void TickFreeCamera(double delta)
     {
+        // A first-person player owns the view, so the pan rig never arms underneath it (62f).
+        if (cameraState != null && cameraState.IsFirstPerson)
+            return;
         EventVariables globals = sheetsControllerVariables;
         if (!freeCameraArmed)
         {
@@ -378,6 +381,13 @@ public partial class EventRuntime
     /// </summary>
     private void TickCamera(double delta)
     {
+        // A first-person player owns both the position and the rotation (its own camera child), so
+        // there is no framing to ease or to wobble: the rigs and the shake stay out (62f).
+        if (cameraState != null && cameraState.IsFirstPerson)
+        {
+            cameraState.ClearShake();
+            return;
+        }
         Camera cam = Camera.main;
         if (cam == null)
             return;

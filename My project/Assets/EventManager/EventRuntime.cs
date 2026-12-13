@@ -629,6 +629,9 @@ public partial class EventRuntime
         TickAim(delta);
         TickSelection(delta);
 
+        // The first-person look (62f) aims a player's own camera child before the rigs run, so a
+        // flagged sheet owns the view and the follow / snap / free rigs keep quiet.
+        TickFirstPersonCamera(delta);
         TickCamera(delta);
         // The free camera (60a) moves the scene camera after the follow and the shake, so the rig has
         // the last word while it is armed.
@@ -662,6 +665,15 @@ public partial class EventRuntime
         // After the sheets have moved this tick, so "sprinting while actually moving" is measured
         // from where the bodies ended up.
         TickStamina(delta);
+        // Augs (62f): the energy pool, the cooldowns and the cloak's look, on the same event clock,
+        // so a sheet needs no drain loop of its own.
+        TickAugs(delta);
+        // Stealth (62f): the shared sighting, the zone levels and the shadow-narrowed sight, before
+        // the pushes are drained so a sheet sees this tick's globals.
+        TickStealth();
+        // Security cameras (62f): the cone, the wall and the meter, on the same scaled clock, so a
+        // sheet's `when CameraDetection becomes 100` reads this tick's number.
+        TickSecurityCameras(delta);
         TickClimbs(delta);
         TickGrabs(delta);
         TickWander(delta);

@@ -162,13 +162,14 @@ that are still owed.
   (`set anim float|integer|bool|trigger` and `my anim "<name>" is <value>`) do
   run through `Animator.Set*`/`Get*`, but no shipped controller authors a
   parameter, so they warn once until one does.
-- **Not ported yet:** the FPS/stealth/hacking cluster (augs, stealth, security
-  cones, vents, mouse look) and scale pathfinding for 200+ units (flow fields,
+- **Not ported yet:** the rest of the FPS/stealth/hacking cluster (vents, the
+  debug sight overlay; the first-person look, the aug energy system, the stealth
+  sighting and the security camera's cone are ported) and scale pathfinding for 200+ units (flow fields,
   steering, separation). The minimap is a world-space panel, not a screen-space
   one, and `when <thing> is hovered` on UI waits with the Canvas gap above.
 - **Verification debt.** Almost every slice is compile-and-harness verified; the
   camera feel, the drawn selection boxes, the fog plates, the minimap panel and
-  the sound have not been watched in Play. The harness reports `ALL OK` (1015
+  the sound have not been watched in Play. The harness reports `ALL OK` (1172
   checks) and `SheetSweep` parses every sheet and dialogue clean.
 - **Path base and keys.** No `Application.persistentDataPath` and no
   `KeyCode.CapsLock`; the GameFiles folder is found by walking up from the

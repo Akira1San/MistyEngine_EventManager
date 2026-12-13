@@ -1,0 +1,52 @@
+# ---- StealthTest.events (62f: the stealth system, Flax Task_FPS Phase 3) ----
+# Put this on the player's EventSheet. Tick `Stealth Aware` on every guard's EventSheet and give
+# those guards `StealthGuard.events`. Tag each shadow-zone actor `shadow` (or whatever
+# StealthShadowTag says) and give it `my ShadowRadius`; a zone with none uses the global default.
+#
+# There are no stealth words: the runtime writes ordinary variables the sheet already reads —
+#   my InShadow                    1 while the player stands in a shadow zone
+#   my <guard> SightDistance       narrowed by the shadow and crouch factors, live
+#   LastKnownPlayerX/Y/Z, LastKnownPlayerAge    the shared sighting
+#   ZoneAlert, ZoneAlert_<Zone>    the hottest alert level per zone (0 normal .. 3 hostile)
+#   StealthPoint                   the beacon actor the guards `goto` (default LastKnown)
+# The sighting is only reported while a guard is alarmed or hostile, so a calm level never writes
+# one.
+#
+# Keys: C crouch, V stand, R reset the shared sighting (clear the memory by waiting, or reload).
+# No Play run yet: no shadow zone or guard has been watched in the editor.
+
+when scene starts
+  set StealthMemorySeconds to 30
+  set StealthShadowTag to "shadow"
+  set StealthShadowFactor to 0.35
+  set StealthCrouchFactor to 0.7
+  set StealthShadowRadius to 1.5
+  set StealthDefaultSight to 9
+  set StealthPoint to "LastKnown"
+  set my InShadow to 0
+  print "Stealth: C crouch, V stand; shadow zones tag `shadow`"
+
+when C is pressed
+  crouch
+
+when V is pressed
+  stand
+
+# ---- what the shadow did to the guards ------------------------------------------------
+# The two factors only narrow sight, so crouching in the light keeps 70% and crouching in shadow
+# keeps 0.35 x 0.7. These blocks only report it; a guard's own sheet does the deciding.
+
+when my InShadow becomes 1
+  print "Stealth: in shadow, guard sight narrowed"
+
+when my InShadow becomes 0
+  print "Stealth: in the light"
+
+when ZoneAlert becomes 2
+  print "Stealth: a zone is alarmed"
+
+when ZoneAlert becomes 3
+  print "Stealth: a zone is hostile"
+
+when ZoneAlert becomes 0
+  print "Stealth: every zone is calm again"

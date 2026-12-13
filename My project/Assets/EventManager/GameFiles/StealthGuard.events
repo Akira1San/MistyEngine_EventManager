@@ -1,0 +1,61 @@
+# ---- StealthGuard.events (62f: the stealth guard half, Flax Task_FPS Phase 3) ----
+# A small guard brain in four `my mode` values, using no new words. Tick `Stealth Aware` on this
+# actor's EventSheet, give it `my Zone`, and place a `LastKnown` actor (or name another one in the
+# `StealthPoint` global) so the runtime can move the beacon to the player's last known position.
+#
+#   normal      hold position
+#   suspicious  lost the player; look, then forget
+#   alarmed     an ally raised the zone or a sound; search the last known position
+#   hostile     the player is in sight; hold and strike
+#
+# `my SightDistance` is written by the runtime each tick from its own base, so the shadow and crouch
+# factors apply without one line here changing. `my BaseSightDistance` is what the runtime caches,
+# so a guard that authors neither it nor `my SightDistance` gets `StealthDefaultSight`.
+
+when me appears
+  set my Conscious to 1
+  set my BaseSightDistance to 9
+  set my SightDistance to my BaseSightDistance
+  set my Zone to "Atrium"
+  set my mode to "normal"
+  still
+
+# ---- sight: the one edge that starts a fight ------------------------------------------
+when me sees player by my SightDistance
+  my Conscious is 1
+  set my mode to "hostile"
+  send message "shout"
+
+when me stops seeing player by my SightDistance
+  my Conscious is 1
+  unless my mode is "hostile"
+  stop moving
+  my mode is "hostile"
+  set my mode to "suspicious"
+  wait 4 seconds
+  my mode is "suspicious"
+  set my mode to "normal"
+
+# ---- search the shared sighting -------------------------------------------------------
+# `goto LastKnown` is a scene actor, because `goto` has no coordinate form. The runtime moves it
+# to the player's last known position while any guard is alarmed or hostile, and a sheet raises
+# the shared zone level by writing `my Zone` (the player's sheet shows it as `ZoneAlert`).
+# A shout is how one guard tells the others; the receiving guard searches the last known spot.
+when message "shout" arrives
+  my Conscious is 1
+  unless my mode is "hostile"
+  set my mode to "alarmed"
+  goto LastKnown speed 2 facing forward
+
+when me arrives at LastKnown
+  my mode is "alarmed"
+  wait 3 seconds
+  my mode is "alarmed"
+  unless me sees player by my SightDistance
+  set my mode to "normal"
+
+# ---- a non-lethal takedown ------------------------------------------------------------
+when message "takedown" arrives
+  set my Conscious to 0
+  set my mode to "down"
+  hide me

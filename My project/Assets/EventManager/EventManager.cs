@@ -132,6 +132,9 @@ public class EventManager : MonoBehaviour
             Actor = sheet.gameObject,
             ActorName = sheet.gameObject.name,
             Source = string.IsNullOrEmpty(sheet.EventFile) ? sheet.gameObject.name : sheet.EventFile,
+            FirstPerson = sheet.FirstPerson,
+            StealthAware = sheet.StealthAware,
+            SecurityCamera = sheet.SecurityCamera,
         };
         ProgramFile program;
         if (programs.TryGetValue(inst.Source, out program))

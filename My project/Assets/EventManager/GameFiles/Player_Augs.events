@@ -1,0 +1,183 @@
+# ---- Player_Augs.events (62f: augmentations, energy and Praxis, Flax Task_FPS Phase 2) ----
+#
+# There are no augmentation words: an aug is a flat per-actor variable and the sheet spends,
+# switches and gates it with `set` / `add` / `when <var> changes`. The C# half
+# (`AugManager.cs`, ticked by `EventRuntime.Augs.cs`) only keeps the pool honest:
+#
+#   my Praxis                 spendable unlock currency
+#   my Aug_<Name>             aug level (0 or unset = locked)
+#   my Aug_<Name>_Active      on/off flag — this sheet writes it, nothing else
+#   my Aug_<Name>_Cooldown    seconds before it may start again
+#   my Aug_<Name>_Drain       optional energy per second while on (default 10)
+#   my Aug_<Name>_Speed       optional move-speed multiplier while on (C#-side)
+#   my Aug_<Name>_Hide        hide the body while on — this is the cloak's visual
+#   my AugEnergy / my AugEnergyMax / my AugEnergyRegen    the pool (100 / 100 / 4 per s)
+#
+# So this sheet needs no `when every 0.1 seconds` drain loop and no cooldown timer: the manager
+# drains each active aug once per tick, writes `false` into every active flag the moment the pool
+# hits 0, and ticks the cooldowns down. It also refuses a flag this sheet writes while the aug is
+# locked, still cooling down, or the pool is at the 10-energy activation floor — the same three
+# gates the blocks below spell out, so a missing gate is a refused aug, never a free one.
+#
+# Name trap: the knob suffixes match without case, so an aug called `Speed` (`Aug_Speed`) ends in
+# `_Speed` and is read as that knob, never as a level. The speed aug here is `Aug_Haste`.
+#
+# Port units: Flax counted centimetres, so its 240 cm/s walk is 2.4 m/s here and its 350 cm/s jump
+# is 3.5 m/s (the port's plain `jump` default). `my JumpPower` is left for a movement sheet that
+# writes `jump strength my JumpPower`; this sheet only raises it.
+#
+# Keys: 1 buy Cloak (5 Praxis), 2 buy Haste (4), 3 buy Jump (3), 4 upgrade Cloak (10),
+#       5 buy Legs (2), F toggle Cloak, G toggle Haste, H toggle Legs.
+
+when scene starts
+  set my Praxis to 12
+  set my AugEnergy to 100
+  set my AugEnergyMax to 100
+  set my AugEnergyRegen to 4
+  # Cloak: unlocked with Praxis, drains 12/s while on, hidden with `_Hide` (no `hide me` line —
+  # the runtime turns the actor's renderers off instead of deactivating it, so the body, the sheet
+  # and the camera child all keep running).
+  set my Aug_Cloak to 0
+  set my Aug_Cloak_Active to false
+  set my Aug_Cloak_Cooldown to 0
+  set my Aug_Cloak_Drain to 12
+  set my Aug_Cloak_Hide to 1
+  # Haste: raises `my Pace` while its flag is on.
+  set my Aug_Haste to 0
+  set my Aug_Haste_Active to false
+  set my Aug_Haste_Cooldown to 0
+  # Legs: the C#-side multiplier alone — no `my Pace` block touches it.
+  set my Aug_Legs to 0
+  set my Aug_Legs_Active to false
+  set my Aug_Legs_Cooldown to 0
+  set my Aug_Legs_Speed to 1.5
+  # Jump: passive — the level alone raises `my JumpPower`.
+  set my Aug_Jump to 0
+  set my SpeedBonus to 0
+  set my JumpPower to 3.5
+  set my BaseSpeed to 2.4
+  set my Pace to my BaseSpeed
+  print "Augs: 1-5 buy, F cloak, G speed, H legs"
+
+# A sheet that never set a walk speed gets the port's FPS walk, so this file works alone.
+when game starts
+  my BaseSpeed is lower than 1
+  set my BaseSpeed to 2.4
+
+when game starts
+  my Pace is 0
+  set my Pace to my BaseSpeed
+
+# --- Praxis ----------------------------------------------------------------------------------
+# The price is the sheet's business, not C#'s: `AugManager.TryUnlock` exists for a sheet that
+# wants the same spend in one word, and these blocks show the pure-events version.
+
+when 1 is pressed
+  my Praxis is higher than 4
+  my Aug_Cloak is 0
+  add -5 to my Praxis
+  set my Aug_Cloak to 1
+  print "Augs: Cloak unlocked"
+
+when 2 is pressed
+  my Praxis is higher than 3
+  my Aug_Haste is 0
+  add -4 to my Praxis
+  set my Aug_Haste to 1
+  print "Augs: Haste unlocked"
+
+when 3 is pressed
+  my Praxis is higher than 2
+  my Aug_Jump is 0
+  add -3 to my Praxis
+  set my Aug_Jump to 1
+  print "Augs: Jump unlocked"
+
+when 4 is pressed
+  my Praxis is higher than 9
+  my Aug_Cloak is 1
+  add -10 to my Praxis
+  set my Aug_Cloak to 2
+  print "Augs: Cloak upgraded"
+
+when 5 is pressed
+  my Praxis is higher than 1
+  my Aug_Legs is 0
+  add -2 to my Praxis
+  set my Aug_Legs to 1
+  print "Augs: Legs unlocked"
+
+# --- Cloak -----------------------------------------------------------------------------------
+# Three gates: bought, off cooldown, and enough pool to start. Switching it off by hand costs a
+# few seconds before it can come back; running out of energy does too, but the manager writes the
+# flag off itself, so there is no `when my AugEnergy becomes 0` block to forget.
+
+when F is pressed
+  my Aug_Cloak is higher than 0
+  my Aug_Cloak_Cooldown is 0
+  my AugEnergy is higher than 10
+  unless my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to true
+  print "Augs: cloaked"
+
+when F is pressed
+  my Aug_Cloak_Active is true
+  set my Aug_Cloak_Active to false
+  set my Aug_Cloak_Cooldown to 4
+  print "Augs: cloak off"
+
+# --- Haste -----------------------------------------------------------------------------------
+# `my SpeedBonus` is the level while the aug is on and 0 while it is off, so one `changes` block
+# does the arithmetic for both. No parentheses in `set`, and three operators at most: the flat
+# form of `BaseSpeed * (1 + 0.5 * level)` is `BaseSpeed + BaseSpeed * 0.5 * level`.
+
+when my Aug_Haste_Active becomes true
+  set my SpeedBonus to my Aug_Haste
+
+when my Aug_Haste_Active becomes false
+  set my SpeedBonus to 0
+
+when my Aug_Haste changes
+  my Aug_Haste_Active is true
+  set my SpeedBonus to my Aug_Haste
+
+when my SpeedBonus changes
+  set my Pace to my BaseSpeed + my BaseSpeed * 0.5 * my SpeedBonus
+
+when G is pressed
+  my Aug_Haste is higher than 0
+  my Aug_Haste_Cooldown is 0
+  my AugEnergy is higher than 10
+  unless my Aug_Haste_Active is true
+  set my Aug_Haste_Active to true
+  print "Augs: haste on"
+
+when G is pressed
+  my Aug_Haste_Active is true
+  set my Aug_Haste_Active to false
+  set my Aug_Haste_Cooldown to 2
+  print "Augs: haste off"
+
+# --- Legs ------------------------------------------------------------------------------------
+# `my Aug_Legs_Speed` is the runtime's own multiplier: every `move` this actor writes runs faster
+# while the aug is on, with no `my Pace` arithmetic at all.
+
+when H is pressed
+  my Aug_Legs is higher than 0
+  my Aug_Legs_Cooldown is 0
+  my AugEnergy is higher than 10
+  unless my Aug_Legs_Active is true
+  set my Aug_Legs_Active to true
+  print "Augs: legs on"
+
+when H is pressed
+  my Aug_Legs_Active is true
+  set my Aug_Legs_Active to false
+  set my Aug_Legs_Cooldown to 3
+  print "Augs: legs off"
+
+# --- Jump ------------------------------------------------------------------------------------
+# Passive: no flag, no drain — a bought level is a stronger take-off. 3.5 m/s is the plain `jump`.
+
+when my Aug_Jump changes
+  set my JumpPower to 3.5 + my Aug_Jump * 1

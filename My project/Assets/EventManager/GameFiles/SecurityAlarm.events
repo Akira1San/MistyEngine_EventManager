@@ -1,0 +1,41 @@
+# ---- SecurityAlarm.events (62f: the security cone's sheet half, Flax Task_FPS Phase 5) ----
+# Put this on the player's EventSheet. Tick `Security Camera` on every lens actor and give those
+# actors `SecurityConeTest.events`. This file owns what the meter means; the camera only measures.
+#
+# `when CameraDetection becomes 100` is an edge, so a camera that keeps looking raises the alarm
+# once per fill and not once per tick. `AlarmRaised is 0` keeps a second camera from raising the
+# same alarm twice, and `CamerasLive is 1` makes a cut feed silent as well as dark.
+#
+# Keys: K cuts the camera feed, L brings it back, R clears the meter for a fresh test.
+# No Play run yet: no lens has been watched in the editor.
+
+when scene starts
+  set AlarmRaised to 0
+  set CamerasLive to 1
+  set CameraDetection to 0
+  print "Security: K cuts the feed, L restores it, R clears the meter"
+
+when CameraDetection becomes 100
+  CamerasLive is 1
+  AlarmRaised is 0
+  set AlarmRaised to 1
+  print "A camera holds you — the alarm is up."
+
+when CameraDetection becomes 0
+  print "Security: the meter is empty again."
+
+when K is pressed
+  CamerasLive is 1
+  set CamerasLive to 0
+  set CameraDetection to 0
+  print "Camera feed cut."
+
+when L is pressed
+  CamerasLive is 0
+  set CamerasLive to 1
+  print "Camera feed live."
+
+when R is pressed
+  set AlarmRaised to 0
+  set CameraDetection to 0
+  print "Security: meter and alarm cleared."

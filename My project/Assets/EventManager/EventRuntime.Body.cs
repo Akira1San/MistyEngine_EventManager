@@ -153,9 +153,9 @@ public partial class EventRuntime
     }
 
     /// <summary>Everything that scales a `move` speed: the stance (a crouch halves it) times the
-    /// pace (a sprint multiplies it), so a crouched sprint is 0.5 × 2 and neither word can cheat
-    /// the other (Flax <c>PaceSpeedFactor</c>).</summary>
-    private static float PaceSpeedFactor(EventContext context, GameObject subject)
+    /// pace (a sprint multiplies it) times any active aug's own multiplier (Flax
+    /// <c>PaceSpeedFactor</c>), so a crouched sprint is 0.5 × 2 and no word can cheat another.</summary>
+    private float PaceSpeedFactor(EventContext context, GameObject subject)
     {
         if (context.Sheet == null || subject == null || subject != context.Me)
             return 1f;
@@ -164,6 +164,7 @@ public partial class EventRuntime
             factor *= (float)CrouchSpeedFactor;
         if (context.Sheet.Sprinting)
             factor *= (float)SprintSpeedFactor(context);
+        factor *= (float)AugSpeedFactor(subject);
         return factor;
     }
 

@@ -1,0 +1,53 @@
+# ---- SecurityConeTest.events (62f: the security cone, Flax Task_FPS Phase 5 Part C) ----
+# Put this on the camera actor's EventSheet and tick `Security Camera`. Point the actor's own
+# forward where the lens looks — the cone is measured around it, exactly like the source's local +Z.
+#
+# There is no `cone` word, because `sees` has no angle. The runtime writes one ordinary global and
+# the sheet decides what it means:
+#   CameraDetection   0..100, the meter (the global name unless `my CameraMeter` names another)
+#   CamerasLive       1 cameras see / 0 the feed is cut; unset counts as live
+#   AlarmRaised       0 quiet / 1 the alarm is up (this sheet writes it; the alarm sheet owns it)
+#
+# The numbers below are the actor's own. They are all optional: a lens that writes none uses the
+# defaults in brackets, which are the source's values in metres.
+#   my CameraFOV            70 degrees across the lens face
+#   my CameraRange           9 m deep
+#   my CameraFillSeconds     2.5 s in the beam to fill the meter
+#   my CameraDrainSeconds    4 s out of it to empty it
+#   my CameraTargetHeight    0.9 m up the body, about a standing player's chest
+#   my CameraWalls           1 a wall blocks the sight (default) / 0 sees through geometry
+#   my CameraMeter           another meter name, so two cameras keep two numbers
+# A body inside the cone fills the meter; a body outside it, or behind a wall, drains it. Nothing
+# here reads the player's sheet, picks a key or names another actor.
+# No Play run yet: no lens has been watched in the editor.
+
+when scene starts
+  set my CameraFOV to 70
+  set my CameraRange to 9
+  set my CameraFillSeconds to 2.5
+  set my CameraDrainSeconds to 4
+  set my CameraTargetHeight to 0.9
+  set my CameraWalls to 1
+  set my CameraMeter to ""
+  print "Security cone: 70 degrees, 9 m; a body in the beam fills the meter"
+
+# ---- the lens sweep -------------------------------------------------------------------------
+# A slow pan makes the cone visible: the meter fills while the player stands in it and drains as the
+# lens swings away. Cut it when you want a still, aimed camera.
+when Q is pressed
+  turn left by 15
+
+when E is pressed
+  turn right by 15
+
+# ---- a second meter -------------------------------------------------------------------------
+# A camera in the vault can keep its own number while the corridor camera keeps `CameraDetection`,
+# so one alarm cannot hide the other. Both are ordinary globals; the alarm sheet reads them.
+when 1 is pressed
+  set my CameraMeter to "VaultDetection"
+  set VaultDetection to 0
+  print "Security cone: this lens now writes VaultDetection"
+
+when 2 is pressed
+  set my CameraMeter to ""
+  print "Security cone: this lens is back on CameraDetection"
