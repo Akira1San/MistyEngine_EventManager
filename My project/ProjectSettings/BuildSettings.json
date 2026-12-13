@@ -3,6 +3,10 @@
     {
       "path": "Assets/Scenes/Main.scene",
       "enabled": true
+    },
+    {
+      "path": "Assets/Scenes/AnimParamTest.scene",
+      "enabled": true
     }
   ],
   "product_name": "My project",

@@ -70,6 +70,15 @@ public static class Program
         int types = 0;
         int dialogues = 0;
         int dialogueFindings = 0;
+        int animParams = 0;
+        int animParamUses = 0;
+        int animControllers = 0;
+
+        // 58c: the animator parameter names the project's controllers declare. The check is
+        // project-wide — nothing links a sheet to its actor's controller (the C# Animator has no
+        // parameter list and no controller path) — so it catches a typo or a name nothing
+        // declares, not a name that belongs to another actor's controller.
+        HashSet<string> declaredAnimParams = LoadAnimControllers(gameFiles, out animControllers);
 
         // `enemy type` is validated against the table, so the table has to exist before the first
         // sheet is walked — and the file that fills it is one of the sheets being walked.
@@ -101,6 +110,21 @@ public static class Program
                     Why = string.IsNullOrEmpty(unset.Closest)
                         ? "gated on but never set"
                         : "gated on but never set (did you mean \"" + unset.Closest + "\"?)",
+                });
+            }
+            animParamUses += AnimParamCheck.Uses(program).Count;
+            foreach (AnimParamCheck.Finding unknownParam in AnimParamCheck.Missing(program, declaredAnimParams))
+            {
+                animParams++;
+                findings.Add(new Finding
+                {
+                    File = name,
+                    Line = unknownParam.Line,
+                    Kind = "anim parameter",
+                    Text = unknownParam.Name,
+                    Why = string.IsNullOrEmpty(unknownParam.Closest)
+                        ? "in no controller under Assets/anim"
+                        : "in no controller under Assets/anim (did you mean \"" + unknownParam.Closest + "\"?)",
                 });
             }
             foreach (EventNode ev in program.Events)
@@ -165,6 +189,12 @@ public static class Program
             }
         }
 
+        // Nothing can be checked when no controller declares a parameter; say so once rather than
+        // skip silently (58c).
+        if (animParamUses > 0 && declaredAnimParams.Count == 0)
+            Console.WriteLine("  note: " + animControllers + " controller(s) under Assets/anim declare no animator parameter, " +
+                              "so the " + animParamUses + " parameter name(s) the sheets use were not checked (58c)");
+
         foreach (Finding finding in findings)
         {
             string where = finding.Line > 0 ? finding.File + ":" + finding.Line : finding.File;
@@ -176,9 +206,33 @@ public static class Program
 
         Console.WriteLine(sheets + " sheets, " + actions + " action lines, " + conditions + " conditions, " +
                           states + " unset states, " + types + " unknown enemy types, " +
+                          animParams + " unknown anim params, " +
                           dialogues + " dialogues, " + dialogueFindings + " dialogue findings, " +
-                          (findings.Count - states - types - dialogueFindings) + " unreadable");
+                          (findings.Count - states - types - animParams - dialogueFindings) + " unreadable");
         return findings.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Every parameter name declared by a `.controller` under `<project>/Assets/anim`. The folder
+    /// scan and the parameter scan are `AnimParamCheck.LoadControllers`, the same call the runtime
+    /// makes, so the two checks cannot drift.
+    /// </summary>
+    private static HashSet<string> LoadAnimControllers(string gameFiles, out int count)
+    {
+        string root;
+        try
+        {
+            root = Path.GetFullPath(Path.Combine(gameFiles, "..", "..", ".."));
+        }
+        catch
+        {
+            count = 0;
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+        AnimParamCheck.Controllers controllers = AnimParamCheck.LoadControllers(
+            Path.Combine(root, "Assets", "anim"));
+        count = controllers.Count;
+        return controllers.Parameters;
     }
 
     private static void Walk(string file, List<BodyLineNode> body, List<Finding> findings,

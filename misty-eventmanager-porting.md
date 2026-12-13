@@ -113,7 +113,7 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   `EventFile` field, and hot-reloads a changed file (keep variables, reset
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
-- **Two checks, not one.** `Tools/EventHarness` (1032 checks) drives the parser
+- **Two checks, not one.** `Tools/EventHarness` (1041 checks) drives the parser
   and every engine-free class and prints `ALL OK`; `Tools/SheetSweep` parses every
   shipped sheet and dialogue (107 sheets, 750 action lines, 152 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
@@ -155,12 +155,14 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
 
 - **§62d — UI extras:** logical `focus`/`unfocus` and `navigate` (the keyboard
   focus itself is engine-blocked).
-- **§62e — animator parameters:** the verbs and the read are in (`58a`/`58b`).
-  What is left is content: no `.controller` authors a parameter, so
-  `GameFiles/AnimParamTest.events` has never driven a blend tree, and the
-  optional name-discovery pass (`58c`) is not written. `stop anim`,
-  `set anim speed`, root motion and engine-state animation timing wait for
-  upstream PR #25 (open) to merge into the engine build.
+- **§62e — animator parameters:** the verbs, the read and the name check are
+  in (`58a`/`58b`/`58c`), and `Assets/anim/AnimParamTest.controller` now
+  declares `Speed`/`Grounded`/`AnimLayer`/`Attack` with a blend tree, so the
+  check runs against real declarations. The check stays project-wide: a name
+  passes when any controller under `Assets/anim` declares it, because the C#
+  `Animator` cannot name the controller an actor uses. `stop anim`, `set anim
+  speed`, root motion and engine-state animation timing wait for upstream PR
+  #25 (open) to merge into the engine build.
 - **§62f — whole subsystems:** the FPS/stealth/hacking cluster (`AugManager`,
   `StealthSystem`, `MouseLook`, `VentCrawl`, …), scale pathfinding (`Separation`,
   `Steering`, 200+ units), and the UI hit-test/tooltip rules (ported and tested,

@@ -1,0 +1,201 @@
+{
+  "parameters": [
+    {
+      "name": "Speed",
+      "type": "Float",
+      "default": 0.0
+    },
+    {
+      "name": "Grounded",
+      "type": "Bool",
+      "default": 1.0
+    },
+    {
+      "name": "AnimLayer",
+      "type": "Int",
+      "default": 0.0
+    },
+    {
+      "name": "Attack",
+      "type": "Trigger",
+      "default": 0.0
+    }
+  ],
+  "states": [
+    {
+      "name": "Locomotion",
+      "motion": null,
+      "blend_tree": {
+        "parameter": "Speed",
+        "children": [
+          {
+            "motion": "Assets/chars/dragon/BGE Dragon 2.07_idle Pose.anim",
+            "threshold": 0.0
+          },
+          {
+            "motion": "Assets/chars/dragon/BGE Dragon 2.07_walk.anim",
+            "threshold": 1.0
+          }
+        ]
+      },
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Attack",
+      "motion": "Assets/chars/dragon/BGE Dragon 2.07_dragon_fire.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        250.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Fly",
+      "motion": "Assets/chars/dragon/BGE Dragon 2.07_fly bone.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        500.0,
+        0.0
+      ]
+    }
+  ],
+  "default_state": "Locomotion",
+  "transitions": [
+    {
+      "from": {
+        "State": "Locomotion"
+      },
+      "to": {
+        "State": "Attack"
+      },
+      "has_exit_time": false,
+      "exit_time": 0.75,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Attack",
+          "mode": "If",
+          "threshold": 0.0
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Attack"
+      },
+      "to": {
+        "State": "Locomotion"
+      },
+      "has_exit_time": true,
+      "exit_time": 0.9,
+      "fixed_duration": true,
+      "duration": 0.15,
+      "offset": 0.0,
+      "conditions": [],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Locomotion"
+      },
+      "to": {
+        "State": "Fly"
+      },
+      "has_exit_time": false,
+      "exit_time": 0.75,
+      "fixed_duration": true,
+      "duration": 0.15,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Grounded",
+          "mode": "Less",
+          "threshold": 0.5
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Fly"
+      },
+      "to": {
+        "State": "Locomotion"
+      },
+      "has_exit_time": false,
+      "exit_time": 0.75,
+      "fixed_duration": true,
+      "duration": 0.15,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Grounded",
+          "mode": "Greater",
+          "threshold": 0.5
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    }
+  ],
+  "nodes": {
+    "entry": [
+      -186.0,
+      -32.666656
+    ],
+    "any_state": [
+      14.853867,
+      -147.97731
+    ],
+    "exit": [
+      350.0,
+      0.0
+    ],
+    "up": [
+      350.0,
+      -80.0
+    ]
+  },
+  "asset_guids": {
+    "Assets/chars/dragon/BGE Dragon 2.07_idle Pose.anim": "f8ccb92261f9f86080aa373618dce26a",
+    "Assets/chars/dragon/BGE Dragon 2.07_walk.anim": "b81674fde721dd584b1c02cae3189b43",
+    "Assets/chars/dragon/BGE Dragon 2.07_dragon_fire.anim": "2800a5d7b13c1df3ff46fad30c87433b",
+    "Assets/chars/dragon/BGE Dragon 2.07_fly bone.anim": "bf9bc4175acbefea6d60297b532d15cb"
+  }
+}

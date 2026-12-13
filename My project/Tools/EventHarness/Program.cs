@@ -4630,6 +4630,70 @@ public static class Program
                 AnimParams.Same(ValueBox.OfBoolean(false), ValueBox.OfText("off")));
             Check("a parameter that answered nothing never matches",
                 !AnimParams.Same(new ValueBox(), ValueBox.OfNumber(0)));
+
+            // 58c — the parameter names a sheet uses against what the controllers declare.
+            ProgramFile paramSheet = Parse(
+                "when scene starts\n" +
+                "  set anim float \"Speed\" to 1\n" +
+                "  set anim bool \"Grounded\" to on\n" +
+                "  if my anim \"Grounded\" is on\n" +
+                "    set anim trigger \"Attack\"\n" +
+                "  set my n to 1\n");
+            List<AnimParamCheck.Use> paramUses = AnimParamCheck.Uses(paramSheet);
+            Check("the check collects every parameter a sheet writes and reads, nested blocks included",
+                paramUses.Count == 3 &&
+                paramUses.Exists(u => u.Name == "Speed") &&
+                paramUses.Exists(u => u.Name == "Grounded") &&
+                paramUses.Exists(u => u.Name == "Attack"));
+            Check("a name used twice is one use, at its first line",
+                paramUses.Find(u => u.Name == "Grounded").Line == 3);
+
+            var controllers = new List<string>
+            {
+                "{ \"parameters\": [ { \"name\": \"Speed\", \"type\": \"float\" }, { \"name\": \"Grounded\" } ], \"states\": [] }",
+                "{ \"parameters\": [ \"Attack\" ], \"states\": [] }",
+                "{ \"parameters\": [], \"states\": [] }",
+            };
+            HashSet<string> declared = AnimParamCheck.Declared(controllers);
+            Check("the declared names come from every controller, both entry shapes",
+                declared.SetEquals(new[] { "Speed", "Grounded", "Attack" }));
+            Check("a controller with no parameters adds nothing",
+                AnimParamCheck.Declared(new[] { "{ \"parameters\": [], \"states\": [] }" }).Count == 0);
+
+            Check("a sheet whose names are all declared has no finding",
+                AnimParamCheck.Missing(paramSheet, declared).Count == 0);
+            ProgramFile typoSheet = Parse("when scene starts\n" +
+                "  set anim float \"Speedy\" to 1\n" +
+                "  set anim float \"Speed\" to 1\n");
+            List<AnimParamCheck.Finding> typoFindings = AnimParamCheck.Missing(typoSheet, declared);
+            Check("an undeclared name is a finding, with the near miss named",
+                typoFindings.Count == 1 && typoFindings[0].Name == "Speedy" &&
+                typoFindings[0].Closest == "Speed" && typoFindings[0].Line == 2);
+            Check("nothing is reported when no controller declares anything",
+                AnimParamCheck.Missing(typoSheet, new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Count == 0);
+
+            // One folder scan for both the runtime and the sweep, checked on a real folder.
+            string animFolder = Path.Combine(Path.GetTempPath(), "event-manager-anim-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(animFolder);
+                File.WriteAllText(Path.Combine(animFolder, "one.controller"),
+                    "{ \"parameters\": [ { \"name\": \"Speed\" } ], \"states\": [] }");
+                File.WriteAllText(Path.Combine(animFolder, "two.controller"),
+                    "{ \"parameters\": [], \"states\": [] }");
+                File.WriteAllText(Path.Combine(animFolder, "notes.txt"), "{ \"parameters\": [ { \"name\": \"Ignored\" } ] }");
+                AnimParamCheck.Controllers loaded = AnimParamCheck.LoadControllers(animFolder);
+                Check("the folder scan reads every .controller and nothing else",
+                    loaded.Count == 2 && loaded.Parameters.Count == 1 && loaded.Parameters.Contains("Speed"));
+                AnimParamCheck.Controllers missing = AnimParamCheck.LoadControllers(Path.Combine(animFolder, "nope"));
+                Check("a missing folder is an empty answer, not a failure",
+                    missing.Count == 0 && missing.Parameters.Count == 0);
+            }
+            finally
+            {
+                if (Directory.Exists(animFolder))
+                    Directory.Delete(animFolder, true);
+            }
         }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");

@@ -152,6 +152,10 @@ public class EventManager : MonoBehaviour
     {
         programs.Clear();
         stamps.Clear();
+        // A fresh load re-reads the controllers, so a parameter authored since the last Play is
+        // seen and its warnings are reported again (58c).
+        declaredAnimParams = null;
+        warnedAnimParams.Clear();
         if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
         {
             Debug.LogWarning("EventManager: GameFiles folder not found: " + folder);
@@ -225,6 +229,7 @@ public class EventManager : MonoBehaviour
             programs[name] = program;
             stamps[name] = File.GetLastWriteTime(path);
             WarnUnsetStates(name, program);
+            WarnUnknownAnimParams(name, program);
             return program;
         }
         catch (Exception e)
@@ -266,6 +271,7 @@ public class EventManager : MonoBehaviour
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[key] = program;
                 WarnUnsetStates(key, program);
+                WarnUnknownAnimParams(key, program);
                 if (string.Equals(key, "WeaponData", StringComparison.OrdinalIgnoreCase))
                     WeaponData.LoadData(program);
                 else if (string.Equals(key, SpellData.FileName, StringComparison.OrdinalIgnoreCase))
@@ -308,6 +314,67 @@ public class EventManager : MonoBehaviour
     /// (Task 57b). One warning per unknown state, at load and again when a hot reload replaces
     /// the program.
     /// </summary>
+    // 58c: the parameter names every controller under Assets/anim declares, read once per load.
+    // The C# Animator cannot enumerate parameters and cannot name its controller asset, so this
+    // check is project-wide: a name passes when some controller declares it, not necessarily the
+    // acting actor's own (see `Parser/AnimParamCheck.cs`).
+    private static HashSet<string> declaredAnimParams;
+    private static int animControllerCount;
+    private static readonly HashSet<string> warnedAnimParams = new HashSet<string>();
+
+    private static void LoadAnimControllers()
+    {
+        if (declaredAnimParams != null)
+            return;
+        declaredAnimParams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        animControllerCount = 0;
+        string root = SaveGames.ProjectFolder;
+        if (string.IsNullOrEmpty(root))
+            return;
+        // The folder scan and the parameter scan live in one place beside the check, so the
+        // runtime and SheetSweep cannot disagree about what a controller declares.
+        AnimParamCheck.Controllers controllers = AnimParamCheck.LoadControllers(
+            Path.Combine(root, "Assets", "anim"));
+        animControllerCount = controllers.Count;
+        declaredAnimParams = controllers.Parameters;
+    }
+
+    /// <summary>
+    /// 58c — warn when a sheet writes or reads an animator parameter name no controller declares.
+    /// The check is project-wide, because nothing at run time links a sheet to its actor's
+    /// controller. When no controller declares any parameter at all (a project that has not
+    /// authored one yet), one line says so instead of one warning per name: nothing could be
+    /// checked, and that is worth knowing once.
+    /// </summary>
+    private static void WarnUnknownAnimParams(string name, ProgramFile program)
+    {
+        List<AnimParamCheck.Use> uses = AnimParamCheck.Uses(program);
+        if (uses.Count == 0)
+            return;
+        LoadAnimControllers();
+        if (declaredAnimParams.Count == 0)
+        {
+            if (warnedAnimParams.Add("no-controllers"))
+                Debug.LogWarning("EventManager: 58c — no .controller under Assets/anim declares an animator parameter (" +
+                                 animControllerCount + " controller(s) read), so the " + uses.Count +
+                                 " parameter name(s) this sheet uses cannot be checked");
+            return;
+        }
+        List<AnimParamCheck.Finding> findings = AnimParamCheck.Missing(program, declaredAnimParams);
+        for (int i = 0; i < findings.Count; i++)
+        {
+            AnimParamCheck.Finding finding = findings[i];
+            if (!warnedAnimParams.Add(name + ":" + finding.Name))
+                continue;
+            string hint = string.IsNullOrEmpty(finding.Closest)
+                ? ""
+                : " (did you mean \"" + finding.Closest + "\"?)";
+            Debug.LogWarning("EventManager: " + name + ":" + finding.Line + " the animator parameter \"" +
+                             finding.Name + "\" is in no controller under Assets/anim" + hint +
+                             " — the line will warn once at play and do nothing");
+        }
+    }
+
     private static void WarnUnsetStates(string name, ProgramFile program)
     {
         List<StateCheck.Finding> findings = StateCheck.Unset(program);
