@@ -157,9 +157,11 @@ that are still owed.
   click (`hold inventory slot` + `move held item`) stands in for drag-and-drop.
 - **No animation events.** `when anim … ends`/`reaches`/`hits` are timed from the
   `length` and the marker percentage the sheet writes, not from the controller.
-  `stop anim`, `set anim speed` and root motion have no engine member yet, and the
-  animator parameter verbs are not built (the `Animator.Set*` API is in the build,
-  upstream Misty PR #25 adds the rest).
+  `stop anim`, `set anim speed` and root motion have no engine member yet
+  (upstream Misty PR #25 adds the rest). The animator parameter verbs
+  (`set anim float|integer|bool|trigger` and `my anim "<name>" is <value>`) do
+  run through `Animator.Set*`/`Get*`, but no shipped controller authors a
+  parameter, so they warn once until one does.
 - **Not ported yet:** the FPS/stealth/hacking cluster (augs, stealth, security
   cones, vents, mouse look) and scale pathfinding for 200+ units (flow fields,
   steering, separation). The minimap is a world-space panel, not a screen-space

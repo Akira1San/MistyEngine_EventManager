@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game;
 using Misty;
 
 /// <summary>
@@ -179,6 +180,131 @@ public partial class EventRuntime
                 return sheet.AnimPlays[i];
         }
         return null;
+    }
+
+    /// <summary>
+    /// `&lt;actor&gt; anim "&lt;name&gt;" is &lt;value&gt;` (58b) — reads one controller parameter by name.
+    /// The line names no kind, so the wanted value picks the first read (`on`/`off` tries
+    /// <c>GetBool</c> first, otherwise <c>GetFloat</c>) and the other kinds are tried after it.
+    /// Misty's <c>Param</c> throws <c>Missing("Animator")</c> whenever the native call fails, which
+    /// an unknown parameter name is expected to do, so every read is caught: a name that answers
+    /// no kind warns once and reads as not matching instead of crashing the sheet.
+    /// </summary>
+    internal static bool AnimParamOf(EventContext context, string subject, string name, bool preferBool,
+        out ValueBox value)
+    {
+        value = null;
+        if (context == null)
+            return false;
+        GameObject target = context.Me;
+        string subjectName = subject ?? "me";
+        if (subjectName != "me" && subjectName != "my" && subjectName.Length > 0)
+            target = ResolveActor(context, subjectName);
+        if (target == null)
+            return false;
+        Animator animator = target.GetComponent<Animator>();
+        if (animator == null)
+        {
+            if (context.Runtime != null && context.Runtime.warnedActions.Add("anim-param-noanimator:" + target.name))
+                Debug.Log("EventRuntime: anim \"" + name + "\" needs an Animator on \"" + target.name + "\"");
+            return false;
+        }
+
+        if (preferBool && TryAnimRead(animator, AnimParamKind.Bool, name, out value))
+            return true;
+        if (TryAnimRead(animator, AnimParamKind.Float, name, out value))
+            return true;
+        if (TryAnimRead(animator, AnimParamKind.Bool, name, out value))
+            return true;
+        if (TryAnimRead(animator, AnimParamKind.Integer, name, out value))
+            return true;
+
+        string key = "anim-param:" + target.name + ":" + name;
+        if (context.Runtime != null && context.Runtime.warnedActions.Add(key))
+            Debug.Log("EventRuntime: no animator parameter \"" + name + "\" on \"" + target.name +
+                      "\" — the controller has no such float, integer or bool parameter");
+        return false;
+    }
+
+    private static bool TryAnimRead(Animator animator, AnimParamKind kind, string name, out ValueBox value)
+    {
+        value = null;
+        try
+        {
+            switch (kind)
+            {
+                case AnimParamKind.Float:
+                    value = ValueBox.OfNumber(animator.GetFloat(name));
+                    return true;
+                case AnimParamKind.Integer:
+                    value = ValueBox.OfNumber(animator.GetInteger(name));
+                    return true;
+                case AnimParamKind.Bool:
+                    value = ValueBox.OfBoolean(animator.GetBool(name));
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        catch (Exception)
+        {
+            // The native call answered 0, which `Param` reports as a missing Animator. The next
+            // kind is tried, and the caller warns once when none of them answers.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// `set anim float|bool|integer "&lt;name&gt;" to &lt;value&gt;` / `set anim trigger "&lt;name&gt;"`
+    /// (58a) — writes one controller parameter on the acting sheet's own actor. Same catch rule as
+    /// the read: an unknown name throws inside <c>Param</c>, so it warns once instead of stopping
+    /// the event.
+    /// </summary>
+    internal void WriteAnimParam(EventContext context, ActionSpec spec)
+    {
+        GameObject target = context.Me;
+        if (target == null)
+        {
+            if (warnedActions.Add("anim-param-nome"))
+                Debug.Log("EventRuntime: set anim needs an actor's sheet — the global Game sheet has no body to drive");
+            return;
+        }
+        Animator animator = target.GetComponent<Animator>();
+        if (animator == null)
+        {
+            if (warnedActions.Add("anim-param-nowrite:" + target.name))
+                Debug.Log("EventRuntime: set anim needs an Animator on \"" + target.name + "\"");
+            return;
+        }
+        double amount = spec.AmountNode != null
+            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            : spec.HasNumber ? spec.Number : 0;
+        try
+        {
+            switch (spec.ParamKind)
+            {
+                case AnimParamKind.Float:
+                    animator.SetFloat(spec.Thing, (float)amount);
+                    break;
+                case AnimParamKind.Integer:
+                    animator.SetInteger(spec.Thing, (int)Math.Round(amount));
+                    break;
+                case AnimParamKind.Bool:
+                    animator.SetBool(spec.Thing, spec.HasBool ? spec.BoolValue : amount != 0);
+                    break;
+                case AnimParamKind.Trigger:
+                    animator.SetTrigger(spec.Thing);
+                    break;
+                default:
+                    return;
+            }
+        }
+        catch (Exception)
+        {
+            if (warnedActions.Add("anim-param-write:" + target.name + ":" + spec.Thing))
+                Debug.Log("EventRuntime: no " + AnimParams.NameOf(spec.ParamKind) + " animator parameter \"" +
+                          spec.Thing + "\" on \"" + target.name + "\"");
+        }
     }
 
     private void TickPlatforms(double delta)

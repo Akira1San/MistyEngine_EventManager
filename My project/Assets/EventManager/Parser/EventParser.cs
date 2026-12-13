@@ -1759,6 +1759,15 @@ namespace Game
             }
             // `set visibility to <radius>` — RTS fog of war (Task 18 Part F), also parsed by
             // ActionWords rather than as a variable called "visibility".
+            // `set anim float|bool|integer|trigger "<name>" …` (58a) is an action word too: the
+            // runtime parses its own shapes, so `anim` must not be read as a variable name.
+            if (words.Count >= 4 && words[1].Type == TokenType.Word && words[1].Text == "anim" &&
+                words[2].Type == TokenType.Word && AnimParams.KindOfWord(words[2].Text) != AnimParamKind.Unknown)
+            {
+                var raw = new RawActionNode { Line = line.Line };
+                raw.Words.AddRange(words);
+                return raw;
+            }
             if (words.Count >= 4 && words[1].Type == TokenType.Word && words[1].Text == "visibility" &&
                 words[2].Type == TokenType.Word && words[2].Text == "to")
             {

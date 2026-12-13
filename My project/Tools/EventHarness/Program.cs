@@ -4562,6 +4562,76 @@ public static class Program
             Check("`repeat for Enemy` without `each` fails at load", eachRefused);
         }
 
+        // ---- 62e / 58: animator parameters ----
+        {
+            Check("parameter kind words",
+                AnimParams.KindOfWord("float") == AnimParamKind.Float &&
+                AnimParams.KindOfWord("integer") == AnimParamKind.Integer &&
+                AnimParams.KindOfWord("int") == AnimParamKind.Integer &&
+                AnimParams.KindOfWord("bool") == AnimParamKind.Bool &&
+                AnimParams.KindOfWord("trigger") == AnimParamKind.Trigger &&
+                AnimParams.KindOfWord("speed") == AnimParamKind.Unknown);
+
+            ActionSpec floatSet = Actions.Parse(Raw("set anim float \"Speed\" to 1.5"));
+            Check("`set anim float` parses the name and the number",
+                floatSet.Verb == ActionVerb.SetAnimParam && floatSet.ParamKind == AnimParamKind.Float &&
+                floatSet.Thing == "Speed" && floatSet.HasNumber && floatSet.Number == 1.5);
+            ActionSpec intSet = Actions.Parse(Raw("set anim integer \"Weapon\" to 2"));
+            Check("`set anim integer` parses",
+                intSet.Verb == ActionVerb.SetAnimParam && intSet.ParamKind == AnimParamKind.Integer &&
+                intSet.Thing == "Weapon" && intSet.Number == 2);
+            ActionSpec boolOn = Actions.Parse(Raw("set anim bool \"Grounded\" to on"));
+            Check("`set anim bool … to on` parses as true",
+                boolOn.Verb == ActionVerb.SetAnimParam && boolOn.ParamKind == AnimParamKind.Bool &&
+                boolOn.Thing == "Grounded" && boolOn.HasBool && boolOn.BoolValue);
+            ActionSpec boolOff = Actions.Parse(Raw("set anim bool \"Grounded\" to off"));
+            Check("`set anim bool … to off` parses as false",
+                boolOff.Verb == ActionVerb.SetAnimParam && boolOff.HasBool && !boolOff.BoolValue);
+            ActionSpec triggerSet = Actions.Parse(Raw("set anim trigger \"Attack\""));
+            Check("`set anim trigger` parses without a value",
+                triggerSet.Verb == ActionVerb.SetAnimParam &&
+                triggerSet.ParamKind == AnimParamKind.Trigger && triggerSet.Thing == "Attack" &&
+                !triggerSet.HasNumber && !triggerSet.HasBool);
+            ActionSpec floatVar = Actions.Parse(Raw("set anim float \"Speed\" to my WalkSpeed"));
+            Check("a float parameter can follow a variable",
+                floatVar.Verb == ActionVerb.SetAnimParam && floatVar.AmountNode != null);
+            ActionSpec staleSpeed = Actions.Parse(Raw("set anim speed to 1.5"));
+            Check("`set anim speed` is not a parameter write", staleSpeed.Verb != ActionVerb.SetAnimParam);
+
+            ProgramFile animSheet = Parse("when scene starts\n  set anim float \"Speed\" to 1\n");
+            Check("the parser routes `set anim` to an action, not a variable called anim",
+                animSheet.Events[0].Body[0].Statement is RawActionNode);
+
+            ConditionNode animFloat = Conditions.Parse(Cond("my anim \"Speed\" is 1.5"));
+            Check("`my anim \"Speed\" is 1.5` is an animation read",
+                animFloat.Kind == ConditionKind.AnimIs && animFloat.Thing == "Speed" &&
+                animFloat.Subject == "my" && !animFloat.Negated);
+            ConditionNode animBool = Conditions.Parse(Cond("my anim \"Grounded\" is not on"));
+            Check("the `is not` form parses",
+                animBool.Kind == ConditionKind.AnimIs && animBool.Negated);
+            ConditionNode animOther = Conditions.Parse(Cond("other anim \"Speed\" is 1"));
+            Check("the subject is whatever names the actor",
+                animOther.Kind == ConditionKind.AnimIs && animOther.Subject == "other");
+            Check("a comparison is still a comparison, not an animation read",
+                Conditions.Parse(Cond("my anim \"Speed\" is higher than 1")).Kind != ConditionKind.AnimIs);
+
+            Check("a bool value asks for the bool read",
+                AnimParams.WantsBoolean(ValueBox.OfText("on")) &&
+                AnimParams.WantsBoolean(ValueBox.OfText("off")) &&
+                AnimParams.WantsBoolean(ValueBox.OfBoolean(true)) &&
+                !AnimParams.WantsBoolean(ValueBox.OfNumber(1)));
+            Check("a number parameter matches within a float tolerance",
+                AnimParams.Same(ValueBox.OfNumber(1.5), ValueBox.OfNumber(1.5)) &&
+                AnimParams.Same(ValueBox.OfNumber(2), ValueBox.OfNumber(2.00001)) &&
+                !AnimParams.Same(ValueBox.OfNumber(1.5), ValueBox.OfNumber(2)));
+            Check("a bool parameter matches the word the sheet wrote",
+                AnimParams.Same(ValueBox.OfBoolean(true), ValueBox.OfText("on")) &&
+                !AnimParams.Same(ValueBox.OfBoolean(true), ValueBox.OfText("off")) &&
+                AnimParams.Same(ValueBox.OfBoolean(false), ValueBox.OfText("off")));
+            Check("a parameter that answered nothing never matches",
+                !AnimParams.Same(new ValueBox(), ValueBox.OfNumber(0)));
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

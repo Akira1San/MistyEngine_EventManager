@@ -62,7 +62,9 @@ kinds**. They cover the Flax vocabulary of these areas:
 - **Camera:** follow, look-at, snap, switch, free pan, zoom, edge and key pan,
   framing, camera-relative movement, shake.
 - **Animation:** `play anim`/`loop anim` with authored length, `ends`, `reaches`,
-  `hits`, upper-body slot, and a data-driven marker.
+  `hits`, upper-body slot, and a data-driven marker; controller parameters with
+  `set anim float|integer|bool|trigger "<name>" …` and the read
+  `my anim "<name>" is <value>`.
 - **Session:** saves and loads (actors, bags, quests, checkpoints, overlays,
   scene name), `load scene`/`restart scene`, levels and statistics, timers and
   cooldowns, the in-game self-test, tweens, messages and patterns.
@@ -71,11 +73,12 @@ kinds**. They cover the Flax vocabulary of these areas:
 missing on purpose: the FPS/stealth/hacking cluster (§62f) and the words that
 need an engine API Misty does not expose (§62h — real keyboard focus, Canvas
 hover and tooltips, pointer drag-and-drop, dynamic icons, `stop anim`, root
-motion, `set anim speed`). The animator parameter verbs (§62e) have an engine
-API in the build (`Animator.SetFloat`/`GetFloat`/`SetInteger`/`SetBool`/
-`SetTrigger`), but no word calls it yet. Engine state queries, `speed`, root
-motion and a legacy `Animation` component with events are in upstream Misty PR
-#25 (open, not merged), so nothing is written against them.
+motion, `set anim speed`). The animator parameter words (§62e) do call
+`Animator.SetFloat`/`GetFloat`/`SetInteger`/`GetBool`/`SetBool`/`SetTrigger`,
+but no shipped controller authors a parameter, so none has been driven yet; an
+unknown parameter name warns once. Engine state queries, `speed`, root motion
+and a legacy `Animation` component with events are in upstream Misty PR #25
+(open, not merged), so nothing is written against them.
 
 ## 3. Architecture
 
@@ -110,9 +113,9 @@ motion and a legacy `Animation` component with events are in upstream Misty PR
   `EventFile` field, and hot-reloads a changed file (keep variables, reset
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
-- **Two checks, not one.** `Tools/EventHarness` (1015 checks) drives the parser
+- **Two checks, not one.** `Tools/EventHarness` (1032 checks) drives the parser
   and every engine-free class and prints `ALL OK`; `Tools/SheetSweep` parses every
-  shipped sheet and dialogue (106 sheets, 741 action lines, 150 conditions) and
+  shipped sheet and dialogue (107 sheets, 750 action lines, 152 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
   findings.
 
@@ -152,9 +155,10 @@ motion and a legacy `Animation` component with events are in upstream Misty PR
 
 - **§62d — UI extras:** logical `focus`/`unfocus` and `navigate` (the keyboard
   focus itself is engine-blocked).
-- **§62e — animator parameters:** `set anim float/bool/integer/trigger` and the
-  matching read. The `Animator.Set*` API is in the build and nothing calls it
-  yet; the read must catch its throw for an unknown name. `stop anim`,
+- **§62e — animator parameters:** the verbs and the read are in (`58a`/`58b`).
+  What is left is content: no `.controller` authors a parameter, so
+  `GameFiles/AnimParamTest.events` has never driven a blend tree, and the
+  optional name-discovery pass (`58c`) is not written. `stop anim`,
   `set anim speed`, root motion and engine-state animation timing wait for
   upstream PR #25 (open) to merge into the engine build.
 - **§62f — whole subsystems:** the FPS/stealth/hacking cluster (`AugManager`,

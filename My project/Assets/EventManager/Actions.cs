@@ -31,6 +31,9 @@ public enum ActionVerb
     StopEvent,
     PlaySound,
     PlayAnimation,
+    /// <summary>`set anim float|bool|integer "&lt;name&gt;" to &lt;value&gt;` / `set anim trigger
+    /// "&lt;name&gt;"` (58a) — drives a controller parameter instead of forcing a state.</summary>
+    SetAnimParam,
     PlayMusic,
     LoopMusic,
     LoadScene,
@@ -264,6 +267,14 @@ public class ActionSpec
     public string Marker = "";
     public double MarkerPercent = -1;
     public bool HasMarker;
+    /// <summary>`set anim float|bool|integer|trigger "&lt;name&gt;" …` (58a) — which
+    /// <c>Animator</c> parameter kind the named parameter is, because the C# API can only write
+    /// a parameter whose kind the caller knows.</summary>
+    public AnimParamKind ParamKind = AnimParamKind.Unknown;
+    /// <summary>`set anim bool "&lt;name&gt;" to on|off` — the value as a word rather than a
+    /// number, so a sheet never has to spell a bool as 1 or 0.</summary>
+    public bool HasBool;
+    public bool BoolValue;
     /// <summary>`select all &lt;name&gt;` / `deselect all` — the whole-selection form (Flax
     /// <c>ActionSpec.All</c>).</summary>
     public bool All;
@@ -2157,6 +2168,50 @@ public static class Actions
                 break;
 
             case "set":
+                // `set anim float "Speed" to 1.5` / `set anim bool "Grounded" to on` /
+                // `set anim integer "Clip" to 2` / `set anim trigger "Attack"` (58a) — a
+                // controller parameter, not a variable. Read before every other `set` shape, or
+                // `anim` would be taken for a variable name. `set anim speed to <n>` is
+                // deliberately not here: Misty's Animator has no `speed` member.
+                if (IsWord(words, 1, "anim") && words.Count >= 4 && words[2].Type == TokenType.Word)
+                {
+                    AnimParamKind paramKind = AnimParams.KindOfWord(words[2].Text);
+                    if (paramKind == AnimParamKind.Trigger && words.Count == 4 && IsStr(words, 3))
+                    {
+                        spec.Verb = ActionVerb.SetAnimParam;
+                        spec.ParamKind = paramKind;
+                        spec.Thing = words[3].Text;
+                        break;
+                    }
+                    if (paramKind != AnimParamKind.Unknown && paramKind != AnimParamKind.Trigger &&
+                        words.Count >= 6 && IsStr(words, 3) && IsWord(words, 4, "to"))
+                    {
+                        spec.Verb = ActionVerb.SetAnimParam;
+                        spec.ParamKind = paramKind;
+                        spec.Thing = words[3].Text;
+                        if (paramKind == AnimParamKind.Bool)
+                        {
+                            Token valueWord = words[5];
+                            if (valueWord.Type == TokenType.Number)
+                            {
+                                spec.Number = valueWord.Number;
+                                spec.HasNumber = true;
+                            }
+                            else if (valueWord.Type == TokenType.Word || valueWord.Type == TokenType.Str)
+                            {
+                                spec.BoolValue = AnimParams.IsYes(valueWord.Text);
+                                spec.HasBool = true;
+                            }
+                        }
+                        else
+                        {
+                            // A number, `my <name>` or a global: the same read `move … speed`
+                            // takes, so a speed parameter can follow a variable.
+                            ReadAmount(words, 5, spec);
+                        }
+                        break;
+                    }
+                }
                 if (IsWord(words, 1, "level") && IsWord(words, 2, "to"))
                 {
                     // `set level to <n>` (62f) — the level the run is on, not a variable.

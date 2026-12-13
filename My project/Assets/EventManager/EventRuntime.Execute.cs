@@ -645,6 +645,12 @@ public partial class EventRuntime
                 else
                     Audio.SetMasterVolume(spec.HasNumber ? spec.Number : 1);
                 break;
+            case ActionVerb.SetAnimParam:
+                // `set anim float|bool|integer|trigger "<name>" …` (58a): a controller parameter on
+                // this sheet's own actor. The write names the kind, because the C# API cannot ask
+                // a controller what kind a parameter is.
+                WriteAnimParam(context, spec);
+                break;
             case ActionVerb.Jump:
             {
                 if (context.Me == null)

@@ -127,6 +127,9 @@ public enum ConditionKind
     ButtonPressed,
     /// <summary>`&lt;thing&gt; is released` (62c) — the frame after that click.</summary>
     ButtonReleased,
+    /// <summary>`&lt;actor&gt; anim "&lt;name&gt;" is &lt;value&gt;` (58b) — a controller parameter read by
+    /// name, the same parameter `set anim …` writes.</summary>
+    AnimIs,
 }
 
 public class ConditionNode
@@ -323,6 +326,30 @@ public static class Conditions
                 node.Thing = words[first + 1].Text;
                 node.Negated = particleNegated;
                 return node;
+            }
+        }
+
+        // `<actor> anim "<name>" is <value>` / `is not <value>` (58b) — a controller parameter,
+        // read before the production `is <state>` scan and the generic comparison, or `anim`
+        // would be taken for a variable name. The kind is not in the line: the read tries the
+        // kinds and the wanted value's shape picks the first one (`on`/`off` asks a bool).
+        if (toExclusive - first >= 5)
+        {
+            int animAt = FindToken(words, "anim", first, toExclusive);
+            if (animAt > first && animAt + 2 < toExclusive && words[animAt + 1].Type == TokenType.Str &&
+                words[animAt + 2].Text == "is")
+            {
+                bool animNegated = animAt + 3 < toExclusive && words[animAt + 3].Text == "not";
+                int animValueAt = animNegated ? animAt + 4 : animAt + 3;
+                if (animValueAt < toExclusive && !IsComparisonWord(words[animValueAt].Text))
+                {
+                    node.Kind = ConditionKind.AnimIs;
+                    node.Subject = Join(words, first, animAt);
+                    node.Thing = words[animAt + 1].Text;
+                    node.Right = ReadValue(words, animValueAt, toExclusive);
+                    node.Negated = animNegated;
+                    return node;
+                }
             }
         }
 
@@ -1321,6 +1348,15 @@ public static class Conditions
                     return false;
                 double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
                 bool same = System.Math.Abs(value - wanted) <= 0.0001;
+                return node.Negated ? !same : same;
+            }
+            case ConditionKind.AnimIs:
+            {
+                ValueBox wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve);
+                ValueBox actual;
+                if (!EventRuntime.AnimParamOf(context, node.Subject, node.Thing, AnimParams.WantsBoolean(wanted), out actual))
+                    return false;
+                bool same = AnimParams.Same(actual, wanted);
                 return node.Negated ? !same : same;
             }
             case ConditionKind.ButtonDisabled:

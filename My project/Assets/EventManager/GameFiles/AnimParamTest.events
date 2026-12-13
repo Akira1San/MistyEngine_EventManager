@@ -1,0 +1,40 @@
+# 58d — animator parameters (62e). A controller with a `Speed` float parameter drives a
+# locomotion blend tree, a `Grounded` bool picks a pose, an `Attack` trigger fires once, and
+# `AnimLayer` (an integer) picks a layer of the graph.
+#
+# The parameters must exist in the actor's controller, or every line warns once and does
+# nothing. No shipped controller authors any parameter yet (all three have "parameters": []),
+# so open the controller on the sheet's actor and add them there first.
+
+when scene starts
+  set anim float "Speed" to 0
+  set anim bool "Grounded" to on
+  set anim integer "AnimLayer" to 0
+
+# Walk faster with W held, stop when it lets go. The value drives the blend tree.
+when W is held
+  set anim float "Speed" to 1.5
+
+when W is released
+  set anim float "Speed" to 0
+
+# A jump: leave the ground pose and ask the graph for one landing pose.
+when Space is pressed
+  set anim bool "Grounded" to off
+
+when Space is released
+  set anim bool "Grounded" to on
+
+# An attack fires through the trigger, so the transition owns the timing.
+when F is pressed
+  set anim trigger "Attack"
+
+# Read the parameter back. `my anim "Speed"` compares against the value the controller holds,
+# so a graph that clamps or damps it is visible to the sheet.
+when every 1 seconds
+  if my anim "Speed" is 1.5
+    set my Fast to 1
+  otherwise
+    set my Fast to 0
+  unless my anim "Grounded" is on
+    print "in the air"
