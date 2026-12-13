@@ -739,6 +739,13 @@ public partial class EventRuntime
                     : spec.HasNumber ? spec.Number : context.ReadMy("blast").AsNumber();
                 if (blast <= 0)
                     blast = DefaultBlast;
+                // `explode cross <n>`: the Bomberman grid blast — cell flames stopped by walls
+                // and crates (EventRuntime.Arcade). The plain radius form below is unchanged.
+                if (spec.CrossBlast)
+                {
+                    ExecuteBomberBlast(context, me, blast);
+                    break;
+                }
                 Vector3 at = me.transform.position;
                 GameObject template = GameObject.Find("Explosion");
                 if (template != null)

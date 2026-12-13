@@ -142,4 +142,92 @@ public partial class EventRuntime
             (float)ConstructionManager.SnapToGrid(pos.x, size), pos.y,
             (float)ConstructionManager.SnapToGrid(pos.z, size));
     }
+
+    /// <summary>`explode cross &lt;n&gt;` (Bomberman blast): flame cells in the four grid
+    /// directions from this actor's cell, &lt;c&gt;n&lt;/c&gt; cells each way (the qualifier counts
+    /// cells, not metres). A `wall`-tagged actor stops a direction untouched; a crate (tag
+    /// `crate`, or an actor named `Crate…`) takes the flame and stops it there; anyone else
+    /// standing in a flame cell takes the `damage` message stamped with 1 — the plain radius
+    /// blast stamps nothing, so `other's damage` reads the attacker's `damage` variable there,
+    /// while here the number is the blast's own. The `Explosion` template clones once per flame
+    /// cell, and the bomb removes itself at the end like the radius blast. Projectile sheets
+    /// (`BulletSpeed`) are skipped, as the radius blast skips them.</summary>
+    private void ExecuteBomberBlast(EventContext context, GameObject me, double blast)
+    {
+        int cells = (int)Math.Round(blast);
+        if (cells <= 0)
+            cells = 1;
+        double size = ArcadeCellSize(context.Variables, me);
+        Vector3 pos = me.transform.position;
+        long cx = CellIndexOf(pos.x, size);
+        long cz = CellIndexOf(pos.z, size);
+
+        var walls = new System.Collections.Generic.HashSet<(long, long)>();
+        var crates = new System.Collections.Generic.HashSet<(long, long)>();
+        foreach (object actor in World.Actors())
+        {
+            GameObject go = actor as GameObject;
+            if (go == null || go == me)
+                continue;
+            Vector3 p = go.transform.position;
+            var cell = (CellIndexOf(p.x, size), CellIndexOf(p.z, size));
+            if (World.HasTag(go, "wall"))
+                walls.Add(cell);
+            else if (World.HasTag(go, "crate") || NameMatchesThing(World.NameOf(go), "Crate"))
+                crates.Add(cell);
+        }
+
+        var flame = new System.Collections.Generic.List<(long, long)> { (cx, cz) };
+        var flameSet = new System.Collections.Generic.HashSet<(long, long)> { (cx, cz) };
+        long[][] dirs = { new[] { 1L, 0L }, new[] { -1L, 0L }, new[] { 0L, 1L }, new[] { 0L, -1L } };
+        foreach (long[] dir in dirs)
+        {
+            for (int step = 1; step <= cells; step++)
+            {
+                var cell = (cx + dir[0] * step, cz + dir[1] * step);
+                if (walls.Contains(cell))
+                    break;
+                flame.Add(cell);
+                flameSet.Add(cell);
+                if (crates.Contains(cell))
+                    break;
+            }
+        }
+
+        GameObject template = GameObject.Find("Explosion");
+        if (template != null)
+        {
+            foreach ((long fx, long fz) in flame)
+            {
+                var at = new Vector3((float)CellCenterOf(fx, size), pos.y, (float)CellCenterOf(fz, size));
+                GameObject blastClone = Misty.Object.Instantiate(template, at, me.transform.rotation);
+                MarkSpawnedRoot(blastClone, "Explosion", SaveSpawned.KindClone);
+            }
+        }
+        EmitShotSound("explosion", pos);
+
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance other = Sheets[s];
+            if (!Alive(other) || other.Actor == null || other.Actor == me)
+                continue;
+            if (context.Sheet.Variables != null &&
+                context.Sheet.Variables.HasLocal(other.Actor, "BulletSpeed"))
+                continue;
+            Vector3 p = other.Actor.transform.position;
+            if (!flameSet.Contains((CellIndexOf(p.x, size), CellIndexOf(p.z, size))))
+                continue;
+            other.PushQueue.Enqueue(new PushSignal
+            {
+                Kind = TriggerKind.MessageArrives,
+                Name = "damage",
+                Other = me,
+                DamageApplied = true,
+                CarriedDamage = 1,
+            });
+        }
+
+        Misty.Object.Destroy(me);
+        spawnedRoots.Forget(me);
+    }
 }

@@ -4443,6 +4443,16 @@ public static class Program
                 touchesKept.Kind == TriggerKind.Touches && touchesKept.RequireName == "Pellet");
         }
 
+        // ---- Bomber blast: `explode cross <n>` vs the radius sphere ----
+        {
+            ActionSpec cross = Actions.Parse(Raw("explode cross 2"));
+            Check("`explode cross 2` parses as the grid blast over two cells",
+                cross.Verb == ActionVerb.Explode && cross.CrossBlast && cross.Number == 2);
+            ActionSpec sphere = Actions.Parse(Raw("explode radius 2"));
+            Check("`explode radius 2` stays the spherical blast",
+                sphere.Verb == ActionVerb.Explode && !sphere.CrossBlast && sphere.Number == 2);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

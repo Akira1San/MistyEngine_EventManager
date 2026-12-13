@@ -1,11 +1,13 @@
 # BomberBomb.events (Task 64 bomberman acceptance) — attach to the TEMPLATE actor named
 # "Bomb" (parked anywhere; `place Bomb at me on grid` clones it and the clone's sheet
 # copies with it). The fuse burns 2 seconds, the slot goes back to BomberDemo's counter,
-# and `explode radius 2` blasts — damaging every sheet in reach (bomber, enemies,
-# crates) and removing the bomb itself.
+# and `explode cross 2` blasts a cross two cells each way — flame stops at `wall`-tagged
+# cells and after the first crate (`crate` tag or a "Crate…" name), damaging bomber,
+# enemies and crates alike (1 per flame cell), and removes the bomb itself. The plain
+# `explode radius <n>` stays the spherical projectile blast.
 
 when me appears
   print "Bomb lit — run!"
   wait 2 seconds
   add -1 to BombsPlaced
-  explode radius 2
+  explode cross 2

@@ -274,6 +274,9 @@ public class ActionSpec
     public SelectionOrderScope Scope = SelectionOrderScope.All;
     /// <summary>`place … on grid` — snap the building to a cell and reserve its footprint (13.7d).</summary>
     public bool OnGrid;
+    /// <summary>`explode cross &lt;n&gt;` — the Bomberman grid blast (64a follow-up): cross-shaped
+    /// flame cells stopped by walls and crates, instead of the radius sphere.</summary>
+    public bool CrossBlast;
     /// <summary>`place … on grid by &lt;n&gt;` — an explicit cell size instead of `BuildGridSize`.</summary>
     public bool HasGridSize;
     public double GridSize;
@@ -1110,9 +1113,16 @@ public static class Actions
             case "explosive":
                 // `explode` / `explode radius 3.2` (Flax `ExplodeProjectile`): the blast where
                 // this projectile stopped, radius qualifier overriding the weapon's `my blast`.
+                // `explode cross <n>` (64 follow-up) is the port-native Bomberman variant: a
+                // grid cross stopped by walls and crates, `<n>` counted in cells.
                 spec.Verb = ActionVerb.Explode;
                 if (IsWord(words, 1, "radius"))
                     ReadAmount(words, 2, spec);
+                else if (IsWord(words, 1, "cross"))
+                {
+                    spec.CrossBlast = true;
+                    ReadAmount(words, 2, spec);
+                }
                 break;
 
             case "turn":
