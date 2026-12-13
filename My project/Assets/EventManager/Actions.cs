@@ -107,6 +107,9 @@ public enum ActionVerb
     Focus,
     /// <summary>`unfocus &lt;thing&gt;` (32a-2) — clears the focus when this actor holds it.</summary>
     Unfocus,
+    /// <summary>`navigate up|down|left|right` (32a-3) — one focus step to the nearest focusable
+    /// control that way.</summary>
+    Navigate,
     /// <summary>`selected units goto there` / `selected buildings stop` / `selected move left speed 2`
     /// — one order run once per selected actor (13.7a part C).</summary>
     Selected,
@@ -1775,6 +1778,23 @@ public static class Actions
                     }
                 }
                 spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            // `navigate up|down|left|right` (32a-3): one focus step. A word that is not a
+            // direction leaves the line unknown, so the runtime warns instead of moving the
+            // focus somewhere arbitrary.
+            case "navigate":
+            {
+                FocusDirection? focusStep = words.Count >= 2
+                    ? FocusNavigation.ParseDirection(words[1].Text)
+                    : (FocusDirection?)null;
+                if (focusStep.HasValue)
+                {
+                    spec.Verb = ActionVerb.Navigate;
+                    spec.Dir = FocusNavigation.DirectionName(focusStep.Value);
+                    spec.Leftover = words.Count > 2 ? Join(words, 2, words.Count) : "";
+                }
                 break;
             }
 

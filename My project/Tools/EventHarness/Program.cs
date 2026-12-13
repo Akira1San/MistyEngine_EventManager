@@ -4323,6 +4323,64 @@ public static class Program
                 again.SelectionWhenFocused == "OKButton");
         }
 
+        // ---- 32a-3: `navigate` and the ported FocusNavigation rule ----
+        {
+            Check("a direction word parses both ways",
+                FocusNavigation.ParseDirection("up") == FocusDirection.Up &&
+                FocusNavigation.ParseDirection("Down") == FocusDirection.Down &&
+                FocusNavigation.ParseDirection("left") == FocusDirection.Left &&
+                FocusNavigation.ParseDirection("right") == FocusDirection.Right &&
+                FocusNavigation.ParseDirection("sideways") == null &&
+                FocusNavigation.DirectionName(FocusDirection.Left) == "left");
+
+            ActionSpec navigateDown = Actions.Parse(Raw("navigate down"));
+            Check("`navigate down` parses with its direction",
+                navigateDown.Verb == ActionVerb.Navigate && navigateDown.Dir == "down" &&
+                navigateDown.Leftover == "");
+            Check("every direction is a navigate step",
+                Actions.Parse(Raw("navigate up")).Dir == "up" &&
+                Actions.Parse(Raw("navigate left")).Dir == "left" &&
+                Actions.Parse(Raw("navigate right")).Dir == "right");
+            Check("a navigate word that is not a direction is unknown",
+                Actions.Parse(Raw("navigate sideways")).Verb != ActionVerb.Navigate &&
+                Actions.Parse(Raw("navigate")).Verb != ActionVerb.Navigate);
+
+            // Screen y grows downward, so `down` is the larger y, as the runtime projects it.
+            // Each candidate needs a real Subject: the rule skips a candidate whose Subject is the
+            // current one, and every null subject would look like the same control.
+            FocusCandidate top = new FocusCandidate { Subject = new object(), Name = "Top", CenterY = 0, CenterX = 0, HalfWidth = 10, HalfHeight = 10 };
+            FocusCandidate below = new FocusCandidate { Subject = new object(), Name = "Below", CenterY = 100, CenterX = 0, HalfWidth = 10, HalfHeight = 10 };
+            FocusCandidate right = new FocusCandidate { Subject = new object(), Name = "Right", CenterY = 0, CenterX = 100, HalfWidth = 10, HalfHeight = 10 };
+            FocusCandidate left = new FocusCandidate { Subject = new object(), Name = "Left", CenterY = 0, CenterX = -100, HalfWidth = 10, HalfHeight = 10 };
+            var navigation = new List<FocusCandidate> { top, below, right, left };
+            Check("the step goes to the nearest control in each direction",
+                FocusNavigation.Choose(navigation, top, FocusDirection.Down) == below &&
+                FocusNavigation.Choose(navigation, top, FocusDirection.Up) == null &&
+                FocusNavigation.Choose(navigation, top, FocusDirection.Right) == right &&
+                FocusNavigation.Choose(navigation, top, FocusDirection.Left) == left);
+            Check("nothing ahead is nothing to focus",
+                FocusNavigation.Choose(navigation, right, FocusDirection.Right) == null &&
+                FocusNavigation.Choose(navigation, below, FocusDirection.Down) == null);
+            Check("the current control is never its own target",
+                FocusNavigation.Choose(new List<FocusCandidate> { top }, top, FocusDirection.Down) == null);
+
+            // The top row here holds Top, Right and Left, so the leftmost of that row comes first;
+            // the topmost row beats a lower one.
+            FocusCandidate first = FocusNavigation.First(navigation);
+            Check("with nothing focused the topmost, then leftmost, control is first",
+                first == left &&
+                FocusNavigation.First(new List<FocusCandidate> { below, right }) == right &&
+                FocusNavigation.First(null) == null &&
+                FocusNavigation.Choose(navigation, null, FocusDirection.Down) == left);
+
+            // A control in the same row beats a nearer one far off the row: the perpendicular
+            // gap is penalised, which is the Flax rule that keeps a stacked menu predictable.
+            FocusCandidate sameRow = new FocusCandidate { Subject = new object(), Name = "SameRow", CenterX = 120, CenterY = 0, HalfWidth = 10, HalfHeight = 10 };
+            FocusCandidate offRow = new FocusCandidate { Subject = new object(), Name = "OffRow", CenterX = 100, CenterY = 40, HalfWidth = 10, HalfHeight = 10 };
+            Check("a straight row beats a nearer control off the row",
+                FocusNavigation.Choose(new List<FocusCandidate> { top, offRow, sameRow }, top, FocusDirection.Right) == sameRow);
+        }
+
         // ---- 62j: the dialogue audit (unreachable nodes, jump circles, gate variables) ----
         {
             DialogueProgram ParseDialog(string source)

@@ -49,6 +49,16 @@ public partial class EventRuntime
                           "\" needs a scene actor with that name");
             return;
         }
+        FocusActor(go, focused);
+    }
+
+    /// <summary>The focus write both `focus` and `navigate` end in, once the actor is known.
+    /// A control the engine can select takes the real selection; anything else is the logical
+    /// focus only (32a-2).</summary>
+    internal void FocusActor(GameObject go, bool focused)
+    {
+        if (go == null)
+            return;
         if (focused)
         {
             // Remember what the engine had selected when the focus was taken. Without it a

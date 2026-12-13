@@ -657,6 +657,11 @@ public partial class EventRuntime
             case ActionVerb.Unfocus:
                 SetUiFocus(context, spec.Thing, false);
                 break;
+            case ActionVerb.Navigate:
+                // `navigate down` (32a-3): one step through the scene's focusable controls. The
+                // step itself warns when there is no camera or nothing focusable.
+                NavigateUiFocus(spec.Dir);
+                break;
             case ActionVerb.Jump:
             {
                 if (context.Me == null)

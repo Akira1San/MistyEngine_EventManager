@@ -113,7 +113,7 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   `EventFile` field, and hot-reloads a changed file (keep variables, reset
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
-- **Two checks, not one.** `Tools/EventHarness` (1059 checks) drives the parser
+- **Two checks, not one.** `Tools/EventHarness` (1068 checks) drives the parser
   and every engine-free class and prints `ALL OK`; `Tools/SheetSweep` parses every
   shipped sheet and dialogue (107 sheets, 750 action lines, 152 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
@@ -153,10 +153,13 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
 
 ## 5. What is still open
 
-- **§62d — UI extras:** `navigate up/down/left/right` (32a-3). `focus`/`unfocus`
-  ship: a selectable control takes the engine's real selection, anything else is
-  the logical focus, and both answer the focus triggers and condition. A
-  per-control focus read and `ActivateInputField` are still missing (§62h).
+- **§62d — UI extras:** complete in code. `focus`/`unfocus` and
+  `navigate up/down/left/right` ship: a selectable control takes the engine's
+  real selection, anything else is the logical focus, and both answer the focus
+  triggers and condition. `navigate` is called by a sheet, not polled, and ranks
+  controls by their projected centre and scale because Misty has no layout
+  rectangle. A per-control focus read and `ActivateInputField` are still missing
+  (§62h); no menu has been navigated in Play.
 - **§62e — animator parameters:** the verbs, the read and the name check are
   in (`58a`/`58b`/`58c`), and `Assets/anim/AnimParamTest.controller` now
   declares `Speed`/`Grounded`/`AnimLayer`/`Attack` with a blend tree, so the
