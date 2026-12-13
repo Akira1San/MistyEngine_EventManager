@@ -178,6 +178,16 @@ public static class TriggerClassifier
         if (baseEnd >= 3 && Is(words, 0, "every") && trigger[1].Type == TokenType.Number && Is(words, 2, "seconds"))
             return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
 
+        // `when every my Tick seconds` (64d): the interval is a value the poll re-reads on every
+        // check, so a sheet can speed its own tick up or down (`set my Tick to …` inside the
+        // block). The middle tokens are bounded to a sublist because ReadValue reads a variable
+        // to the end of the list it is given — here that end is the `seconds` word.
+        if (baseEnd >= 3 && Is(words, 0, "every") && Is(words, baseEnd - 1, "seconds"))
+        {
+            List<Token> middle = trigger.GetRange(1, baseEnd - 2);
+            return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, WatchTarget = ReadValue(middle, 0) };
+        }
+
         if (baseEnd >= 3 && Is(words, 0, "message") && trigger[1].Type == TokenType.Str && Is(words, baseEnd - 1, "arrives"))
             return new TriggerDescriptor
             {
@@ -822,6 +832,19 @@ public static class TriggerClassifier
         // health reaches 0; `cancel build` stays silent, so the two are different edges.
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "destroyed"))
             return new TriggerDescriptor { Kind = TriggerKind.BuildingDestroyed, RequireName = Join(words, 0, 1) };
+
+        // `when <thing> is destroyed` for a multiword actor name (64c): the single-word shape
+        // above is the building push (and the `destroy` verb now raises that same push for any
+        // actor), so the generic poll edge covers the names the push shape cannot spell.
+        if (baseEnd >= 4 && Is(words, baseEnd - 2, "is") && Is(words, baseEnd - 1, "destroyed"))
+            return new TriggerDescriptor { Kind = TriggerKind.ThingDestroyed, RequireName = Join(words, 0, baseEnd - 2) };
+
+        // `when all <thing> are gone` / `when no <thing> is left` (64c): one poll edge — the
+        // count of actors with that name (numbered clones included) reaching zero.
+        if (baseEnd >= 4 && Is(words, 0, "all") && Is(words, baseEnd - 2, "are") && Is(words, baseEnd - 1, "gone"))
+            return new TriggerDescriptor { Kind = TriggerKind.AllGone, RequireName = Join(words, 1, baseEnd - 2) };
+        if (baseEnd >= 4 && Is(words, 0, "no") && Is(words, baseEnd - 2, "is") && Is(words, baseEnd - 1, "left"))
+            return new TriggerDescriptor { Kind = TriggerKind.AllGone, RequireName = Join(words, 1, baseEnd - 2) };
 
         return new TriggerDescriptor { Kind = TriggerKind.Unknown };
     }

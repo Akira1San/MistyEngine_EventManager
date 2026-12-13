@@ -197,12 +197,21 @@ public partial class EventRuntime
                     break;
                 }
                 case TriggerKind.EverySeconds:
-                    if (Time - sheet.LastFire[i] >= trigger.Seconds)
+                {
+                    // 64d: a variable interval (`every my Tick seconds`) re-reads on every poll, so
+                    // shrinking it fires sooner and growing it delays the next tick; the literal
+                    // form keeps its classify-time Seconds. An unset variable reads 0, which —
+                    // like `every 0 seconds` — fires on every poll.
+                    double interval = trigger.WatchTarget != null
+                        ? ValueEvaluator.Evaluate(trigger.WatchTarget, context.Resolve).AsNumber()
+                        : trigger.Seconds;
+                    if (Time - sheet.LastFire[i] >= interval)
                     {
                         sheet.LastFire[i] = Time;
                         fired = true;
                     }
                     break;
+                }
                 case TriggerKind.VarBecomes:
                 case TriggerKind.VarBecomesNot:
                 case TriggerKind.VarChanges:
@@ -519,6 +528,12 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.ThingDestroyed:
+                    fired = PollThingDestroyed(sheet, i, trigger);
+                    break;
+                case TriggerKind.AllGone:
+                    fired = PollAllGone(sheet, i, trigger);
+                    break;
                 case TriggerKind.PlayerJoins:
                 {
                     PlayerState ps;
@@ -859,6 +874,60 @@ public partial class EventRuntime
         state.LastValue = value;
         state.HasValue = true;
         return fired;
+    }
+
+    /// <summary>`when &lt;thing&gt; is destroyed` (64c, multiword names): the poll edge, kept here
+    /// so the harness can test the rule. Fires once when an actor namesake that existed is gone;
+    /// respawning re-arms it. Single-word names take the `BuildingDestroyed` push instead.</summary>
+    public static bool DestroyedEdgeFires(bool existed, bool existsNow)
+    {
+        return existed && !existsNow;
+    }
+
+    private bool PollThingDestroyed(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        bool exists = World.FindActor(trigger.RequireName) != null;
+        WatchState state = sheet.Watch[index];
+        bool fired = DestroyedEdgeFires(state.HasValue, exists);
+        // Re-arm only by seeing the actor again, so one loss fires once.
+        state.HasValue = exists;
+        return fired;
+    }
+
+    /// <summary>`when all &lt;thing&gt; are gone` / `when no &lt;thing&gt; is left` (64c): kept here
+    /// so the harness can test the rule. Fires once when the count reaches zero after having
+    /// been above it — a scene that starts with none does not fire until some have existed.</summary>
+    public static bool AllGoneEdgeFires(bool wasPresent, int count)
+    {
+        return wasPresent && count == 0;
+    }
+
+    private bool PollAllGone(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        int count = 0;
+        foreach (object actor in World.Actors())
+        {
+            string name = actor != null ? World.NameOf(actor) : null;
+            if (NameMatchesThing(name, trigger.RequireName))
+                count++;
+        }
+        WatchState state = sheet.Watch[index];
+        bool fired = AllGoneEdgeFires(state.HasValue, count);
+        state.HasValue = count > 0;
+        return fired;
+    }
+
+    /// <summary>An actor answers to `&lt;thing&gt;` when its name is that name, or that name plus
+    /// a numbered-clone suffix (`Pellet 2`) — the name `spawn` gives a second copy.</summary>
+    private static bool NameMatchesThing(string actorName, string thing)
+    {
+        if (string.IsNullOrEmpty(actorName) || string.IsNullOrEmpty(thing))
+            return false;
+        if (string.Equals(actorName, thing, System.StringComparison.OrdinalIgnoreCase))
+            return true;
+        return actorName.Length > thing.Length + 1 &&
+               actorName.StartsWith(thing, System.StringComparison.OrdinalIgnoreCase) &&
+               actorName[thing.Length] == ' ';
     }
 
     /// <summary>

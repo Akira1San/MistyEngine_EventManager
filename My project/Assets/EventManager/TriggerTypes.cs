@@ -238,6 +238,14 @@ public enum TriggerKind
     /// <summary>`when &lt;thing&gt; submits` (Task 32c-4) — Enter while the field holds the UI
     /// selection, since the field's `onEndEdit` cannot be told apart from a focus loss.</summary>
     FieldSubmitted,
+    /// <summary>`when &lt;thing&gt; is destroyed` for a multiword actor name (64c): polled
+    /// existence edge (single-word names keep the `BuildingDestroyed` push, which the
+    /// `destroy` verb now also raises). Appended last so no saved enum value moves.</summary>
+    ThingDestroyed,
+    /// <summary>`when all &lt;thing&gt; are gone` / `when no &lt;thing&gt; is left` (64c): the
+    /// enter-edge of the count of actors with that name reaching zero. Appended last so no
+    /// saved enum value moves.</summary>
+    AllGone,
 }
 
 public class TriggerDescriptor

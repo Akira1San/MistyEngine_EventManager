@@ -188,6 +188,11 @@ public enum ActionVerb
     RollLoot,
     /// <summary>`tween <thing> position|alpha|scale|color to <target> in <s> [easing …]` (33).</summary>
     Tween,
+    /// <summary>`step &lt;n&gt; cells [forward|back|left|right]` (64a) — tile movement for arcade
+    /// sheets: hop `Number` cells in `Dir` on the shared grid, refusing a wall cell.</summary>
+    Step,
+    /// <summary>`snap to grid` (64a) — settle this actor onto the centre of its current cell.</summary>
+    SnapToGrid,
 }
 
 public class ActionSpec
@@ -539,6 +544,36 @@ public static class Actions
 
         switch (verb)
         {
+            case "step":
+            {
+                // `step <n> cells [forward|back|left|right]` (64a): the count defaults to one
+                // cell and the direction to forward, so `step cells` and `step 2 cells left`
+                // are the whole vocabulary. The actor is always `me` (this sheet) — tile
+                // movement is the mover's own verb, like `move`.
+                spec.Verb = ActionVerb.Step;
+                spec.Dir = "forward";
+                spec.Number = 1;
+                spec.HasNumber = true;
+                int i = 1;
+                if (i < words.Count && words[i].Type == TokenType.Number)
+                {
+                    spec.Number = words[i].Number;
+                    i++;
+                }
+                if (IsWord(words, i, "cells") || IsWord(words, i, "cell"))
+                    i++;
+                if (i < words.Count)
+                    spec.Dir = words[i].Text;
+                break;
+            }
+
+            case "snap":
+                // `snap to grid` (64a) — the standalone settle. Any other `snap …` stays
+                // Unknown and warns once, as before.
+                if (IsWord(words, 1, "to") && IsWord(words, 2, "grid"))
+                    spec.Verb = ActionVerb.SnapToGrid;
+                break;
+
             case "move":
                 spec.Verb = ActionVerb.Move;
                 if (words.Count >= 2)

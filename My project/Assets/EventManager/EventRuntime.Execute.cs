@@ -48,6 +48,12 @@ public partial class EventRuntime
                 ClearWander(context.Sheet);
                 break;
             }
+            case ActionVerb.Step:
+                StepCells(context, spec);
+                break;
+            case ActionVerb.SnapToGrid:
+                SnapToGrid(context);
+                break;
             case ActionVerb.StopMoving:
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
                 ClearWander(context.Sheet);
@@ -393,8 +399,14 @@ public partial class EventRuntime
                 GameObject go = ResolveActor(context, spec.Thing);
                 if (go != null)
                 {
+                    string goneName = World.NameOf(go);
                     Misty.Object.Destroy(go);
                     spawnedRoots.Forget(go);
+                    // 64c: `when <thing> is destroyed` (single-word names classify as the
+                    // BuildingDestroyed push) hears any actor this verb removes — a pellet
+                    // eaten by `destroy` reads exactly like a building killed by damage.
+                    // `cancel build` does not pass through here, so it stays silent.
+                    RaisePushAll(new PushSignal { Kind = TriggerKind.BuildingDestroyed, Name = goneName, Other = go });
                 }
                 break;
             }

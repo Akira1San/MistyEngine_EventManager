@@ -100,6 +100,13 @@ namespace Game
             shapes.Add(SplitShape("when dialogue ends"));
             shapes.Add(SplitShape("when \"<name>\" is done"));
             shapes.Add(SplitShape("when level complete"));
+            // `when every my Tick seconds` (64d): the interval is a value, not a number, so the
+            // registry's `<n>` shape (number-only) does not cover it; `<thing>` takes the words.
+            shapes.Add(SplitShape("when every <thing> seconds"));
+            // `when all <thing> are gone` / `when no <thing> is left` (64c): the two spellings of
+            // the one all-gone edge; one registry row carries the prose for both.
+            shapes.Add(SplitShape("when all <thing> are gone"));
+            shapes.Add(SplitShape("when no <thing> is left"));
             return shapes.ToArray();
         }
 

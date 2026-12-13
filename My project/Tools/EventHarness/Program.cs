@@ -4348,6 +4348,85 @@ public static class Program
                 backlog.Count == 0 && backlog.Recent(3).Count == 0);
         }
 
+        // ---- 64d: a variable tick interval (`when every my Tick seconds`) ----
+        {
+            TriggerDescriptor literalEvery = TriggerClassifier.Classify(Triggers("every 2 seconds"));
+            Check("a literal interval still classifies with its seconds and no value target",
+                literalEvery.Kind == TriggerKind.EverySeconds && literalEvery.Seconds == 2 &&
+                literalEvery.WatchTarget == null);
+
+            TriggerDescriptor varEvery = TriggerClassifier.Classify(Triggers("every my Tick seconds"));
+            VariableValue tickVar = varEvery.WatchTarget as VariableValue;
+            Check("`every my Tick seconds` classifies as a variable interval the poll re-reads",
+                varEvery.Kind == TriggerKind.EverySeconds && tickVar != null &&
+                tickVar.Owner == "my" && tickVar.Name == "Tick");
+
+            TriggerDescriptor bareEvery = TriggerClassifier.Classify(Triggers("every Tick seconds"));
+            VariableValue bareTick = bareEvery.WatchTarget as VariableValue;
+            Check("`every Tick seconds` reads the bare name as the global",
+                bareEvery.Kind == TriggerKind.EverySeconds && bareTick != null &&
+                bareTick.Owner == "" && bareTick.Name == "Tick");
+        }
+
+        // ---- 64c: gone-edges (`is destroyed`, `all … are gone`, `no … is left`) ----
+        {
+            Check("a single-word `is destroyed` still classifies as the building edge",
+                TriggerClassifier.Classify(Triggers("Barracks is destroyed")).Kind == TriggerKind.BuildingDestroyed);
+            TriggerDescriptor destroyedMulti = TriggerClassifier.Classify(Triggers("Player 1 is destroyed"));
+            Check("a multiword `is destroyed` classifies as the generic destroyed poll",
+                destroyedMulti.Kind == TriggerKind.ThingDestroyed && destroyedMulti.RequireName == "Player 1");
+            TriggerDescriptor allGone = TriggerClassifier.Classify(Triggers("all Pellet are gone"));
+            Check("`when all Pellet are gone` classifies as the all-gone edge",
+                allGone.Kind == TriggerKind.AllGone && allGone.RequireName == "Pellet");
+            TriggerDescriptor noLeft = TriggerClassifier.Classify(Triggers("no Pellet is left"));
+            Check("`when no Pellet is left` is the same all-gone edge",
+                noLeft.Kind == TriggerKind.AllGone && noLeft.RequireName == "Pellet");
+
+            Check("destroyed fires once on the loss, not before the actor ever existed",
+                EventRuntime.DestroyedEdgeFires(true, false) &&
+                !EventRuntime.DestroyedEdgeFires(true, true) &&
+                !EventRuntime.DestroyedEdgeFires(false, false));
+            Check("all-gone fires on reaching zero after presence, not on an empty scene",
+                EventRuntime.AllGoneEdgeFires(true, 0) &&
+                !EventRuntime.AllGoneEdgeFires(true, 2) &&
+                !EventRuntime.AllGoneEdgeFires(false, 0));
+        }
+
+        // ---- 64a: tile movement (`step <n> cells`, `snap to grid`) ----
+        {
+            ActionSpec stepLeft = Actions.Parse(Raw("step 2 cells left"));
+            Check("`step 2 cells left` parses its count and direction",
+                stepLeft.Verb == ActionVerb.Step && stepLeft.Number == 2 && stepLeft.Dir == "left");
+            ActionSpec stepBare = Actions.Parse(Raw("step cells"));
+            Check("`step cells` is one cell forward",
+                stepBare.Verb == ActionVerb.Step && stepBare.Number == 1 && stepBare.Dir == "forward");
+            Check("`snap to grid` parses, and a bare `snap` stays unknown",
+                Actions.Parse(Raw("snap to grid")).Verb == ActionVerb.SnapToGrid &&
+                Actions.Parse(Raw("snap")).Verb == ActionVerb.Unknown);
+
+            var arcadeVars = new EventVariables();
+            object tileActor = new object();
+            Check("no cell size written anywhere defaults to one metre",
+                EventRuntime.ArcadeCellSize(arcadeVars, tileActor) == 1.0);
+            arcadeVars.SetGlobal(ConstructionManager.GridSizeVariable, ValueBox.OfNumber(0.64));
+            Check("the building grid's global sizes arcade cells when nothing nearer is set",
+                EventRuntime.ArcadeCellSize(arcadeVars, tileActor) == 0.64);
+            arcadeVars.SetGlobal("GridSize", ValueBox.OfNumber(2));
+            Check("the `GridSize` global beats the building grid's",
+                EventRuntime.ArcadeCellSize(arcadeVars, tileActor) == 2);
+            arcadeVars.SetLocal(tileActor, "CellSize", ValueBox.OfNumber(3));
+            Check("this actor's `my CellSize` beats every global",
+                EventRuntime.ArcadeCellSize(arcadeVars, tileActor) == 3);
+            arcadeVars.SetLocal(tileActor, "CellSize", ValueBox.OfNumber(0));
+            Check("a CellSize of 0 falls through to the globals",
+                EventRuntime.ArcadeCellSize(arcadeVars, tileActor) == 2);
+
+            Check("cells index by floor in cell units, negatives included",
+                EventRuntime.CellIndexOf(0.2, 1) == 0 && EventRuntime.CellIndexOf(1.2, 1) == 1 &&
+                EventRuntime.CellIndexOf(-0.2, 1) == -1 && EventRuntime.CellIndexOf(2.9, 2) == 1 &&
+                EventRuntime.CellIndexOf(5, 0) == 0);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

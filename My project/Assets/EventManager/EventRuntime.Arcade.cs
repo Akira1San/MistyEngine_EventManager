@@ -1,0 +1,145 @@
+using System;
+using Game;
+using Misty;
+
+/// <summary>
+/// Tile movement (section 64a): `step &lt;n&gt; cells …` and `snap to grid` for arcade sheets
+/// (Pacman, Snake) that hop cell to cell instead of walking continuously. Port-native — Flax
+/// has no tile-step verb; the cell maths reuses the building grid's centring
+/// (<see cref="ConstructionManager.SnapToGrid"/>) but the cell size resolves separately
+/// (<see cref="ArcadeCellSize"/>) so building placement keeps its own `BuildGridSize` default.
+/// </summary>
+public partial class EventRuntime
+{
+    /// <summary>The arcade cell size in metres: this actor's `my CellSize` local, then the
+    /// `GridSize` global, then the building grid's `BuildGridSize` global, then 1 m. A
+    /// non-positive value at any level falls through to the next. Kept apart from
+    /// `ConstructionManager.ResolveGridSize` so arcade tiles default to whole metres without
+    /// moving the RTS building grid's 0.64 m default.</summary>
+    public static double ArcadeCellSize(EventVariables variables, object actor)
+    {
+        if (variables != null && actor != null && variables.HasLocal(actor, "CellSize"))
+        {
+            double local = variables.GetLocal(actor, "CellSize").AsNumber();
+            if (local > 0)
+                return local;
+        }
+        if (variables != null && variables.HasGlobal("GridSize"))
+        {
+            double grid = variables.GetGlobal("GridSize").AsNumber();
+            if (grid > 0)
+                return grid;
+        }
+        if (variables != null && variables.HasGlobal(ConstructionManager.GridSizeVariable))
+        {
+            double built = variables.GetGlobal(ConstructionManager.GridSizeVariable).AsNumber();
+            if (built > 0)
+                return built;
+        }
+        return 1.0;
+    }
+
+    /// <summary>The grid cell a coordinate sits in: cells run (-inf,-1], [0,1), [1,2) … in
+    /// units of the cell size, matching `SnapToGrid`'s centring.</summary>
+    public static long CellIndexOf(double value, double size)
+    {
+        return size > 0 ? (long)Math.Floor(value / size) : 0;
+    }
+
+    private static double CellCenterOf(long cell, double size)
+    {
+        return (cell + 0.5) * size;
+    }
+
+    /// <summary>`step &lt;n&gt; cells [forward|back|left|right]` (64a): hop onto the centre of
+    /// the cell `n` steps away in the facing-relative direction, and face that way. A
+    /// `wall`-tagged actor on the target cell refuses the step (warned once) — the actor
+    /// neither moves nor turns. Only the target cell is checked; a multi-cell step jumps.</summary>
+    private void StepCells(EventContext context, ActionSpec spec)
+    {
+        GameObject go = context.Me;
+        if (go == null)
+            return;
+        int cells = (int)Math.Round(spec.Number);
+        if (cells <= 0)
+            return;
+        double size = ArcadeCellSize(context.Variables, go);
+
+        // Facing quantized to its dominant axis, so a diagonal-facing actor still steps
+        // cardinally; left/right are that facing's own left and right.
+        Vector3 fwd = go.transform.forward;
+        double fx = fwd.x;
+        double fz = fwd.z;
+        long faceX;
+        long faceZ;
+        if (Math.Abs(fz) >= Math.Abs(fx))
+        {
+            faceX = 0;
+            faceZ = fz < 0 ? -1 : 1;
+        }
+        else
+        {
+            faceX = fx < 0 ? -1 : 1;
+            faceZ = 0;
+        }
+        long rightX = faceZ;
+        long rightZ = -faceX;
+        long moveX;
+        long moveZ;
+        switch (spec.Dir)
+        {
+            case "back":
+                moveX = -faceX;
+                moveZ = -faceZ;
+                break;
+            case "left":
+                moveX = -rightX;
+                moveZ = -rightZ;
+                break;
+            case "right":
+                moveX = rightX;
+                moveZ = rightZ;
+                break;
+            default:
+                moveX = faceX;
+                moveZ = faceZ;
+                break;
+        }
+
+        Vector3 pos = go.transform.position;
+        long targetX = CellIndexOf(pos.x, size) + moveX * cells;
+        long targetZ = CellIndexOf(pos.z, size) + moveZ * cells;
+        foreach (object actor in World.Actors())
+        {
+            GameObject other = actor as GameObject;
+            if (other == null || other == go || !World.HasTag(other, "wall"))
+                continue;
+            Vector3 wallPos = other.transform.position;
+            if (CellIndexOf(wallPos.x, size) == targetX && CellIndexOf(wallPos.z, size) == targetZ)
+            {
+                WarnOnce("step-wall", "`step` refused — a `wall` actor already occupies that cell");
+                return;
+            }
+        }
+
+        go.transform.position = new Vector3(
+            (float)CellCenterOf(targetX, size), pos.y, (float)CellCenterOf(targetZ, size));
+        double yaw = Math.Atan2(moveX, moveZ) * 180.0 / Math.PI;
+        go.transform.rotation = Quaternion.Euler(0f, (float)yaw, 0f);
+        ClearWander(context.Sheet);
+    }
+
+    /// <summary>`snap to grid` (64a): settle this actor onto the centre of the cell it already
+    /// stands in. No wall check and no facing change — a settle, not a step.</summary>
+    private void SnapToGrid(EventContext context)
+    {
+        GameObject go = context.Me;
+        if (go == null)
+            return;
+        double size = ArcadeCellSize(context.Variables, go);
+        Vector3 pos = go.transform.position;
+        go.transform.position = new Vector3(
+            (float)ConstructionManager.SnapToGrid(pos.x, size), pos.y,
+            (float)ConstructionManager.SnapToGrid(pos.z, size));
+    }
+}
