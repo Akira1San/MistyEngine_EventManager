@@ -1,0 +1,34 @@
+# PongDemo.events (Task 64 acceptance) — attach to the BALL actor, named "Ball".
+# Paddles use PongPaddleL.events / PongPaddleR.events (one file per paddle: key binds
+# cannot be told apart by actor name from inside one sheet).
+#
+# Scene contract:
+# - Ball: Rigidbody with an authored starting velocity + a collider. Paddles "PaddleL" /
+#   "PaddleR": colliders. Goals "GoalL" / "GoalR": trigger colliders the ball passes
+#   through. A "Center" actor at midfield for the respawn teleport.
+# - The ball keeps its Rigidbody velocity across the respawn teleport; resetting the
+#   serve direction is scene authoring (or a `push` on a kinematic ball, your call).
+#
+# Exercises: 64b's collides edges as the goal detectors (`collides with GoalL` is the
+# right player's point) and `bounce` off the paddles.
+
+when scene starts
+  set my LeftScore to 0
+  set my RightScore to 0
+  print "Pong: left paddle W/S, right paddle Up/Down arrows."
+
+when me collides with PaddleL
+  bounce
+
+when me collides with PaddleR
+  bounce
+
+when me collides with GoalL
+  add 1 to my RightScore
+  print "Goal left — right scores! " + my LeftScore + " : " + my RightScore
+  teleport me to Center
+
+when me collides with GoalR
+  add 1 to my LeftScore
+  print "Goal right — left scores! " + my LeftScore + " : " + my RightScore
+  teleport me to Center

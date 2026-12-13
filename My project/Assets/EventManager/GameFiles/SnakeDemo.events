@@ -1,0 +1,46 @@
+# SnakeDemo.events (Task 64 acceptance) — attach to the snake HEAD actor, named "Snake".
+#
+# Scene contract:
+# - Border actors named "Wall" (colliders; NOT the `wall` tag — stepping refuses a tagged
+#   wall cell instead of dying, so death-by-wall wants the named collider), a "Food" actor
+#   (collider), and a "Segment" template actor for growth spawns. Head and Food need
+#   colliders for the collides edges below.
+# - The head starts facing +Z (author the model that way); A/D steer relatively.
+#
+# What it exercises: 64d's variable tick (`every my Tick seconds`, shortened per food),
+# 64a's `step`/`snap to grid`, and 64b's collides edges for food, wall and self. Body
+# segments spawned here still need a follow chain authored scene-side (each segment
+# teleporting to the one ahead of it on the same tick) — growth, speed-up and death are
+# the sheet's half of the acceptance.
+
+when scene starts
+  set my Tick to 0.25
+  set my Length to 1
+  snap to grid
+  print "Snake: A/D steer, eat the Food. Every eat is faster."
+
+when every my Tick seconds
+  step 1 cells forward
+
+when A is pressed
+  turn left by 90
+
+when D is pressed
+  turn right by 90
+
+when me collides with Food
+  destroy other
+  spawn Segment at me
+  add 1 to my Length
+  print "Snake ate. Length " + my Length
+  if my Tick is higher than 0.06
+    add -0.02 to my Tick
+    print "Snake speeds up: tick is now " + my Tick
+
+when me collides with Segment
+  print "Snake bit itself at length " + my Length
+  destroy me
+
+when me collides with Wall
+  print "Snake hit the wall at length " + my Length
+  destroy me

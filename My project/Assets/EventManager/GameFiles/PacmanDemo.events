@@ -1,0 +1,90 @@
+# PacmanDemo.events (Task 64 acceptance) — attach to the "Pacman" actor.
+#
+# Scene contract:
+# - Pacman authored facing +X (east) so the sheet's `my Dir` start ("right") is true;
+#   pellets are actors named "Pellet" (numbered clones "Pellet 2"… count with them),
+#   power pellets "PowerPellet", the ghost "Blinky", and `wall`-tagged actors bordering
+#   the maze (step refuses those cells). No colliders needed: eating is the `touches`
+#   distance poll.
+# - Arrow keys steer (Up/Down/Left/Right); movement ticks at a fixed 0.15 s here — a
+#   ramp is one line away (`every my Tick seconds` as in SnakeDemo).
+#
+# Exercises: 64a `step` in four directions (arrow presses turn relatively to the new
+# heading), `touches` + `destroy other` + score, a timed frightened buff, and 64c's
+# `when no Pellet is left` level-clear edge.
+
+when scene starts
+  set my Score to 0
+  set my Dir to "right"
+  snap to grid
+  print "Pacman: arrow keys steer. Eat every Pellet."
+
+when every 0.15 seconds
+  step 1 cells forward
+
+when Up is pressed
+  if my Dir is "left"
+    turn right by 90
+  otherwise
+    if my Dir is "right"
+      turn left by 90
+    otherwise
+      if my Dir is "down"
+        turn left by 180
+  set my Dir to "up"
+
+when Down is pressed
+  if my Dir is "left"
+    turn left by 90
+  otherwise
+    if my Dir is "right"
+      turn right by 90
+    otherwise
+      if my Dir is "up"
+        turn left by 180
+  set my Dir to "down"
+
+when Left is pressed
+  if my Dir is "up"
+    turn left by 90
+  otherwise
+    if my Dir is "down"
+      turn right by 90
+    otherwise
+      if my Dir is "right"
+        turn left by 180
+  set my Dir to "left"
+
+when Right is pressed
+  if my Dir is "up"
+    turn right by 90
+  otherwise
+    if my Dir is "down"
+      turn left by 90
+    otherwise
+      if my Dir is "left"
+        turn left by 180
+  set my Dir to "right"
+
+when me touches Pellet
+  destroy other
+  add 10 to my Score
+  print "Pellet! Score " + my Score
+
+when me touches PowerPellet
+  destroy other
+  add 50 to my Score
+  add buff "Frightened" to me for 6 seconds
+  print "Power pellet! Ghosts are frightened. Score " + my Score
+
+when me touches Blinky
+  if my "Frightened" time left is higher than 0
+    destroy other
+    add 200 to my Score
+    print "Ghost eaten! Score " + my Score
+  otherwise
+    print "Caught by Blinky at score " + my Score
+    destroy me
+
+when no Pellet is left
+  print "Level clear! Final score " + my Score

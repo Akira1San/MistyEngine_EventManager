@@ -496,6 +496,7 @@ public partial class EventRuntime
         sheet.Variables = Variables;
         sheet.AnchorTime = Time;
         Sheets.Add(sheet);
+        AttachColliderRelay(sheet);
         sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Appears });
         sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.SceneStart });
         // A scene that authors backlog rows shows the history it already has (62j, Flax's

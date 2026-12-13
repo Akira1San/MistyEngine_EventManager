@@ -510,6 +510,30 @@ public static class TriggerClassifier
                 HasDistance = true,
             };
 
+        // `when me collides with <thing>` / `when me stops colliding with <thing>` (64b): the
+        // physics-callback siblings of `touches` above. `touches` stays a distance poll (its
+        // sheets keep their meaning); these are the enter/exit edges the engine's own contact
+        // callbacks raise, pushed by `ColliderRelay`. `with any` takes every contact (empty
+        // name); `with wall` takes wall-tagged geometry (see the matching rule).
+        if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "collides") && Is(words, 2, "with"))
+        {
+            string thing = Join(words, 3, baseEnd);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Collides,
+                RequireName = string.Equals(thing, "any", System.StringComparison.OrdinalIgnoreCase) ? "" : thing,
+            };
+        }
+        if (baseEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "colliding") && Is(words, 3, "with"))
+        {
+            string thing = Join(words, 4, baseEnd);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsColliding,
+                RequireName = string.Equals(thing, "any", System.StringComparison.OrdinalIgnoreCase) ? "" : thing,
+            };
+        }
+
         if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches"))
             return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireName = trigger[2].Text };
         if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 3, "by") &&

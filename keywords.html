@@ -1,0 +1,565 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager - Keyword Reference (Misty port)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; padding: 0; background: #0f172a; color: #e2e8f0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header {
+    background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px;
+    margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  h3 { margin: 20px 0 8px; font-size: 16px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  th { background: #334155; color: #f8fafc; font-size: 13px; text-align: left; padding: 10px 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #243447; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
+  .example { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #2dd4bf; font-size: 13px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-right: 6px; }
+  .badge-trigger { background: #1e3a5f; color: #bfdbfe; }
+  .badge-condition { background: #3f4a3c; color: #bbf7d0; }
+  .badge-action { background: #4a3728; color: #fcd34d; }
+  .badge-structural { background: #3e3b5b; color: #e9d5ff; }
+  .badge-global { background: #1e3a4a; color: #7dd3fc; }
+  .badge-type { background: #1e3a4a; color: #bfdbfe; }
+  .placeholder { color: #64748b; font-style: italic; }
+  .syntax-box {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin: 16px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #cbd5e1;
+  }
+  .syntax-box .kw { color: #818cf8; }
+  .syntax-box .example { color: #2dd4bf; }
+  .counts { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .count-card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px 20px; min-width: 140px; }
+  .count-card .big { font-size: 28px; font-weight: 700; color: #f8fafc; }
+  .count-card .label { font-size: 12px; color: #94a3b8; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .how-it-works { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .how-it-works h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .how-it-works ol { color: #cbd5e1; padding-left: 20px; line-height: 1.8; }
+  .how-it-works li { margin-bottom: 6px; }
+  .alt { color: #94a3b8; font-size: 12px; }
+  nav {
+    background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px;
+  }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#triggers">Triggers</a>
+  <a href="#conditions">Conditions</a>
+  <a href="#actions">Actions</a>
+  <a href="#values">Value</a>
+  <a href="#structural">Structural</a>
+</nav>
+<div class="container">
+  <header>
+    <h1>Event Manager - Keyword Reference</h1>
+    <div class="subtitle">Misty port | Implemented words only | Generated from <code>Parser/WordRegistry.cs</code></div>
+  </header>
+  <div class="counts">
+    <div class="count-card"><div class="big">110</div><div class="label">Triggers</div></div>
+    <div class="count-card"><div class="big">69</div><div class="label">Conditions</div></div>
+    <div class="count-card"><div class="big">239</div><div class="label">Actions</div></div>
+    <div class="count-card"><div class="big">23</div><div class="label">Value</div></div>
+  </div>
+  <section id="triggers">
+    <h2>Triggers - when ...</h2>
+    <table>
+      <thead><tr><th style="width:34%">Keyword shape</th><th style="width:22%">Example</th><th style="width:44%">Notes</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kw">when &lt;key&gt; is pressed</span></td><td><span class="example">when W is pressed</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;key&gt; is released</span></td><td><span class="example">when Space is released</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;key&gt; is held</span></td><td><span class="example">when Left Shift is held</span></td><td></td></tr>
+        <tr><td><span class="kw">when wheel scrolls up</span></td><td><span class="example">when wheel scrolls up</span></td><td></td></tr>
+        <tr><td><span class="kw">when wheel scrolls down</span></td><td><span class="example">when wheel scrolls down</span></td><td></td></tr>
+        <tr><td><span class="kw">when other touches me</span></td><td><span class="example">when other touches me</span></td><td></td></tr>
+        <tr><td><span class="kw">when me touches &lt;thing&gt;</span></td><td><span class="example">when me touches Water</span></td><td></td></tr>
+        <tr><td><span class="kw">when me overlaps &lt;thing&gt;</span></td><td><span class="example">when me overlaps Enemy</span></td><td></td></tr>
+        <tr><td><span class="kw">when me collides with &lt;thing&gt;</span></td><td><span class="example">when me collides with Pellet</span></td><td>a real physics contact (Task 64b), not the `touches` distance poll: fires when this actor's collider starts touching the named actor's, from the engine's contact callbacks — both actors need colliders · solid and trigger volumes both count (2-D too) · `with any` takes every contact · `with wall` takes any `wall`-tagged actor · the other actor rides along as `other`</td></tr>
+        <tr><td><span class="kw">when me stops colliding with &lt;thing&gt;</span></td><td><span class="example">when me stops colliding with Pellet</span></td><td>the exit edge of `when me collides with` — fires when the contact ends</td></tr>
+        <tr><td><span class="kw">when me is near &lt;thing&gt;</span></td><td><span class="example">when me is near Player</span></td><td>when me is near &lt;thing&gt; by &lt;dist&gt; — the distance may be a number, `my Reach` (the actor's own variable, read live) or `Range` (a global), so one block follows the weapon it equipped</td></tr>
+        <tr><td><span class="kw">when game starts</span></td><td><span class="example">when game starts</span></td><td></td></tr>
+        <tr><td><span class="kw">when scene starts</span></td><td><span class="example">when scene starts</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is clicked</span></td><td><span class="example">when PlayButton is clicked</span></td><td></td></tr>
+        <tr><td><span class="kw">when ground is clicked</span></td><td><span class="example">when ground is clicked</span></td><td>fires on LMB whenever the mouse ray hits any collider — the point-and-click walk-to-ground edge; pair with `goto there`</td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; text changes</span></td><td><span class="example">when NameBox text changes</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is focused</span></td><td><span class="example">when NameBox is focused</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; loses focus</span></td><td><span class="example">when NameBox loses focus</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; submits</span></td><td><span class="example">when NameBox submits</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is double-clicked</span></td><td><span class="example">when PlayButton is double-clicked</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is right-clicked</span></td><td><span class="example">when RestartButton is right-clicked</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is pressed</span></td><td><span class="example">when RestartButton is pressed</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is released</span></td><td><span class="example">when RestartButton is released</span></td><td></td></tr>
+        <tr><td><span class="kw">when me arrives at &lt;thing&gt;</span></td><td><span class="example">when me arrives at Waypoint</span></td><td></td></tr>
+        <tr><td><span class="kw">when me sees &lt;thing&gt; by &lt;dist&gt;</span></td><td><span class="example">when me sees Player by 8</span></td><td>when me sees &lt;thing&gt; by my SightDistance</td></tr>
+        <tr><td><span class="kw">when me stops seeing &lt;thing&gt;</span></td><td><span class="example">when me stops seeing Player</span></td><td>when me stops seeing &lt;thing&gt; by &lt;dist&gt;</td></tr>
+        <tr><td><span class="kw">when me hears "&lt;name&gt;" by &lt;dist&gt;</span></td><td><span class="example">when me hears "gunshot" by 12</span></td><td>when me hears "&lt;name&gt;" by my SightDistance</td></tr>
+        <tr><td><span class="kw">when me gets equipped</span></td><td><span class="example">when me gets equipped</span></td><td></td></tr>
+        <tr><td><span class="kw">when me gets unequipped</span></td><td><span class="example">when me gets unequipped</span></td><td></td></tr>
+        <tr><td><span class="kw">when me gets dropped</span></td><td><span class="example">when me gets dropped</span></td><td></td></tr>
+        <tr><td><span class="kw">when me is hovered</span></td><td><span class="example">when me is hovered</span></td><td></td></tr>
+        <tr><td><span class="kw">when me appears</span></td><td><span class="example">when me appears</span></td><td></td></tr>
+        <tr><td><span class="kw">when every &lt;n&gt; seconds</span></td><td><span class="example">when every 2 seconds</span></td><td>the interval may be a value (Task 64d) — `when every my Tick seconds` re-reads `my Tick` on every poll, so a block can speed itself up; an unset value reads 0 and fires every tick, like `every 0 seconds`</td></tr>
+        <tr><td><span class="kw">when &lt;var&gt; becomes &lt;value&gt;</span></td><td><span class="example">when my health becomes 0</span></td><td>when &lt;var&gt; becomes not &lt;value&gt;</td></tr>
+        <tr><td><span class="kw">when objective "&lt;id&gt;" is completed</span></td><td><span class="example">when objective "reach_lab" is completed</span></td><td>Task_FPS Phase 7: fires once when `complete objective "&lt;id&gt;"` really transitions the objective, on every sheet — a failure does **not** raise it, it has its own `is failed` edge · the id matches ignoring case, spaces and punctuation · a re-complete pushes nothing, so a HUD or a mission sheet can hang off this edge instead of polling · `when my objective "&lt;id&gt;" is completed` reads the same</td></tr>
+        <tr><td><span class="kw">when objective "&lt;id&gt;" is failed</span></td><td><span class="example">when objective "save_hostage" is failed</span></td><td>Task_FPS Phase 7: the failure edge, raised once by `fail objective "&lt;id&gt;"` on every sheet · separate from `is completed` on purpose, so a "mission complete" banner and a "save failed" banner never share a handler · the id matches ignoring case, spaces and punctuation · a re-fail is a quiet no-op, so the edge fires once · `when my objective "&lt;id&gt;" is failed` reads the same</td></tr>
+        <tr><td><span class="kw">when all objectives are completed</span></td><td><span class="example">when all objectives are completed</span></td><td>Task_FPS Phase 7: the success gate — fires once when the last pending objective completes, and only if at least one objective was staged and none of them failed · a new objective staged afterwards re-arms it, because it is an edge on the transition, not a state</td></tr>
+        <tr><td><span class="kw">when &lt;var&gt; changes</span></td><td><span class="example">when Score changes</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;var&gt; is lower than &lt;n&gt;</span></td><td><span class="example">when my Health is lower than 30</span></td><td>a downward edge on a per-unit health stat: `my Health`, `my Shield`, `my Armor`</td></tr>
+        <tr><td><span class="kw">when my Health becomes 0</span></td><td><span class="example">when my Health becomes 0</span></td><td>health clamps at 0, so this fires once per unit</td></tr>
+        <tr><td><span class="kw">when message "&lt;name&gt;" arrives</span></td><td><span class="example">when message "die" arrives</span></td><td>`when message "damage &lt;amount&gt;" arrives` captures the number in `my amount` / `my DamageTaken`</td></tr>
+        <tr><td><span class="kw">when anim "&lt;name&gt;" ends</span></td><td><span class="example">when anim "dragon_fire" ends</span></td><td></td></tr>
+        <tr><td><span class="kw">when anim "&lt;name&gt;" starts</span></td><td><span class="example">when anim "Attack" starts</span></td><td>fires once when the clip is played on this actor — `play anim` / `loop anim`, including a layered one — and once per play, so a held trigger that re-plays nothing pushes nothing · the name matches loosely, like `ends`</td></tr>
+        <tr><td><span class="kw">when anim "&lt;name&gt;" reaches &lt;n&gt;%</span></td><td><span class="example">when anim "Attack" reaches 60%</span></td><td>the impact moment comes from the clip, not a guessed `wait`: polled once per play, 0% on the first tick and 100% on the last frame · a `play anim "&lt;name&gt;" upper body` clip is polled too, so a layered attack can time its hit</td></tr>
+        <tr><td><span class="kw">when anim "&lt;name&gt;" hits "&lt;marker&gt;"</span></td><td><span class="example">when anim "Attack" hits "impact"</span></td><td>a Marker Anim Event on the clip's Animation Event track; Flax exposes no event list to C#, so a clip without markers falls back to `reaches &lt;n&gt;%`</td></tr>
+        <tr><td><span class="kw">when particle "&lt;name&gt;" ends</span></td><td><span class="example">when particle "explosion" ends</span></td><td></td></tr>
+        <tr><td><span class="kw">when music ends</span></td><td><span class="example">when music ends</span></td><td>when music "&lt;name&gt;" ends</td></tr>
+        <tr><td><span class="kw">when reload completes</span></td><td><span class="example">when reload completes</span></td><td>the reload is the named timer `reload` in the same table spells and abilities use (Task 37 F5), so this is the Edge of `reloading` going false</td></tr>
+        <tr><td><span class="kw">when "&lt;name&gt;" is ready</span></td><td><span class="example">when "Fireball" is ready</span></td><td>the expiry edge of a named timer — the one `put "Fireball" on cooldown for 2 seconds` and `cast "Fireball"` start · fires once per expiry, so a HUD icon flips on it instead of polling `my "Fireball" is ready` every tick · `when my "&lt;name&gt;" is ready` also reads</td></tr>
+        <tr><td><span class="kw">when skill learned "&lt;name&gt;"</span></td><td><span class="example">when skill learned "Fire Mastery"</span></td><td>Task 54 Part B: fires once per level gained, on the actor that just spent the point · pair it with `spend skill point on "&lt;skill&gt;"` to react to a level-up (grant a buff, unlock a spell, raise `my skill points` as a reward)</td></tr>
+        <tr><td><span class="kw">when skills reset</span></td><td><span class="example">when skills reset</span></td><td>Task 54 Part D: fires once on the actor whose `reset skills` just ran, after the levels are gone · repaint a tree or a `my skill points` label here instead of polling · `when my skills reset` reads the same</td></tr>
+        <tr><td><span class="kw">when cast fails "&lt;name&gt;"</span></td><td><span class="example">when cast fails "Fireball"</span></td><td>fires on the caster's own sheet when `cast` is refused — the spell is still cooling down or `my Mana` is short · one signal per refused press, and the spell name matches however it is cased · `when my cast fails "&lt;name&gt;"` reads the same · flash a bar or a slot here instead of leaving the press silent (a successful cast still sends `cast &lt;Spell&gt;` / spawns its bullet) · an `and` clause gates it like any other trigger (`when cast fails "Fireball" and my Mana is 0`)</td></tr>
+        <tr><td><span class="kw">when player &lt;n&gt; joins</span></td><td><span class="example">when player 1 joins</span></td><td></td></tr>
+        <tr><td><span class="kw">when player &lt;n&gt; dies</span></td><td><span class="example">when player 2 dies</span></td><td></td></tr>
+        <tr><td><span class="kw">when player &lt;n&gt; score changes</span></td><td><span class="example">when player 1 score changes</span></td><td></td></tr>
+        <tr><td><span class="kw">when player &lt;n&gt; kills player &lt;m&gt;</span></td><td><span class="example">when player 1 kills player 2</span></td><td></td></tr>
+        <tr><td><span class="kw">when binding changes</span></td><td><span class="example">when binding changes</span></td><td>a key or button was just captured by `rebind`</td></tr>
+        <tr><td><span class="kw">when level starts</span></td><td><span class="example">when level starts</span></td><td>a level is a scene, so this fires with `when scene starts`</td></tr>
+        <tr><td><span class="kw">when level completes</span></td><td><span class="example">when level completes</span></td><td>fires when `next level` runs, before the next scene loads</td></tr>
+        <tr><td><span class="kw">when all enemies dead</span></td><td><span class="example">when all enemies dead</span></td><td>fires once per level when no `my Type` actor is left alive</td></tr>
+        <tr><td><span class="kw">when self test ends</span></td><td><span class="example">when self test ends</span></td><td>fires once, after every self-test case on every sheet has passed, failed or been skipped (Task 51 Part B)</td></tr>
+        <tr><td><span class="kw">when all players dead</span></td><td><span class="example">when all players dead</span></td><td></td></tr>
+        <tr><td><span class="kw">when player &lt;n&gt; &lt;action&gt; is pressed</span></td><td><span class="example">when player 1 jump is pressed</span></td><td>per-player input — reads the key bound by `bind player &lt;n&gt; &lt;action&gt; to &lt;key&gt;` (single-word action here; use the `player &lt;n&gt; &lt;action&gt; is pressed` condition for multi-word)</td></tr>
+        <tr><td><span class="kw">when tween &lt;thing&gt; ends</span></td><td><span class="example">when tween PausePanel ends</span></td><td></td></tr>
+        <tr><td><span class="kw">when text finishes</span></td><td><span class="example">when text finishes</span></td><td>when text of &lt;thing&gt; finishes</td></tr>
+        <tr><td><span class="kw">when state is &lt;thing&gt;</span></td><td><span class="example">when state is chase</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is selected</span></td><td><span class="example">when me is selected</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;thing&gt; is deselected</span></td><td><span class="example">when me is deselected</span></td><td></td></tr>
+        <tr><td><span class="kw">when selection changes</span></td><td><span class="example">when selection changes</span></td><td></td></tr>
+        <tr><td><span class="kw">when control group &lt;n&gt; is pressed</span></td><td><span class="example">when control group 1 is pressed</span></td><td></td></tr>
+        <tr><td><span class="kw">when control group &lt;n&gt; is held</span></td><td><span class="example">when control group 1 is held</span></td><td></td></tr>
+        <tr><td><span class="kw">when Minerals becomes &lt;n&gt;</span></td><td><span class="example">when Minerals becomes 500</span></td><td></td></tr>
+        <tr><td><span class="kw">when Supply becomes &lt;n&gt;</span></td><td><span class="example">when Supply becomes 10</span></td><td></td></tr>
+        <tr><td><span class="kw">when Supply Used becomes &lt;n&gt;</span></td><td><span class="example">when Supply Used becomes 10</span></td><td></td></tr>
+        <tr><td><span class="kw">when resources change</span></td><td><span class="example">when resources change</span></td><td></td></tr>
+        <tr><td><span class="kw">when ResourcesChange</span></td><td><span class="example">when ResourcesChange</span></td><td>when resources change</td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; is placed</span></td><td><span class="example">when Barracks is placed</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; lifts off</span></td><td><span class="example">when Barracks lifts off</span></td><td>`when me lifts off`; the building's altitude, paused queues and freed build grid are the lift-off's</td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; lands</span></td><td><span class="example">when Barracks lands</span></td><td>`when me lands`; a refused landing raises `when path blocked` with the name `land` instead</td></tr>
+        <tr><td><span class="kw">when lift off</span></td><td><span class="example">when lift off</span></td><td></td></tr>
+        <tr><td><span class="kw">when land</span></td><td><span class="example">when land</span></td><td></td></tr>
+        <tr><td><span class="kw">when construction completes</span></td><td><span class="example">when construction completes</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; construction completes</span></td><td><span class="example">when Barracks construction completes</span></td><td></td></tr>
+        <tr><td><span class="kw">when my construction completes</span></td><td><span class="example">when my construction completes</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; is destroyed</span></td><td><span class="example">when Barracks is destroyed</span></td><td>the `destroy` verb raises this edge for any actor it removes (Task 64c), so `when Pellet is destroyed` hears a pellet eaten by `destroy` · a multiword name (`when Player 1 is destroyed`) polls for the actor's disappearance instead, once per loss</td></tr>
+        <tr><td><span class="kw">when all &lt;thing&gt; are gone</span></td><td><span class="example">when all Pellet are gone</span></td><td>`when no &lt;thing&gt; is left` is the same edge · fires once when the last actor with that name (numbered clones like `Pellet 2` count with it) disappears, polling each tick · the name is the actor's own, singular, unlike `when all enemies dead` which reads enemy types · a scene that starts with none of them does not fire until some have existed and gone</td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; finishes training &lt;unit&gt;</span></td><td><span class="example">when Barracks finishes training Marine</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; starts producing &lt;unit&gt;</span></td><td><span class="example">when Barracks starts producing Marine</span></td><td></td></tr>
+        <tr><td><span class="kw">when production queue is empty</span></td><td><span class="example">when production queue is empty</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; production queue is empty</span></td><td><span class="example">when Barracks production queue is empty</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; finishes researching &lt;name&gt;</span></td><td><span class="example">when Barracks finishes researching "Stim Pack"</span></td><td>the upgrade keeps its quoted name, so a two-word one matches as written</td></tr>
+        <tr><td><span class="kw">when &lt;building&gt; starts researching &lt;name&gt;</span></td><td><span class="example">when Barracks starts researching "Stim Pack"</span></td><td></td></tr>
+        <tr><td><span class="kw">when research starts</span></td><td><span class="example">when research starts</span></td><td></td></tr>
+        <tr><td><span class="kw">when research finishes</span></td><td><span class="example">when research finishes</span></td><td></td></tr>
+        <tr><td><span class="kw">when research queue is empty</span></td><td><span class="example">when research queue is empty</span></td><td>when &lt;building&gt; research queue is empty</td></tr>
+        <tr><td><span class="kw">when order completes</span></td><td><span class="example">when order completes</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;order&gt; order completes</span></td><td><span class="example">when attack-move order completes</span></td><td></td></tr>
+        <tr><td><span class="kw">when queued order starts</span></td><td><span class="example">when queued order starts</span></td><td></td></tr>
+        <tr><td><span class="kw">when path blocked</span></td><td><span class="example">when path blocked</span></td><td>raised only when the unit really stops: the NavMesh has both points and no way between them, or terrain marks refuse the step · a mesh that is missing, still building or off the clicked point is not a block — the unit walks the straight line and this never fires</td></tr>
+        <tr><td><span class="kw">when area becomes revealed</span></td><td><span class="example">when area becomes revealed</span></td><td></td></tr>
+        <tr><td><span class="kw">when area becomes hidden</span></td><td><span class="example">when area becomes hidden</span></td><td></td></tr>
+        <tr><td><span class="kw">when &lt;unit&gt; enters fog</span></td><td><span class="example">when Marine enters fog</span></td><td></td></tr>
+        <tr><td><span class="kw">when my aim picks a target</span></td><td><span class="example">when my aim picks a target</span></td><td></td></tr>
+        <tr><td><span class="kw">when aim picks a target</span></td><td><span class="example">when aim picks a target</span></td><td></td></tr>
+        <tr><td><span class="kw">when buff "&lt;name&gt;" starts</span></td><td><span class="example">when buff "stim" starts</span></td><td>fires on the buffed actor's own sheet when the buff begins · the actor that applied it is `other` · refreshing a running buff does not fire it again</td></tr>
+        <tr><td><span class="kw">when buff "&lt;name&gt;" ends</span></td><td><span class="example">when buff "stim" ends</span></td><td>fires when the timer runs out or `remove buff` ends it · the stats are already restored on that tick</td></tr>
+        <tr><td><span class="kw">when game saves</span></td><td><span class="example">when game saves</span></td><td>after the file was written</td></tr>
+        <tr><td><span class="kw">when game loads</span></td><td><span class="example">when game loads</span></td><td>after the scene reloaded and every global, actor and spawn is back</td></tr>
+        <tr><td><span class="kw">when cursor changes</span></td><td><span class="example">when cursor changes</span></td><td>one block per state change · `when my cursor changes` is the same trigger</td></tr>
+        <tr><td><span class="kw">when row &lt;n&gt; of list &lt;thing&gt; is clicked</span></td><td><span class="example">when row 2 of list QuestList is clicked</span></td><td>fires when the authored `QuestListRow2` (or `Row2` child of `QuestList`) is clicked · a blank row never fires · the row's text is `my ClickedRow` inside the block</td></tr>
+        <tr><td><span class="kw">when slot &lt;n&gt; of grid &lt;thing&gt; is clicked</span></td><td><span class="example">when slot 1 of grid BagGrid is clicked</span></td><td>fires when the authored `BagGridSlot1` is clicked, including a click on its `Icon` · an empty slot never fires · the slot's text is `my ClickedSlot` inside the block</td></tr>
+        <tr><td><span class="kw">when dialogue ends</span></td><td><span class="example">when dialogue ends</span></td><td>fires once, on the sheet that ran `talk to`, when the tree closes (`-&gt; end`) or a node runs out of lines, choices and jumps (Task 50) · a conversation replaced by a second `talk to` does not fire it, and a sheet removed mid-conversation simply hears nothing</td></tr>
+        <tr><td><span class="kw">when choice picked</span></td><td><span class="example">when choice picked</span></td><td>fires when a numbered choice button is clicked, or when a sheet sends the message "choice picked" (`my picked choice` is the number)</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="conditions">
+    <h2>Conditions - unless / if lines</h2>
+    <table>
+      <thead><tr><th style="width:34%">Keyword shape</th><th style="width:22%">Example</th><th style="width:44%">Notes</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kw">capturing a key</span></td><td><span class="example">capturing a key</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;var&gt; is &lt;value&gt;</span></td><td><span class="example">Score is 3</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;var&gt; is not &lt;value&gt;</span></td><td><span class="example">my health is lower than 1</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;thing&gt; exists</span></td><td><span class="example">Key exists</span></td><td>&lt;thing&gt; does not exist</td></tr>
+        <tr><td><span class="kw">me is near &lt;thing&gt; by &lt;dist&gt;</span></td><td><span class="example">me is near Player by 2</span></td><td>`me is not near &lt;thing&gt; by &lt;dist&gt;` says the opposite and reads exactly like `unless me is near …`, a thing that is not in the scene included; `by` takes a number, `by my Reach` (the acting actor's own variable) or `by Range` (a global), and a variable is read live every time the condition runs, so one melee block serves every weapon</td></tr>
+        <tr><td><span class="kw">me is above &lt;thing&gt; by &lt;dist&gt;</span></td><td><span class="example">me is above Ledge2 by 2</span></td><td>the margin takes the same number / `my &lt;name&gt;` / global forms as `near`</td></tr>
+        <tr><td><span class="kw">me is moving</span></td><td><span class="example">me is moving</span></td><td></td></tr>
+        <tr><td><span class="kw">me is climbing</span></td><td><span class="example">me is climbing</span></td><td>true while the actor holds a ladder because of `climb` — gate a climb loop on it instead of tracking a flag variable</td></tr>
+        <tr><td><span class="kw">me is on ground</span></td><td><span class="example">me is on ground</span></td><td>`me is airborne` is its opposite · the gate a `jump` needs, so holding the key cannot chain jumps · `me is touching wall` reads the side probes instead</td></tr>
+        <tr><td><span class="kw">me is touching wall</span></td><td><span class="example">me is touching wall</span></td><td>the same four side probes `wall jump` uses, so a sheet can gate a wall slide or a take-off without a second word</td></tr>
+        <tr><td><span class="kw">me hears "&lt;name&gt;" by &lt;dist&gt;</span></td><td><span class="example">me hears "gunshot" by 12</span></td><td>`by my Hearing` / `by Range` reads the range from a variable</td></tr>
+        <tr><td><span class="kw">level number is &lt;n&gt;</span></td><td><span class="example">level number is 3</span></td><td>`level is "&lt;name&gt;"` compares the level's name</td></tr>
+        <tr><td><span class="kw">kills &lt;enemyType&gt; is &lt;n&gt;</span></td><td><span class="example">kills Zombie is 5</span></td><td>`kills total is higher than 10`, `accuracy is lower than 50`</td></tr>
+        <tr><td><span class="kw">me is wandering</span></td><td><span class="example">me is wandering</span></td><td></td></tr>
+        <tr><td><span class="kw">me is still</span></td><td><span class="example">me is still</span></td><td></td></tr>
+        <tr><td><span class="kw">player &lt;n&gt; exists</span></td><td><span class="example">player 1 exists</span></td><td>player &lt;n&gt; does not exist</td></tr>
+        <tr><td><span class="kw">player &lt;n&gt; is near me by &lt;dist&gt;</span></td><td><span class="example">player 2 is near me by 5</span></td><td>`player 2 is not near me by 5` inverts the same check, a player who is not in the scene included</td></tr>
+        <tr><td><span class="kw">player &lt;n&gt; has tag &lt;tag&gt;</span></td><td><span class="example">player 1 has tag Player</span></td><td></td></tr>
+        <tr><td><span class="kw">all players dead</span></td><td><span class="example">all players dead</span></td><td></td></tr>
+        <tr><td><span class="kw">Player&lt;n&gt; &lt;counter&gt; is &lt;value&gt;</span></td><td><span class="example">Player1 Score is 3</span></td><td>counters are Score, Lives and Kills; `Player1Score` also reads</td></tr>
+        <tr><td><span class="kw">me touches &lt;material&gt; and &lt;condition&gt;</span></td><td><span class="example">me touches Grass and me is moving</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;key&gt; is held</span></td><td><span class="example">Shift is held</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;key&gt; is pressed</span></td><td><span class="example">E is pressed</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;thing&gt; is pressed</span></td><td><span class="example">RestartButton is pressed</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;thing&gt; is released</span></td><td><span class="example">RestartButton is released</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;thing&gt; is disabled</span></td><td><span class="example">RestartButton is disabled</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;thing&gt; is focused</span></td><td><span class="example">NameBox is focused</span></td><td></td></tr>
+        <tr><td><span class="kw">text of &lt;thing&gt; is &lt;value&gt;</span></td><td><span class="example">text of NameBox is "Player"</span></td><td></td></tr>
+        <tr><td><span class="kw">chance &lt;n&gt;%</span></td><td><span class="example">chance 20%</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;thing&gt; is/has tag &lt;tag&gt;</span></td><td><span class="example">other has tag Enemy</span></td><td></td></tr>
+        <tr><td><span class="kw">my bag has &lt;thing&gt;</span></td><td><span class="example">my bag has Sword</span></td><td></td></tr>
+        <tr><td><span class="kw">progress of &lt;thing&gt; is &lt;value&gt;</span></td><td><span class="example">progress of HealthBar is 1</span></td><td></td></tr>
+        <tr><td><span class="kw">slider &lt;thing&gt; is &lt;value&gt;</span></td><td><span class="example">slider HealthBar is 50</span></td><td></td></tr>
+        <tr><td><span class="kw">particle "&lt;name&gt;" is playing</span></td><td><span class="example">particle "smoke" is playing</span></td><td></td></tr>
+        <tr><td><span class="kw">my type is &lt;name&gt;</span></td><td><span class="example">my type is Zombie</span></td><td></td></tr>
+        <tr><td><span class="kw">weapon is &lt;name&gt;</span></td><td><span class="example">weapon is Shotgun</span></td><td></td></tr>
+        <tr><td><span class="kw">ammo &lt;name&gt; is &lt;value&gt;</span></td><td><span class="example">ammo Pistol is 0</span></td><td></td></tr>
+        <tr><td><span class="kw">reloading</span></td><td><span class="example">reloading</span></td><td>me is reloading</td></tr>
+        <tr><td><span class="kw">my health is lower than &lt;n&gt;</span></td><td><span class="example">my health is lower than 25</span></td><td></td></tr>
+        <tr><td><span class="kw">me is selected</span></td><td><span class="example">me is selected</span></td><td></td></tr>
+        <tr><td><span class="kw">selection count is &lt;n&gt;</span></td><td><span class="example">selection count is 2</span></td><td></td></tr>
+        <tr><td><span class="kw">my selected kind is &lt;kind&gt;</span></td><td><span class="example">my selected kind is Marine</span></td><td>reads the selection the way `my selected unit` does: `my selected count is 2`, `my selected unit is Marine`, `my selected building is Barracks` · the kind is the .events name without its extension, so every Marine instance answers Marine</td></tr>
+        <tr><td><span class="kw">selection is all &lt;kind&gt;</span></td><td><span class="example">selection is all units</span></td><td>`selection is all buildings` shows the building card, `selection is all Marine` asks for one kind by its .events name; nothing selected is never `all` of anything</td></tr>
+        <tr><td><span class="kw">my control group &lt;n&gt; is assigned</span></td><td><span class="example">my control group 1 is assigned</span></td><td></td></tr>
+        <tr><td><span class="kw">Minerals is higher than &lt;n&gt;</span></td><td><span class="example">Minerals is higher than 50</span></td><td></td></tr>
+        <tr><td><span class="kw">Supply Used is lower than Supply Max</span></td><td><span class="example">Supply Used is lower than Supply Max</span></td><td></td></tr>
+        <tr><td><span class="kw">can afford &lt;building&gt;</span></td><td><span class="example">can afford Barracks</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;building&gt; is under construction</span></td><td><span class="example">Barracks is under construction</span></td><td></td></tr>
+        <tr><td><span class="kw">enough Minerals for &lt;building&gt;</span></td><td><span class="example">enough Minerals for Barracks</span></td><td></td></tr>
+        <tr><td><span class="kw">build progress is higher than &lt;n&gt;</span></td><td><span class="example">build progress is higher than 100</span></td><td></td></tr>
+        <tr><td><span class="kw">&lt;building&gt; is idle</span></td><td><span class="example">Barracks is idle</span></td><td></td></tr>
+        <tr><td><span class="kw">queue count is &lt;n&gt;</span></td><td><span class="example">queue count is 0</span></td><td></td></tr>
+        <tr><td><span class="kw">queue has room</span></td><td><span class="example">queue has room</span></td><td>true while the building's queue is below its cap, so a card's Train button and its hotkey share one gate · the cap is `&lt;Building&gt;QueueCap`, then `ProductionQueueCap`, then 5 · `my queue cap` reads that number and `my train time` reads how long the unit being trained takes, both as values</td></tr>
+        <tr><td><span class="kw">me has build queue</span></td><td><span class="example">me has build queue</span></td><td></td></tr>
+        <tr><td><span class="kw">me is land</span></td><td><span class="example">me is land</span></td><td>`me is air` / `me is sea` read `my unit type`, which defaults to land</td></tr>
+        <tr><td><span class="kw">me is melee</span></td><td><span class="example">me is melee</span></td><td>`me is ranged` strikes from `my attack range`; reads `my attack type`, which defaults to melee</td></tr>
+        <tr><td><span class="kw">me can attack &lt;target&gt;</span></td><td><span class="example">me can attack other</span></td><td>the matchup table: `&lt;Attacker&gt;CanAttack&lt;Defender&gt;` globals, e.g. `LandCanAttackAir` · `attack` refuses a pair the table forbids, so the order never walks a ground unit at the sky</td></tr>
+        <tr><td><span class="kw">me can attack air</span></td><td><span class="example">me can attack air</span></td><td>`me can attack ground` / `land` / `sea` asks the same matchup table about a type instead of a named actor</td></tr>
+        <tr><td><span class="kw">target is air</span></td><td><span class="example">target is air</span></td><td>`target is land` / `sea` · `ground` means land · `target` is the unit's current order target, then the actor whose event is running</td></tr>
+        <tr><td><span class="kw">me is in range of &lt;target&gt;</span></td><td><span class="example">me is in range of Enemy</span></td><td>compared with `my attack range`, which defaults to 50</td></tr>
+        <tr><td><span class="kw">my current order is &lt;order&gt;</span></td><td><span class="example">my current order is attack-move</span></td><td></td></tr>
+        <tr><td><span class="kw">my order target is &lt;target&gt;</span></td><td><span class="example">my order target is Enemy</span></td><td></td></tr>
+        <tr><td><span class="kw">my order queue is &lt;n&gt;</span></td><td><span class="example">my order queue is 2</span></td><td></td></tr>
+        <tr><td><span class="kw">me is visible to enemy</span></td><td><span class="example">me is visible to enemy</span></td><td></td></tr>
+        <tr><td><span class="kw">me is hidden</span></td><td><span class="example">me is hidden</span></td><td></td></tr>
+        <tr><td><span class="kw">my aim is a unit</span></td><td><span class="example">my aim is a unit</span></td><td>the last `aim` pick was a unit, not bare ground — branch inside `when my aim picks a target`</td></tr>
+        <tr><td><span class="kw">my "&lt;name&gt;" is ready</span></td><td><span class="example">my "stim" is ready</span></td><td>true when that shared timer has run out (or was never started) · `is not ready` inverts it</td></tr>
+        <tr><td><span class="kw">my "&lt;skill&gt;" is learned</span></td><td><span class="example">my "Fire Mastery" is learned</span></td><td>Task 54 Part E: true once the skill's level is at least 1, so a sheet can branch on a node without reading the number · `is not learned` inverts it · case and spacing in the skill name do not matter</td></tr>
+        <tr><td><span class="kw">my "&lt;skill&gt;" is maxed</span></td><td><span class="example">my "Fireball" is maxed</span></td><td>Task 54 Part E: true when the skill sits at its `MaxLevel` — the state `spend skill point` refuses — so a button can grey out instead of firing a silent no-op · `is not maxed` inverts it · a skill no row defines is never maxed</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="actions">
+    <h2>Actions - verbs inside when bodies</h2>
+    <table>
+      <thead><tr><th style="width:34%">Keyword shape</th><th style="width:22%">Example</th><th style="width:44%">Notes</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kw">selected</span></td><td><span class="example">selected units goto there</span></td><td>`selected units &lt;order&gt;` / `selected buildings &lt;order&gt;` / `selected &lt;order&gt;` (no scope = the whole selection) · orders: move, goto, stop, hold position, attack, attack-move, gather, repair, train, cancel training, research, set rally point, clear orders, fly, lift off, land, cast · `me` inside the order is each selected actor · values: `my selected unit`, `my selected building`, `my selected kind`, `my selected count`</td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set my unit type to "air"</span></td><td>unit types are land, air or sea — read back with `me is air`</td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set my attack type to "ranged"</span></td><td>attack types are melee or ranged — a ranged unit's reach defaults to 300 until it writes `my attack range`</td></tr>
+        <tr><td><span class="kw">mark</span></td><td><span class="example">mark water around Mouse by 300</span></td><td>`mark land at Mouse` marks one cell · the map is all land until something marks it</td></tr>
+        <tr><td><span class="kw">move</span></td><td><span class="example">move forward speed 5</span></td><td></td></tr>
+        <tr><td><span class="kw">step</span></td><td><span class="example">step 2 cells left</span></td><td>`step &lt;n&gt; cells [forward|back|left|right]` (Task 64a): tile movement — hops onto the centre of the cell `n` away in the facing-relative direction (`step cells` = one; direction defaults to forward) and faces that way · a `wall`-tagged actor on the target cell refuses the step · the cell size is `my CellSize`, else the `GridSize` global, else `BuildGridSize`, else 1 m</td></tr>
+        <tr><td><span class="kw">snap</span></td><td><span class="example">snap to grid</span></td><td>`snap to grid` (Task 64a): settles this actor onto the centre of the cell it stands in — no move, no turn, no wall check</td></tr>
+        <tr><td><span class="kw">move</span></td><td><span class="example">move toward Player speed 60 around walls facing forward</span></td><td>corner-samples around obstacles instead of walking into them — no NavMesh, but the walls need colliders; `facing forward` turns the body onto the heading it walks</td></tr>
+        <tr><td><span class="kw">climb</span></td><td><span class="example">climb Ladder</span></td><td>climb down Ladder / `climb Ladder speed 120` (`my ClimbSpeed` works) · locks X/Z to the ladder actor and drives Y, stopping at the top or bottom; `stop climbing` lets go, and `my LadderHeight` (cm) overrides the measured/collider height or the 400 cm default</td></tr>
+        <tr><td><span class="kw">wall</span></td><td><span class="example">wall jump</span></td><td>wall jump strength 420 · refused on the ground or with no wall within 60 cm of the capsule; sets the take-off strength and pushes away from the wall at 220 cm/s, which a CharacterController carries until it lands and a dynamic body keeps as velocity (a bodyless actor gets the vertical arc only)</td></tr>
+        <tr><td><span class="kw">jump</span></td><td><span class="example">jump</span></td><td>jump strength 500 / `jump strength my JumpPower` / `jump again strength 420` · vertical take-off, refused while airborne except for `jump again`, which spends one of the actor's `my Jumps` (`my Jumps` 2 allows one air jump, the default 1 none, 0 forbids it; the count comes back on landing, respawn or scene restart); a CharacterController or RigidBody gets a real impulse, anything else a scripted arc, and a `Jump` clip plays when the model has one</td></tr>
+        <tr><td><span class="kw">crouch</span></td><td><span class="example">crouch</span></td><td>stand / `toggle crouch` · posture for the acting actor: shortens its CharacterController capsule to 55% height, sinks it by half the lost height so the feet stay on the floor (a first-person camera child comes down with the head) and halves every `move` speed; mirrors `my Stance` as "crouch", which `my Stance is "crouch"` reads · `stand` restores the authored capsule and full pace, `toggle crouch` alternates, and an actor with no CharacterController still crouches (lower head, no capsule)</td></tr>
+        <tr><td><span class="kw">stand</span></td><td><span class="example">stand</span></td><td></td></tr>
+        <tr><td><span class="kw">walk</span></td><td><span class="example">walk</span></td><td>the pace words are `sprint` / `walk` / `toggle sprint` · walking runs every `move` at exactly the speed the sheet asked for; the default pace, so a sheet that never says `sprint` pays nothing · once a sheet has used a pace word the bridge also refills its `my Stamina` at 16 per second, but only then (or with Sprint Stamina ticked) — a sheet that keeps its own stamina lines is never topped up</td></tr>
+        <tr><td><span class="kw">toggle sprint</span></td><td><span class="example">toggle sprint</span></td><td>one key flips between `sprint` and `walk` without a state variable</td></tr>
+        <tr><td><span class="kw">sprint</span></td><td><span class="example">sprint</span></td><td>walk / `toggle sprint` · pace for the acting actor: every `move` runs at `my SprintSpeed` × (default 2, never below 1), so the sheet keeps its speed words · while it is actually moving it spends `my Stamina` at 50 per second, walking refills it at 16 per second, and an empty bar drops it back to `walk` until the key is pressed again · an actor that never sets `my Stamina` sprints for free · the pool is only drained and refilled on a sheet that used a pace word or ticked Sprint Stamina, so a sheet's own stamina counter is left alone · mirrors `my Sprinting` as 1/0</td></tr>
+        <tr><td><span class="kw">wander</span></td><td><span class="example">wander speed 5</span></td><td>wander speed my Speed duration 2</td></tr>
+        <tr><td><span class="kw">still</span></td><td><span class="example">still</span></td><td></td></tr>
+        <tr><td><span class="kw">debug</span></td><td><span class="example">debug sight 260</span></td><td>debug sight &lt;n&gt; post &lt;thing&gt; by &lt;n&gt; / debug post &lt;thing&gt; by &lt;n&gt; / debug off · editor-play only: a cyan ground ring at the sight radius, a ray to the nearest player (green while the line of sight is clear, the moment `me sees player` can fire; red while something blocks it), and an amber ring at the guard post's leash radius · per actor, changes no gameplay value, and nothing is drawn in a game build</td></tr>
+        <tr><td><span class="kw">send</span></td><td><span class="example">send message "die" to player 2</span></td><td>send message "die" to all players / to nearest player</td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn Gib at player 2</span></td><td>spawn Bullet at nearest player</td></tr>
+        <tr><td><span class="kw">bounce</span></td><td><span class="example">bounce</span></td><td>a bullet reflects off the wall instead of dying</td></tr>
+        <tr><td><span class="kw">explode</span></td><td><span class="example">explode radius 320</span></td><td></td></tr>
+        <tr><td><span class="kw">aim</span></td><td><span class="example">aim "psi storm"</span></td><td>enters target-pick mode: the next left click on the ground or a unit resolves it, a right click / Escape / `cancel aim` drops it, and it lapses after 8 s (`for 6 seconds` overrides) · `at a point`, `at a unit` or `at me` narrows what a click accepts · `my attack range` is the reach, and a unit pick must also pass the matchup table and the local player's fog · the optional scene actor `AimMarker` follows the cursor while aiming</td></tr>
+        <tr><td><span class="kw">cancel</span></td><td><span class="example">cancel aim</span></td><td></td></tr>
+        <tr><td><span class="kw">damage</span></td><td><span class="example">damage area around my aim target by 30 fire for radius 180</span></td><td>`damage &lt;target&gt; by &lt;n&gt; &lt;type&gt;` is one typed hit — the victim's `&lt;Type&gt;Resist` takes its percentage off, then `my Armor`, `my Shield` and `my Health` (never below 0), and a `"damage"` message still reaches it so its effects run · `fire` reads `FireResist`, `cold` `ColdResist`, `poison` `PoisonResist`, and a type the actor does not resist deals its full number (`steel` against `my FireResist 50`) · `my AllResist` adds to whatever the type's own resist says before the sum clamps, so a general resist from gear meets every element · a resistance is a percentage clamped to 0..100, so `my FireResist 999` is immunity · `damage area around &lt;spot&gt; by &lt;n&gt; &lt;type&gt; [for radius &lt;r&gt;]` gives every actor in the radius the same typed hit (the caster's own side included), so splash never bypasses a resistance the direct hit respects · `explode` destroys its caster, `damage area` does not · spot is an actor, `there`, or the `my aim target` / `my aim` pick · no visual or sound of its own · radius defaults to 150</td></tr>
+        <tr><td><span class="kw">add buff</span></td><td><span class="example">add buff "stim" to me for 8 seconds adding 40 to my Speed</span></td><td>a timed stat change · `to me` is the default · `refresh` (default) restarts the timer, `stack` adds a second copy, `ignore` refuses while one runs · `multiplying my Speed by 1.5` multiplies instead of adding, and clauses chain with `and` · the first buff records `my BaseSpeed`, and the buff writes the total, so overlapping buffs never fight</td></tr>
+        <tr><td><span class="kw">remove buff</span></td><td><span class="example">remove buff "stim" from me</span></td><td>ends every copy early and puts the stats back · `from me` is the default</td></tr>
+        <tr><td><span class="kw">put</span></td><td><span class="example">put "stim" on cooldown for 10 seconds</span></td><td>starts a named timer on the acting unit · restarts it rather than stacking · `for 0 seconds` leaves it ready · gate with `my "stim" is ready`, react on the edge with `when "stim" is ready`, read `my "stim" cooldown`, and a destroyed unit takes its timers with it · one table for `put`, `cast` and `reload`, so a spell's own name is the same timer `cast` uses · replaces a per-unit `when every 1 seconds` cooldown poll, which still works</td></tr>
+        <tr><td><span class="kw">explosive</span></td><td><span class="example">explosive</span></td><td>the same as `explode`</td></tr>
+        <tr><td><span class="kw">weapon</span></td><td><span class="example">weapon "Shotgun"</span></td><td>set weapon to "Pistol"</td></tr>
+        <tr><td><span class="kw">reload</span></td><td><span class="example">reload</span></td><td></td></tr>
+        <tr><td><span class="kw">rebind</span></td><td><span class="example">rebind player 2 Shoot</span></td><td>rebind player 1 Turn Left — the next key or gamepad button becomes that action</td></tr>
+        <tr><td><span class="kw">bind</span></td><td><span class="example">bind player 1 Shoot to Space</span></td><td>completes a `rebind player 1 Shoot` capture — the host reads the next key press and calls this with its name; raises `when binding changes`</td></tr>
+        <tr><td><span class="kw">next</span></td><td><span class="example">next level</span></td><td>loads the next scene in the level order</td></tr>
+        <tr><td><span class="kw">set level to &lt;n&gt;</span></td><td><span class="example">set level to 2</span></td><td>records the level without loading it</td></tr>
+        <tr><td><span class="kw">add 1 to kills &lt;enemyType&gt;</span></td><td><span class="example">add 1 to kills Zombie</span></td><td>add 1 to kills my Type</td></tr>
+        <tr><td><span class="kw">save</span></td><td><span class="example">save stats</span></td><td>`load stats` restores the checkpoint</td></tr>
+        <tr><td><span class="kw">wipe</span></td><td><span class="example">wipe game variables</span></td><td>forgets every global — a new game</td></tr>
+        <tr><td><span class="kw">save</span></td><td><span class="example">save bindings</span></td><td></td></tr>
+        <tr><td><span class="kw">load</span></td><td><span class="example">load bindings</span></td><td></td></tr>
+        <tr><td><span class="kw">save game</span></td><td><span class="example">save game to "slot1"</span></td><td>`save game` writes the `default` slot · every global, the scene and its overlays, every sheet's transform/variables/bag/equipment/state, the spawned prefabs and clones, and every rolled item's own affixes (a worn or carried rolled ring is the same ring after a load) · raises `when game saves`</td></tr>
+        <tr><td><span class="kw">autosave</span></td><td><span class="example">autosave</span></td><td>writes the fixed `autosave` slot, so a checkpoint never overwrites a save the player made · `load game from "autosave"` resumes it</td></tr>
+        <tr><td><span class="kw">load game</span></td><td><span class="example">load game from "slot1"</span></td><td>`load game` reads the `default` slot · a missing, damaged or newer save leaves the current game running · a complete restore raises `when game loads`</td></tr>
+        <tr><td><span class="kw">delete save</span></td><td><span class="example">delete save "slot1"</span></td><td>removes one slot file; a slot that is already gone is not an error</td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set weapon to "Pistol"</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set ammo Pistol to 12</span></td><td></td></tr>
+        <tr><td><span class="kw">add</span></td><td><span class="example">add -1 to ammo Pistol</span></td><td></td></tr>
+        <tr><td><span class="kw">turn</span></td><td><span class="example">turn left degrees 90</span></td><td></td></tr>
+        <tr><td><span class="kw">goto</span></td><td><span class="example">goto Player</span></td><td>a unit that wrote no `speed` walks at `my Speed` (else `my MoveSpeed`, else 100) · a route the NavMesh refutes stops the unit and raises `when path blocked`; a level with no baked mesh, a mesh still building or a click off it walks the straight line instead</td></tr>
+        <tr><td><span class="kw">goto</span></td><td><span class="example">goto there</span></td><td></td></tr>
+        <tr><td><span class="kw">goto</span></td><td><span class="example">goto Player facing forward</span></td><td></td></tr>
+        <tr><td><span class="kw">goto</span></td><td><span class="example">goto Player by 70</span></td><td>stops the walk that many centimetres short of the target by moving the end point back, so the unit parks there instead of walking into the body · `speed`, `facing forward` and `by` read in any order · `goto there by …` warns once and ignores the distance</td></tr>
+        <tr><td><span class="kw">lift</span></td><td><span class="example">lift off</span></td><td>rises the building to `my Altitude` (or `LiftOffHeight`, default 200), pauses its production and research and frees its build-grid footprint</td></tr>
+        <tr><td><span class="kw">land</span></td><td><span class="example">land</span></td><td>refuses ground its own unit type can't stand on and a grid cell someone else took, then resumes the paused queues</td></tr>
+        <tr><td><span class="kw">fly</span></td><td><span class="example">fly to LZ at 120</span></td><td>`fly to there at my CruiseHeight`; sets `my Altitude` and flies one straight XZ line — no NavMesh, no terrain, no `when path blocked` · `at 0` lands the unit where it stands</td></tr>
+        <tr><td><span class="kw">camera</span></td><td><span class="example">camera looks at Chest</span></td><td></td></tr>
+        <tr><td><span class="kw">camera</span></td><td><span class="example">camera follows Player</span></td><td></td></tr>
+        <tr><td><span class="kw">camera</span></td><td><span class="example">camera free</span></td><td>free-pan mode: wheel zoom, mouse-edge panning and arrow/WASD panning turn on</td></tr>
+        <tr><td><span class="kw">shake</span></td><td><span class="example">shake camera strength 8 for 0.3 seconds</span></td><td>a decaying wobble on the active camera: strength in centimetres (default 6) and time (default 0.3 s), refreshed rather than stacked on a second call</td></tr>
+        <tr><td><span class="kw">zoom</span></td><td><span class="example">zoom camera by -0.1</span></td><td>`camera zoom in`, `camera zoom out`; positive zooms in, clamped so the camera never reaches the floor</td></tr>
+        <tr><td><span class="kw">pan</span></td><td><span class="example">pan camera left by 100</span></td><td>`pan camera forward`; left, right, forward, backward</td></tr>
+        <tr><td><span class="kw">look</span></td><td><span class="example">look at Player</span></td><td>a one-shot rotation snap that never touches Position · `look at there` turns onto the point the last click landed on (the same `there` as `goto there`), flattened onto the body's own height so a body looks where the player pointed instead of where it already faced · the `there` form needs a click first and warns once otherwise</td></tr>
+        <tr><td><span class="kw">face</span></td><td><span class="example">face Player</span></td><td></td></tr>
+        <tr><td><span class="kw">teleport</span></td><td><span class="example">teleport me to SpawnPoint</span></td><td></td></tr>
+        <tr><td><span class="kw">save</span></td><td><span class="example">save checkpoint</span></td><td>writes this actor's own `CheckpointX` / `CheckpointY` / `CheckpointZ` / `CheckpointYaw` per-actor variables, so a Task 30 save file carries the checkpoint and a new game simply has none · `save stats` still checkpoints every global</td></tr>
+        <tr><td><span class="kw">respawn</span></td><td><span class="example">respawn at Checkpoint2</span></td><td>the same warp as `teleport` — cancels moves and pushes, clears fall speed, the jump flags and any climb, stops a dynamic body — and leaves health, state and animation to the sheet</td></tr>
+        <tr><td><span class="kw">push</span></td><td><span class="example">push other up strength 10</span></td><td></td></tr>
+        <tr><td><span class="kw">push</span></td><td><span class="example">push other back strength 100 for 0.2 seconds</span></td><td></td></tr>
+        <tr><td><span class="kw">set cursor "&lt;name&gt;"</span></td><td><span class="example">set cursor "Attack"</span></td><td>`set cursor to default` goes back to the plain pointer · the name must match a scene actor called `Cursor_&lt;Name&gt;`, whose Image (or child Image actors, in order) is the art · it outranks hovering and aiming until something is pushed over it</td></tr>
+        <tr><td><span class="kw">push cursor "&lt;name&gt;"</span></td><td><span class="example">push cursor "Attack"</span></td><td>a mode owns the pointer; `pop cursor` restores what was underneath · popping past the bottom keeps `default`, so a sheet that forgets a pop cannot strand the game on the combat cursor</td></tr>
+        <tr><td><span class="kw">pop cursor</span></td><td><span class="example">pop cursor</span></td><td></td></tr>
+        <tr><td><span class="kw">hide cursor</span></td><td><span class="example">hide cursor</span></td><td>`show cursor` brings it back · no pointer and no art, for a cutscene</td></tr>
+        <tr><td><span class="kw">show cursor</span></td><td><span class="example">show cursor</span></td><td></td></tr>
+        <tr><td><span class="kw">parent</span></td><td><span class="example">parent Box to me</span></td><td></td></tr>
+        <tr><td><span class="kw">unparent</span></td><td><span class="example">unparent Box</span></td><td></td></tr>
+        <tr><td><span class="kw">scale</span></td><td><span class="example">scale Box 2</span></td><td></td></tr>
+        <tr><td><span class="kw">make</span></td><td><span class="example">make me solid</span></td><td></td></tr>
+        <tr><td><span class="kw">destroy</span></td><td><span class="example">destroy me</span></td><td></td></tr>
+        <tr><td><span class="kw">enemy</span></td><td><span class="example">enemy type "Zombie"</span></td><td>enemy type my name</td></tr>
+        <tr><td><span class="kw">player</span></td><td><span class="example">player 1 joins</span></td><td>player 2 dies / player 1 kills player 2 — local-multiplayer events that raise the matching `when player …` triggers</td></tr>
+        <tr><td><span class="kw">fade</span></td><td><span class="example">fade music to 0.3 in 2</span></td><td>fade the music volume to &lt;n&gt; over &lt;s&gt; seconds</td></tr>
+        <tr><td><span class="kw">duck</span></td><td><span class="example">duck music by 0.5 for 3</span></td><td>lower the music by &lt;n&gt; for &lt;s&gt; seconds, then restore</td></tr>
+        <tr><td><span class="kw">jump</span></td><td><span class="example">jump</span></td><td>jump strength &lt;n&gt; — sets the jump height (transform arc, no physics)</td></tr>
+        <tr><td><span class="kw">wall</span></td><td><span class="example">wall jump</span></td><td>wall jump strength &lt;n&gt; — jump + a push in the facing direction</td></tr>
+        <tr><td><span class="kw">bounce</span></td><td><span class="example">bounce</span></td><td>a small automatic hop</td></tr>
+        <tr><td><span class="kw">explode</span></td><td><span class="example">explode</span></td><td>push nearby actors away from me</td></tr>
+        <tr><td><span class="kw">crouch</span></td><td><span class="example">crouch</span></td><td>stand / toggle crouch — stance (halves move speed)</td></tr>
+        <tr><td><span class="kw">stand</span></td><td><span class="example">stand</span></td><td>leave the crouch</td></tr>
+        <tr><td><span class="kw">sprint</span></td><td><span class="example">sprint</span></td><td>walk / toggle sprint — sprint multiplies move speed by 1.5</td></tr>
+        <tr><td><span class="kw">walk</span></td><td><span class="example">walk</span></td><td>stop sprinting</td></tr>
+        <tr><td><span class="kw">push</span></td><td><span class="example">push</span></td><td>push &lt;thing&gt; — shove a named thing away (or yourself forward)</td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn Coin at SpawnPoint</span></td><td></td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn Bullet at me offset 30</span></td><td></td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn prefab "Hero" at SpawnPoint</span></td><td></td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn scene "HeroScene" at SpawnPoint</span></td><td></td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn Ring at me rarity "Rare" level 12</span></td><td>rolls the item's base stats plus the rarity's affixes (Common none, Magic 1-2, Rare 1-3) from AffixData.events, writes them as the item's own `my` variables and applies them to the wearer on `equip`</td></tr>
+        <tr><td><span class="kw">spawn</span></td><td><span class="example">spawn item from "Loot" at me</span></td><td>picks a weighted row from `Loot.events`, spawns that base with its rolled affixes and uses the dropper's own `my Level` as the item level (no drop numbers in the enemy's sheet)</td></tr>
+        <tr><td><span class="kw">roll</span></td><td><span class="example">roll "Rare" from "Loot"</span></td><td>the same drop at the acting actor with a named rarity · a table's weights are relative (50/30/20 is 50%/30%/20%), a row's own `Rarity` field is used when the word names none, and the roll is ItemGenerator's, so a table drop and a hand-written `spawn Ring … rarity` roll alike</td></tr>
+        <tr><td><span class="kw">cast</span></td><td><span class="example">cast "Fireball"</span></td><td>cast "Heal" at player · spends `my Mana` (bounded by `my MaxMana`), refuses while the spell's cooldown is live (the named timer &lt;Spell&gt;, so `when "Fireball" is ready` is its edge), then spawns the spell's bullet (stamping `my damage`, `my blast`, `my Element`) or, for a spell with no bullet, sends the message "cast &lt;Spell&gt;" so events decide what happens · a spell a `SkillTree.events` node names in its `Spell` field is locked until that skill is learned (Task 54 Part C) · `my &lt;Spell&gt;Cooldown` reads that countdown exactly — only a label `bind` rounds its text to whole seconds · a refused cast is silent on screen but fires `when cast fails "&lt;spell&gt;"` on the caster's own sheet</td></tr>
+        <tr><td><span class="kw">spend</span></td><td><span class="example">spend skill point on "Fire Mastery"</span></td><td>Task 54 Parts B/C: buys one level of a skill node, gated on `my skill points`, the skill's `Cost`, its `MaxLevel` and its `Prereq`/`PrereqLevel` · deducts one point, increments `my &lt;skill&gt; level`, applies the node's `Stat` (+1 per level), permanent `Buff` and `Spell` unlock, then raises `when skill learned &lt;skill&gt;` once on the actor's sheet · the effect is recorded per actor/skill/level so `reset skills` takes back exactly what it added · a refusal (no points, at cap, missing prerequisite) is silent · the skills come from `SkillTree.events`</td></tr>
+        <tr><td><span class="kw">reset</span></td><td><span class="example">reset skills</span></td><td>Task 54 Part D: gives back every point spent on `SkillTree.events` nodes (one point per level), clears each `my &lt;skill&gt; level`, and takes back exactly what the levels recorded — the `Stat` adds and the permanent `Buff` — then raises `when skills reset` once on the actor's sheet · a skill never learned contributes nothing, so a hero that spent nothing keeps the points it was given · a spell a node unlocked locks again, because the unlock is read from the level</td></tr>
+        <tr><td><span class="kw">place</span></td><td><span class="example">place Barracks at Mouse on grid</span></td><td></td></tr>
+        <tr><td><span class="kw">place</span></td><td><span class="example">place Barracks at Mouse on grid by 32</span></td><td></td></tr>
+        <tr><td><span class="kw">cancel</span></td><td><span class="example">cancel build</span></td><td></td></tr>
+        <tr><td><span class="kw">train</span></td><td><span class="example">train Marine at Barracks</span></td><td></td></tr>
+        <tr><td><span class="kw">cancel</span></td><td><span class="example">cancel training Marine</span></td><td></td></tr>
+        <tr><td><span class="kw">research</span></td><td><span class="example">research "Stim Pack" at Barracks</span></td><td>queues an upgrade on that building and charges its cost up front · `research "Stim Pack"` runs on the building's own sheet · `StimPackCost` / `StimPackGasCost` globals and `Upgrades.events` rows price it, `StimPackRequires` names the building allowed to research it, and finishing raises `Player2 StimPack` for that building's owner only</td></tr>
+        <tr><td><span class="kw">cancel</span></td><td><span class="example">cancel research "Stim Pack" at Barracks</span></td><td>removes it from the queue and refunds what was paid (scaled by `ResearchRefund`, 1 by default)</td></tr>
+        <tr><td><span class="kw">set build time to &lt;n&gt; seconds</span></td><td><span class="example">set build time to 10 seconds</span></td><td></td></tr>
+        <tr><td><span class="kw">set build time of &lt;building&gt; to &lt;n&gt; seconds</span></td><td><span class="example">set build time of Barracks to 10 seconds</span></td><td></td></tr>
+        <tr><td><span class="kw">set build progress to &lt;n&gt;</span></td><td><span class="example">set build progress to 0</span></td><td></td></tr>
+        <tr><td><span class="kw">set build progress of &lt;building&gt; to &lt;n&gt;</span></td><td><span class="example">set build progress of Barracks to 0</span></td><td></td></tr>
+        <tr><td><span class="kw">add &lt;n&gt; to build progress</span></td><td><span class="example">add 10 to build progress</span></td><td></td></tr>
+        <tr><td><span class="kw">add &lt;n&gt; to build progress of &lt;building&gt;</span></td><td><span class="example">add 10 to build progress of Barracks</span></td><td></td></tr>
+        <tr><td><span class="kw">attack-move</span></td><td><span class="example">attack-move to Enemy</span></td><td></td></tr>
+        <tr><td><span class="kw">attack</span></td><td><span class="example">attack Enemy</span></td><td></td></tr>
+        <tr><td><span class="kw">gather</span></td><td><span class="example">gather MineralField</span></td><td>walks to the node on a `gather` order; the node's own sheet mines, so the economy stays authored</td></tr>
+        <tr><td><span class="kw">repair</span></td><td><span class="example">repair Tank</span></td><td>walks to a damaged friendly and stops beside it; the sheet's own `me is near …` block heals it</td></tr>
+        <tr><td><span class="kw">stop</span></td><td><span class="example">stop</span></td><td></td></tr>
+        <tr><td><span class="kw">hold</span></td><td><span class="example">hold position</span></td><td></td></tr>
+        <tr><td><span class="kw">add order to queue</span></td><td><span class="example">add order to queue</span></td><td></td></tr>
+        <tr><td><span class="kw">clear</span></td><td><span class="example">clear orders</span></td><td></td></tr>
+        <tr><td><span class="kw">set rally point to &lt;target&gt;</span></td><td><span class="example">set rally point to Barracks</span></td><td></td></tr>
+        <tr><td><span class="kw">reveal</span></td><td><span class="example">reveal area around me by 200</span></td><td></td></tr>
+        <tr><td><span class="kw">hide area around me by &lt;radius&gt;</span></td><td><span class="example">hide area around me by 200</span></td><td></td></tr>
+        <tr><td><span class="kw">set visibility to &lt;radius&gt;</span></td><td><span class="example">set visibility to 300</span></td><td></td></tr>
+        <tr><td><span class="kw">play</span></td><td><span class="example">play sound "hit.wav"</span></td><td></td></tr>
+        <tr><td><span class="kw">play</span></td><td><span class="example">play anim "dragon_fire"</span></td><td></td></tr>
+        <tr><td><span class="kw">play anim "&lt;name&gt;" upper body</span></td><td><span class="example">play anim "Shoot" upper body</span></td><td>the clip goes into the base Anim Graph's `UpperBody` Animation Slot behind a Blend With Mask, so the legs keep their locomotion pose — it needs an authored graph with that slot and a SkeletonMask; the bridge cannot build one</td></tr>
+        <tr><td><span class="kw">play</span></td><td><span class="example">play particle "smoke"</span></td><td></td></tr>
+        <tr><td><span class="kw">play step sound</span></td><td><span class="example">play step sound "Grass"</span></td><td></td></tr>
+        <tr><td><span class="kw">play sound</span></td><td><span class="example">play sound "shot" at Enemy</span></td><td>a positional one-shot on that actor; plain `play sound` stays 2D</td></tr>
+        <tr><td><span class="kw">play music</span></td><td><span class="example">play music "level1"</span></td><td>one track at a time; starting a track fades it in from the current music level</td></tr>
+        <tr><td><span class="kw">play music random from</span></td><td><span class="example">play music random from "level1, level2"</span></td><td>one clip chosen from the quoted list when the line runs · `loop music random from "a, b"` picks a looping track the same way</td></tr>
+        <tr><td><span class="kw">loop music</span></td><td><span class="example">loop music "menu"</span></td><td></td></tr>
+        <tr><td><span class="kw">stop music</span></td><td><span class="example">stop music</span></td><td></td></tr>
+        <tr><td><span class="kw">fade</span></td><td><span class="example">fade music to 0 in 2</span></td><td>`fade music to &lt;n&gt; in &lt;s&gt;`; n is 0-1, and a fade to 0 keeps the authored music level so the next track comes back</td></tr>
+        <tr><td><span class="kw">duck</span></td><td><span class="example">duck music by 0.6 for 4</span></td><td>`duck music by &lt;n&gt; for &lt;s&gt;` lowers the music by that share, then ramps back up</td></tr>
+        <tr><td><span class="kw">set music volume to &lt;n&gt;</span></td><td><span class="example">set music volume to 0.4</span></td><td>also writes the `MusicVolume` global, so a settings slider can bind it</td></tr>
+        <tr><td><span class="kw">set sound volume to &lt;n&gt;</span></td><td><span class="example">set sound volume to 0.7</span></td><td>every one-shot and step sound the bridge owns · writes `SoundVolume`</td></tr>
+        <tr><td><span class="kw">set master volume to &lt;n&gt;</span></td><td><span class="example">set master volume to 0.8</span></td><td>multiplies music and sound · writes `MasterVolume`</td></tr>
+        <tr><td><span class="kw">loop</span></td><td><span class="example">loop anim "animation walk"</span></td><td></td></tr>
+        <tr><td><span class="kw">loop anim "&lt;name&gt;" upper body</span></td><td><span class="example">loop anim "Aim" upper body</span></td><td>repeats in the `UpperBody` slot until `stop anim upper body`, with the legs still walking</td></tr>
+        <tr><td><span class="kw">stop</span></td><td><span class="example">stop anim</span></td><td></td></tr>
+        <tr><td><span class="kw">stop anim upper body</span></td><td><span class="example">stop anim upper body</span></td><td>clears the slot and puts the masked bones back on the locomotion pose; the full-body clip is untouched</td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set anim speed to 1.5</span></td><td>the speed is the actor's, survives clip changes, and applies live through AnimatedModel.UpdateSpeed</td></tr>
+        <tr><td><span class="kw">set root motion on</span></td><td><span class="example">set root motion on</span></td><td>aims an authored base graph's extracted motion at this actor · the bridge's single-clip graphs always ignore root motion (their clip is the whole pose and `move` / `goto` owns the transform), and `off` cannot switch off a graph's own extraction — Flax exposes the mode only at build time</td></tr>
+        <tr><td><span class="kw">stop</span></td><td><span class="example">stop particle "smoke"</span></td><td></td></tr>
+        <tr><td><span class="kw">stop</span></td><td><span class="example">stop this event</span></td><td></td></tr>
+        <tr><td><span class="kw">send</span></td><td><span class="example">send message "die"</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set Score to 0</span></td><td></td></tr>
+        <tr><td><span class="kw">set game file to "&lt;name&gt;"</span></td><td><span class="example">set game file to "rpg_game"</span></td><td>names the scene-wide global sheet: the file that runs on every scene and answers `me` · `Game.events` is the default; `rpg_game` loads `rpg_game.events` and the `.events` suffix is optional · put it in a `when game starts` block, then the new sheet is attached with its own start signals · read it back with `my game file`</td></tr>
+        <tr><td><span class="kw">set &lt;var&gt; to &lt;a&gt; op &lt;b&gt; op &lt;c&gt;</span></td><td><span class="example">set my Damage to my Strength * 2 + 5</span></td><td>two or three operators on one line, `* /` before `+ -` · no parentheses, and a fourth operator asks you to split the line</td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set text of ScoreLabel to Score</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set my control group to 1</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set light intensity to 2</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set light color to "1 0 0"</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set light range to 10</span></td><td></td></tr>
+        <tr><td><span class="kw">set progress of &lt;thing&gt; to &lt;value&gt;</span></td><td><span class="example">set progress of HealthBar to 1</span></td><td></td></tr>
+        <tr><td><span class="kw">set slider &lt;thing&gt; to &lt;value&gt;</span></td><td><span class="example">set slider HealthBar to 50</span></td><td></td></tr>
+        <tr><td><span class="kw">enable</span></td><td><span class="example">enable light</span></td><td></td></tr>
+        <tr><td><span class="kw">disable</span></td><td><span class="example">disable light</span></td><td></td></tr>
+        <tr><td><span class="kw">toggle</span></td><td><span class="example">toggle light</span></td><td></td></tr>
+        <tr><td><span class="kw">select</span></td><td><span class="example">select me</span></td><td></td></tr>
+        <tr><td><span class="kw">select</span></td><td><span class="example">select all Marine</span></td><td></td></tr>
+        <tr><td><span class="kw">select</span></td><td><span class="example">select units near me by 5</span></td><td></td></tr>
+        <tr><td><span class="kw">tween</span></td><td><span class="example">tween PausePanel position to CenterPoint in 0.5</span></td><td></td></tr>
+        <tr><td><span class="kw">tween</span></td><td><span class="example">tween PausePanel alpha to 0 in 0.3</span></td><td></td></tr>
+        <tr><td><span class="kw">tween</span></td><td><span class="example">tween PausePanel scale to 1.2 in 0.25</span></td><td></td></tr>
+        <tr><td><span class="kw">tween</span></td><td><span class="example">tween PausePanel color to "1 0 0" in 0.5</span></td><td></td></tr>
+        <tr><td><span class="kw">tween</span></td><td><span class="example">tween PausePanel position to CenterPoint in 0.5 easing ease out</span></td><td></td></tr>
+        <tr><td><span class="kw">moveplatform</span></td><td><span class="example">moveplatform Plat1 x 200 in 2</span></td><td></td></tr>
+        <tr><td><span class="kw">moveplatform</span></td><td><span class="example">moveplatform Plat2 y -100 in 1.5 easing ease in out</span></td><td></td></tr>
+        <tr><td><span class="kw">animate</span></td><td><span class="example">animate Door rotate y 90 over 1</span></td><td></td></tr>
+        <tr><td><span class="kw">animate</span></td><td><span class="example">animate Door move x 5 over 1.5 easing ease out</span></td><td></td></tr>
+        <tr><td><span class="kw">focus</span></td><td><span class="example">focus NameBox</span></td><td></td></tr>
+        <tr><td><span class="kw">unfocus</span></td><td><span class="example">unfocus NameBox</span></td><td></td></tr>
+        <tr><td><span class="kw">navigate</span></td><td><span class="example">navigate up</span></td><td></td></tr>
+        <tr><td><span class="kw">navigate</span></td><td><span class="example">navigate down</span></td><td></td></tr>
+        <tr><td><span class="kw">navigate</span></td><td><span class="example">navigate left</span></td><td></td></tr>
+        <tr><td><span class="kw">navigate</span></td><td><span class="example">navigate right</span></td><td></td></tr>
+        <tr><td><span class="kw">deselect</span></td><td><span class="example">deselect me</span></td><td></td></tr>
+        <tr><td><span class="kw">set state</span></td><td><span class="example">set state patrol</span></td><td></td></tr>
+        <tr><td><span class="kw">add</span></td><td><span class="example">add 1 to Score</span></td><td></td></tr>
+        <tr><td><span class="kw">add</span></td><td><span class="example">add 50 to Minerals</span></td><td></td></tr>
+        <tr><td><span class="kw">add</span></td><td><span class="example">add Sword to my bag</span></td><td></td></tr>
+        <tr><td><span class="kw">add &lt;thing&gt; to my inventory</span></td><td><span class="example">add Sword to my inventory</span></td><td>`add Sword to my inventory at 2,3` puts it in that cell instead (column,row from 1) \u00b7 one item, placed by its `&lt;Base&gt;Width` / `&lt;Base&gt;Height` footprint, stacking onto an identical stack until `&lt;Base&gt;MaxStack` \u00b7 it also goes into the bag, so `my bag has` and `my bag count of` see it \u00b7 a taken cell, a footprint off the grid or a full grid warns once and changes nothing, the bag included (Task_FPS Phase 6 Part B)</td></tr>
+        <tr><td><span class="kw">deduct</span></td><td><span class="example">deduct 100 from Minerals</span></td><td></td></tr>
+        <tr><td><span class="kw">set Health to &lt;n&gt;</span></td><td><span class="example">set Health to 60</span></td><td>per-unit health is clamped to 0..MaxHealth; `set MaxHealth to 60` and `set Shield to 25` / `set Armor to 1` work the same way · `my Mana` is a pool with the same bounds (0..MaxMana), so `set Mana to 60`, `add 20 to Mana` and `deduct 30 from Mana` need no `clamp`</td></tr>
+        <tr><td><span class="kw">add -&lt;n&gt; to Health</span></td><td><span class="example">add -10 to Health</span></td><td>damage: `my Armor` reduces it, `my Shield` absorbs it, then `my Health` (never below 0); `add -my DamageTaken to Health` spends a message's captured amount</td></tr>
+        <tr><td><span class="kw">increase</span></td><td><span class="example">increase Supply Max by 8</span></td><td></td></tr>
+        <tr><td><span class="kw">set</span></td><td><span class="example">set Minerals to 500</span></td><td></td></tr>
+        <tr><td><span class="kw">wait</span></td><td><span class="example">wait 0.5 seconds</span></td><td></td></tr>
+        <tr><td><span class="kw">expect &lt;condition&gt;</span></td><td><span class="example">expect my Health is 0</span></td><td>reuses the existing condition grammar — any `is`/`is not`/`higher`/`lower`/`near`/`exists`/`has tag` condition — parsed by `Conditions.Parse` at load (Task 51 Part A)</td></tr>
+        <tr><td><span class="kw">pass</span></td><td><span class="example">pass</span></td><td>closes the currently running self-test case as passed; `pass` outside a case is a friendly runtime error (Task 51 Part A)</td></tr>
+        <tr><td><span class="kw">test "&lt;label&gt;"</span></td><td><span class="example">test "player can jump"</span></td><td>names the current self-test case; `ReadyTree` captures it at load, defaulting to `case 1`, `case 2`, … by block order (Task 51 Part B)</td></tr>
+        <tr><td><span class="kw">self test timeout &lt;n&gt; seconds</span></td><td><span class="example">self test timeout 2 seconds</span></td><td>sets the deadline every self-test case must settle within; the last sheet to run it wins (Task 51 Part B)</td></tr>
+        <tr><td><span class="kw">show</span></td><td><span class="example">show PausePanel</span></td><td></td></tr>
+        <tr><td><span class="kw">show</span></td><td><span class="example">show text "Game Over"</span></td><td></td></tr>
+        <tr><td><span class="kw">set objective "&lt;id&gt;" to "&lt;text&gt;"</span></td><td><span class="example">set objective "reach_lab" to "Reach the lab"</span></td><td>stages a mission objective and its tracker line (Task_FPS Phase 7) · the id matches ignoring case, spaces and punctuation, so `reach lab` and `ReachLab` are the same objective · the state lives in `Objective_&lt;id&gt;_Text` and `Objective_&lt;id&gt;_State` (0 pending, 1 complete, 2 failed), ordinary globals a save file keeps and a HUD can read · re-staging an objective keeps its state, so `when scene starts` can set the mission up after a load without resetting it · the pending objectives paint the list `ObjectiveList` in id order, so a tracker needs no filling by hand</td></tr>
+        <tr><td><span class="kw">complete objective "&lt;id&gt;"</span></td><td><span class="example">complete objective "reach_lab"</span></td><td>the one transition an objective accepts, and only while it is pending · it leaves the tracker and raises `when objective "&lt;id&gt;" is completed` once, then `when all objectives are completed` when nothing is pending and nothing failed · a repeat (a held key re-entering the block) is a quiet no-op, so the edge cannot fire twice · an id nobody staged warns once and names the staged ones</td></tr>
+        <tr><td><span class="kw">fail objective "&lt;id&gt;"</span></td><td><span class="example">fail objective "save_hostage"</span></td><td>the other terminal transition · it leaves the tracker, raises `when objective "&lt;id&gt;" is failed` (never `is completed`), and keeps `when all objectives are completed` from ever firing for this mission · pair it with `set MissionState to "failed"` in the same block when the failure ends the mission · completing a failed objective changes nothing, and failing a completed one changes nothing</td></tr>
+        <tr><td><span class="kw">clear list &lt;thing&gt;</span></td><td><span class="example">clear list QuestList</span></td><td>empties the list and hides its authored rows (`QuestListRow1`, `QuestListRow2`, … or `Row1`, `Row2`, … children of an actor named `QuestList`)</td></tr>
+        <tr><td><span class="kw">add row to list &lt;thing&gt; with &lt;value&gt;</span></td><td><span class="example">add row to list QuestList with "Find the key"</span></td><td>appends one row · a blank value adds a blank row, which keeps the numbering stable and shows nothing</td></tr>
+        <tr><td><span class="kw">set row &lt;n&gt; of list &lt;thing&gt; to &lt;value&gt;</span></td><td><span class="example">set row 1 of list QuestList to my Quest</span></td><td>rows are numbered from 1 · writing past the end pads blank rows, so row 1 and row 2 can be filled in either order</td></tr>
+        <tr><td><span class="kw">fill list &lt;thing&gt; from my bag</span></td><td><span class="example">fill list BagList from my bag</span></td><td>replaces the list with one row per carried item (`Sword x2`), so a bag window mirrors the bag on every refill · an empty bag leaves an empty list</td></tr>
+        <tr><td><span class="kw">clear grid &lt;thing&gt;</span></td><td><span class="example">clear grid BagGrid</span></td><td>empties every slot and leaves its authored frames on screen · slots are `BagGridSlot1`, `BagGridSlot2`, … or `Slot1`, `Slot2`, … children of an actor named `BagGrid`</td></tr>
+        <tr><td><span class="kw">set slot &lt;n&gt; of grid &lt;thing&gt; to &lt;value&gt;</span></td><td><span class="example">set slot 1 of grid BagGrid to Sword</span></td><td>one slot's label and icon · a bare item name is kept as written (`to Sword`), while a defined variable still reads its value · writing past the end pads empty slots, so slot 3 stays slot 3</td></tr>
+        <tr><td><span class="kw">set slot &lt;n&gt; of grid &lt;thing&gt; empty</span></td><td><span class="example">set slot 3 of grid BagGrid empty</span></td><td>clears that slot's text and icon, leaving the numbering and the slot frame alone, so an empty slot never fires a click (Part C)</td></tr>
+        <tr><td><span class="kw">fill grid &lt;thing&gt; from my bag</span></td><td><span class="example">fill grid BagGrid from my bag</span></td><td>replaces the grid with one slot per carried stack (`Sword x2`), the icon keeping the bare name so the picture resolves · an empty bag leaves an empty grid</td></tr>
+        <tr><td><span class="kw">buy &lt;thing&gt; [for &lt;n&gt; credits]</span></td><td><span class="example">buy Sword for 120 credits</span></td><td>pays from `my Credits` (a `CurrencyName` global renames the pool) and places the item with the inventory's auto-place \u00b7 the price is the line's `for`, else the item's `VendorData` `Buy` row, else its `&lt;Base&gt;Value` \u00b7 too little money, no room in the grid or an empty `Stock` refuses and changes nothing \u00b7 `for` alone `buy Sword` uses the data price (Task_FPS Phase 6 Part D)</td></tr>
+        <tr><td><span class="kw">sell &lt;thing&gt; [for &lt;n&gt; credits]</span></td><td><span class="example">sell Sword for 55 credits</span></td><td>takes one carried item (and its grid cell) and pays the line's `for`, else the `VendorData` `Sell` row, else its `&lt;Base&gt;Value` \u00b7 an item I am not carrying, or a price nothing defines, refuses and changes nothing (Task_FPS Phase 6 Part D)</td></tr>
+        <tr><td><span class="kw">combine &lt;thing&gt; with &lt;thing&gt; [into &lt;thing&gt;]</span></td><td><span class="example">combine Ring with Amulet into Crate</span></td><td>one recipe from `RecipeData.events`, where the row is named by the first item: `RingWith`, `RingCount`, `RingOutput`, `RingOutputCount` \u00b7 takes one of each ingredient (or the row's `Count` of the first) out of the bag and its cells and places the output with the inventory's auto-place \u00b7 an unknown pair, a missing ingredient, no room, or an `into` that does not match the row refuses and changes nothing, one warning each \u00b7 the bare form reads the row's `Output` (Task_FPS Phase 6 Part E)</td></tr>
+        <tr><td><span class="kw">hold inventory slot &lt;n&gt;</span></td><td><span class="example">hold inventory slot 3</span></td><td>the cell a click-then-click move starts from \u00b7 the slot is the cell the 2-D grid paints, and any cell of a 2x2 item holds the whole item \u00b7 it reads back as `my HeldCell` (0 when nothing is held), so a sheet can gate on it \u00b7 an empty slot warns once and holds nothing (Task_FPS Phase 6 Part C)</td></tr>
+        <tr><td><span class="kw">move held item to slot &lt;n&gt;</span></td><td><span class="example">move held item to slot 9</span></td><td>puts the held item's top-left on that cell and clears `my HeldCell` \u00b7 a same-named stack with room at the target takes the stack instead \u00b7 a taken or out-of-grid cell warns once and keeps holding, so the item never disappears \u00b7 the bag is untouched, because a move changes cells and not counts (Task_FPS Phase 6 Part C)</td></tr>
+        <tr><td><span class="kw">set tooltip of &lt;thing&gt; to &lt;value&gt;</span></td><td><span class="example">set tooltip of SwordSlot to "12 damage"</span></td><td>the hover text a UI control shows · a value, so a variable works · an empty text clears the tip · the thing needs a control on a `UIControl`</td></tr>
+        <tr><td><span class="kw">show group &lt;tag&gt;</span></td><td><span class="example">show group bag</span></td><td>reactivates every actor carrying that Flax tag, an inactive one included · tag the panel actor in the scene and its children come along</td></tr>
+        <tr><td><span class="kw">hide group &lt;tag&gt;</span></td><td><span class="example">hide group bag</span></td><td>turns off every actor carrying that Flax tag, so a bag window, quest log or pause menu closes without naming its children · leave templates untagged, or a `show group` would wake one</td></tr>
+        <tr><td><span class="kw">add to backlog "&lt;text&gt;"</span></td><td><span class="example">add to backlog "Innkeeper: Hello."</span></td><td>appends one line to the game's dialogue history, which survives a scene change · the newest lines fill the scene's `BacklogRow1`, `BacklogRow2`, … labels · `BacklogLimit` caps it (100 by default)</td></tr>
+        <tr><td><span class="kw">talk to "&lt;name&gt;"</span></td><td><span class="example">talk to "Innkeeper"</span></td><td>runs the conversation in `Innkeeper.dialog` on this sheet (the file's name without the extension) — a `.dialog` file of `== node ==` blocks with spoken lines, choices and jumps (Task 50) · a second `talk to` from the same sheet replaces the running conversation; a missing file warns once, naming the near-miss and the folder</td></tr>
+        <tr><td><span class="kw">clear dialogue</span></td><td><span class="example">clear dialogue</span></td><td>dismisses this sheet's dialogue in one word: the line still being typed (without firing `when text finishes`), its numbered choices and its speaker · the backlog is history and is left alone</td></tr>
+        <tr><td><span class="kw">show choice "&lt;text&gt;"</span></td><td><span class="example">show choice "I'll take a room."</span></td><td>numbers and shows the next authored scene button (`Choice1`, or `ChoiceA`) with that text · two lines are two choices · clicking one writes `my picked choice`, hides the choices and fires `when choice picked`</td></tr>
+        <tr><td><span class="kw">set portrait of &lt;thing&gt; to "&lt;sprite&gt;"</span></td><td><span class="example">set portrait of PortraitBox to "innkeeper"</span></td><td>swaps the Image on that actor through the same sprite resolver as `set image` / `play sound` (folder, extension and case ignored) · it changes the art only, so the speaker label is its own actor</td></tr>
+        <tr><td><span class="kw">set speaker to "&lt;name&gt;"</span></td><td><span class="example">set speaker to "Innkeeper"</span></td><td>writes the scene's `SpeakerLabel` and records the name in the `Speaker` global, so a backlog or a bind can read it · `set speaker to ""` clears both · the portrait is untouched</td></tr>
+        <tr><td><span class="kw">type text "&lt;text&gt;" into &lt;thing&gt; speed &lt;n&gt;</span></td><td><span class="example">type text "Hello, traveler." into DialogLabel speed 30</span></td><td>reveals the words a character at a time on that label (characters per second) · `when text finishes` fires once at the end · a click while it runs shows the rest · speed 0 shows the whole line at once</td></tr>
+        <tr><td><span class="kw">hide</span></td><td><span class="example">hide me</span></td><td></td></tr>
+        <tr><td><span class="kw">hide</span></td><td><span class="example">hide text</span></td><td></td></tr>
+        <tr><td><span class="kw">remove</span></td><td><span class="example">remove Potion from my bag</span></td><td></td></tr>
+        <tr><td><span class="kw">remove &lt;thing&gt; from my inventory slot &lt;n&gt;</span></td><td><span class="example">remove Sword from my inventory slot 3</span></td><td>takes one item off that grid cell \u2014 the slot is the cell a click on the grid names, any cell of a 2x2 item frees the whole item, and a stack of two drops to one \u00b7 the same stack leaves the bag, so the grid and `my bag` cannot disagree \u00b7 an empty slot or one holding something else warns once and changes nothing (Task_FPS Phase 6 Part B)</td></tr>
+        <tr><td><span class="kw">equip</span></td><td><span class="example">equip Sword</span></td><td>takes the item from the bag and wears it · the base's `Slot` field in `ItemData.events` decides the slot (`ring` becomes `my RingSlot`), and an item already worn there is swapped out — its stats handed back, its `gets unequipped` run and the item returned to the bag — so two rings cannot stack · an item with no base row has no slot and behaves as it always did · `equip Ring 2` wears the second carried instance of that name (see `my bag items`)</td></tr>
+        <tr><td><span class="kw">drop</span></td><td><span class="example">drop Sword</span></td><td></td></tr>
+        <tr><td><span class="kw">restart</span></td><td><span class="example">restart scene</span></td><td></td></tr>
+        <tr><td><span class="kw">load</span></td><td><span class="example">load scene "Level1"</span></td><td></td></tr>
+        <tr><td><span class="kw">add</span></td><td><span class="example">add scene "HUD"</span></td><td></td></tr>
+        <tr><td><span class="kw">unload</span></td><td><span class="example">unload scene "HUD"</span></td><td></td></tr>
+        <tr><td><span class="kw">quit</span></td><td><span class="example">quit game</span></td><td></td></tr>
+        <tr><td><span class="kw">print</span></td><td><span class="example">print "W is held"</span></td><td></td></tr>
+        <tr><td><span class="kw">use &lt;thing&gt; [with &lt;other&gt;]</span></td><td><span class="example">use Blade with Hilt</span></td><td>also `use &lt;item&gt; on &lt;hotspot&gt;` — uses an inventory item on a scene actor; `use X with Y` combines when a recipe matches</td></tr>
+        <tr><td><span class="kw">combine &lt;thing&gt; with &lt;thing&gt; [into &lt;thing&gt;]</span></td><td><span class="example">combine Blade with Hilt into Sword</span></td><td></td></tr>
+        <tr><td><span class="kw">debug</span></td><td><span class="example">debug "health = " + my health</span></td><td></td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="values">
+    <h2>Value forms</h2>
+    <table>
+      <thead><tr><th style="width:34%">Keyword shape</th><th style="width:22%">Example</th><th style="width:44%">Notes</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kw">kills total</span></td><td><span class="example">set text of KillLabel to kills total</span></td><td>`kills &lt;enemyType&gt;`, `accuracy`, `time elapsed`, `level number`, `level name`</td></tr>
+        <tr><td><span class="kw">my bag count of &lt;thing&gt;</span></td><td><span class="example">set text of CountLabel to my bag count of Sword</span></td><td>how many of that item the bag holds \u2014 the number `my bag` shows as `x2` \u00b7 an item not carried reads 0 \u00b7 it compares like any other number, so `my bag count of Potion is higher than 2` gates on the bag itself with no mirrored variable \u00b7 every bag word matches an item name however it is cased, so `my bag count of sword`, `my bag has sword` and `remove sword from my bag` all mean the `Sword` stack</td></tr>
+        <tr><td><span class="kw">my bag items</span></td><td><span class="example">set text of BagList to my bag items</span></td><td>each carried instance by the name the player knows it by — a rolled ring shows its `my ItemName` (`Fiery Ring`) instead of the stack name — repeats collapsed to `x2` in bag order, while `my bag` keeps `Ring x2` · `equip Ring 2` picks the second carried one</td></tr>
+        <tr><td><span class="kw">my skill points</span></td><td><span class="example">set PointsLabel to my skill points</span></td><td>Task 54 Part B: this actor's unspent skill points, stored as `my SkillPoints` and awarded by `add 1 to my skill points` (or by `grant skill points` on a quest reward). Defaults to 0.</td></tr>
+        <tr><td><span class="kw">my "&lt;skill&gt;" level</span></td><td><span class="example">set text of LevelLabel to my "Fire Mastery" level</span></td><td>Task 54 Part B: this actor's level in that skill node, stored as `&lt;Skill&gt;Level` (e.g. `FireMasteryLevel`) and defaulting to 0 · case and spacing in the skill name do not matter · Task 55: a synergy is this read plus arithmetic — `set my FireballDamage to my FireballBaseDamage + my "Fire Mastery" level * 5` — gated with `my "&lt;skill&gt;" is learned`, so no new word is needed · Task 56: a rolled runeword affix writes the same variable (`FireballLevel`), so `equip` raises the level and `unequip` takes it back</td></tr>
+        <tr><td><span class="kw">my aim x</span></td><td><span class="example">set StormX to my aim x</span></td><td>`my aim z` is the other coordinate and `my aim target` the picked unit's name (empty for a ground pick)</td></tr>
+        <tr><td><span class="kw">my "&lt;name&gt;" time left</span></td><td><span class="example">set Left to my "stim" time left</span></td><td>seconds remaining on that buff (the longest copy when it stacks), 0 when it is not running</td></tr>
+        <tr><td><span class="kw">my "&lt;name&gt;" cooldown</span></td><td><span class="example">set Left to my "stim" cooldown</span></td><td>the countdown on that shared timer (the same one `cast` and `reload` start): exact seconds left, 0 when it is ready, so a gate or a `bind progress of` bar keeps the fractions · a `bind` to a label paints whole seconds rounded up and skips a write whose text is unchanged, so that label repaints once a second · `my FireballCooldown` reads a spell's timer without the quotes</td></tr>
+        <tr><td><span class="kw">save slot exists</span></td><td><span class="example">unless save slot exists "slot1"</span></td><td>true when that slot has a file under the project's `Saves` folder</td></tr>
+        <tr><td><span class="kw">my camera zoom</span></td><td><span class="example">set text of ZoomLabel to my camera zoom</span></td><td></td></tr>
+        <tr><td><span class="kw">my camera position</span></td><td><span class="example">print my camera position</span></td><td>the ground point the camera is centred on, as `x, 0, z`</td></tr>
+        <tr><td><span class="kw">my cursor</span></td><td><span class="example">print my cursor</span></td><td>the cursor in effect right now — `default` when nothing is set, hovered or aiming</td></tr>
+        <tr><td><span class="kw">my game file</span></td><td><span class="example">set text of FileLabel to my game file</span></td><td>the active global sheet's name — `Game` until `set game file to "rpg_game"` runs</td></tr>
+        <tr><td><span class="kw">clamp &lt;value&gt; to &lt;min&gt; and &lt;max&gt;</span></td><td><span class="example">set my Speed to clamp my Speed to 0 and my MaxSpeed</span></td><td>the bounds can be written either way round; `my Health` and `my Mana` already clamp to their maxima, so this is for every other number</td></tr>
+        <tr><td><span class="kw">min &lt;a&gt; and &lt;b&gt;</span></td><td><span class="example">set my Speed to min my BaseSpeed and 10</span></td><td>`max &lt;a&gt; and &lt;b&gt;` takes the bigger one instead</td></tr>
+        <tr><td><span class="kw">round &lt;value&gt;</span></td><td><span class="example">set my Gold to round my Gold * 1.1</span></td><td>`floor`, `ceil` and `abs` read the same way; `round` sends halves away from zero (2.5 reads 3)</td></tr>
+        <tr><td><span class="kw">&lt;n&gt;% of &lt;value&gt;</span></td><td><span class="example">add 10% of my Gold to my Gold</span></td><td>reads as value seconds n/100, left unrounded — wrap it in `round` for whole numbers</td></tr>
+        <tr><td><span class="kw">field "&lt;field&gt;" of "&lt;row&gt;" in "&lt;table&gt;"</span></td><td><span class="example">set my Damage to field "Damage" of "Sword" in "item"</span></td><td>reads the `&lt;Row&gt;&lt;Field&gt;` global the data files set (`SwordDamage`); case does not matter, spaces in the row are ignored, and a missing row or field warns once and reads 0</td></tr>
+        <tr><td><span class="kw">-my &lt;var&gt;</span></td><td><span class="example">add -my DamageTaken to Health</span></td><td>a negated value: `-my X`, `-other's damage`, `-Score`</td></tr>
+        <tr><td><span class="kw">my DamageTaken</span></td><td><span class="example">set my Health to my Health - my DamageTaken</span></td><td>the number a `damage &lt;amount&gt;` message pattern captured</td></tr>
+        <tr><td><span class="kw">my ClickedRow</span></td><td><span class="example">set my SelectedRow to my ClickedRow</span></td><td>the text of the row that was just clicked, written on the sheet its block runs on · reading it in a later `wait` half of that block still sees the same row</td></tr>
+        <tr><td><span class="kw">my ClickedSlot</span></td><td><span class="example">set my SelectedItem to my ClickedSlot</span></td><td>the text of the slot that was just clicked (`Sword x2` for a counted stack), written on the sheet its block runs on</td></tr>
+        <tr><td><span class="kw">my picked choice</span></td><td><span class="example">set PickedNumber to my picked choice</span></td><td>if my picked choice is 1</td></tr>
+      </tbody>
+    </table>
+  </section>
+  <section id="structural">
+    <h2>Structural words</h2>
+    <p><span class="kw">when</span> <span class="kw">unless</span> <span class="kw">if</span> <span class="kw">otherwise</span> <span class="kw">else</span> <span class="kw">and</span> <span class="kw">not</span> <span class="kw">my</span> <span class="kw">me</span> <span class="kw">other</span> <span class="kw">to</span> <span class="kw">state</span> <span class="kw">bind</span></p>
+  </section>
+</div>
+</body>
+</html>
+

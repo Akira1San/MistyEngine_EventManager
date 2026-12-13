@@ -59,6 +59,27 @@ public partial class EventRuntime
                     return false;
                 break;
             }
+            case TriggerKind.Collides:
+            case TriggerKind.StopsColliding:
+            {
+                // `when me collides with <thing>` (64b): the push queue already targets this
+                // sheet's own actor (the relay raises on it), so only the other side is tested —
+                // its name, an empty name from `with any` (every contact), or `wall` for
+                // wall-tagged geometry (or an actor actually named that).
+                if (string.IsNullOrEmpty(trigger.RequireName))
+                    break;
+                if (string.Equals(trigger.RequireName, "wall", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    GameObject wallHit = signal.Other as GameObject;
+                    if ((wallHit != null && World.HasTag(wallHit, "wall")) ||
+                        string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                        break;
+                    return false;
+                }
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            }
             case TriggerKind.TweenEnds:
                 // `when tween <thing> ends` names the tweened actor.
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))

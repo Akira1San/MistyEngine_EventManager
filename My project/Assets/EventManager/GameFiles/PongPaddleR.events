@@ -1,0 +1,9 @@
+# PongPaddleR.events (Task 64 acceptance) — attach to the RIGHT paddle, named "PaddleR",
+# authored facing +Z like the left one. Needs a collider for the ball's
+# `collides with PaddleR` edge in PongDemo.events; movement itself is the held-key poll.
+
+when Up is held
+  move forward speed 6
+
+when Down is held
+  move back speed 6

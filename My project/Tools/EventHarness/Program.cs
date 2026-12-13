@@ -4427,6 +4427,22 @@ public static class Program
                 EventRuntime.CellIndexOf(5, 0) == 0);
         }
 
+        // ---- 64b: collider-event triggers (`collides with`, `stops colliding with`) ----
+        {
+            TriggerDescriptor collides = TriggerClassifier.Classify(Triggers("me collides with Pellet"));
+            Check("`when me collides with Pellet` classifies with its thing",
+                collides.Kind == TriggerKind.Collides && collides.RequireName == "Pellet");
+            TriggerDescriptor collidesAny = TriggerClassifier.Classify(Triggers("me collides with any"));
+            Check("`with any` takes every contact (empty name)",
+                collidesAny.Kind == TriggerKind.Collides && collidesAny.RequireName == "");
+            TriggerDescriptor stops = TriggerClassifier.Classify(Triggers("me stops colliding with wall"));
+            Check("`when me stops colliding with wall` is the exit edge",
+                stops.Kind == TriggerKind.StopsColliding && stops.RequireName == "wall");
+            TriggerDescriptor touchesKept = TriggerClassifier.Classify(Triggers("me touches Pellet"));
+            Check("the `touches` distance poll still classifies as it did",
+                touchesKept.Kind == TriggerKind.Touches && touchesKept.RequireName == "Pellet");
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

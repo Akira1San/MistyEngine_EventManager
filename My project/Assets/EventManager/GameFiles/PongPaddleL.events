@@ -1,0 +1,10 @@
+# PongPaddleL.events (Task 64 acceptance) — attach to the LEFT paddle, named "PaddleL",
+# authored facing +Z (W walks it one way along the table, S the other). Needs a collider
+# for the ball's `collides with PaddleL` edge in PongDemo.events; movement itself is the
+# held-key poll, no collider needed.
+
+when W is held
+  move forward speed 6
+
+when S is held
+  move back speed 6

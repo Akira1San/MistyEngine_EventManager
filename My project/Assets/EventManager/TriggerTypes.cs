@@ -246,6 +246,13 @@ public enum TriggerKind
     /// enter-edge of the count of actors with that name reaching zero. Appended last so no
     /// saved enum value moves.</summary>
     AllGone,
+    /// <summary>`when me collides with &lt;thing&gt;` (64b): a physics contact began with this
+    /// actor — pushed by `ColliderRelay`, never polled. Appended last so no saved enum value
+    /// moves.</summary>
+    Collides,
+    /// <summary>`when me stops colliding with &lt;thing&gt;` (64b): the mirror exit edge of
+    /// <see cref="Collides"/>. Appended last so no saved enum value moves.</summary>
+    StopsColliding,
 }
 
 public class TriggerDescriptor

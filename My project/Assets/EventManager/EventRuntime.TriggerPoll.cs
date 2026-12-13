@@ -470,6 +470,10 @@ public partial class EventRuntime
                 case TriggerKind.BuildingDestroyed:
                     // Pushed by the verbs and by a killed building; nothing to poll.
                     break;
+                case TriggerKind.Collides:
+                case TriggerKind.StopsColliding:
+                    // Pushed by ColliderRelay from the engine's contact callbacks (64b).
+                    break;
                 case TriggerKind.AnimEnds:
                     fired = PollAnimEnd(sheet, i, trigger);
                     break;
