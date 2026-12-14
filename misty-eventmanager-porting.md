@@ -116,8 +116,8 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
 - **Two checks, not one.** `Tools/EventHarness` drives the parser and every
-  engine-free class and prints `ALL OK` (1228 checks); `Tools/SheetSweep` parses every
-  shipped sheet and dialogue (122 sheets, 842 action lines, 208 conditions) and
+  engine-free class and prints `ALL OK` (1233 checks); `Tools/SheetSweep` parses every
+  shipped sheet and dialogue (122 sheets, 846 action lines, 208 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
   findings.
 

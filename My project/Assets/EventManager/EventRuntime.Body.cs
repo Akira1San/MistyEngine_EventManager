@@ -672,7 +672,8 @@ public partial class EventRuntime
     /// <summary>
     /// Moves one body by one displacement: through its <c>CharacterController</c> when it has one,
     /// so a wall stops the step and a floor holds the feet, and by a plain transform write when it
-    /// has none (Flax's transform move). True when the body actually moved.
+    /// has none (Flax's transform move). A walk that goes into a dynamic body shoves it, because a
+    /// controller passes through dynamic bodies. True when the body actually moved.
     /// </summary>
     internal static bool StepBody(GameObject actor, Vector3 step)
     {
@@ -686,7 +687,42 @@ public partial class EventRuntime
         }
         Vector3 before = actor.transform.position;
         controller.Move(step);
+        ShoveTouchedBodies(actor, controller, step);
         return (actor.transform.position - before).sqrMagnitude > 1e-10f;
+    }
+
+    /// <summary>
+    /// The shove a walk gives the dynamic bodies it runs into (see <see cref="BodyPush"/>). Misty's
+    /// controller casts skip dynamic bodies, so it walks through a crate and the physics solver
+    /// never gets the overlap that pushed the crate. Every non-kinematic body inside the
+    /// controller's own capsule takes the walker's pace along the walk, so the crate rides ahead of
+    /// the player. A crate already moving that way faster is left alone.
+    /// </summary>
+    private static void ShoveTouchedBodies(GameObject actor, CharacterController controller, Vector3 step)
+    {
+        float delta = Misty.Time.deltaTime;
+        if (actor == null || delta <= 0f)
+            return;
+        double walkSpeed = new Vector3(step.x, 0f, step.z).magnitude / delta;
+        if (!BodyPush.CanShove(walkSpeed))
+            return;
+        float radius = controller.radius > 0.01f ? controller.radius : 0.3f;
+        float half = Math.Max(radius, controller.height * 0.5f);
+        Vector3 centre = actor.transform.position + controller.center;
+        Vector3 lower = centre + Vector3.up * -(half - radius);
+        Vector3 upper = centre + Vector3.up * (half - radius);
+        Collider[] touched = Physics.OverlapCapsule(lower, upper, radius + BodyPush.Reach);
+        for (int i = 0; i < touched.Length; i++)
+        {
+            Rigidbody body = touched[i].attachedRigidbody;
+            if (body == null || body.isKinematic || body.gameObject == actor)
+                continue;
+            Vector3 velocity = body.velocity;
+            BodyPush.Shove(step.x, step.z, walkSpeed, velocity.x, velocity.z, out double x, out double z);
+            if (Math.Abs(x - velocity.x) < 1e-6 && Math.Abs(z - velocity.z) < 1e-6)
+                continue;
+            body.velocity = new Vector3((float)x, velocity.y, (float)z);
+        }
     }
 
     /// <summary>

@@ -4,8 +4,9 @@
 # camera (pitch), and `set my MoveRelative to 1` makes the move words walk where the player
 # looks. The look's feel is three globals: LookSensitivity (degrees per pixel), LookInvertX
 # and LookInvertY. The RTS camera verbs stay quiet while First Person is on.
-# Keys: mouse = look, WASD = walk, Space = jump, Ctrl = crouch on or off,
-# Tab = pointer lock on or off, Y / U = invert the pitch on / off.
+# Keys: mouse = look, WASD = walk, Q / E = strafe, Space = jump, Ctrl = crouch on or off,
+# Shift = sprint while the legs have stamina, Tab = pointer lock on or off, Y / U = invert
+# the pitch on / off.
 # No Play run yet: the scene has never been opened, so the feel is unchecked on screen.
 
 when scene starts
@@ -13,7 +14,10 @@ when scene starts
   set LookInvertX to 0
   set LookInvertY to 0
   set my MoveRelative to 1
-  print "FPS look: mouse looks, WASD walks, Space jumps, Ctrl crouches, Tab frees the pointer"
+  set my Stamina to 100
+  set my MaxStamina to 100
+  set my SprintSpeed to 1.6
+  print "FPS look: mouse looks, WASD walks, Q/E strafes, Shift sprints, Space jumps, Ctrl crouches, Tab frees the pointer"
   lock cursor
 
 when Tab is pressed
@@ -44,5 +48,21 @@ when A is held
 when D is held
   move right speed 3
 
+# Strafe on the other hand: Q steps left and E steps right, on the same pace as A / D.
+when Q is held
+  move left speed 3
+
+when E is held
+  move right speed 3
+
 when ctrl is pressed
   toggle crouch
+
+# Shift is the sprint: every move runs at my SprintSpeed until Shift comes up, and the pool
+# in my Stamina pays for it at 50 a second while the body really moves. An empty pool drops
+# the sprint by itself, so holding Shift then does nothing until the legs refill.
+when Shift is held
+  sprint
+
+when Shift is released
+  walk
