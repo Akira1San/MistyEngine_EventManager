@@ -541,7 +541,10 @@ public partial class EventRuntime
                         FaceHeading(actor, heading);
                     continue;
                 }
-                actor.transform.position += heading * (float)step;
+                // The axis freeze is a walking rule, so a wandering body obeys it too (62f): a leg
+                // that points only along a frozen axis stands still instead of sliding.
+                if (WalkHeading(sheet, heading * (float)step, out Vector3 walked))
+                    actor.transform.position += walked;
                 FaceHeading(actor, heading);
                 continue;
             }

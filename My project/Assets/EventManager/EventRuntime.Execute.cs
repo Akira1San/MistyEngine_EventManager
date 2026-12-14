@@ -44,9 +44,16 @@ public partial class EventRuntime
                 // shore stops `move` as it stops an order walk.
                 if (TerrainBlocksStep(context.Sheet != null ? context.Sheet.Variables : context.Variables, go, stepTo))
                     break;
-                // A body with a CharacterController walks through it, so a wall stops the step and
-                // the floor keeps the feet; a body without one keeps the plain transform write.
-                StepBody(go, stepTo - from);
+                // Axis freeze (62f, Flax `AxisConstraint`): the walking body's own `my ConstraintX`
+                // / `Y` / `Z` drop that part of the step, and a step that pointed only along a
+                // frozen axis leaves nothing to walk — stand still rather than slide.
+                if (WalkHeading(SheetForActor(go), stepTo - from, out Vector3 walkedStep))
+                {
+                    // A body with a CharacterController walks through it, so a wall stops the step
+                    // and the floor keeps the feet; a body without one keeps the plain transform
+                    // write.
+                    StepBody(go, walkedStep);
+                }
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
                 ClearWander(context.Sheet);
                 break;

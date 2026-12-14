@@ -2638,6 +2638,47 @@ public static class Program
                 !AirMotion.MoveOwnsY(false, false, false) &&
                 AirMotion.MoveOwnsY(true, false, false) && AirMotion.MoveOwnsY(false, true, false) &&
                 AirMotion.MoveOwnsY(false, false, true));
+
+            // ---- 62f: axis constraints x / y / z (Flax Runtime/AxisConstraint.cs) ----
+            Check("no axis frozen is free movement, so a sheet that writes none walks as before",
+                AxisConstraint.Of(false, false, false) == AxisFreeze.None &&
+                AxisConstraint.OfNumbers(0, 0, 0) == AxisFreeze.None);
+            Check("each axis is its own bit, and the three together are a pin",
+                AxisConstraint.Of(true, false, false) == AxisFreeze.X &&
+                AxisConstraint.Of(false, true, false) == AxisFreeze.Y &&
+                AxisConstraint.Of(false, false, true) == AxisFreeze.Z &&
+                AxisConstraint.Of(true, true, true) == AxisFreeze.All &&
+                AxisConstraint.Of(true, false, true) == (AxisFreeze.X | AxisFreeze.Z));
+            Check("an axis reads as frozen only when its own bit is set",
+                AxisConstraint.IsFrozen(AxisFreeze.X, 'x') && AxisConstraint.IsFrozen(AxisFreeze.X, 'X') &&
+                !AxisConstraint.IsFrozen(AxisFreeze.X, 'y') && AxisConstraint.IsFrozen(AxisFreeze.All, 'z') &&
+                !AxisConstraint.IsFrozen(AxisFreeze.All, 'w') && !AxisConstraint.IsFrozen(AxisFreeze.None, 'x'));
+            Check("a 1 in the sheet's own variable freezes that axis, and a missing one does not",
+                AxisConstraint.OfNumbers(1, 0, 0) == AxisFreeze.X &&
+                AxisConstraint.OfNumbers(0.4, 0.6, 0) == AxisFreeze.Y &&
+                AxisConstraint.OfNumbers(1, 1, 1) == AxisFreeze.All);
+
+            Misty.Vector3 freeStep, sliding, rising, climbing, pinned;
+            Check("a free heading passes through untouched",
+                EventRuntime.WalkHeading(AxisFreeze.None, new Misty.Vector3(0.6f, -0.8f, 0.25f), out freeStep) &&
+                freeStep == new Misty.Vector3(0.6f, -0.8f, 0.25f));
+            Check("a diagonal keeps the part it may travel, so an X-frozen body slides along Z",
+                EventRuntime.WalkHeading(AxisFreeze.X, new Misty.Vector3(0.5f, 0f, 0.5f), out sliding) &&
+                sliding == new Misty.Vector3(0f, 0f, 0.5f));
+            Check("walking straight into a frozen axis stands still instead of sliding",
+                !EventRuntime.WalkHeading(AxisFreeze.X, new Misty.Vector3(1f, 0f, 0f), out pinned) &&
+                !EventRuntime.WalkHeading(AxisFreeze.All, new Misty.Vector3(0.2f, 0.3f, 0.4f), out pinned) &&
+                AxisConstraint.StopsMove(pinned.x, pinned.y, pinned.z) &&
+                !AxisConstraint.StopsMove(0, 0, 0.0001));
+            Check("Y frozen drops the rise, while a climb along Y still works when Z is frozen",
+                EventRuntime.WalkHeading(AxisFreeze.Y, new Misty.Vector3(0f, 1f, 0f), out rising) == false &&
+                EventRuntime.WalkHeading(AxisFreeze.Z, new Misty.Vector3(0f, -1f, 0.75f), out climbing) &&
+                climbing == new Misty.Vector3(0f, -1f, 0f));
+            Check("each axis reads and mirrors under the name a sheet would gate on",
+                EventRuntime.AxisXVariable == "ConstraintX" && EventRuntime.AxisYVariable == "ConstraintY" &&
+                EventRuntime.AxisZVariable == "ConstraintZ" &&
+                AxisConstraint.VariablePrefix == "Constraint" &&
+                AxisConstraint.VariableName('w') == AxisConstraint.VariablePrefix);
         }
 
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
