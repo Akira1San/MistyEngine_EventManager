@@ -94,6 +94,15 @@ public partial class EventRuntime
             context.Runtime.WarnVentLock(blockedBody);
             return;
         }
+        // Headroom (Flax `Stance.CanStand`): a solid lid just over the crouched body would push the
+        // head through it, so `stand` warns once and stays down until the body moves clear — the
+        // same refusal a duct makes, from the scene itself rather than from a volume.
+        if (!crouched && context.Runtime != null && context.Me is GameObject liddedBody &&
+            !context.Runtime.HasHeadroom(liddedBody))
+        {
+            context.Runtime.WarnNoHeadroom(liddedBody);
+            return;
+        }
         context.Sheet.Crouched = crouched;
         WriteMirror(context, StanceVariable, ValueBox.OfText(crouched ? "crouch" : "stand"));
     }

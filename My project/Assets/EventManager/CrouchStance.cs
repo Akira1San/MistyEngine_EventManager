@@ -56,4 +56,18 @@ public static class CrouchStance
     {
         return Math.Max(0.0, standEye - Sink(standHeight, crouchHeight));
     }
+
+    /// <summary>Clearance the head wants over the standing height (m), so a body that just fits
+    /// under a lid is not treated as free to stand.</summary>
+    public const double HeadroomMargin = 0.05;
+
+    /// <summary>
+    /// The free space a standing body needs above the top of its crouched body: the height the
+    /// crouch took away, plus the margin. A body that grew needs only the margin.
+    /// </summary>
+    public static double Headroom(double standHeight, double crouchHeight, double margin)
+    {
+        return Math.Max(0.0,
+            Math.Max(0.0, standHeight) - Math.Max(0.0, crouchHeight)) + Math.Max(0.0, margin);
+    }
 }

@@ -2499,6 +2499,12 @@ public static class Program
                 Math.Abs(CrouchStance.DefaultBodyHeight - 1.8) < 1e-12 &&
                 Math.Abs(CrouchStance.Eye(1.6, CrouchStance.DefaultBodyHeight,
                     CrouchStance.Height(CrouchStance.DefaultBodyHeight)) - 1.195) < 1e-9);
+            Check("standing needs the height the crouch took away, plus a margin",
+                Math.Abs(CrouchStance.Headroom(1.8, 0.99, CrouchStance.HeadroomMargin) - 0.86) < 1e-9 &&
+                Math.Abs(CrouchStance.HeadroomMargin - 0.05) < 1e-12);
+            Check("a body that grew needs only the margin, and a bad size asks for nothing",
+                Math.Abs(CrouchStance.Headroom(1.0, 1.8, 0.05) - 0.05) < 1e-9 &&
+                CrouchStance.Headroom(-2, 0.5, -1) == 0);
         }
 
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----

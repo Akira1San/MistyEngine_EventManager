@@ -123,6 +123,63 @@ public partial class EventRuntime
             stanceShapes[actor] = shape;
     }
 
+    /// <summary>How far inside the crouched body the headroom ray starts (m), so the ray does not
+    /// begin on the body's own top face.</summary>
+    private const float HeadroomSkin = 0.02f;
+
+    /// <summary>
+    /// `stand`'s headroom check: true when the space a standing body would need above the crouched
+    /// head is free of anything solid. The ray starts just inside the body's own top and runs the
+    /// height the crouch took away plus a small margin, so a lid that only just clears the head
+    /// still holds the crouch. The actor's own colliders and its children's are skipped.
+    ///
+    /// True when the runtime is not crouching this actor: there is nothing to stand up from.
+    /// </summary>
+    internal bool HasHeadroom(GameObject actor)
+    {
+        if (actor == null || !stanceShapes.TryGetValue(actor, out StanceShape shape))
+            return true;
+        double standHeight = shape.StandHeight > 0f ? shape.StandHeight : CrouchStance.DefaultBodyHeight;
+        double crouchHeight = shape.Controller != null
+            ? shape.Controller.height
+            : CrouchStance.Height(standHeight);
+        double needed = CrouchStance.Headroom(standHeight, crouchHeight, CrouchStance.HeadroomMargin);
+        if (needed <= 0.0)
+            return true;
+        Transform body = actor.transform;
+        Vector3 top = shape.Controller != null
+            ? body.position + body.up * (shape.Controller.center.y + shape.Controller.height * 0.5f)
+            : body.position + body.up * (float)crouchHeight;
+        Vector3 from = top - body.up * HeadroomSkin;
+        RaycastHit[] hits = Physics.RaycastAll(from, body.up, (float)needed + HeadroomSkin);
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.distance < HeadroomSkin)
+                continue;
+            bool self = false;
+            for (Transform t = hit.transform; t != null; t = t.parent)
+            {
+                if (t.gameObject == actor)
+                {
+                    self = true;
+                    break;
+                }
+            }
+            if (!self)
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>Says once why `stand` did nothing, so a sheet that writes it every tick says it once.</summary>
+    internal void WarnNoHeadroom(GameObject actor)
+    {
+        if (actor == null || !warnedActions.Add("headroom:" + actor.name))
+            return;
+        Debug.Log("Event sheet: \u201C" + actor.name + "\u201D has no room to stand \u2014 something solid is " +
+            "just above it. It stays crouched until it moves clear.");
+    }
+
     /// <summary>Put the authored height, centre and eye offset back.</summary>
     private void RestoreStance(GameObject actor, StanceShape shape)
     {
