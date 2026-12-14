@@ -216,6 +216,9 @@ public enum ActionVerb
     /// <summary>`watch &lt;value&gt;` (round 2 §11.3) — log the value only when it changes
     /// (first sight announces the starting value), the quiet `print` for loops.</summary>
     Watch,
+    /// <summary>`set best score to &lt;var&gt;` (round 2 §10.3) — record the value as the
+    /// `BestScore` global only when it beats the best so far.</summary>
+    SetBestScore,
 }
 
 public class ActionSpec
@@ -2377,6 +2380,14 @@ public static class Actions
                     // `set visibility to 300` — the actor's fog vision radius (13.7e).
                     spec.Verb = ActionVerb.SetVisibility;
                     ReadAmount(words, 3, spec);
+                    break;
+                }
+                if (IsWord(words, 1, "best") && IsWord(words, 2, "score") && IsWord(words, 3, "to"))
+                {
+                    // `set best score to my Score` (round 2 §10.3) — the gated write: the
+                    // `BestScore` global only ever rises (see the execute case).
+                    spec.Verb = ActionVerb.SetBestScore;
+                    ReadAmount(words, 4, spec);
                     break;
                 }
                 if (IsWord(words, 1, "light") && IsWord(words, 2, "intensity") && IsWord(words, 3, "to"))

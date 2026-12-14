@@ -5546,6 +5546,19 @@ public static class Program
                 quotedPlus.PrintParts == null && quotedPlus.Thing == "a + b");
         }
 
+        // ---- round 2 §10.3: high score (`set best score to …`, `when new high score`) ----
+        {
+            Check("`when new high score` classifies as the best-score edge",
+                TriggerClassifier.Classify(Triggers("new high score")).Kind == TriggerKind.NewHighScore);
+            ActionSpec best = Actions.Parse(Raw("set best score to my Score"));
+            VariableValue bestVar = best.AmountNode as VariableValue;
+            Check("`set best score to my Score` parses as the gated write over this sheet's Score",
+                best.Verb == ActionVerb.SetBestScore && bestVar != null &&
+                bestVar.Owner == "my" && bestVar.Name == "Score");
+            Check("a plain `set` of a variable called best score is the gated write, not a var",
+                best.Verb != ActionVerb.Set);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

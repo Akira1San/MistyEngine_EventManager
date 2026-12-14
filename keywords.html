@@ -137,6 +137,7 @@
         <tr><td><span class="kw">when player &lt;n&gt; joins</span></td><td><span class="example">when player 1 joins</span></td><td></td></tr>
         <tr><td><span class="kw">when player &lt;n&gt; dies</span></td><td><span class="example">when player 2 dies</span></td><td></td></tr>
         <tr><td><span class="kw">when player &lt;n&gt; score changes</span></td><td><span class="example">when player 1 score changes</span></td><td></td></tr>
+        <tr><td><span class="kw">when new high score</span></td><td><span class="example">when new high score</span></td><td>fires when the `BestScore` global rises since the last poll — normally right after a `set best score to …` that beat the record · a standing record does not fire on load</td></tr>
         <tr><td><span class="kw">when player &lt;n&gt; kills player &lt;m&gt;</span></td><td><span class="example">when player 1 kills player 2</span></td><td></td></tr>
         <tr><td><span class="kw">when binding changes</span></td><td><span class="example">when binding changes</span></td><td>a key or button was just captured by `rebind`</td></tr>
         <tr><td><span class="kw">when level starts</span></td><td><span class="example">when level starts</span></td><td>a level is a scene, so this fires with `when scene starts`</td></tr>
@@ -317,6 +318,7 @@
         <tr><td><span class="kw">bind</span></td><td><span class="example">bind player 1 Shoot to Space</span></td><td>completes a `rebind player 1 Shoot` capture — the host reads the next key press and calls this with its name; raises `when binding changes`</td></tr>
         <tr><td><span class="kw">next</span></td><td><span class="example">next level</span></td><td>loads the next scene in the level order</td></tr>
         <tr><td><span class="kw">set level to &lt;n&gt;</span></td><td><span class="example">set level to 2</span></td><td>records the level without loading it · `my level` reads that number back live on any sheet (0 before any level is written), so sheets can scale difficulty by level</td></tr>
+        <tr><td><span class="kw">set best score to &lt;var&gt;</span></td><td><span class="example">set best score to my Score</span></td><td>the gated high-score write: the `BestScore` global only ever rises — the first write always records, later writes must beat it · pair with `when new high score` for the banner</td></tr>
         <tr><td><span class="kw">add 1 to kills &lt;enemyType&gt;</span></td><td><span class="example">add 1 to kills Zombie</span></td><td>add 1 to kills my Type</td></tr>
         <tr><td><span class="kw">save</span></td><td><span class="example">save stats</span></td><td>`load stats` restores the checkpoint</td></tr>
         <tr><td><span class="kw">wipe</span></td><td><span class="example">wipe game variables</span></td><td>forgets every global — a new game</td></tr>

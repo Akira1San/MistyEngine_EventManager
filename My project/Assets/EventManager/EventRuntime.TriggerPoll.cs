@@ -580,6 +580,20 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.NewHighScore:
+                {
+                    // `when new high score` (round 2 §10.3): the `BestScore` global rose since
+                    // the last poll. The first poll only sets the baseline, as with
+                    // PlayerScoreChanges above, so a standing record does not fire on load.
+                    WatchState state = sheet.Watch[i];
+                    double best = sheet.Variables.HasGlobal("BestScore")
+                        ? sheet.Variables.GetGlobal("BestScore").AsNumber()
+                        : double.MinValue;
+                    fired = state.HasValue && best > state.LastValue;
+                    state.LastValue = best;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.AllPlayersDead:
                 {
                     WatchState state = sheet.Watch[i];

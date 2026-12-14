@@ -257,6 +257,10 @@ public enum TriggerKind
     /// <summary>`when me stops colliding with &lt;thing&gt;` (64b): the mirror exit edge of
     /// <see cref="Collides"/>. Appended last so no saved enum value moves.</summary>
     StopsColliding,
+    /// <summary>`when new high score` (round 2 §10.3): polled enter-edge of the `BestScore`
+    /// global rising (written by `set best score to …`). Appended last so no saved enum
+    /// value moves.</summary>
+    NewHighScore,
 }
 
 public class TriggerDescriptor

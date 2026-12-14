@@ -585,6 +585,9 @@ public static class TriggerClassifier
             return new TriggerDescriptor { Kind = TriggerKind.PlayerDies, PlayerId = (int)trigger[1].Number };
         if (baseEnd == 4 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "score") && Is(words, 3, "changes"))
             return new TriggerDescriptor { Kind = TriggerKind.PlayerScoreChanges, PlayerId = (int)trigger[1].Number };
+        // `when new high score` (round 2 §10.3): the `BestScore` global rose since last poll.
+        if (baseEnd == 3 && Is(words, 0, "new") && Is(words, 1, "high") && Is(words, 2, "score"))
+            return new TriggerDescriptor { Kind = TriggerKind.NewHighScore };
         if (baseEnd == 5 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "kills") && Is(words, 3, "player") && trigger[4].Type == TokenType.Number)
             return new TriggerDescriptor { Kind = TriggerKind.PlayerKills, PlayerId = (int)trigger[1].Number, OtherPlayerId = (int)trigger[4].Number };
         if (baseEnd == 3 && Is(words, 0, "all") && Is(words, 1, "players") && Is(words, 2, "dead"))

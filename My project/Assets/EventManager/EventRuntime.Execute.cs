@@ -1215,6 +1215,26 @@ public partial class EventRuntime
                     Debug.Log("watch " + spec.Thing + " = " + value.AsText());
                 break;
             }
+            case ActionVerb.SetBestScore:
+            {
+                // `set best score to <var>`: the `BestScore` global only rises, so the first
+                // write always records (unset best reads as no best yet) and later writes
+                // need to beat it. `when new high score` polls the rise.
+                ValueBox candidate = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve)
+                    : ValueBox.OfNumber(spec.Number);
+                EventVariables vars = context.Sheet != null ? context.Sheet.Variables : null;
+                if (vars != null)
+                {
+                    double best = vars.HasGlobal("BestScore")
+                        ? vars.GetGlobal("BestScore").AsNumber()
+                        : double.MinValue;
+                    double score = candidate.AsNumber();
+                    if (score > best)
+                        vars.SetGlobal("BestScore", ValueBox.OfNumber(score));
+                }
+                break;
+            }
             case ActionVerb.DebugSight:
                 // `debug sight ...` / `debug post ...`: the editor-play overlay. It records what
                 // the sheet asked for; the tick draws it (EventRuntime.Sight.cs).
