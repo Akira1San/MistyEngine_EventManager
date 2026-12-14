@@ -1372,6 +1372,12 @@ public partial class EventRuntime
                                 cam.transform.position.y - target.transform.position.y,
                                 cam.transform.position.z - target.transform.position.z)
                             : CameraPoint.Zero;
+                    // `at height <n>` / `depth <n>` (round 2 §10.5): each named axis replaces
+                    // its component of the offset above; depth is metres behind the target.
+                    if (spec.HasFollowHeight)
+                        offset.Y = spec.FollowHeight;
+                    if (spec.HasFollowDepth)
+                        offset.Z = -spec.FollowDepth;
                     CameraOwners.Follow(target, offset);
                     DisarmFreeCamera(context);
                 }

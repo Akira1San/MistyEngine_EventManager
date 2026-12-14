@@ -5723,6 +5723,25 @@ public static class Program
                 NamedBlockAudit.Cycles(clean).Count == 0 && NamedBlockAudit.Unreachable(clean).Count == 0);
         }
 
+        // ---- round 2 §10.5: parameterised camera follow (`at height`, `depth`) ----
+        {
+            ActionSpec heightDepth = Actions.Parse(Raw("camera follow me at height 2 depth 7"));
+            Check("`camera follow me at height 2 depth 7` parses both named axes",
+                heightDepth.Verb == ActionVerb.CameraFollow && heightDepth.Thing == "me" &&
+                heightDepth.HasFollowHeight && heightDepth.FollowHeight == 2 &&
+                heightDepth.HasFollowDepth && heightDepth.FollowDepth == 7 &&
+                !heightDepth.HasOffset);
+            ActionSpec reversed = Actions.Parse(Raw("camera follows Player depth 7 at height 2"));
+            Check("the named axes read in either order",
+                reversed.HasFollowHeight && reversed.FollowHeight == 2 &&
+                reversed.HasFollowDepth && reversed.FollowDepth == 7);
+            ActionSpec xyz = Actions.Parse(Raw("camera follows Player by 1 5 -8"));
+            Check("the xyz offset form still parses as before",
+                xyz.Verb == ActionVerb.CameraFollow && xyz.HasOffset &&
+                xyz.OffsetX == 1 && xyz.OffsetY == 5 && xyz.OffsetZ == -8 &&
+                !xyz.HasFollowHeight && !xyz.HasFollowDepth);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

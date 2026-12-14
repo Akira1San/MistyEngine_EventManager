@@ -239,6 +239,14 @@ public class ActionSpec
     public float OffsetX;
     public float OffsetY;
     public float OffsetZ;
+    /// <summary>`camera follow … at height &lt;n&gt;` (round 2 §10.5): the follow offset's height
+    /// component, overriding that one axis of the captured/xyz offset.</summary>
+    public bool HasFollowHeight;
+    public float FollowHeight;
+    /// <summary>`camera follow … depth &lt;n&gt;` (round 2 §10.5): metres behind the target,
+    /// overriding the offset's depth axis (stored negative, behind).</summary>
+    public bool HasFollowDepth;
+    public float FollowDepth;
     public bool Random;
     public ValueNode AmountNode;
     /// <summary>`print "…" + &lt;value&gt; + …` — the evaluated parts when the line carries a
@@ -2294,7 +2302,7 @@ public static class Actions
                 break;
 
             case "camera":
-                if (IsWord(words, 1, "follows") && words.Count >= 3)
+                if ((IsWord(words, 1, "follows") || IsWord(words, 1, "follow")) && words.Count >= 3)
                 {
                     spec.Verb = ActionVerb.CameraFollow;
                     spec.Thing = words[2].Text;
@@ -2307,6 +2315,26 @@ public static class Actions
                         spec.OffsetX = (float)words[oi].Number;
                         spec.OffsetY = (float)words[oi + 1].Number;
                         spec.OffsetZ = (float)words[oi + 2].Number;
+                        oi += 3;
+                    }
+                    // `at height <n>` / `depth <n>` (round 2 §10.5): named axes that override
+                    // just their component of the captured (or xyz) offset, in either order.
+                    while (oi < words.Count)
+                    {
+                        if (IsWord(words, oi, "at") && IsWord(words, oi + 1, "height") && IsNumber(words, oi + 2))
+                        {
+                            spec.HasFollowHeight = true;
+                            spec.FollowHeight = (float)words[oi + 2].Number;
+                            oi += 3;
+                        }
+                        else if (IsWord(words, oi, "depth") && IsNumber(words, oi + 1))
+                        {
+                            spec.HasFollowDepth = true;
+                            spec.FollowDepth = (float)words[oi + 1].Number;
+                            oi += 2;
+                        }
+                        else
+                            break;
                     }
                 }
                 else if (IsWord(words, 1, "looks") && IsWord(words, 2, "at") && words.Count >= 4)
