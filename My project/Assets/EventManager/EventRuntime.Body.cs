@@ -437,6 +437,8 @@ public partial class EventRuntime
             sheet.Airborne = false;
             sheet.AirVelocity = 0f;
             sheet.AirDrift = Vector3.zero;
+            sheet.AirCarryX = 0f;
+            sheet.AirCarryZ = 0f;
             sheet.FallVelocity = 0f;
             sheet.JumpsSpent = 0;
         }
@@ -640,7 +642,10 @@ public partial class EventRuntime
             // height it took off from rather than sinking through the map.
             float move = Misty.Time.deltaTime;
             sheet.AirVelocity = (float)AirMotion.VelocityAfter(sheet.AirVelocity, move);
-            controller.Move(new Vector3(0f, sheet.AirVelocity * move, 0f));
+            // The rise, the fall and the fixed carry travel in one step: a pure sideways step
+            // would let the controller snap the body back to the floor and cancel the jump.
+            controller.Move(new Vector3(sheet.AirDrift.x * move,
+                sheet.AirVelocity * move, sheet.AirDrift.z * move));
             Vector3 at = sheet.Actor.transform.position;
             if (at.y < sheet.AirGroundY)
             {
@@ -664,6 +669,8 @@ public partial class EventRuntime
             p.y = sheet.AirGroundY;
             sheet.AirVelocity = 0f;
             sheet.AirDrift = Vector3.zero;
+            sheet.AirCarryX = 0f;
+            sheet.AirCarryZ = 0f;
             Land(sheet);
         }
         sheet.Actor.transform.position = p;
@@ -843,8 +850,10 @@ public partial class EventRuntime
         {
             sheet.AirVelocity = (float)strength;
             sheet.AirGroundY = context.Me.transform.position.y;
-            sheet.AirDrift = Vector3.zero;
         }
+        // One fixed hop: the carry the last walk left ready, kept for the whole flight, so a held
+        // key cannot stretch the jump and a jump from a standstill goes straight up.
+        sheet.AirDrift = new Vector3(sheet.AirCarryX, 0f, sheet.AirCarryZ);
         sheet.Airborne = true;
         // A jump owns the body's motion until it lands, so a wander leg would be walking it
         // sideways mid-air — drop it. Flax does not clear a wander on take-off; this is the same

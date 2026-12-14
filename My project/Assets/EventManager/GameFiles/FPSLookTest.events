@@ -24,7 +24,9 @@ when Tab is pressed
   toggle cursor lock
 
 # A jump on a body with a CharacterController: the controller carries the arc, so a floor or a
-# ceiling stops it. `jump` is refused while the body is already in the air.
+# ceiling stops it. `jump` is refused while the body is already in the air. A jump goes one fixed
+# hop: it keeps the walk's heading at up to 3 m/s and W / A / S / D stand down until it lands, so
+# holding a key cannot make the hop longer.
 when Space is pressed
   jump
 

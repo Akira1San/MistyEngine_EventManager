@@ -2699,6 +2699,18 @@ public static class Program
             BodyPush.Shove(0, 1, 3, 1, 1, out shoveX, out shoveZ);
             Check("a shoved crate keeps the drift across the walk and gains the pace along it",
                 Math.Abs(shoveX - 1) < 1e-9 && Math.Abs(shoveZ - 3) < 1e-9);
+            AirMotion.Carry(1, 0, 10, out double carryX, out double carryZ);
+            Check("a jump keeps a fixed carry capped at 3 m/s, so a fast walk cannot lengthen it",
+                Math.Abs(carryX - AirMotion.CarryMax) < 1e-9 && Math.Abs(carryZ) < 1e-9 &&
+                AirMotion.CarryMax <= 5);
+            AirMotion.Carry(1, 0, 2, out carryX, out carryZ);
+            Check("a walk slower than the cap carries its own pace into the jump",
+                Math.Abs(carryX - 2) < 1e-9 && Math.Abs(carryZ) < 1e-9);
+            AirMotion.Carry(0, 0, 10, out double stillX, out double stillZ);
+            AirMotion.Carry(1, 0, 0, out double slowX, out double slowZ);
+            Check("a jump from a standstill carries nothing, so it goes straight up",
+                Math.Abs(stillX) < 1e-9 && Math.Abs(stillZ) < 1e-9 &&
+                Math.Abs(slowX) < 1e-9 && Math.Abs(slowZ) < 1e-9);
             Check("only a body in front of the walk is ahead, so a crate beside or behind it is spared",
                 BodyPush.IsAhead(1, 0, 1, 0) && BodyPush.IsAhead(1, 1, 1, 1) &&
                 !BodyPush.IsAhead(1, 0, -1, 0) && !BodyPush.IsAhead(1, 0, 0, 1) &&

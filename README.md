@@ -169,7 +169,7 @@ that are still owed.
   one, and `when <thing> is hovered` on UI waits with the Canvas gap above.
 - **Verification debt.** Almost every slice is compile-and-harness verified; the
   camera feel, the drawn selection boxes, the fog plates, the minimap panel and
-  the sound have not been watched in Play. The harness reports `ALL OK` (1235
+  the sound have not been watched in Play. The harness reports `ALL OK` (1238
   checks) and `SheetSweep` parses every sheet and dialogue clean.
 - **Path base and keys.** No `Application.persistentDataPath` and no
   `KeyCode.CapsLock`; the GameFiles folder is found by walking up from the

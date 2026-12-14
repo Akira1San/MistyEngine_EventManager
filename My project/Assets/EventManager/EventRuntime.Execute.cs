@@ -17,6 +17,13 @@ public partial class EventRuntime
                 GameObject go = ResolveActor(context, spec.Thing);
                 if (go == null)
                     break;
+                SheetInstance walker = SheetForActor(go);
+                // A take-off owns the body until it lands: the controller snaps a sideways step back
+                // down to the floor, so a walk while airborne cancels the jump — and a held key
+                // would otherwise make the hop as long as the key stays down. The jump's own fixed
+                // carry (AirMotion.Carry) does the forward part.
+                if (walker != null && walker.Airborne)
+                    break;
                 Vector3 dir = DirVector(spec.Dir);
                 // `Move Relative To Camera` (60d): the four planar words follow the view's heading
                 // instead of the body's facing, so A/D strafe. Up/down and other words keep the
@@ -48,12 +55,20 @@ public partial class EventRuntime
                 // Axis freeze (62f, Flax `AxisConstraint`): the walking body's own `my ConstraintX`
                 // / `Y` / `Z` drop that part of the step, and a step that pointed only along a
                 // frozen axis leaves nothing to walk — stand still rather than slide.
-                if (WalkHeading(SheetForActor(go), stepTo - from, out Vector3 walkedStep))
+                if (WalkHeading(walker, stepTo - from, out Vector3 walkedStep))
                 {
                     // A body with a CharacterController walks through it, so a wall stops the step
                     // and the floor keeps the feet; a body without one keeps the plain transform
                     // write.
                     StepBody(go, walkedStep);
+                    // Remember the pace a take-off would keep, so the next `jump` flies the walk's
+                    // own heading over one fixed hop.
+                    if (walker != null)
+                    {
+                        AirMotion.Carry(dir.x, dir.z, pace * speedFactor, out double carryX, out double carryZ);
+                        walker.AirCarryX = (float)carryX;
+                        walker.AirCarryZ = (float)carryZ;
+                    }
                 }
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
                 ClearWander(context.Sheet);

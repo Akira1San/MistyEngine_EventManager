@@ -44,6 +44,30 @@ public static class AirMotion
     public const double FallMax = 20.0;
 
     /// <summary>
+    /// The fastest forward carry a take-off keeps, m/s. A jump is one fixed hop: the walk's own
+    /// heading at the moment of take-off, at that pace, but never above this, so a 10 m/s walk or a
+    /// sprint does not turn one press of jump into a long leap.
+    /// </summary>
+    public const double CarryMax = 3.0;
+
+    /// <summary>
+    /// The drift a take-off keeps from the walk that launched it: the walk's heading at the walk's
+    /// own pace, kept at or below <see cref="CarryMax"/>. A walk with no length, or no pace at all,
+    /// carries nothing, so a jump from a standstill is a jump straight up.
+    /// </summary>
+    public static void Carry(double walkX, double walkZ, double walkSpeed, out double x, out double z)
+    {
+        x = 0.0;
+        z = 0.0;
+        double length = Math.Sqrt(walkX * walkX + walkZ * walkZ);
+        if (length < 1e-9 || walkSpeed <= 0.0)
+            return;
+        double pace = Math.Min(walkSpeed, CarryMax);
+        x = walkX / length * pace;
+        z = walkZ / length * pace;
+    }
+
+    /// <summary>
     /// True when an ongoing move already drives the body's height, so a fall must stand down: a
     /// <c>climb</c> holds the climber on the ladder's axis, a duct clamps the crawling body, and a
     /// <c>grab</c> pulls the held body to the hold point. Two moves that write the same Y fight,

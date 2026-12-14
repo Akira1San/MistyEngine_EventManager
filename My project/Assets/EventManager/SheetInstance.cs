@@ -59,6 +59,12 @@ public class SheetInstance
     public float AirGroundY;
     public Vector3 AirDrift;
     /// <summary>
+    /// The forward carry the last walk left ready for a take-off (m/s, see
+    /// <see cref="AirMotion.Carry"/>). A jump keeps this fixed, so a held key cannot lengthen it.
+    /// </summary>
+    public float AirCarryX;
+    public float AirCarryZ;
+    /// <summary>
     /// Take-offs spent since the last landing — what `my Jumps` counts down (Flax
     /// <c>PhysicsMovement.JumpsSpent</c>). Only `jump again` spends one; a plain `jump` uses the
     /// ground gate instead.
