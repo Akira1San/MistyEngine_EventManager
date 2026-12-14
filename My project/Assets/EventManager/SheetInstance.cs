@@ -26,6 +26,13 @@ public class SheetInstance
     public List<TriggerDescriptor> Triggers = new List<TriggerDescriptor>();
     public Queue<PushSignal> PushQueue = new Queue<PushSignal>();
     public List<PendingRun> Waiting = new List<PendingRun>();
+    /// <summary>`stop repeating` (65.2 follow-up): set by the verb, consumed by the innermost
+    /// loop that sees it. On the sheet (not the run context) so it survives a `wait` taken
+    /// later in the same pass; a fresh loop entry clears any stale flag.</summary>
+    public bool RepeatStop;
+    /// <summary>How many `repeat` bodies this sheet is currently inside (0 outside loops);
+    /// `stop repeating` only unwinds when this is above zero.</summary>
+    public int RepeatDepth;
     public List<TypingState> Typing = new List<TypingState>();
     public bool[] FiredThisTick;
     public double[] LastFire;

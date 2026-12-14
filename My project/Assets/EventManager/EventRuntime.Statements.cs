@@ -731,6 +731,14 @@ public partial class EventRuntime
             }
             if (spec.Verb == ActionVerb.StopEvent)
                 return true;
+            if (spec.Verb == ActionVerb.StopRepeat)
+            {
+                // `stop repeating`: ask the innermost loop to leave (it reads the flag when
+                // this pass unwinds with no wait taken). Outside any loop it is a no-op —
+                // the flag is cleared at the next fresh loop entry.
+                sheet.RepeatStop = true;
+                return sheet.RepeatDepth > 0;
+            }
             Execute(context, spec);
             return false;
         }

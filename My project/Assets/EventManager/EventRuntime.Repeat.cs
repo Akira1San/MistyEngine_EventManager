@@ -88,6 +88,8 @@ public partial class EventRuntime
                 ValueEvaluator.Evaluate(spec.CountNode, context.Resolve).AsNumber()));
         else if (spec.Kind == RepeatKind.ForEach)
             frame.Items = SnapshotThing(spec.Thing);
+        // A `stop repeating` taken outside any loop must not break this fresh one.
+        sheet.RepeatStop = false;
         return RunRepeatLoop(sheet, eventIndex, frame, context, null);
     }
 
@@ -101,12 +103,19 @@ public partial class EventRuntime
         {
             SetRepeatBindings(frame, context);
             int waitingBefore = sheet.Waiting.Count;
-            if (RunBody(sheet, eventIndex, frame.Body, 0, true, frame.ConditionGate, context))
+            sheet.RepeatDepth++;
+            bool bodyStopped = RunBody(sheet, eventIndex, frame.Body, 0, true, frame.ConditionGate, context);
+            sheet.RepeatDepth--;
+            if (bodyStopped)
             {
                 if (sheet.Waiting.Count == waitingBefore)
                 {
+                    // No wait was taken: either `stop repeating` (break this loop, continue
+                    // the enclosing event) or a genuine stop, which still ends the event.
+                    bool broke = sheet.RepeatStop;
+                    sheet.RepeatStop = false;
                     ClearRepeatBindings(frame, context);
-                    return true;
+                    return !broke;
                 }
                 AttachFrameChain(sheet.Waiting[sheet.Waiting.Count - 1], frame, inherited);
                 return true;
@@ -126,22 +135,43 @@ public partial class EventRuntime
         List<RepeatFrame> frames = run.Repeats;
         context.Other = frames[0].CurrentOther;
         int waitingBefore = sheet.Waiting.Count;
-        if (RunBody(sheet, run.EventIndex, run.Body, run.LineIndex, run.Gate, run.ConditionGate, context))
+        sheet.RepeatDepth += frames.Count;
+        bool brokeFirst = false;
+        bool firstStopped = RunBody(sheet, run.EventIndex, run.Body, run.LineIndex, run.Gate, run.ConditionGate, context);
+        sheet.RepeatDepth -= frames.Count;
+        if (firstStopped)
         {
             if (sheet.Waiting.Count == waitingBefore)
+            {
+                // No wait was taken: `stop repeating` breaks the innermost loop here and the
+                // unwind below continues with its enclosing body; a genuine stop aborts all.
+                if (!sheet.RepeatStop)
+                    return;
+                sheet.RepeatStop = false;
+                brokeFirst = true;
+            }
+            else
+            {
+                AttachFrameChain(sheet.Waiting[sheet.Waiting.Count - 1], frames, 0);
                 return;
-            AttachFrameChain(sheet.Waiting[sheet.Waiting.Count - 1], frames, 0);
-            return;
+            }
         }
         for (int f = 0; f < frames.Count; f++)
         {
             RepeatFrame frame = frames[f];
-            frame.Iteration++;
             List<RepeatFrame> inherited = f + 1 < frames.Count
                 ? frames.GetRange(f + 1, frames.Count - f - 1)
                 : null;
-            if (RunRepeatLoop(sheet, run.EventIndex, frame, context, inherited))
-                return;
+            if (f == 0 && brokeFirst)
+            {
+                ClearRepeatBindings(frame, context);
+            }
+            else
+            {
+                frame.Iteration++;
+                if (RunRepeatLoop(sheet, run.EventIndex, frame, context, inherited))
+                    return;
+            }
             waitingBefore = sheet.Waiting.Count;
             if (RunBody(sheet, run.EventIndex, frame.ParentBody, frame.ParentIndex + 1,
                     frame.Gate, frame.ConditionGate, context))

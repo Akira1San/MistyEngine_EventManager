@@ -2569,7 +2569,7 @@ Already covered elsewhere, no new work filed here: `set portrait of` and `@voice
 # Engine additions — round 2 (language, gameplay, tooling, data)
 
 ## 9. Language / authoring
-- [ ] Add `stop repeating` — early-exit verb for loop bodies (leaves the innermost `repeat`, continues the enclosing event), sibling to the existing `stop event`.
+- [x] Add `stop repeating` — early-exit verb for loop bodies (leaves the innermost `repeat`, continues the enclosing event), sibling to the existing `stop event`. **Done 2026-12-14:** sheet-held flag + repeat depth (survives `wait` suspension, cleared at fresh loop entry); takes effect mid-pass at the verb line, distinguishes from a genuine stop when the pass unwinds with no wait taken; resume chain treats it as innermost-frame-done. Outside any loop: no-op. Harness +1 check, `ALL OK`; sweep clean.
 - [ ] Add local scratch variables: `set local <name> to <value>` — scoped to the running event body, dropped when the block ends, so loop intermediates (`R`, `C`, `X`) stop leaking into actor/global variable space.
 - [ ] Add arithmetic in value positions: `set X to X + 1`, `set Score to Rows * Columns`, `set Half to my Health / 2` — two-variable expressions parsed by `Expressions.cs`, with `add`/`set` kept as the plain forms.
 - [ ] Add named blocks: `run "<name>"` jumps to a labelled body so several triggers share one block; reuse the dialogue jump-cycle audit to report infinite `run` chains at load.

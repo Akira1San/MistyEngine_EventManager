@@ -210,6 +210,9 @@ public enum ActionVerb
     Step,
     /// <summary>`snap to grid` (64a) — settle this actor onto the centre of its current cell.</summary>
     SnapToGrid,
+    /// <summary>`stop repeating` (65.2 follow-up) — leave the innermost `repeat` loop and
+    /// continue the enclosing event, where `stop event` ends the event outright.</summary>
+    StopRepeat,
 }
 
 public class ActionSpec
@@ -1077,6 +1080,8 @@ public static class Actions
                     spec.Verb = ActionVerb.StopGrab;
                 else if (IsWord(words, 1, "this") && IsWord(words, 2, "event"))
                     spec.Verb = ActionVerb.StopEvent;
+                else if (IsWord(words, 1, "repeating") || IsWord(words, 1, "repeat"))
+                    spec.Verb = ActionVerb.StopRepeat;
                 else if (IsWord(words, 1, "particle") && IsStr(words, 2))
                 {
                     spec.Verb = ActionVerb.StopParticle;

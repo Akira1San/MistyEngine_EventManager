@@ -5489,6 +5489,14 @@ public static class Program
             }
         }
 
+        // ---- 65.2 follow-up: `stop repeating` parses as its own verb ----
+        {
+            Check("`stop repeating` parses as the loop break, not a stop order",
+                Actions.Parse(Raw("stop repeating")).Verb == ActionVerb.StopRepeat &&
+                Actions.Parse(Raw("stop this event")).Verb == ActionVerb.StopEvent &&
+                Actions.Parse(Raw("stop")).Verb == ActionVerb.StopOrder);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
