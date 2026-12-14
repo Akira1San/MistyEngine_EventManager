@@ -47,6 +47,12 @@ public enum ActionVerb
     PanCamera,
     ShakeCamera,
     Print,
+    /// <summary>`debug sight &lt;n&gt;` / `debug sight &lt;n&gt; post &lt;thing&gt; by &lt;n&gt;` /
+    /// `debug post &lt;thing&gt; by &lt;n&gt;` (62f) — the editor-play sight overlay (Flax
+    /// <c>SightDebug</c>).</summary>
+    DebugSight,
+    /// <summary>`debug off` — drops this actor's sight overlay.</summary>
+    DebugOff,
     Use,
     PlayParticle,
     StopParticle,
@@ -299,6 +305,12 @@ public class ActionSpec
     /// <summary>`place … on grid by &lt;n&gt;` — an explicit cell size instead of `BuildGridSize`.</summary>
     public bool HasGridSize;
     public double GridSize;
+    /// <summary>`debug sight &lt;n&gt;` — the sight ring radius, in metres (Flax held centimetres).</summary>
+    public double SightRadius;
+    public bool HasSightRadius;
+    /// <summary>`debug … post &lt;thing&gt; by &lt;n&gt;` — the guard post's leash ring radius, in metres.</summary>
+    public double PostRadius;
+    public bool HasPostRadius;
     /// <summary>The order words after a <c>selected</c> prefix, parsed once and run per actor.</summary>
     public List<Token> OrderWords;
     public string Leftover = "";
@@ -1648,14 +1660,47 @@ public static class Actions
                 break;
 
             case "debug":
-                // `debug sight ...` / `debug post ...` / `debug off` are editor-play overlays
-                // (no Misty equivalent yet); every other `debug ...` is the print alias.
-                if (!IsWord(words, 1, "sight") && !IsWord(words, 1, "post") && !IsWord(words, 1, "off"))
+            {
+                // `debug sight <n>` / `debug sight <n> post <thing> by <n>` / `debug post <thing>
+                // by <n>` are the editor-play sight overlay (Flax `SightDebug`), and `debug off`
+                // drops it. This port counts metres, so the radius a sheet writes is metres.
+                // Every other `debug ...` stays the long-standing alias for `print`, because the
+                // sheets use it as a readout.
+                if (IsWord(words, 1, "off") && words.Count == 2)
                 {
-                    spec.Verb = ActionVerb.Print;
-                    spec.Thing = PrintText(words, 1);
+                    spec.Verb = ActionVerb.DebugOff;
+                    spec.Leftover = "";
+                    break;
                 }
+                if (IsWord(words, 1, "sight") || IsWord(words, 1, "post"))
+                {
+                    int debugIndex = 1;
+                    if (IsWord(words, debugIndex, "sight") && IsNumber(words, debugIndex + 1))
+                    {
+                        spec.SightRadius = words[debugIndex + 1].Number;
+                        spec.HasSightRadius = true;
+                        debugIndex += 2;
+                    }
+                    if (IsWord(words, debugIndex, "post") && debugIndex + 3 < words.Count &&
+                        IsWord(words, debugIndex + 2, "by") && IsNumber(words, debugIndex + 3))
+                    {
+                        spec.Thing = words[debugIndex + 1].Text;
+                        spec.PostRadius = words[debugIndex + 3].Number;
+                        spec.HasPostRadius = true;
+                        debugIndex += 4;
+                    }
+                    // A `debug` overlay that lost a number is not a readout either: it stays
+                    // unknown, so the sheet is told the shape it needs instead of printing it.
+                    spec.Verb = spec.HasSightRadius || spec.HasPostRadius
+                        ? ActionVerb.DebugSight
+                        : ActionVerb.Unknown;
+                    spec.Leftover = debugIndex < words.Count ? Join(words, debugIndex, words.Count) : "";
+                    break;
+                }
+                spec.Verb = ActionVerb.Print;
+                spec.Thing = PrintText(words, 1);
                 break;
+            }
 
             case "play":
                 if (IsWord(words, 1, "sound") && IsStr(words, 2))

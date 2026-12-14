@@ -643,6 +643,9 @@ public partial class EventRuntime
         // Selection feedback (Task 32 part B): boxes, the drag rectangle, the hover box and the
         // ground rings, drawn after the camera has settled so they land on this frame's units.
         TickSelectionOverlay();
+        // The sight overlay (62f) is drawn on the same settled frame as the selection feedback, so
+        // its rings and ray sit on this frame's positions. Off until a sheet writes `debug sight`.
+        TickSightDebug();
         // RTS construction and production advance on the event clock and raise their edges before
         // the pushes are drained, so a sheet answers `when construction completes` / `when Barracks
         // finishes training Marine` on the frame it happened (13.7d). Only managers that exist are

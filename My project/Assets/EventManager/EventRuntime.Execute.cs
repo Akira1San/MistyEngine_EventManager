@@ -1179,6 +1179,15 @@ public partial class EventRuntime
             case ActionVerb.Print:
                 Debug.Log(spec.Thing);
                 break;
+            case ActionVerb.DebugSight:
+                // `debug sight ...` / `debug post ...`: the editor-play overlay. It records what
+                // the sheet asked for; the tick draws it (EventRuntime.Sight.cs).
+                SetSightDebug(context, spec);
+                break;
+            case ActionVerb.DebugOff:
+                if (context.Me != null)
+                    Sight.Clear(context.Me);
+                break;
             case ActionVerb.Use:
                 DoUse(context, spec);
                 break;

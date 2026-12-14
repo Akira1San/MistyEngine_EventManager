@@ -2529,6 +2529,84 @@ public static class Program
                 AirMotion.FallSpeed(-19.9, 1) == -AirMotion.FallMax);
             Check("a rising speed is not a fall: it starts again from rest",
                 Math.Abs(AirMotion.FallSpeed(3.5, 0.1) + 0.981) < 1e-9);
+
+            // ---- 62f: the sight overlay (Flax Runtime/SightDebug.cs) ----
+            var sightTable = new SightDebug();
+            var guard = new object();
+            sightTable.Set(guard, 2.6, null, 0);
+            Check("debug sight keeps a 2.6 m sight ring and no post ring",
+                sightTable.TryGet(guard, out SightDebug.Overlay sightOnly) &&
+                Math.Abs(sightOnly.SightRadius - 2.6) < 1e-12 && sightOnly.ShowsSight &&
+                !sightOnly.ShowsPost && sightOnly.Post == null);
+            Check("the sight ray is drawn only while the player is inside the ring",
+                sightOnly.ShowsRayTo(2.6) && sightOnly.ShowsRayTo(0.5) &&
+                !sightOnly.ShowsRayTo(2.61));
+            var guardPost = new object();
+            sightTable.Set(guard, 2.6, guardPost, 2.2);
+            Check("debug sight ... post ... keeps both rings",
+                sightTable.TryGet(guard, out SightDebug.Overlay both) && both.ShowsSight &&
+                both.ShowsPost && ReferenceEquals(both.Post, guardPost) &&
+                Math.Abs(both.PostRadius - 2.2) < 1e-12);
+            sightTable.Set(guard, 0, guardPost, 2.2);
+            Check("a post ring without a sight radius shows the leash only",
+                sightTable.TryGet(guard, out SightDebug.Overlay leash) && !leash.ShowsSight &&
+                leash.ShowsPost && !leash.ShowsRayTo(0.1));
+            sightTable.Set(guard, 0, guardPost, 0);
+            Check("both radii at zero drop the overlay instead of keeping an empty one",
+                !sightTable.IsShowing(guard) && sightTable.ActiveActors().Count == 0);
+            var otherGuard = new object();
+            sightTable.Set(guard, 2.6, null, 0);
+            sightTable.Set(otherGuard, 3, null, 0);
+            sightTable.Clear(guard);
+            Check("debug off drops one actor and leaves the other",
+                !sightTable.IsShowing(guard) && sightTable.IsShowing(otherGuard) &&
+                sightTable.ActiveActors().Count == 1);
+            sightTable.ClearAll();
+            Check("a scene restart clears every overlay",
+                sightTable.ActiveActors().Count == 0 && sightTable.Count == 0);
+            sightTable.Set(guard, 2.6, null, 0);
+            sightTable.Set(otherGuard, 3, null, 0);
+            var sightBatch = new List<object>();
+            int sightBatchCount = sightTable.Fill(sightBatch);
+            Check("Fill hands the tick a reused list, so the idle path needs no new one",
+                sightTable.Count == 2 && sightBatchCount == 2 && sightBatch.Count == 2 &&
+                sightBatch.Contains(guard) && sightBatch.Contains(otherGuard));
+            sightTable.ClearAll();
+            Check("a second Fill clears the list it is given",
+                sightTable.Fill(sightBatch) == 0 && sightBatch.Count == 0 && sightTable.Count == 0);
+            SightDebug.RingPoint(0, SightDebug.RingSegments, 2, out double ringX, out double ringZ);
+            SightDebug.RingPoint(SightDebug.RingSegments, SightDebug.RingSegments, 2,
+                out double closeX, out double closeZ);
+            SightDebug.RingPoint(SightDebug.RingSegments / 4, SightDebug.RingSegments, 2,
+                out double quarterX, out double quarterZ);
+            Check("a ring starts on +X, passes the quarter turn and closes on itself",
+                Math.Abs(ringX - 2) < 1e-12 && Math.Abs(ringZ) < 1e-12 &&
+                Math.Abs(quarterX) < 1e-12 && Math.Abs(quarterZ - 2) < 1e-12 &&
+                Math.Abs(closeX - ringX) < 1e-9 && Math.Abs(closeZ - ringZ) < 1e-9 &&
+                SightDebug.RingBars(2.6) == SightDebug.RingSegments && SightDebug.RingBars(0) == 0);
+            Check("the port counts metres for the sight ray height and the ring lift",
+                Math.Abs(SightDebug.RayEyeHeight - 0.5) < 1e-12 &&
+                Math.Abs(SightDebug.RingLift - 0.02) < 1e-12);
+            var debugSheet = Parse("when scene starts\n" +
+                "  debug sight 2.6 post GuardPost by 2.2\n  debug off\n");
+            var debugRaw = debugSheet.Events[0].Body[0].Statement as RawActionNode;
+            ActionSpec debugSpec = debugRaw != null ? Actions.Parse(debugRaw.Words) : new ActionSpec();
+            var debugOffRaw = debugSheet.Events[0].Body[1].Statement as RawActionNode;
+            ActionSpec debugOffSpec = debugOffRaw != null ? Actions.Parse(debugOffRaw.Words) : new ActionSpec();
+            Check("debug sight ... post ... parses both radii in metres, and debug off parses",
+                debugSpec.Verb == ActionVerb.DebugSight && debugSpec.HasSightRadius &&
+                Math.Abs(debugSpec.SightRadius - 2.6) < 1e-12 && debugSpec.HasPostRadius &&
+                Math.Abs(debugSpec.PostRadius - 2.2) < 1e-12 && debugSpec.Thing == "GuardPost" &&
+                debugSpec.Leftover == "" && debugOffSpec.Verb == ActionVerb.DebugOff);
+            var readoutSheet = Parse("when scene starts\n  debug sighting report\n");
+            var readoutRaw = readoutSheet.Events[0].Body[0].Statement as RawActionNode;
+            ActionSpec readoutSpec = readoutRaw != null ? Actions.Parse(readoutRaw.Words) : new ActionSpec();
+            var lostNumberSheet = Parse("when scene starts\n  debug sight post GuardPost by 2\n");
+            var lostNumberRaw = lostNumberSheet.Events[0].Body[0].Statement as RawActionNode;
+            ActionSpec lostNumberSpec = lostNumberRaw != null ? Actions.Parse(lostNumberRaw.Words) : new ActionSpec();
+            Check("debug keeps the print alias, and a sight overlay that lost its number is refused",
+                readoutSpec.Verb == ActionVerb.Print && readoutSpec.Thing == "sighting report" &&
+                lostNumberSpec.Verb == ActionVerb.Unknown);
             Check("a body a climb, a duct or a grab moves owns its height, so the fall skips it",
                 !AirMotion.MoveOwnsY(false, false, false) &&
                 AirMotion.MoveOwnsY(true, false, false) && AirMotion.MoveOwnsY(false, true, false) &&
