@@ -696,7 +696,8 @@ public partial class EventRuntime
     /// controller casts skip dynamic bodies, so it walks through a crate and the physics solver
     /// never gets the overlap that pushed the crate. Every non-kinematic body inside the
     /// controller's own capsule takes the walker's pace along the walk, so the crate rides ahead of
-    /// the player. A crate already moving that way faster is left alone.
+    /// the player. Only a body in front of the walk is shoved, so a crate beside or behind the player
+    /// is left alone, and a crate already moving that way faster is left alone too.
     /// </summary>
     private static void ShoveTouchedBodies(GameObject actor, CharacterController controller, Vector3 step)
     {
@@ -716,6 +717,9 @@ public partial class EventRuntime
         {
             Rigidbody body = touched[i].attachedRigidbody;
             if (body == null || body.isKinematic || body.gameObject == actor)
+                continue;
+            Vector3 offset = body.position - actor.transform.position;
+            if (!BodyPush.IsAhead(step.x, step.z, offset.x, offset.z))
                 continue;
             Vector3 velocity = body.velocity;
             BodyPush.Shove(step.x, step.z, walkSpeed, velocity.x, velocity.z, out double x, out double z);

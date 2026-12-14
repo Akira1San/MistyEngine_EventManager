@@ -2690,9 +2690,19 @@ public static class Program
             BodyPush.Shove(1, 0, 3, 8, 0, out shoveX, out shoveZ);
             Check("a crate already moving that way faster is not slowed down",
                 Math.Abs(shoveX - 8) < 1e-9 && Math.Abs(shoveZ) < 1e-9);
+            BodyPush.Shove(1, 0, 10, 0, 0, out shoveX, out shoveZ);
+            Check("a hard walk or a sprint leans a crate on at the capped pace instead of flinging it",
+                Math.Abs(shoveX - BodyPush.MaxSpeed) < 1e-9 && Math.Abs(shoveZ) < 1e-9 &&
+                BodyPush.ShoveSpeed(0, 10) == BodyPush.MaxSpeed &&
+                BodyPush.ShoveSpeed(2, 10) == BodyPush.MaxSpeed &&
+                BodyPush.ShoveSpeed(8, 10) == 8 && BodyPush.MaxSpeed <= 5);
             BodyPush.Shove(0, 1, 3, 1, 1, out shoveX, out shoveZ);
             Check("a shoved crate keeps the drift across the walk and gains the pace along it",
                 Math.Abs(shoveX - 1) < 1e-9 && Math.Abs(shoveZ - 3) < 1e-9);
+            Check("only a body in front of the walk is ahead, so a crate beside or behind it is spared",
+                BodyPush.IsAhead(1, 0, 1, 0) && BodyPush.IsAhead(1, 1, 1, 1) &&
+                !BodyPush.IsAhead(1, 0, -1, 0) && !BodyPush.IsAhead(1, 0, 0, 1) &&
+                !BodyPush.IsAhead(1, 1, 1, -1) && !BodyPush.IsAhead(0, 0, 1, 0));
             BodyPush.Shove(0, 0, 3, 2, 2, out shoveX, out shoveZ);
             Check("a walk with no length leaves a body exactly as it was",
                 Math.Abs(shoveX - 2) < 1e-9 && Math.Abs(shoveZ - 2) < 1e-9);
