@@ -278,6 +278,18 @@ public class EventContext
             string state = Sheet != null ? Sheet.CurrentState : "";
             return ValueBox.OfText(string.IsNullOrEmpty(state) ? "default" : state);
         }
+        // `my level` (round 2 §10.4): the level chain's number, kept as the `LevelNumber`
+        // global copied to every sheet (62f), read live here so a sheet scales difficulty by
+        // its own level without maintaining a local. Unset reads 0 (no level written yet),
+        // silently. A sheet local literally named `level` is shadowed, as `state` is above.
+        // (`my "Fire Mastery" level` never reaches here — its `skill level …` name matched
+        // the prefix branch above.)
+        if (string.Equals(name, "level", StringComparison.OrdinalIgnoreCase))
+        {
+            return Sheet != null && Sheet.Variables.HasGlobal(global::Levels.NumberVariable)
+                ? Sheet.Variables.GetGlobal(global::Levels.NumberVariable)
+                : ValueBox.OfNumber(0);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 

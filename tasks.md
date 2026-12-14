@@ -2579,7 +2579,7 @@ Already covered elsewhere, no new work filed here: `set portrait of` and `@voice
 - [ ] Extend `end turn` with an order source: `set turn order to "Player1, Player2, AI1"` — more than two sides and skip-dead-player rules become data, not verbs.
 - [ ] Add an AI pacing verb: `think for <n> seconds then end turn` — chess-bot and enemy-turn delays without per-frame polling.
 - [ ] Add high-score support: `set best score to <var>` gated on `Score is higher than BestScore`, plus trigger `when new high score` — Flappy/Tetris finish line.
-- [ ] Expose `my level` as a readable value (the `set level to <n>` chain already writes it) so sheets scale difficulty: fall speed (`every 20 minus my level seconds`), pipe gaps, spawn rates.
+- [x] Expose `my level` as a readable value (the `set level to <n>` chain already writes it) so sheets scale difficulty: fall speed (`every 20 minus my level seconds`), pipe gaps, spawn rates. **Done 2026-12-14:** live special read beside `my state` — returns the `LevelNumber` global (0 silently when unwritten; a literal `my level` local is shadowed, as with `state`). Arithmetic inside `every … seconds` still awaits the §9.3 positions extension; `my level` works today in conditions and `set` values. Harness +3 checks, `ALL OK`.
 - [ ] Add parameterised camera follow: `camera follow me at height <n> depth <n>` — side-scroller vs. top-down framing becomes a sheet choice through the existing rig.
 
 ## 11. Tooling / trust

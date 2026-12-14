@@ -5497,6 +5497,24 @@ public static class Program
                 Actions.Parse(Raw("stop")).Verb == ActionVerb.StopOrder);
         }
 
+        // ---- round 2 §10.4: `my level` reads the level chain live ----
+        {
+            var levelVars = new EventVariables();
+            int levelWarnings = 0;
+            levelVars.OnWarning = _ => levelWarnings++;
+            var levelSheet = new SheetInstance { Variables = levelVars };
+            var levelContext = new EventContext { Sheet = levelSheet, Me = null, Runtime = null };
+            Check("`my level` reads 0 before any level is written, without warning",
+                levelContext.Read(new VariableValue { Owner = "my", Name = "level" }).AsNumber() == 0 &&
+                levelWarnings == 0);
+            levelVars.SetGlobal(Levels.NumberVariable, ValueBox.OfNumber(4));
+            Check("`my level` reads the level chain's number",
+                levelContext.Read(new VariableValue { Owner = "my", Name = "level" }).AsNumber() == 4);
+            Check("a condition can scale on `my level`",
+                Conditions.Evaluate(Conditions.Parse(Cond("my level is higher than 3")), levelContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("my level is higher than 4")), levelContext));
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

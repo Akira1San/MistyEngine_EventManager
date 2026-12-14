@@ -316,7 +316,7 @@
         <tr><td><span class="kw">rebind</span></td><td><span class="example">rebind player 2 Shoot</span></td><td>rebind player 1 Turn Left — the next key or gamepad button becomes that action</td></tr>
         <tr><td><span class="kw">bind</span></td><td><span class="example">bind player 1 Shoot to Space</span></td><td>completes a `rebind player 1 Shoot` capture — the host reads the next key press and calls this with its name; raises `when binding changes`</td></tr>
         <tr><td><span class="kw">next</span></td><td><span class="example">next level</span></td><td>loads the next scene in the level order</td></tr>
-        <tr><td><span class="kw">set level to &lt;n&gt;</span></td><td><span class="example">set level to 2</span></td><td>records the level without loading it</td></tr>
+        <tr><td><span class="kw">set level to &lt;n&gt;</span></td><td><span class="example">set level to 2</span></td><td>records the level without loading it · `my level` reads that number back live on any sheet (0 before any level is written), so sheets can scale difficulty by level</td></tr>
         <tr><td><span class="kw">add 1 to kills &lt;enemyType&gt;</span></td><td><span class="example">add 1 to kills Zombie</span></td><td>add 1 to kills my Type</td></tr>
         <tr><td><span class="kw">save</span></td><td><span class="example">save stats</span></td><td>`load stats` restores the checkpoint</td></tr>
         <tr><td><span class="kw">wipe</span></td><td><span class="example">wipe game variables</span></td><td>forgets every global — a new game</td></tr>
