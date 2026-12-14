@@ -11,6 +11,19 @@ public class EventContext
     public EventRuntime Runtime;
     public SheetInstance Sheet;
 
+    /// <summary>`set local` scratch variables (round 2 §9.2): this event run's own
+    /// `my`-named values, checked before the sheet's locals and written through by `set my`
+    /// while present. Fresh per event run; rides the <see cref="PendingRun"/> across a
+    /// `wait` so a resumed block keeps its scratch. Null outside sheet event runs.</summary>
+    public Dictionary<string, ValueBox> Scratch;
+
+    /// <summary>Scratch keys ignore spacing and case the way the parser's variable names do
+    /// (`Star Count` reads/writes the same slot as `StarCount`).</summary>
+    internal static string ScratchKey(string name)
+    {
+        return name == null ? "" : name.Replace(" ", "").ToLowerInvariant();
+    }
+
     /// <summary>
     /// True while this event answers a <c>"damage"</c> message the <c>damage</c> verb sent
     /// (<see cref="PushSignal.DamageApplied"/>). <c>other's damage</c> then reads
@@ -156,6 +169,11 @@ public class EventContext
 
     public ValueBox ReadMy(string name)
     {
+        // `set local` scratch (round 2 §9.2) shadows this sheet's locals for the run: an
+        // explicit scratch write wins over every live read below, including `state`/`level`.
+        if (Scratch != null && name != null &&
+            Scratch.TryGetValue(ScratchKey(name), out ValueBox scratch))
+            return scratch;
         // `my selected unit` / `building` / `kind` / `count` — the selection as a readable value
         // (13.7a part C), so a HUD line shows it without a condition of its own. The names are the
         // runtime's, so a sheet that wants its own `selected kind` local should pick another word.
@@ -306,7 +324,16 @@ public class EventContext
     {
         variable = Normalize(variable);
         if (variable.Owner == "my" || variable.Owner == "me")
-            Sheet.Variables.SetLocal(Me, variable.Name, box);
+        {
+            // Scratch write-through (round 2 §9.2): while this run holds a `set local` slot
+            // under the name, an ordinary `set my …` (and add/deduct, which read+write here)
+            // lands in the scratch, matching what `my …` reads back.
+            string key = ScratchKey(variable.Name);
+            if (Scratch != null && Scratch.ContainsKey(key))
+                Scratch[key] = ValueBox.Copy(box);
+            else
+                Sheet.Variables.SetLocal(Me, variable.Name, box);
+        }
         else if (variable.Owner == "other")
             Sheet.Variables.SetLocal(Other, variable.Name, box);
         else
@@ -829,6 +856,7 @@ public partial class EventRuntime
                 Other = null,
                 Runtime = this,
                 Sheet = sheet,
+                Scratch = run.Scratch,
             };
             // A wait taken inside a `repeat` resumes through its frame chain (Task 65.2):
             // finish the pass, keep looping, then continue the enclosing body.

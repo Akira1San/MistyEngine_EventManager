@@ -68,6 +68,9 @@ public partial class EventRuntime
             Sheet = sheet,
             DamageApplied = signal != null && signal.DamageApplied,
             CarriedDamage = signal != null ? signal.CarriedDamage : 0,
+            // Fresh scratch table per event run (round 2 §9.2); a wait carries this same
+            // table on its PendingRun, and the run's end drops it with the context.
+            Scratch = new Dictionary<string, ValueBox>(),
         };
         // A message template hands its numbers to the body as `my <slot>` and `my DamageTaken`
         // before the first line reads them (38a).
@@ -726,6 +729,7 @@ public partial class EventRuntime
                     ConditionGate = conditionGate,
                     ResumeAt = Time + seconds,
                     Body = body,
+                    Scratch = context.Scratch,
                 });
                 return true;
             }

@@ -1235,6 +1235,18 @@ public partial class EventRuntime
                 }
                 break;
             }
+            case ActionVerb.SetLocal:
+            {
+                // `set local <name> to <value>`: this run's scratch table only — never the
+                // sheet store, so nothing leaks into locals/globals or the save.
+                ValueBox value = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve)
+                    : ValueBox.OfNumber(spec.Number);
+                if (context.Scratch == null)
+                    context.Scratch = new Dictionary<string, ValueBox>();
+                context.Scratch[EventContext.ScratchKey(spec.Thing)] = ValueBox.Copy(value);
+                break;
+            }
             case ActionVerb.DebugSight:
                 // `debug sight ...` / `debug post ...`: the editor-play overlay. It records what
                 // the sheet asked for; the tick draws it (EventRuntime.Sight.cs).

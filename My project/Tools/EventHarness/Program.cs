@@ -5596,6 +5596,36 @@ public static class Program
             Check("a declaration without a value fails at load", noValue);
         }
 
+        // ---- round 2 §9.2: `set local` scratch (parse + context read/write-through) ----
+        {
+            ActionSpec scratchSpec = Actions.Parse(Raw("set local Row to 0"));
+            Check("`set local Row to 0` parses as the scratch write",
+                scratchSpec.Verb == ActionVerb.SetLocal && scratchSpec.Thing == "Row" &&
+                scratchSpec.HasNumber && scratchSpec.Number == 0);
+            ActionSpec scratchMulti = Actions.Parse(Raw("set local Star Count to my Lives"));
+            VariableValue scratchVar = scratchMulti.AmountNode as VariableValue;
+            Check("a multiword scratch name and a variable value parse",
+                scratchMulti.Verb == ActionVerb.SetLocal && scratchMulti.Thing == "Star Count" &&
+                scratchVar != null && scratchVar.Owner == "my" && scratchVar.Name == "Lives");
+
+            var scratchVars = new EventVariables();
+            var scratchSheet = new SheetInstance { Variables = scratchVars };
+            var scratchContext = new EventContext
+            {
+                Sheet = scratchSheet,
+                Me = null,
+                Runtime = null,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            scratchContext.Scratch[EventContext.ScratchKey("Star Count")] = ValueBox.OfNumber(7);
+            Check("`my` reads the scratch slot (spacing-insensitive) before the sheet local",
+                scratchContext.Read(new VariableValue { Owner = "my", Name = "StarCount" }).AsNumber() == 7 &&
+                scratchContext.Read(new VariableValue { Owner = "my", Name = "Star Count" }).AsNumber() == 7);
+            scratchContext.Write(new VariableValue { Owner = "my", Name = "Star Count" }, ValueBox.OfNumber(9));
+            Check("a plain `set my` writes through to the live scratch slot",
+                scratchContext.Scratch[EventContext.ScratchKey("Star Count")].AsNumber() == 9);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

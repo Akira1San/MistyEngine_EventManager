@@ -219,6 +219,9 @@ public enum ActionVerb
     /// <summary>`set best score to &lt;var&gt;` (round 2 §10.3) — record the value as the
     /// `BestScore` global only when it beats the best so far.</summary>
     SetBestScore,
+    /// <summary>`set local &lt;name&gt; to &lt;value&gt;` (round 2 §9.2) — write this event run's
+    /// scratch slot, read back by `my &lt;name&gt;` until the run ends.</summary>
+    SetLocal,
 }
 
 public class ActionSpec
@@ -2389,6 +2392,28 @@ public static class Actions
                     spec.Verb = ActionVerb.SetBestScore;
                     ReadAmount(words, 4, spec);
                     break;
+                }
+                if (IsWord(words, 1, "local"))
+                {
+                    // `set local <name> to <value>` (round 2 §9.2) — the parser already checked
+                    // a `to` exists; the name is everything between `local` and it (multiword
+                    // names welcome), the value one amount.
+                    int toIndex = -1;
+                    for (int i = 2; i < words.Count; i++)
+                    {
+                        if (words[i].Text == "to")
+                        {
+                            toIndex = i;
+                            break;
+                        }
+                    }
+                    if (toIndex > 2)
+                    {
+                        spec.Verb = ActionVerb.SetLocal;
+                        spec.Thing = Join(words, 2, toIndex);
+                        ReadAmount(words, toIndex + 1, spec);
+                        break;
+                    }
                 }
                 if (IsWord(words, 1, "light") && IsWord(words, 2, "intensity") && IsWord(words, 3, "to"))
                 {

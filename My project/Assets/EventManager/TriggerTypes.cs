@@ -361,6 +361,9 @@ public class PendingRun
     /// <summary>The `repeat` loops this suspension sits inside (Task 65.2), innermost first,
     /// so a resumed wait can finish its iteration and keep looping. Null outside a repeat.</summary>
     public List<RepeatFrame> Repeats;
+    /// <summary>The suspended run's `set local` scratch table (round 2 §9.2), carried across
+    /// the wait so the resumed block reads the values it wrote before suspending.</summary>
+    public Dictionary<string, ValueBox> Scratch;
 }
 
 /// <summary>One live `repeat` loop's cursor (Task 65.2): where the loop got to, what it

@@ -1826,6 +1826,27 @@ namespace Game
                 raw.Words.AddRange(words);
                 return raw;
             }
+            // `set local <name> to <value>` (round 2 §9.2) — the event-scoped scratch write, parsed
+            // by ActionWords rather than as a variable called "local <name>". The name may be
+            // several words, so the escape only needs a `to` somewhere after `local`.
+            if (words.Count >= 4 && words[1].Type == TokenType.Word && words[1].Text == "local")
+            {
+                bool hasTo = false;
+                for (int i = 2; i < words.Count; i++)
+                {
+                    if (words[i].Text == "to")
+                    {
+                        hasTo = true;
+                        break;
+                    }
+                }
+                if (hasTo)
+                {
+                    var raw = new RawActionNode { Line = line.Line };
+                    raw.Words.AddRange(words);
+                    return raw;
+                }
+            }
             // `set best score to <var>` (round 2 §10.3) — the gated high-score write, parsed by
             // ActionWords rather than as a variable called "best score".
             if (words.Count >= 4 && words[1].Type == TokenType.Word && words[1].Text == "best" &&
