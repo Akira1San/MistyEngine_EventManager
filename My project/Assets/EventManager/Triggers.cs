@@ -43,6 +43,35 @@ public static class TriggerClassifier
         return variable;
     }
 
+    /// <summary>A token list as one value with an optional arithmetic tail (round 2 §9.3
+    /// remainder): segments split on standalone operator tokens fold into an
+    /// <see cref="ExpressionValue"/>; without operators this is exactly <see cref="ReadValue"/>.</summary>
+    internal static ValueNode ReadExpressionTokens(List<Token> tokens)
+    {
+        var parts = new List<ValueNode>();
+        var ops = new List<char>();
+        int segmentStart = 0;
+        for (int i = 0; i <= tokens.Count; i++)
+        {
+            bool atOp = i < tokens.Count && tokens[i].Type == TokenType.Word &&
+                        tokens[i].Text.Length == 1 && "+-*/".IndexOf(tokens[i].Text[0]) >= 0;
+            if (i == tokens.Count || atOp)
+            {
+                if (i > segmentStart)
+                {
+                    var segment = tokens.GetRange(segmentStart, i - segmentStart);
+                    parts.Add(ReadValue(segment, 0));
+                }
+                if (atOp)
+                    ops.Add(tokens[i].Text[0]);
+                segmentStart = i + 1;
+            }
+        }
+        if (ops.Count == 0)
+            return parts.Count > 0 ? parts[0] : new NumberValue();
+        return new ExpressionValue { Parts = parts, Ops = ops };
+    }
+
     internal static ValueNode ReadValue(List<Token> tokens, int from)
     {
         if (from >= tokens.Count)
@@ -185,7 +214,7 @@ public static class TriggerClassifier
         if (baseEnd >= 3 && Is(words, 0, "every") && Is(words, baseEnd - 1, "seconds"))
         {
             List<Token> middle = trigger.GetRange(1, baseEnd - 2);
-            return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, WatchTarget = ReadValue(middle, 0) };
+            return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, WatchTarget = ReadExpressionTokens(middle) };
         }
 
         if (baseEnd >= 3 && Is(words, 0, "message") && trigger[1].Type == TokenType.Str && Is(words, baseEnd - 1, "arrives"))

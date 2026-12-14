@@ -241,6 +241,36 @@ public static class Conditions
         return text == "higher" || text == "lower" || text == "greater" || text == "less";
     }
 
+    /// <summary>One value with an optional arithmetic tail (round 2 §9.3 remainder):
+    /// `my MaxHealth / 2` folds into an <see cref="ExpressionValue"/> the way a `set` line
+    /// does. Splitting on the operator tokens first keeps multiword variable names intact
+    /// inside each segment; without operators this is exactly <see cref="ReadValue"/>.</summary>
+    private static ValueNode ReadExpression(List<Token> words, int from, int toExclusive)
+    {
+        var parts = new List<ValueNode>();
+        var ops = new List<char>();
+        int segmentStart = from;
+        for (int i = from; i <= toExclusive; i++)
+        {
+            bool atOp = i < toExclusive && words[i].Type == TokenType.Word &&
+                        words[i].Text.Length == 1 && "+-*/".IndexOf(words[i].Text[0]) >= 0;
+            if (i == toExclusive || atOp)
+            {
+                if (i > segmentStart)
+                {
+                    var segment = words.GetRange(segmentStart, i - segmentStart);
+                    parts.Add(ReadValue(segment, 0, segment.Count));
+                }
+                if (atOp)
+                    ops.Add(words[i].Text[0]);
+                segmentStart = i + 1;
+            }
+        }
+        if (ops.Count == 0)
+            return parts.Count > 0 ? parts[0] : new NumberValue();
+        return new ExpressionValue { Parts = parts, Ops = ops };
+    }
+
     private static ValueNode ReadValue(List<Token> words, int from)
     {
         return ReadValue(words, from, words.Count);
@@ -1110,19 +1140,19 @@ public static class Conditions
         if (valueIndex < toExclusive && words[valueIndex].Text == "not")
         {
             node.Kind = ConditionKind.NotEqual;
-            node.Right = ReadValue(words, valueIndex + 1, toExclusive);
+            node.Right = ReadExpression(words, valueIndex + 1, toExclusive);
             return node;
         }
         if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "higher" && words[valueIndex + 1].Text == "than")
         {
             node.Kind = ConditionKind.Higher;
-            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
+            node.Right = ReadExpression(words, valueIndex + 2, toExclusive);
             return node;
         }
         if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "lower" && words[valueIndex + 1].Text == "than")
         {
             node.Kind = ConditionKind.Lower;
-            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
+            node.Right = ReadExpression(words, valueIndex + 2, toExclusive);
             return node;
         }
         // `greater than` / `less than` — the same comparisons in Flax's other words (its
@@ -1132,17 +1162,17 @@ public static class Conditions
         if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "greater" && words[valueIndex + 1].Text == "than")
         {
             node.Kind = ConditionKind.Higher;
-            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
+            node.Right = ReadExpression(words, valueIndex + 2, toExclusive);
             return node;
         }
         if (valueIndex + 1 < toExclusive && words[valueIndex].Text == "less" && words[valueIndex + 1].Text == "than")
         {
             node.Kind = ConditionKind.Lower;
-            node.Right = ReadValue(words, valueIndex + 2, toExclusive);
+            node.Right = ReadExpression(words, valueIndex + 2, toExclusive);
             return node;
         }
         node.Kind = ConditionKind.Equal;
-        node.Right = ReadValue(words, valueIndex, toExclusive);
+        node.Right = ReadExpression(words, valueIndex, toExclusive);
         return node;
     }
 
