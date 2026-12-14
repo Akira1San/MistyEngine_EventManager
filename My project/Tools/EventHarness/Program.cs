@@ -2607,6 +2607,33 @@ public static class Program
             Check("debug keeps the print alias, and a sight overlay that lost its number is refused",
                 readoutSpec.Verb == ActionVerb.Print && readoutSpec.Thing == "sighting report" &&
                 lostNumberSpec.Verb == ActionVerb.Unknown);
+
+            // ---- 62f: the run's playstyle label (Flax Runtime/Playstyle.cs) ----
+            Check("no kill and no takedown is a clean run",
+                Playstyle.Derive(0, 0) == Playstyle.Clean && Playstyle.Derive(0, 0, 2) == Playstyle.Clean);
+            Check("kills ahead name a lethal run and takedowns ahead name a stealth run",
+                Playstyle.Derive(3, 1) == Playstyle.Lethal && Playstyle.Derive(1, 3) == Playstyle.Stealth);
+            Check("a lead no wider than the bias keeps the run mixed",
+                Playstyle.Derive(2, 2) == Playstyle.Mixed && Playstyle.Derive(3, 2, 2) == Playstyle.Mixed &&
+                Playstyle.Derive(5, 4, 2) == Playstyle.Mixed && Playstyle.Derive(5, 4) == Playstyle.Lethal &&
+                Playstyle.Derive(3, 1, 1) == Playstyle.Lethal);
+            Check("a negative counter or bias is clamped, so there is no fifth label",
+                Playstyle.Derive(-5, -5, -3) == Playstyle.Clean &&
+                Playstyle.Derive(2, -1, -3) == Playstyle.Lethal &&
+                Playstyle.Derive(-1, 2) == Playstyle.Stealth);
+            Check("the four labels are the only labels, and the names are the source's",
+                Playstyle.IsLabel(Playstyle.Clean) && Playstyle.IsLabel(Playstyle.Stealth) &&
+                Playstyle.IsLabel(Playstyle.Lethal) && Playstyle.IsLabel(Playstyle.Mixed) &&
+                !Playstyle.IsLabel("Clean") && !Playstyle.IsLabel("") &&
+                Playstyle.Variable == "Playstyle" && Math.Abs(Playstyle.DefaultBias) < 1e-12 &&
+                EventRuntime.PlaystyleLethalVariable == "LethalCount" &&
+                EventRuntime.PlaystyleStealthVariable == "StealthCount" &&
+                EventRuntime.PlaystyleBiasVariable == "PlaystyleBias");
+            Check("the runtime's own label derivation is opt-in, so a sheet's own label is left alone",
+                !Playstyle.AutoWrites(0) && !Playstyle.AutoWrites(-1) && Playstyle.AutoWrites(1) &&
+                Playstyle.AutoWrites(0.5) && Playstyle.AutoVariable == "PlaystyleAuto" &&
+                Playstyle.AutoVariable != Playstyle.Variable &&
+                EventRuntime.PlaystyleAutoVariable == Playstyle.AutoVariable);
             Check("a body a climb, a duct or a grab moves owns its height, so the fall skips it",
                 !AirMotion.MoveOwnsY(false, false, false) &&
                 AirMotion.MoveOwnsY(true, false, false) && AirMotion.MoveOwnsY(false, true, false) &&

@@ -675,6 +675,10 @@ public partial class EventRuntime
         // Augs (62f): the energy pool, the cooldowns and the cloak's look, on the same event clock,
         // so a sheet needs no drain loop of its own.
         TickAugs(delta);
+        // Playstyle (62f): the run's `clean` / `stealth` / `lethal` / `mixed` label, derived from the
+        // sheet's own `LethalCount` and `StealthCount` and written only when it changes. Earlier than
+        // the pushes, so a mission-end gate reads this tick's answer.
+        TickPlaystyle();
         // Stealth (62f): the shared sighting, the zone levels and the shadow-narrowed sight, before
         // the pushes are drained so a sheet sees this tick's globals.
         TickStealth();
