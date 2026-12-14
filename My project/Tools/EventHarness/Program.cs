@@ -5515,6 +5515,17 @@ public static class Program
                 !Conditions.Evaluate(Conditions.Parse(Cond("my level is higher than 4")), levelContext));
         }
 
+        // ---- round 2 §11.3: `watch <value>` parses its watched value ----
+        {
+            ActionSpec watched = Actions.Parse(Raw("watch my Health"));
+            VariableValue watchedVar = watched.AmountNode as VariableValue;
+            Check("`watch my Health` parses as a watch over this sheet's Health",
+                watched.Verb == ActionVerb.Watch && watched.Thing == "my Health" &&
+                watchedVar != null && watchedVar.Owner == "my" && watchedVar.Name == "Health");
+            Check("a bare `watch` stays unknown",
+                Actions.Parse(Raw("watch")).Verb == ActionVerb.Unknown);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

@@ -33,6 +33,9 @@ public class SheetInstance
     /// <summary>How many `repeat` bodies this sheet is currently inside (0 outside loops);
     /// `stop repeating` only unwinds when this is above zero.</summary>
     public int RepeatDepth;
+    /// <summary>`watch &lt;value&gt;` (round 2 §11.3): the last value each watched expression
+    /// read, keyed by its written words, so unchanged reads stay silent.</summary>
+    public Dictionary<string, ValueBox> WatchLast = new Dictionary<string, ValueBox>();
     public List<TypingState> Typing = new List<TypingState>();
     public bool[] FiredThisTick;
     public double[] LastFire;

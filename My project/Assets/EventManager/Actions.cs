@@ -213,6 +213,9 @@ public enum ActionVerb
     /// <summary>`stop repeating` (65.2 follow-up) — leave the innermost `repeat` loop and
     /// continue the enclosing event, where `stop event` ends the event outright.</summary>
     StopRepeat,
+    /// <summary>`watch &lt;value&gt;` (round 2 §11.3) — log the value only when it changes
+    /// (first sight announces the starting value), the quiet `print` for loops.</summary>
+    Watch,
 }
 
 public class ActionSpec
@@ -1653,6 +1656,20 @@ public static class Actions
 
             case "print":
                 spec.Verb = ActionVerb.Print;
+                spec.Thing = PrintText(words, 1);
+                break;
+
+            case "watch":
+                // `watch <value>` (round 2 §11.3): one value, read with the amount reader;
+                // the raw words stay in Thing as the log label and the change-table key.
+                if (words.Count < 2)
+                {
+                    spec.Verb = ActionVerb.Unknown;
+                    spec.Leftover = Join(words, 0, words.Count);
+                    break;
+                }
+                spec.Verb = ActionVerb.Watch;
+                ReadAmount(words, 1, spec);
                 spec.Thing = PrintText(words, 1);
                 break;
 

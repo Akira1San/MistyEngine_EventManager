@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game;
 using Misty;
 
@@ -1186,6 +1187,23 @@ public partial class EventRuntime
             case ActionVerb.Print:
                 Debug.Log(spec.Thing);
                 break;
+            case ActionVerb.Watch:
+            {
+                // `watch <value>`: log only on change (first sight announces the starting
+                // value). The change table lives on the sheet, keyed by the written words,
+                // so identical watch lines share one entry — they read the same value anyway.
+                ValueBox value = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve)
+                    : ValueBox.OfNumber(spec.Number);
+                Dictionary<string, ValueBox> seen = context.Sheet != null ? context.Sheet.WatchLast : null;
+                bool changed = seen == null || !seen.TryGetValue(spec.Thing, out ValueBox previous) ||
+                               !ValueBox.Same(previous, value);
+                if (seen != null)
+                    seen[spec.Thing] = ValueBox.Copy(value);
+                if (changed)
+                    Debug.Log("watch " + spec.Thing + " = " + value.AsText());
+                break;
+            }
             case ActionVerb.DebugSight:
                 // `debug sight ...` / `debug post ...`: the editor-play overlay. It records what
                 // the sheet asked for; the tick draws it (EventRuntime.Sight.cs).

@@ -504,6 +504,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "unload", Example = "unload scene \"HUD\"" },
             new WordEntry { Kind = "action", Word = "quit", Example = "quit game" },
             new WordEntry { Kind = "action", Word = "print", Example = "print \"W is held\"" },
+            new WordEntry { Kind = "action", Word = "watch", Example = "watch my Health", AltShape = "logs `watch my Health = 42` only when the value changes (first sight announces the starting value) — the quiet `print` for loops and per-tick polls · one value: a number, `my X`, `other's X` or a bare name" },
             new WordEntry { Kind = "action", Word = "use <thing> [with <other>]", Example = "use Blade with Hilt", AltShape = "also `use <item> on <hotspot>` — uses an inventory item on a scene actor; `use X with Y` combines when a recipe matches" },
             new WordEntry { Kind = "action", Word = "combine <thing> with <thing> [into <thing>]", Example = "combine Blade with Hilt into Sword" },
             new WordEntry { Kind = "action", Word = "debug", Example = "debug \"health = \" + my health" },
