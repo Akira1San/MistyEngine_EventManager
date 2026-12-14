@@ -449,7 +449,7 @@ public partial class EventRuntime
                     target = ResolveActor(context, spec.To);
                 else if (!string.IsNullOrEmpty(spec.Thing))
                 {
-                    target = GameObject.Find(spec.Thing);
+                    target = FindNamedActor(spec.Thing);
                     if (target == null)
                         target = context.Me;
                 }
@@ -489,27 +489,19 @@ public partial class EventRuntime
             }
             case ActionVerb.SaveBindings:
             {
+                // The player bindings are the keyboard store's job (62f `KeyboardFile`), in its
+                // sectioned shape; the loose `bind <thing> to <key>` rows keep their own text.
+                string error = KeyboardFile.Save(playerInput);
+                if (error.Length > 0 && warnedActions.Add("bindings-save"))
+                    Debug.Log("EventRuntime: " + error);
                 var sb = new System.Text.StringBuilder();
-                for (int player = 1; player <= PlayerInput.MaxPlayers; player++)
-                {
-                    foreach (InputAction entry in PlayerInput.Actions)
-                    {
-                        string key = playerInput.KeyFor(player, entry.Name);
-                        if (string.IsNullOrEmpty(key))
-                            continue;
-                        if (sb.Length > 0)
-                            sb.Append('\n');
-                        sb.Append("player ").Append(player).Append(' ').Append(entry.Name.ToLowerInvariant())
-                            .Append('=').Append(key);
-                    }
-                }
                 foreach (var kv in looseBindings)
                 {
                     if (sb.Length > 0)
                         sb.Append('\n');
                     sb.Append(kv.Key).Append('=').Append(kv.Value);
                 }
-                PlayerPrefs.SetString("eventmanager.bindings", sb.ToString());
+                PlayerPrefs.SetString("eventmanager.loosebindings", sb.ToString());
                 PlayerPrefs.Save();
                 break;
             }
@@ -517,7 +509,16 @@ public partial class EventRuntime
             {
                 playerInput.Reset();
                 looseBindings.Clear();
-                string raw = PlayerPrefs.GetString("eventmanager.bindings", "");
+                // The globals the factory sheet (or a previous `save bindings`) wrote first, then
+                // the player's own store over them — the startup order (62f).
+                if (context.Sheet != null)
+                    playerInput.LoadFrom(context.Sheet.Variables);
+                var keyboardWarnings = KeyboardFile.Load(playerInput,
+                    context.Sheet != null ? context.Sheet.Variables : null);
+                for (int w = 0; w < keyboardWarnings.Count; w++)
+                    if (warnedActions.Add("keyboard:" + keyboardWarnings[w]))
+                        Debug.Log("EventRuntime: " + keyboardWarnings[w]);
+                string raw = PlayerPrefs.GetString("eventmanager.loosebindings", "");
                 foreach (string line in raw.Split('\n'))
                 {
                     int eq = line.IndexOf('=');
@@ -620,7 +621,7 @@ public partial class EventRuntime
                         Debug.Log("EventRuntime: play music needs a clip name — like \"play music \\\"theme\\\"\"");
                     break;
                 }
-                GameObject go = GameObject.Find(name);
+                GameObject go = FindNamedActor(name);
                 AudioSource source = go != null ? go.GetComponent<AudioSource>() : null;
                 if (source == null)
                 {

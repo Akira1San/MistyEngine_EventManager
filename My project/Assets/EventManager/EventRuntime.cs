@@ -387,6 +387,26 @@ public partial class EventRuntime
     /// defines says so once instead of every time it appears.</summary>
     private readonly HashSet<string> warnedEnemyTypes = new HashSet<string>();
     private bool sessionStarted;
+
+    /// <summary>The shipped `Keyboard.events` table, when the project has one (62f
+    /// <c>KeyboardDefaults</c>). Null means the game starts with no factory keys.</summary>
+    private ProgramFile keyboardDefaults;
+
+    /// <summary>
+    /// Reads the project's factory player keys, so the first tick can apply them before the saved
+    /// keys (62f, Flax's startup order). A project without the sheet starts with unbound keys, as
+    /// it did before, and says nothing.
+    /// </summary>
+    public void LoadKeyboardDefaults(string gameFilesFolder)
+    {
+        if (string.IsNullOrEmpty(gameFilesFolder))
+            return;
+        string error;
+        keyboardDefaults = KeyboardDefaults.Load(gameFilesFolder, out error);
+        if (keyboardDefaults == null && System.IO.File.Exists(
+                System.IO.Path.Combine(gameFilesFolder, KeyboardDefaults.FileName + ".events")))
+            Debug.Log("EventRuntime: " + error);
+    }
     private AudioSource currentMusic;
     /// <summary>The one dialogue voice-over source (62g). One channel: a new line stops the old
     /// clip, so two speakers never talk over each other.</summary>
@@ -628,6 +648,9 @@ public partial class EventRuntime
         if (!sessionStarted)
         {
             sessionStarted = true;
+            // Factory player keys, then the player's saved keys (62f): before the scene's own
+            // `when game starts` blocks run, so a sheet's own `set Player1 ShootKey` still wins.
+            ApplyStartupBindings(snapshot);
             for (int s = 0; s < snapshot.Count; s++)
                 snapshot[s].PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.GameStart });
         }

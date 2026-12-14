@@ -636,15 +636,27 @@ public static class Conditions
             }
         }
 
+        // `player 1 is near me by 5` / `… by my Reach` / `… by Reach` — the qualifier is read
+        // through DistanceValue (62f), so a live variable can set the reach.
         if (toExclusive - first >= 7 && words[first].Text == "player" && words[first + 1].Type == TokenType.Number &&
             words[first + 2].Text == "is" && words[first + 3].Text == "near" && words[first + 4].Text == "me" &&
-            words[first + 5].Text == "by" && words[first + 6].Type == TokenType.Number)
+            words[first + 5].Text == "by")
         {
+            DistanceValue.Reading reading = DistanceValue.Read(words, first + 5);
+            if (!reading.IsVariable && reading.Number <= 0 && words[first + 6].Type != TokenType.Number)
+                return node;
             node.Kind = ConditionKind.PlayerNear;
             int.TryParse(words[first + 1].Text, out node.PlayerId);
-            double.TryParse(words[first + 6].Text, System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out node.Distance);
             node.HasDistance = true;
+            if (reading.IsVariable)
+                node.Right = new VariableValue
+                {
+                    Line = words[first].Line,
+                    Owner = reading.Owner == "my" ? "my" : "",
+                    Name = reading.Name,
+                };
+            else
+                node.Distance = reading.Number;
             return node;
         }
 
@@ -1061,14 +1073,25 @@ public static class Conditions
             }
         }
 
+        // `me hears "shot" by 12` / `… by my EarShot` — the qualifier is the DistanceValue rule
+        // (62f), so a variable can set the hearing range.
         if (first + 4 < toExclusive && words[first].Text == "me" && words[first + 1].Text == "hears" &&
-            words[first + 2].Type == TokenType.Str && words[first + 3].Text == "by" && words[first + 4].Type == TokenType.Number)
+            words[first + 2].Type == TokenType.Str && words[first + 3].Text == "by" &&
+            (words[first + 4].Type == TokenType.Number || words[first + 4].Type == TokenType.Word))
         {
+            DistanceValue.Reading reading = DistanceValue.Read(words, first + 3);
             node.Kind = ConditionKind.Hears;
             node.Thing = words[first + 2].Text;
-            double.TryParse(words[first + 4].Text, System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out node.Distance);
             node.HasDistance = true;
+            if (reading.IsVariable)
+                node.Right = new VariableValue
+                {
+                    Line = words[first].Line,
+                    Owner = reading.Owner == "my" ? "my" : "",
+                    Name = reading.Name,
+                };
+            else
+                node.Distance = reading.Number;
             return node;
         }
 
@@ -1174,6 +1197,18 @@ public static class Conditions
         node.Kind = ConditionKind.Equal;
         node.Right = ReadExpression(words, valueIndex, toExclusive);
         return node;
+    }
+
+    /// <summary>
+    /// The live reach of a `by …` qualifier (62f <see cref="DistanceValue"/>): a variable is read
+    /// each time the condition runs, so `me is near Enemy by my Reach` follows the weapon the actor
+    /// equipped; a literal is the number the parse stored.
+    /// </summary>
+    private static double Reach(ConditionNode node, EventContext context)
+    {
+        return node.Right != null
+            ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber()
+            : node.Distance;
     }
 
     public static bool Evaluate(ConditionNode node, EventContext context)
@@ -1282,7 +1317,7 @@ public static class Conditions
             {
                 if (context.Me == null)
                     return false;
-                float dist = node.HasDistance ? (float)node.Distance : float.MaxValue;
+                float dist = node.HasDistance ? (float)Reach(node, context) : float.MaxValue;
                 bool heard = EventRuntime.Heard(node.Thing, context.Me.transform.position, dist);
                 return node.Negated ? !heard : heard;
             }
@@ -1294,7 +1329,7 @@ public static class Conditions
             {
                 if (context.Me == null)
                     return false;
-                float dist = node.HasDistance ? (float)node.Distance : float.MaxValue;
+                float dist = node.HasDistance ? (float)Reach(node, context) : float.MaxValue;
                 bool near = EventRuntime.PlayerNear(node.PlayerId, context.Me.transform.position, dist);
                 return node.Negated ? !near : near;
             }

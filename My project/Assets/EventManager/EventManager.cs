@@ -82,6 +82,9 @@ public class EventManager : MonoBehaviour
         var sheets = FindObjectsOfType<EventSheet>();
         for (int i = 0; i < sheets.Length; i++)
             RegisterInternal(sheets[i]);
+        // The factory player keys (62f): read here, applied on the first tick before the scene's
+        // `when game starts` blocks and the player's saved keys.
+        Runtime.LoadKeyboardDefaults(folder);
         Debug.Log("EventManager: loaded " + programs.Count + " program(s)");
     }
 

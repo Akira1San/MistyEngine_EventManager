@@ -8,7 +8,8 @@ namespace Game
     // players/bindings) are v2 scope. The parser only uses them as variable-name constants,
     // so empty shells keep EventParser compiling without pulling in real runtime code.
     // `Buffs` is a real class now (38c): it builds `buff <name> time left` and answers the value.
-    public static class GameFile { public const string Variable = "game file"; }
+    // `GameFile` is a real class now (62f): it owns the `GameFile` global, its default `Game` and
+    // the `.events` suffix rule, and the parser reads `my game file` through it.
     public static class EventRuntime
     {
         public const string CursorGlobal = "cursor";

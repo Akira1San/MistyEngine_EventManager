@@ -5781,6 +5781,142 @@ public static class Program
                 !xyz.HasFollowHeight && !xyz.HasFollowDepth);
         }
 
+        // ---- 62f: AssetNames, DistanceValue, SpawnNames, GameFile, KeyboardDefaults/KeyboardFile ----
+        {
+            Check("an asset key drops the folder, the audio suffix and the case",
+                AssetNames.Key("sounds/hurt.wav") == "hurt");
+            Check("a Windows path and an upper-case suffix give the same key",
+                AssetNames.Key("Content\\Hurt.WAV") == "hurt");
+            Check("the .flax wrapper comes off before the suffix is read", AssetNames.Key("walk.flax") == "walk");
+            Check("a blank name has no key", AssetNames.Key("   ") == "");
+            Check("a bare name is its own key, lowered", AssetNames.Key("Hurt") == "hurt");
+
+            var suffixes = new List<string>(AssetNames.Suffixes("bge dragon animation walk"));
+            Check("the suffixes run from the whole key to its last word",
+                suffixes.Count == 4 && suffixes[0] == "bge dragon animation walk" && suffixes[3] == "walk");
+            Check("a key with no space has one suffix",
+                new List<string>(AssetNames.Suffixes("walk")).Count == 1);
+            Check("no key has no suffix", new List<string>(AssetNames.Suffixes("")).Count == 0);
+        }
+        {
+            var byNumber = new List<Token>
+            {
+                new Token { Type = TokenType.Word, Text = "by" },
+                new Token { Type = TokenType.Number, Text = "40", Number = 40 },
+            };
+            DistanceValue.Reading literal = DistanceValue.Read(byNumber, 0);
+            Check("a literal distance reads as its number", !literal.IsVariable && literal.Number == 40);
+            Check("a qualifier with nothing after it reads as 0",
+                !DistanceValue.Read(byNumber, 5).IsVariable && DistanceValue.Read(byNumber, 5).Number == 0);
+
+            var byMine = new List<Token>
+            {
+                new Token { Type = TokenType.Word, Text = "by" },
+                new Token { Type = TokenType.Word, Text = "my" },
+                new Token { Type = TokenType.Word, Text = "Reach" },
+            };
+            DistanceValue.Reading own = DistanceValue.Read(byMine, 0);
+            Check("`by my Reach` names the actor's own variable",
+                own.IsVariable && own.Owner == "my" && own.Name == "Reach");
+
+            var byName = new List<Token>
+            {
+                new Token { Type = TokenType.Word, Text = "by" },
+                new Token { Type = TokenType.Word, Text = "Sight" },
+            };
+            DistanceValue.Reading named = DistanceValue.Read(byName, 0);
+            Check("a bare name is a global", named.IsVariable && named.Owner == "global" && named.Name == "Sight");
+
+            var reachVars = new EventVariables();
+            reachVars.SetLocal(unit, "Reach", ValueBox.OfNumber(3.5));
+            reachVars.SetGlobal("Sight", ValueBox.OfNumber(9));
+            Check("a live read follows the actor's own variable",
+                DistanceValue.Resolve("my", "Reach", reachVars, unit) == 3.5);
+            Check("an unset variable reads 0", DistanceValue.Resolve("my", "Nothing", reachVars, unit) == 0);
+            Check("a global read answers the global",
+                DistanceValue.Resolve("global", "Sight", reachVars, unit) == 9);
+            Check("a literal has no variable to resolve",
+                DistanceValue.Resolve("", "Sight", reachVars, unit) == 0);
+        }
+        {
+            Check("a free name is used as it is", SpawnNames.Unique("Hero", _ => false) == "Hero");
+            Check("a taken name takes the next number",
+                SpawnNames.Unique("Hero", name => name == "Hero") == "Hero 2");
+            Check("a taken 2 goes on to 3",
+                SpawnNames.Unique("Hero", name => name == "Hero" || name == "Hero 2") == "Hero 3");
+            Check("an empty name becomes Spawned", SpawnNames.Unique("  ", _ => false) == "Spawned");
+            Check("a numbered spawn answers its template's name", SpawnNames.Matches("Bullet 2", "Bullet"));
+            Check("an exact name matches itself", SpawnNames.Matches("Guard", "Guard"));
+            Check("a number that is not all digits is not a spawn's number",
+                !SpawnNames.Matches("Bullet 2x", "Bullet"));
+            Check("a different name does not match", !SpawnNames.Matches("Crate", "Bullet"));
+        }
+        {
+            Check("the .events suffix comes off a game file name",
+                GameFile.Normalize("rpg_game.events") == "rpg_game");
+            Check("quotes and spaces are trimmed", GameFile.Normalize("  \"rpg_game\" ") == "rpg_game");
+            Check("a blank game file name is the default", GameFile.Normalize("") == GameFile.Default);
+
+            var gameVars = new EventVariables();
+            Check("an unset GameFile global reads as the default", GameFile.NameFrom(gameVars) == "Game");
+            gameVars.SetGlobal("GameFile", ValueBox.OfText("rpg_game.events"));
+            Check("the written name is the configured sheet", GameFile.NameFrom(gameVars) == "rpg_game");
+            Check("a file name in any case is that sheet", GameFile.IsGlobalSheet("RPG_Game", gameVars));
+            Check("an actor named after the sheet is the global sheet",
+                GameFile.IsGlobalActorName("rpg_game", gameVars));
+            Check("another file name is not the global sheet", !GameFile.IsGlobalSheet("Player", gameVars));
+            Check("the GameFile variable answers its own name", GameFile.IsVariableName("gamefile"));
+        }
+        {
+            var keys = new PlayerInput();
+            var keyVars = new EventVariables();
+            var keyWarnings = KeyboardFile.Parse(
+                "[player1]\nshoot = F\n[player2]\nsprint = Left Shift\n", keys, keyVars);
+            Check("a sectioned keyboard file binds player 1", keys.KeyFor(1, "Shoot") == "F");
+            Check("the second section binds player 2", keys.KeyFor(2, "Sprint") == "Left Shift");
+            Check("an applied key also writes its setting global",
+                keyVars.GetGlobal(PlayerInput.SettingName(1, "Shoot")).AsText() == "F");
+            Check("a clean keyboard file warns about nothing", keyWarnings.Count == 0);
+
+            Check("a section the store does not know is warned",
+                KeyboardFile.Parse("[player3]\n", new PlayerInput()).Count == 1);
+            Check("an action that is not in the catalogue is warned",
+                KeyboardFile.Parse("[player1]\njump = F\n", new PlayerInput()).Count == 1);
+            Check("a key the input scan never polls is warned",
+                KeyboardFile.Parse("[player1]\nshoot = F13\n", new PlayerInput()).Count == 1);
+            Check("a line before any section is warned",
+                KeyboardFile.Parse("shoot = F\n", new PlayerInput()).Count == 1);
+
+            var legacy = new PlayerInput();
+            KeyboardFile.Parse("player 2 move forward=W\n", legacy);
+            Check("the one-line shape an earlier save wrote still binds",
+                legacy.KeyFor(2, "Move Forward") == "W");
+
+            var written = new PlayerInput();
+            written.SetBinding(1, "Shoot", "F");
+            written.SetBinding(2, "Reload", "R");
+            var reloaded = new PlayerInput();
+            KeyboardFile.Parse(KeyboardFile.Format(written), reloaded);
+            Check("a written store reads back as it was",
+                reloaded.KeyFor(1, "Shoot") == "F" && reloaded.KeyFor(2, "Reload") == "R");
+        }
+        {
+            ProgramFile factory = Parse(
+                "when game starts\n  set Player1 ShootKey to \"F\"\n" +
+                "  set Player2 MoveForwardKey to \"W\"\n  set my Score to 5\n");
+            var factoryVars = new EventVariables();
+            int bound = KeyboardDefaults.Apply(factory, factoryVars);
+            Check("the factory sheet writes its two player keys", bound == 2);
+            Check("a factory key lands in its setting global",
+                factoryVars.GetGlobal("Player1 ShootKey").AsText() == "F");
+            Check("a stray set in the factory sheet writes no gameplay global",
+                !factoryVars.HasGlobal("Score"));
+
+            string missing;
+            Check("a project with no Keyboard sheet answers null, not an exception",
+                KeyboardDefaults.Load("", out missing) == null && missing.Length > 0);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

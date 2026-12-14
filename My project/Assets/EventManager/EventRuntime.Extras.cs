@@ -275,6 +275,82 @@ public partial class EventRuntime
         return new Color(values[0], values[1], values[2], count > 3 ? values[3] : 1f);
     }
 
+    // ---- Asset names, the game file and the key store (62f) ----------------------------------
+
+    /// <summary>
+    /// The actor a written asset name points at, found the loose way Flax's
+    /// <see cref="AssetNames"/> allowed: the word itself, then its asset key, then every
+    /// space-boundary suffix of that key. So `play sound "sounds/hurt.wav"` plays the bank actor
+    /// called <c>hurt</c>, and `"bge dragon 2.07 animation walk"` finds the one called <c>walk</c>.
+    /// The exact name is tried first, so a scene that names a bank the long way still wins.
+    /// </summary>
+    private static GameObject FindNamedActor(string written)
+    {
+        if (string.IsNullOrEmpty(written))
+            return null;
+        GameObject found = GameObject.Find(written.Trim());
+        if (found != null)
+            return found;
+        foreach (string candidate in AssetNames.Suffixes(AssetNames.Key(written)))
+        {
+            found = GameObject.Find(candidate);
+            if (found != null)
+                return found;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// <c>set game file to "&lt;name&gt;"</c> (62f, Flax <c>Runtime/GameFile.cs</c>): writes the
+    /// name as the <c>GameFile</c> global with its optional <c>.events</c> suffix stripped, so
+    /// `rpg_game` and `rpg_game.events` are the same sheet. Every live sheet takes the value,
+    /// because this port keeps globals per sheet; a blank name falls back to `Game`.
+    /// </summary>
+    private void ExecuteSetGameFile(EventContext context, SetGameFileNode node)
+    {
+        string written = ValueEvaluator.Evaluate(node.Value, context.Resolve).AsText();
+        string name = GameFile.Normalize(written);
+        if (string.IsNullOrWhiteSpace(written) && warnedActions.Add("gamefile-blank"))
+            Debug.Log("EventRuntime: `set game file` was given no name, so the scene-wide sheet is the default `" +
+                      GameFile.Default + "`.");
+        for (int i = 0; i < Sheets.Count; i++)
+        {
+            SheetInstance sheet = Sheets[i];
+            if (sheet != null && Alive(sheet) && sheet.Variables != null)
+                sheet.Variables.SetGlobal(GameFile.Variable, ValueBox.OfText(name));
+        }
+    }
+
+    /// <summary>
+    /// The factory keys, then the player's own saved keys (62f <c>KeyboardDefaults</c> and
+    /// <c>KeyboardFile</c>). Flax's startup order, kept: the shipped sheet writes the
+    /// <c>PlayerN &lt;Action&gt;Key</c> globals, the globals fill the per-player map, and the
+    /// player's store overrides both, so a rebind survives a relaunch.
+    /// </summary>
+    private void ApplyStartupBindings(List<SheetInstance> live)
+    {
+        if (keyboardDefaults != null && live.Count > 0)
+        {
+            int applied = 0;
+            for (int i = 0; i < live.Count; i++)
+                if (live[i].Variables != null)
+                    applied += KeyboardDefaults.Apply(keyboardDefaults, live[i].Variables);
+            if (applied == 0 && warnedActions.Add("keyboard-defaults-empty"))
+                Debug.Log("EventRuntime: `" + KeyboardDefaults.FileName +
+                          ".events` has no `when game starts` player bindings, so player keys start unbound until `rebind` or `save bindings`.");
+        }
+        EventVariables store = null;
+        for (int i = 0; i < live.Count && store == null; i++)
+            store = live[i].Variables;
+        if (store == null)
+            return;
+        playerInput.LoadFrom(store);
+        var warnings = KeyboardFile.Load(playerInput, store);
+        for (int i = 0; i < warnings.Count; i++)
+            if (warnedActions.Add("keyboard:" + warnings[i]))
+                Debug.Log("EventRuntime: " + warnings[i]);
+    }
+
     // ---- Step sound (62a) -------------------------------------------------------------------
 
     /// <summary>

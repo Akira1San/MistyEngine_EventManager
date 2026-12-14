@@ -728,6 +728,13 @@ public partial class EventRuntime
             ExecuteObjective(context, objective);
             return false;
         }
+        // `set game file to "<name>"` (62f GameFile): names the scene-wide global sheet. The
+        // parser built this node and nothing ran it.
+        if (statement is SetGameFileNode gameFile)
+        {
+            ExecuteSetGameFile(context, gameFile);
+            return false;
+        }
         if (statement is SetTooltipNode tooltip)
         {
             // No tooltip/hover API exists in this Misty build, so name the gap instead of the

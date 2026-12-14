@@ -106,7 +106,7 @@ public partial class EventRuntime
         StopVoiceClip();
         if (string.IsNullOrEmpty(clip))
             return;
-        GameObject bank = GameObject.Find(clip);
+        GameObject bank = FindNamedActor(clip);
         AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
         if (source == null)
         {
@@ -140,7 +140,7 @@ public partial class EventRuntime
         if (string.IsNullOrEmpty(name))
             return;
         RecordSound(name, position);
-        GameObject bank = GameObject.Find(name);
+        GameObject bank = FindNamedActor(name);
         AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
         if (source == null)
             return;

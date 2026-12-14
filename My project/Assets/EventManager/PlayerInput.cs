@@ -153,6 +153,13 @@ public class PlayerInput
             if (string.Equals(entry.Name, wanted, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(entry.Id, wanted, StringComparison.OrdinalIgnoreCase))
                 return entry;
+        // The shipped `Keyboard.events` spelling has no spaces in the action (`MoveForwardKey`),
+        // so the name is matched with its spaces removed too (62f `KeyboardDefaults`).
+        string compact = wanted.Replace(" ", "");
+        foreach (InputAction entry in Actions)
+            if (string.Equals(entry.Name.Replace(" ", ""), compact, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(entry.Id.Replace(" ", ""), compact, StringComparison.OrdinalIgnoreCase))
+                return entry;
         return null;
     }
 
