@@ -235,6 +235,9 @@ public class ActionSpec
     public float OffsetZ;
     public bool Random;
     public ValueNode AmountNode;
+    /// <summary>`print "…" + &lt;value&gt; + …` — the evaluated parts when the line carries a
+    /// top-level `+` (concatenation, each part read live); null keeps the legacy literal print.</summary>
+    public List<ValueNode> PrintParts;
     /// <summary>`wait random &lt;a&gt; to &lt;b&gt; seconds` — the range, rolled when the wait runs
     /// (Flax `TryReadWaitSeconds`); null for a plain `wait &lt;n&gt; seconds`.</summary>
     public ValueNode WaitNode;
@@ -1657,6 +1660,29 @@ public static class Actions
             case "print":
                 spec.Verb = ActionVerb.Print;
                 spec.Thing = PrintText(words, 1);
+                // `print "Score " + my Score` substitutes (Flax print expressions): a top-level
+                // `+` word splits the line into parts read live at run time. Without one the
+                // line stays the legacy literal print above, byte for byte (`print hello world`
+                // still logs the words). A `+` inside a quoted string is one Str token, so it
+                // never splits.
+                if (words.Exists(w => w.Type == TokenType.Word && w.Text == "+"))
+                {
+                    spec.PrintParts = new List<ValueNode>();
+                    var segment = new List<Token>();
+                    for (int i = 1; i <= words.Count; i++)
+                    {
+                        if (i == words.Count || (words[i].Type == TokenType.Word && words[i].Text == "+"))
+                        {
+                            if (segment.Count > 0)
+                                spec.PrintParts.Add(TriggerClassifier.ReadValue(segment, 0));
+                            segment = new List<Token>();
+                        }
+                        else
+                        {
+                            segment.Add(words[i]);
+                        }
+                    }
+                }
                 break;
 
             case "watch":

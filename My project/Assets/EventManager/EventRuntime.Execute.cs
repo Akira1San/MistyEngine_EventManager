@@ -1185,7 +1185,18 @@ public partial class EventRuntime
             case ActionVerb.Add:
                 break;
             case ActionVerb.Print:
-                Debug.Log(spec.Thing);
+                if (spec.PrintParts != null)
+                {
+                    // `print "Score " + my Score`: each part read live, concatenated as text.
+                    var text = new System.Text.StringBuilder();
+                    foreach (ValueNode part in spec.PrintParts)
+                        text.Append(ValueEvaluator.Evaluate(part, context.Resolve).AsText());
+                    Debug.Log(text.ToString());
+                }
+                else
+                {
+                    Debug.Log(spec.Thing);
+                }
                 break;
             case ActionVerb.Watch:
             {

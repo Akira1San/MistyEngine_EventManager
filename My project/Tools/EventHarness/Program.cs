@@ -5526,6 +5526,26 @@ public static class Program
                 Actions.Parse(Raw("watch")).Verb == ActionVerb.Unknown);
         }
 
+        // ---- print substitution: `print "…" + <value>` parts, legacy literal otherwise ----
+        {
+            ActionSpec legacy = Actions.Parse(Raw("print \"W is held\""));
+            Check("a plain print stays the legacy literal",
+                legacy.Verb == ActionVerb.Print && legacy.Thing == "W is held" && legacy.PrintParts == null);
+
+            ActionSpec exprPrint = Actions.Parse(Raw("print \"Score \" + my Score"));
+            TextValue firstPart = exprPrint.PrintParts != null && exprPrint.PrintParts.Count == 2
+                ? exprPrint.PrintParts[0] as TextValue : null;
+            VariableValue scorePart = firstPart != null ? exprPrint.PrintParts[1] as VariableValue : null;
+            Check("`print \"Score \" + my Score` splits into a text part and a live value part",
+                exprPrint.PrintParts != null && exprPrint.PrintParts.Count == 2 &&
+                firstPart != null && firstPart.Text == "Score " &&
+                scorePart != null && scorePart.Owner == "my" && scorePart.Name == "Score");
+
+            ActionSpec quotedPlus = Actions.Parse(Raw("print \"a + b\""));
+            Check("a `+` inside a quoted string does not start substitution",
+                quotedPlus.PrintParts == null && quotedPlus.Thing == "a + b");
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
