@@ -686,6 +686,12 @@ public partial class EventRuntime
         TickStances();
         TickClimbs(delta);
         TickGrabs(delta);
+        // Falling (62f): a body whose CharacterController carries it drops when nothing solid is
+        // under it, so a ledge drops the player instead of leaving it in the air. It runs after the
+        // moves that own a body's height — the climb, the duct and the grab — so it reads their
+        // answer for this tick and stands down for the body they hold. The take-off arc above owns
+        // a jump, and a flight height owns its own Y.
+        TickFalls(delta);
         TickWander(delta);
         // The order layer's arrival half (13.7c-2), after the bodies moved this tick.
         TickOrderWalks(snapshot, delta);

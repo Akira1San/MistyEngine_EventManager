@@ -39,4 +39,29 @@ public static class AirMotion
     {
         return grounded && velocity <= 0.0;
     }
+
+    /// <summary>The fastest a fall may go, m/s — Flax's 2000 cm/s terminal fall.</summary>
+    public const double FallMax = 20.0;
+
+    /// <summary>
+    /// True when an ongoing move already drives the body's height, so a fall must stand down: a
+    /// <c>climb</c> holds the climber on the ladder's axis, a duct clamps the crawling body, and a
+    /// <c>grab</c> pulls the held body to the hold point. Two moves that write the same Y fight,
+    /// and the one that loses drags the body down, so only one of them may run.
+    /// </summary>
+    public static bool MoveOwnsY(bool climbing, bool inDuct, bool held)
+    {
+        return climbing || inDuct || held;
+    }
+
+    /// <summary>
+    /// One tick of a fall: gravity pulls the body down and the speed stops growing at the terminal
+    /// value. A rising number is treated as a fall from rest, because the take-off arc owns a rise.
+    /// </summary>
+    public static double FallSpeed(double velocity, double deltaTime)
+    {
+        if (velocity > 0)
+            velocity = 0;
+        return Math.Max(-FallMax, VelocityAfter(velocity, deltaTime));
+    }
 }

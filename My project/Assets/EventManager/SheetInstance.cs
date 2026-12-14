@@ -40,6 +40,9 @@ public class SheetInstance
     public string CurrentState = "";
     public bool Airborne;
     public float AirVelocity;
+    /// <summary>The fall speed of a body whose CharacterController carries it (m/s, zero or
+    /// negative). A take-off uses <see cref="AirVelocity"/> instead; this one only ever falls.</summary>
+    public float FallVelocity;
     public float AirGroundY;
     public Vector3 AirDrift;
     /// <summary>

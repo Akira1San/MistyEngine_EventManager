@@ -437,6 +437,7 @@ public partial class EventRuntime
             sheet.Airborne = false;
             sheet.AirVelocity = 0f;
             sheet.AirDrift = Vector3.zero;
+            sheet.FallVelocity = 0f;
             sheet.JumpsSpent = 0;
         }
         ForgetGrab(actor);
@@ -663,6 +664,89 @@ public partial class EventRuntime
             Land(sheet);
         }
         sheet.Actor.transform.position = p;
+    }
+
+    /// <summary>
+    /// Moves one body by one displacement: through its <c>CharacterController</c> when it has one,
+    /// so a wall stops the step and a floor holds the feet, and by a plain transform write when it
+    /// has none (Flax's transform move). True when the body actually moved.
+    /// </summary>
+    internal static bool StepBody(GameObject actor, Vector3 step)
+    {
+        if (actor == null)
+            return false;
+        CharacterController controller = actor.GetComponent<CharacterController>();
+        if (controller == null)
+        {
+            actor.transform.position += step;
+            return true;
+        }
+        Vector3 before = actor.transform.position;
+        controller.Move(step);
+        return (actor.transform.position - before).sqrMagnitude > 1e-10f;
+    }
+
+    /// <summary>
+    /// Gravity for the body a <c>CharacterController</c> carries. Misty's controller adds no
+    /// gravity of its own and the `move` words only walk the ground plane, so without this tick a
+    /// player who steps off a ledge stays in the air. It serves one thing: a controller body that
+    /// a take-off, a flight height or physics does not already own. It reads the ground with the
+    /// same probe `me is on ground` uses, so the fall and the `jump` gate agree.
+    /// </summary>
+    private void TickFalls(double delta)
+    {
+        if (delta <= 0.0)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || !Alive(sheet) || sheet.Actor == null)
+                continue;
+            GameObject actor = sheet.Actor;
+            if (sheet.Airborne || actor.GetComponent<Rigidbody>() != null)
+                continue;
+            CharacterController controller = actor.GetComponent<CharacterController>();
+            if (controller == null)
+                continue;
+            // A body held at a flight height owns its own Y, and so does a sheet that flies.
+            if (IsAltitudePinned(actor) || Altitude.HeightOf(sheet.Variables, actor) != null)
+                continue;
+            // A climb, a duct and a grab each move the body themselves: the climb writes the
+            // climber's height on the ladder, the duct clamps the crawling body, and the grab
+            // pulls the held body to the hold point. The fall stands down and its speed restarts
+            // from rest, so letting go never slams the body with speed it built while a ladder or
+            // a duct held it.
+            if (AirMotion.MoveOwnsY(sheet.Climb != null, IsInVent(actor), HeldByGrab(actor)))
+            {
+                sheet.FallVelocity = 0f;
+                continue;
+            }
+            if (World.IsOnGround(actor))
+            {
+                sheet.FallVelocity = 0f;
+                continue;
+            }
+            sheet.FallVelocity = (float)AirMotion.FallSpeed(sheet.FallVelocity, delta);
+            controller.Move(new Vector3(0f, sheet.FallVelocity * (float)delta, 0f));
+        }
+    }
+
+    /// <summary>True when another sheet's `grab` drags this body, so a fall must leave its height
+    /// to the hold spring.</summary>
+    private bool HeldByGrab(GameObject actor)
+    {
+        if (actor == null)
+            return false;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (sheet == null || sheet.Grab == null)
+                continue;
+            Rigidbody held = sheet.Grab.Body;
+            if (held != null && held.gameObject == actor)
+                return true;
+        }
+        return false;
     }
 
     /// <summary>Back on solid ground: the take-off ends and `my Jumps` comes back (Flax clears

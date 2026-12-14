@@ -62,6 +62,20 @@ public partial class EventRuntime
         return actor != null && ventLocked.Contains(actor);
     }
 
+    /// <summary>True when the body lies inside any duct, whatever the duct's force-crouch setting.
+    /// The duct clamps the body's height, so the fall tick must skip it.</summary>
+    internal bool IsInVent(GameObject actor)
+    {
+        if (actor == null)
+            return false;
+        foreach (HashSet<GameObject> held in ventInside.Values)
+        {
+            if (held.Contains(actor))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>Says once why `stand` did nothing, so a sheet that writes it every tick says it once.</summary>
     internal void WarnVentLock(GameObject actor)
     {

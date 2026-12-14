@@ -2521,6 +2521,18 @@ public static class Program
             Check("a fall ends only on the ground and on the way down",
                 AirMotion.TouchesDown(-0.5, true) && AirMotion.TouchesDown(0, true) &&
                 !AirMotion.TouchesDown(0.5, true) && !AirMotion.TouchesDown(-0.5, false));
+            Check("a fall from rest gains 9.81 m/s a second, downwards",
+                Math.Abs(AirMotion.FallSpeed(0, 0.5) + 4.905) < 1e-9 &&
+                Math.Abs(AirMotion.FallSpeed(0, 0)) < 1e-12);
+            Check("a fall never goes faster than 20 m/s",
+                Math.Abs(AirMotion.FallMax - 20) < 1e-12 &&
+                AirMotion.FallSpeed(-19.9, 1) == -AirMotion.FallMax);
+            Check("a rising speed is not a fall: it starts again from rest",
+                Math.Abs(AirMotion.FallSpeed(3.5, 0.1) + 0.981) < 1e-9);
+            Check("a body a climb, a duct or a grab moves owns its height, so the fall skips it",
+                !AirMotion.MoveOwnsY(false, false, false) &&
+                AirMotion.MoveOwnsY(true, false, false) && AirMotion.MoveOwnsY(false, true, false) &&
+                AirMotion.MoveOwnsY(false, false, true));
         }
 
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
