@@ -5559,6 +5559,43 @@ public static class Program
                 best.Verb != ActionVerb.Set);
         }
 
+        // ---- round 2 §12.1: top-of-file declarations parse in order ----
+        {
+            ProgramFile declared = Parse(
+                "var Score = 0\nconst Star Count = 12\nvar Greeting = \"hi\"\n" +
+                "when scene starts\n  print \"x\"");
+            Check("var and const declarations parse at the top of the file, in order",
+                declared.Declarations.Count == 3 &&
+                !declared.Declarations[0].IsConst && declared.Declarations[0].Name == "Score" &&
+                declared.Declarations[1].IsConst && declared.Declarations[1].Name == "Star Count" &&
+                !declared.Declarations[2].IsConst && declared.Declarations[2].Name == "Greeting");
+            Check("declaration values read as ordinary values",
+                declared.Declarations[0].Value is NumberValue zero && zero.Value == 0 &&
+                declared.Declarations[2].Value is TextValue greeting && greeting.Text == "hi");
+
+            bool noEquals = false;
+            try
+            {
+                Parse("var Score 0\nwhen scene starts\n  print \"x\"\n");
+            }
+            catch (ParseException)
+            {
+                noEquals = true;
+            }
+            Check("a declaration without `=` fails at load", noEquals);
+
+            bool noValue = false;
+            try
+            {
+                Parse("const Score =\nwhen scene starts\n  print \"x\"\n");
+            }
+            catch (ParseException)
+            {
+                noValue = true;
+            }
+            Check("a declaration without a value fails at load", noValue);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

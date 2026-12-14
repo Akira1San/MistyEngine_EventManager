@@ -515,6 +515,9 @@ public partial class EventRuntime
         // reads the same globals and the same per-actor locals from here on.
         sheet.Variables = Variables;
         sheet.AnchorTime = Time;
+        // Top-of-file `var`/`const` declarations (round 2 §12.1) initialise before any block
+        // runs: vars land on this actor, consts on the shared globals.
+        ApplyDeclarations(sheet, sheet.Program, includeVars: true);
         Sheets.Add(sheet);
         AttachColliderRelay(sheet);
         sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.Appears });
@@ -757,9 +760,30 @@ public partial class EventRuntime
         return sheet != null && sheet.Actor != null;
     }
 
+    /// <summary>Applies a program's top-of-file declarations (round 2 §12.1) in file order,
+    /// each value read once against this sheet: `const` writes the shared global (also on hot
+    /// reload, via <see cref="SwapSheetProgram"/> — `includeVars: false` there, so live
+    /// `var` state is never reset by an edit); `var` writes this actor's local.</summary>
+    private void ApplyDeclarations(SheetInstance sheet, ProgramFile program, bool includeVars)
+    {
+        if (sheet == null || program == null || program.Declarations == null || sheet.Variables == null)
+            return;
+        var context = new EventContext { Me = sheet.Actor, Sheet = sheet, Runtime = this };
+        foreach (Declaration declaration in program.Declarations)
+        {
+            if (declaration.IsConst)
+                sheet.Variables.SetGlobal(declaration.Name,
+                    ValueEvaluator.Evaluate(declaration.Value, context.Resolve));
+            else if (includeVars && sheet.Actor != null)
+                sheet.Variables.SetLocal(sheet.Actor, declaration.Name,
+                    ValueEvaluator.Evaluate(declaration.Value, context.Resolve));
+        }
+    }
+
     public void SwapSheetProgram(SheetInstance sheet, ProgramFile program)
     {
         sheet.Program = program;
+        ApplyDeclarations(sheet, program, includeVars: false);
         int count = program.Events.Count;
         sheet.FiredThisTick = new bool[count];
         sheet.LastFire = new double[count];

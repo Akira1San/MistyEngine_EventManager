@@ -2589,7 +2589,7 @@ Already covered elsewhere, no new work filed here: `set portrait of` and `@voice
 - [ ] Ship a self-test case per new primitive (loop counters, grid queries, turn manager, expressions) using the existing `expect` block machinery in `SelfTest.cs` — e.g. `repeat 3 times` + expect the counter to read 3.
 
 ## 12. Data / content
-- [ ] Support per-sheet declarations at the top of a file (`var <name> = <value>`, `const <name> = <value>`) — initialisation stops living in `when game starts`, and save/load can snapshot declared game-state variables without guessing at ad-hoc globals.
+- [x] Support per-sheet declarations at the top of a file (`var <name> = <value>`, `const <name> = <value>`) — initialisation stops living in `when game starts`, and save/load can snapshot declared game-state variables without guessing at ad-hoc globals. **Done 2026-12-14:** parsed at top level in file order (multiword names allowed; missing `=`/name/value fail at load). `var` initialises the registering actor's local once (each clone afresh; hot reload never re-applies it); `const` writes the shared global at registration and again on swap. Values read once when applied, in file order. Saves already snapshot all globals/locals generically, so declared names needed no save change. Harness +4 checks, `ALL OK`; sweep clean.
 - [ ] Add a `Movement.events` data table (rows like `Knight Shape L`, `Rook Slide 8`) — keeps chess move patterns out of both the engine and per-trigger condition chains.
 
 ## 13. Priority slice if only three land

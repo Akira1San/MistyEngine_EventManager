@@ -5,6 +5,19 @@ namespace Game
     public class ProgramFile
     {
         public List<EventNode> Events = new List<EventNode>();
+        /// <summary>Top-of-file `var`/`const` declarations (round 2 §12.1), in file order.</summary>
+        public List<Declaration> Declarations = new List<Declaration>();
+    }
+
+    /// <summary>One `var &lt;name&gt; = &lt;value&gt;` / `const &lt;name&gt; = &lt;value&gt;` line (round 2
+    /// §12.1): `var` initialises this sheet actor's local at registration; `const` writes the
+    /// global (re-applied on hot reload). The value is read once, when applied.</summary>
+    public class Declaration
+    {
+        public int Line;
+        public bool IsConst;
+        public string Name = "";
+        public ValueNode Value;
     }
 
     public class EventNode

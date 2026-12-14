@@ -31,6 +31,14 @@ namespace Game
                 }
                 if (t.Type == TokenType.EndOfFile)
                     break;
+                if (t.Type == TokenType.Word && (t.Text == "var" || t.Text == "const"))
+                {
+                    // `var <name> = <value>` / `const <name> = <value>` (round 2 §12.1):
+                    // top-of-file declarations, applied when a sheet registers (see
+                    // EventRuntime.ApplyDeclarations).
+                    file.Declarations.Add(ParseDeclaration());
+                    continue;
+                }
                 if (t.Type == TokenType.Word && t.Text == "when")
                 {
                     file.Events.Add(ParseEvent());
@@ -335,6 +343,56 @@ namespace Game
             if (words.Count > 1)
                 throw new ParseException($"`include` takes one file name — \"{words[1].Text}\" comes after it, and an included file is pulled in whole", words[1].Line);
             return name;
+        }
+
+        /// <summary>`var &lt;name&gt; = &lt;value&gt;` / `const &lt;name&gt; = &lt;value&gt;` (round 2 §12.1) at the
+        /// top level: the name may be several words (`var Star Count = 0`); the value is one
+        /// value read with the set-line reader.</summary>
+        private Declaration ParseDeclaration()
+        {
+            var keyword = tokens[pos];
+            var line = new List<Token>();
+            while (pos < tokens.Count && tokens[pos].Type != TokenType.NewLine &&
+                   tokens[pos].Type != TokenType.EndOfFile)
+                line.Add(tokens[pos++]);
+            if (pos < tokens.Count && tokens[pos].Type == TokenType.NewLine)
+                pos++;
+            if (pos < tokens.Count && tokens[pos].Type == TokenType.Indent)
+                throw new ParseException($"`{keyword.Text}` stands on its own line — nothing is indented under it", keyword.Line);
+            int equals = -1;
+            for (int i = 1; i < line.Count; i++)
+            {
+                if (line[i].Text == "=")
+                {
+                    equals = i;
+                    break;
+                }
+            }
+            if (equals < 0)
+                throw new ParseException($"a `{keyword.Text}` declaration joins a name and a value with `=` — `{keyword.Text} Score = 0`", keyword.Line);
+            if (equals == 1)
+                throw new ParseException($"a `{keyword.Text}` declaration needs a name before the `=` — `{keyword.Text} Score = 0`", keyword.Line);
+            if (equals == line.Count - 1)
+                throw new ParseException($"a `{keyword.Text}` declaration needs a value after the `=` — `{keyword.Text} Score = 0`", keyword.Line);
+            string name = "";
+            for (int i = 1; i < equals; i++)
+            {
+                if (name.Length > 0)
+                    name += " ";
+                name += line[i].Text;
+            }
+            var valueTokens = line.GetRange(equals + 1, line.Count - equals - 1);
+            int valueIndex = 0;
+            ValueNode value = ReadValue(valueTokens, ref valueIndex, keyword.Line);
+            if (valueIndex < valueTokens.Count)
+                throw new ParseException($"a `{keyword.Text}` declaration takes one value — the line has more after it", valueTokens[valueIndex].Line);
+            return new Declaration
+            {
+                Line = keyword.Line,
+                IsConst = keyword.Text == "const",
+                Name = name,
+                Value = value,
+            };
         }
 
         /// <summary>
