@@ -5845,11 +5845,6 @@ public static class Program
             Check("a taken 2 goes on to 3",
                 SpawnNames.Unique("Hero", name => name == "Hero" || name == "Hero 2") == "Hero 3");
             Check("an empty name becomes Spawned", SpawnNames.Unique("  ", _ => false) == "Spawned");
-            Check("a numbered spawn answers its template's name", SpawnNames.Matches("Bullet 2", "Bullet"));
-            Check("an exact name matches itself", SpawnNames.Matches("Guard", "Guard"));
-            Check("a number that is not all digits is not a spawn's number",
-                !SpawnNames.Matches("Bullet 2x", "Bullet"));
-            Check("a different name does not match", !SpawnNames.Matches("Crate", "Bullet"));
         }
         {
             Check("the .events suffix comes off a game file name",

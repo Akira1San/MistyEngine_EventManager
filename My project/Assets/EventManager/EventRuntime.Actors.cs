@@ -7,27 +7,12 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
-    /// <summary>Records what a freshly spawned root came from (task 40d), and gives a clone its
-    /// own name (62f <c>SpawnNames</c>).</summary>
+    /// <summary>Records what a freshly spawned root came from (task 40d). A clone keeps the name
+    /// the engine gave it: no sheet asks for a renamed spawn, so `SpawnNames` stays an unused rule
+    /// rather than a change to every name lookup in the runtime.</summary>
     public void MarkSpawnedRoot(GameObject actor, string source, string kind)
     {
         spawnedRoots.Mark(actor, source, kind);
-        NameSpawnedRoot(actor, source);
-    }
-
-    /// <summary>
-    /// A fresh clone keeps the template's name only if no other actor has it; a second spawn of
-    /// one template becomes "Bullet 2" instead of a second actor called "Bullet", so a name
-    /// lookup can still tell them apart. A root a save restored already carries the name the save
-    /// gave it, which is not the template's, so it is left alone.
-    /// </summary>
-    private static void NameSpawnedRoot(GameObject actor, string source)
-    {
-        if (actor == null || string.IsNullOrEmpty(source))
-            return;
-        if (!string.Equals(actor.name, source, StringComparison.OrdinalIgnoreCase))
-            return;
-        actor.name = SpawnNames.Unique(source, name => GameObject.Find(name) != null);
     }
 
     /// <summary>Records a spawned root from a save, keeping the kind when it is already known.</summary>
@@ -139,12 +124,9 @@ public partial class EventRuntime
         return ResolveActor(context, name);
     }
 
-    /// <summary>`nearest Bullet` finds the clone named "Bullet 2" too (62f
-    /// <see cref="SpawnNames.Matches"/>), so a numbered spawn stays reachable by its template's
-    /// name.</summary>
     private static bool NameIs(GameObject go, string name)
     {
-        return SpawnNames.Matches(go.name, name);
+        return string.Equals(go.name, name, StringComparison.OrdinalIgnoreCase);
     }
 
     private static GameObject ResolveActor(EventContext context, string name)

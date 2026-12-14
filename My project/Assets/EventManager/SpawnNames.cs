@@ -5,6 +5,10 @@ using System;
 /// the asset's actor name, so a second spawn would collide with the first and a name lookup could
 /// only ever find one of them. Spawned copies get a numbered name instead
 /// ("Hero", "Hero 2", "Hero 3", …).
+///
+/// The rule is ported and checked but <b>nothing calls it yet</b>: renaming every fresh clone would
+/// change how every name lookup in the runtime finds an actor, and no sheet asked for it. A task
+/// that wants numbered spawns wires it where that sheet needs the distinction.
 /// </summary>
 public static class SpawnNames
 {
@@ -27,25 +31,5 @@ public static class SpawnNames
                 return candidate;
         }
         return first + " " + Guid.NewGuid().ToString("N").Substring(0, 6);
-    }
-
-    /// <summary>
-    /// Whether an actor is the named thing: its own name, or the name plus the number a spawn gave
-    /// it, so "Bullet 2" answers `nearest Bullet`.
-    /// </summary>
-    public static bool Matches(string actorName, string wanted)
-    {
-        if (string.IsNullOrEmpty(actorName) || string.IsNullOrEmpty(wanted))
-            return false;
-        if (string.Equals(actorName.Trim(), wanted.Trim(), StringComparison.OrdinalIgnoreCase))
-            return true;
-        string prefix = wanted.Trim() + " ";
-        string name = actorName.Trim();
-        if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || name.Length <= prefix.Length)
-            return false;
-        for (int i = prefix.Length; i < name.Length; i++)
-            if (name[i] < '0' || name[i] > '9')
-                return false;
-        return true;
     }
 }
