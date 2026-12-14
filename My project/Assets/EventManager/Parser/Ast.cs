@@ -7,6 +7,17 @@ namespace Game
         public List<EventNode> Events = new List<EventNode>();
         /// <summary>Top-of-file `var`/`const` declarations (round 2 §12.1), in file order.</summary>
         public List<Declaration> Declarations = new List<Declaration>();
+        /// <summary>Named blocks (round 2 §9.4): `== name ==` labels to their indented bodies,
+        /// jumped to by `run "name"`. Names match case-insensitively, dialogue-label style.</summary>
+        public Dictionary<string, List<BodyLineNode>> NamedBlocks =
+            new Dictionary<string, List<BodyLineNode>>(System.StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary><c>run "&lt;name&gt;"</c> (round 2 §9.4) — execute a named block inline, then
+    /// continue where the `run` left off.</summary>
+    public class RunBlockNode : StatementNode
+    {
+        public string Name = "";
     }
 
     /// <summary>One `var &lt;name&gt; = &lt;value&gt;` / `const &lt;name&gt; = &lt;value&gt;` line (round 2

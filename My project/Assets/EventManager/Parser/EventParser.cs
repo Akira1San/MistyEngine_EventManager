@@ -39,6 +39,12 @@ namespace Game
                     file.Declarations.Add(ParseDeclaration());
                     continue;
                 }
+                if (t.Type == TokenType.Word && t.Text == "==")
+                {
+                    // `== name ==` (round 2 §9.4): a named block `run "<name>"` jumps to.
+                    ParseNamedBlock(file);
+                    continue;
+                }
                 if (t.Type == TokenType.Word && t.Text == "when")
                 {
                     file.Events.Add(ParseEvent());
@@ -395,6 +401,52 @@ namespace Game
             };
         }
 
+        /// <summary>`== name ==` plus its indented block (round 2 §9.4): the label a
+        /// `run "name"` line jumps to. The name is words (or one quoted string) between the
+        /// two `==` markers; a second block with the same name (any case) is a load error.</summary>
+        private void ParseNamedBlock(ProgramFile file)
+        {
+            var start = tokens[pos];
+            var words = new List<Token>();
+            while (pos < tokens.Count && tokens[pos].Type != TokenType.NewLine &&
+                   tokens[pos].Type != TokenType.EndOfFile)
+                words.Add(tokens[pos++]);
+            if (pos < tokens.Count && tokens[pos].Type == TokenType.NewLine)
+                pos++;
+            if (words.Count < 3 || words[words.Count - 1].Text != "==")
+                throw new ParseException("a named block opens and closes with `==` — like `== cleanup ==`", start.Line);
+            string name;
+            if (words.Count == 3 && words[1].Type == TokenType.Str)
+            {
+                name = words[1].Text;
+            }
+            else
+            {
+                name = "";
+                for (int i = 1; i < words.Count - 1; i++)
+                {
+                    if (words[i].Type != TokenType.Word && words[i].Type != TokenType.Str)
+                        throw new ParseException("a block name is words — like `== cleanup ==`", words[i].Line);
+                    if (name.Length > 0)
+                        name += " ";
+                    name += words[i].Text;
+                }
+            }
+            if (name.Length == 0)
+                throw new ParseException("a named block needs a name between the `==` markers — like `== cleanup ==`", start.Line);
+            if (file.NamedBlocks.ContainsKey(name))
+                throw new ParseException("two blocks named \"" + name + "\" — a `run` could not tell them apart", start.Line);
+            if (pos >= tokens.Count || tokens[pos].Type != TokenType.Indent)
+            {
+                int anchorLine = pos < tokens.Count ? tokens[pos].Line : start.Line;
+                throw new ParseException("this `== " + name + " ==` line has nothing indented under it — a named block needs at least one line saying what happens", anchorLine);
+            }
+            pos++;
+            var body = new List<BodyLineNode>();
+            ParseBody(body);
+            file.NamedBlocks[name] = body;
+        }
+
         /// <summary>
         /// <c>bind &lt;label&gt; to &lt;variable&gt;</c>, <c>bind progress of &lt;thing&gt; to &lt;variable&gt;</c>,
         /// plus <c>and &lt;variable&gt;</c> and <c>format "&lt;template&gt;"</c>. Returns the ordinary
@@ -664,6 +716,34 @@ namespace Game
             }
             // `clear list <thing>` — empty a runtime list (Task 34 Part A). Checked before the
             // action-word table so `list` is never read as a thing.
+            // `run "<name>"` (round 2 §9.4) — jump to a named block in this sheet; checked
+            // before the action-word table so `run` is never read as an action verb.
+            if (first.Text == "run")
+            {
+                if (line.Words.Count < 2)
+                    throw new ParseException("`run` needs a block name — `run \"cleanup\"`", first.Line);
+                string runName;
+                if (line.Words.Count == 2 && line.Words[1].Type == TokenType.Str)
+                {
+                    runName = line.Words[1].Text;
+                }
+                else
+                {
+                    runName = "";
+                    for (int i = 1; i < line.Words.Count; i++)
+                    {
+                        if (line.Words[i].Type != TokenType.Word && line.Words[i].Type != TokenType.Str)
+                            throw new ParseException("`run` takes a block name — `run \"cleanup\"`", line.Words[i].Line);
+                        if (runName.Length > 0)
+                            runName += " ";
+                        runName += line.Words[i].Text;
+                    }
+                }
+                if (runName.Length == 0)
+                    throw new ParseException("`run` needs a block name — `run \"cleanup\"`", first.Line);
+                line.Statement = new RunBlockNode { Line = line.Line, Name = runName };
+                return;
+            }
             if (first.Text == "clear" && line.Words.Count >= 2 &&
                 line.Words[1].Type == TokenType.Word && line.Words[1].Text == "list")
             {

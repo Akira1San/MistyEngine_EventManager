@@ -338,6 +338,30 @@ public partial class EventRuntime
             RemoveListRow(context, removeRow.Thing, value.AsText());
             return false;
         }
+        if (statement is RunBlockNode runBlock)
+        {
+            // `run "<name>"` (round 2 §9.4): execute the named block inline with this run's
+            // context, then continue after the `run`. A wait inside the block suspends on the
+            // block's own body like any nested block; the depth cap is what a run cycle hits.
+            const int maxRunDepth = 64;
+            if (sheet.Program == null ||
+                !sheet.Program.NamedBlocks.TryGetValue(runBlock.Name, out List<BodyLineNode> target))
+            {
+                WarnOnce("run-block:" + runBlock.Name,
+                    "this sheet has no block named \"" + runBlock.Name + "\" for `run` to jump to — define one with `== " + runBlock.Name + " ==`");
+                return false;
+            }
+            if (sheet.RunBlockDepth >= maxRunDepth)
+            {
+                WarnOnce("run-block-depth",
+                    "`run` nested " + maxRunDepth + " blocks deep — a run cycle? (blocks that run each other need an exit condition)");
+                return true;
+            }
+            sheet.RunBlockDepth++;
+            bool stopped = RunBody(sheet, eventIndex, target, 0, true, true, context);
+            sheet.RunBlockDepth--;
+            return stopped;
+        }
         if (statement is FillGridNode fillGrid)
         {
             Inventory bag = InventoryOf(context.Me);

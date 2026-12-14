@@ -5688,6 +5688,41 @@ public static class Program
                 listRuntime.ListRowText("BagList", 1) == "" && listRuntime.ListRowText("BagList", 0) == "");
         }
 
+        // ---- round 2 §9.4: named blocks (`== name ==`, `run`) + audit ----
+        {
+            ProgramFile blocks = Parse(
+                "when scene starts\n  run \"cleanup\"\n\n== cleanup ==\n  print \"done\"\n");
+            Check("a named block parses under its label, and `run` names it",
+                blocks.NamedBlocks.TryGetValue("cleanup", out List<BodyLineNode> cleanupBody) &&
+                cleanupBody.Count == 1 &&
+                blocks.Events[0].Body[0].Statement is RunBlockNode runNode && runNode.Name == "cleanup");
+
+            bool dupLabel = false;
+            try
+            {
+                Parse("== cleanup ==\n  print \"a\"\n\n== Cleanup ==\n  print \"b\"\n");
+            }
+            catch (ParseException)
+            {
+                dupLabel = true;
+            }
+            Check("two blocks with one name (any case) fail at load", dupLabel);
+
+            ProgramFile cyclic = Parse(
+                "when scene starts\n  run \"a\"\n\n== a ==\n  run \"b\"\n\n== b ==\n  run \"a\"\n\n== orphan ==\n  print \"never\"\n");
+            List<string> cycles = NamedBlockAudit.Cycles(cyclic);
+            Check("a run cycle is reported as its loop",
+                cycles.Count == 1 && cycles[0].Contains("a") && cycles[0].Contains("b"));
+            List<string> unreachable = NamedBlockAudit.Unreachable(cyclic);
+            Check("a block nothing reachable runs is unreachable; the cycle pair is not",
+                unreachable.Count == 1 && unreachable[0] == "orphan");
+
+            ProgramFile clean = Parse(
+                "when scene starts\n  run \"a\"\n\n== a ==\n  print \"x\"\n  run \"b\"\n\n== b ==\n  print \"y\"\n");
+            Check("a clean run chain audits clean",
+                NamedBlockAudit.Cycles(clean).Count == 0 && NamedBlockAudit.Unreachable(clean).Count == 0);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

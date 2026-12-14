@@ -22,6 +22,11 @@ using Game;
 /// An optional argument names the folder to sweep; by default the shipped
 /// <c>Assets/EventManager/GameFiles</c> is found by walking up from the working directory.
 ///
+/// One lint check rides along (round 2 §11.1): a `when &lt;var&gt; changes` watch (including every
+/// `bind`, which expands into one) on a variable no sheet in the folder ever writes can never
+/// fire. (A duplicate-global-write check was tried and dropped: multi-writer globals are the
+/// normal state pattern — resetting at start and bumping from events is not shadowing.)
+///
 /// Exit code 0 means every line is readable; 1 means at least one is not (or a file did not parse).
 /// A `when state is <name>` / `state <name>` gate naming a state the sheet never sets counts as a
 /// finding too: the state starts empty and only `set state` writes it, so the event can never run
@@ -73,6 +78,12 @@ public static class Program
         int animParams = 0;
         int animParamUses = 0;
         int animControllers = 0;
+        int unsetWatches = 0;
+        int runFindings = 0;
+        // Round 2 §11.1 lint state: every (owner, name) any sheet in the folder writes, and
+        // every `when <var> changes` watch (binds expand into those), judged after the walk.
+        var writtenVars = new HashSet<string>(StringComparer.Ordinal);
+        var watches = new List<(string file, int line, string owner, string name)>();
 
         // 58c: the animator parameter names the project's controllers declare. The check is
         // project-wide — nothing links a sheet to its actor's controller (the C# Animator has no
@@ -129,6 +140,65 @@ public static class Program
             }
             foreach (EventNode ev in program.Events)
                 Walk(name, ev.Body, findings, ref actions, ref conditions, ref types);
+
+            // Round 2 §11.1 lint: a watched variable nothing writes can never fire (binds
+            // expand into watches, so bind-to-unset lands here too). A duplicate-global-write
+            // check was tried and dropped the same day: multi-writer globals are the normal
+            // state pattern (a counter reset at start, bumped by events) — the sweep flagged
+            // 12 shipped sheets, every one benign.
+            for (int e = 0; e < program.Events.Count; e++)
+            {
+                CollectWrites(program.Events[e].Body, writtenVars);
+                TriggerDescriptor watched = TriggerClassifier.Classify(program.Events[e].Trigger);
+                if (watched.Kind == TriggerKind.VarChanges)
+                    watches.Add((name, program.Events[e].Line, watched.WatchOwner ?? "", watched.WatchName ?? ""));
+            }
+            foreach (Declaration declaration in program.Declarations)
+                writtenVars.Add(LintKey(declaration.IsConst ? "" : "my", declaration.Name));
+
+            // Round 2 §9.4: the `run` graph audit — cycles (the runtime depth cap stops the
+            // hang; the sweep names the loop) and blocks nothing reachable ever runs.
+            foreach (string cycle in NamedBlockAudit.Cycles(program))
+            {
+                runFindings++;
+                findings.Add(new Finding
+                {
+                    File = name,
+                    Line = 0,
+                    Kind = "run cycle",
+                    Text = cycle,
+                    Why = "blocks that run each other — add an exit condition, or the depth cap stops them at play",
+                });
+            }
+            foreach (string orphan in NamedBlockAudit.Unreachable(program))
+            {
+                runFindings++;
+                findings.Add(new Finding
+                {
+                    File = name,
+                    Line = 0,
+                    Kind = "unreachable block",
+                    Text = orphan,
+                    Why = "defined but no event (or reachable block) ever runs it",
+                });
+            }
+        }
+
+        var reportedWatches = new HashSet<string>(StringComparer.Ordinal);
+        foreach ((string file, int line, string owner, string name) watch in watches)
+        {
+            string key = LintKey(watch.owner, watch.name);
+            if (writtenVars.Contains(key) || !reportedWatches.Add(watch.file + "|" + key))
+                continue;
+            unsetWatches++;
+            findings.Add(new Finding
+            {
+                File = watch.file,
+                Line = watch.line,
+                Kind = "unset watch",
+                Text = (watch.owner == "my" ? "my " : "") + watch.name,
+                Why = "watched (or bound) but no sheet in this folder ever writes it — the trigger can never fire",
+            });
         }
 
         // The shipped conversations, audited exactly as DialogueLibrary.Load audits them at play
@@ -207,8 +277,9 @@ public static class Program
         Console.WriteLine(sheets + " sheets, " + actions + " action lines, " + conditions + " conditions, " +
                           states + " unset states, " + types + " unknown enemy types, " +
                           animParams + " unknown anim params, " +
+                          unsetWatches + " unset watches, " + runFindings + " run findings, " +
                           dialogues + " dialogues, " + dialogueFindings + " dialogue findings, " +
-                          (findings.Count - states - types - animParams - dialogueFindings) + " unreadable");
+                          (findings.Count - states - types - animParams - unsetWatches - runFindings - dialogueFindings) + " unreadable");
         return findings.Count == 0 ? 0 : 1;
     }
 
@@ -274,6 +345,34 @@ public static class Program
                     CheckEnemyType(file, line.Line, spec.Thing, findings, ref types);
             }
             Walk(file, line.Body, findings, ref actions, ref conditions, ref types);
+        }
+    }
+
+    /// <summary>One lint identity for a variable: owner plus name, spaceless and lowercased
+    /// like the runtime's scratch keys, so `Star Count`, `StarCount` and `star count` meet.</summary>
+    private static string LintKey(string owner, string name)
+    {
+        return (owner ?? "") + "|" + (name ?? "").Replace(" ", "").ToLowerInvariant();
+    }
+
+    /// <summary>Every `set`/`add`/`deduct` target in a body (nested blocks included) into the
+    /// folder-wide written set the unset-watch lint judges against.</summary>
+    private static void CollectWrites(List<BodyLineNode> body, HashSet<string> writtenVars)
+    {
+        if (body == null)
+            return;
+        foreach (BodyLineNode line in body)
+        {
+            VariableValue target = null;
+            if (line.Statement is SetNode set)
+                target = set.Target;
+            else if (line.Statement is AddNode add)
+                target = add.Target;
+            else if (line.Statement is DeductNode deduct)
+                target = deduct.Target;
+            if (target != null)
+                writtenVars.Add(LintKey(target.Owner, target.Name));
+            CollectWrites(line.Body, writtenVars);
         }
     }
 

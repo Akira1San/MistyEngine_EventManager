@@ -233,6 +233,7 @@ public class EventManager : MonoBehaviour
             programs[name] = program;
             stamps[name] = File.GetLastWriteTime(path);
             WarnUnsetStates(name, program);
+            WarnRunCycles(name, program);
             WarnUnknownAnimParams(name, program);
             return program;
         }
@@ -275,6 +276,7 @@ public class EventManager : MonoBehaviour
                 var program = new EventParser().Parse(File.ReadAllText(path));
                 programs[key] = program;
                 WarnUnsetStates(key, program);
+                WarnRunCycles(key, program);
                 WarnUnknownAnimParams(key, program);
                 if (string.Equals(key, "WeaponData", StringComparison.OrdinalIgnoreCase))
                     WeaponData.LoadData(program);
@@ -377,6 +379,15 @@ public class EventManager : MonoBehaviour
                              finding.Name + "\" is in no controller under Assets/anim" + hint +
                              " — the line will warn once at play and do nothing");
         }
+    }
+
+    /// <summary>`run` cycles (round 2 §9.4), warned at load like the unset states: the runtime
+    /// depth cap stops the hang, this names the loop.</summary>
+    private static void WarnRunCycles(string name, ProgramFile program)
+    {
+        foreach (string cycle in NamedBlockAudit.Cycles(program))
+            Debug.LogWarning("EventManager: " + name + " run cycle " + cycle +
+                             " — blocks that run each other need an exit, or the depth cap stops them");
     }
 
     private static void WarnUnsetStates(string name, ProgramFile program)
