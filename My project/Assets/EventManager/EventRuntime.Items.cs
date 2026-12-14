@@ -39,26 +39,33 @@ public partial class EventRuntime
                 SyncCursorGlobal();
                 break;
             case CursorOp.Lock:
-                Cursor.lockState = CursorLockMode.Locked;
-                cursorHidden = false;
-                Cursor.visible = true;
-                SyncCursorGlobal();
+                SetCursorLock(true);
                 break;
             case CursorOp.Unlock:
-                Cursor.lockState = CursorLockMode.None;
+                SetCursorLock(false);
                 break;
             case CursorOp.Toggle:
-                Cursor.lockState = Cursor.lockState == CursorLockMode.None
-                    ? CursorLockMode.Locked
-                    : CursorLockMode.None;
-                if (Cursor.lockState == CursorLockMode.Locked)
-                {
-                    cursorHidden = false;
-                    Cursor.visible = true;
-                }
-                SyncCursorGlobal();
+                SetCursorLock(!cursorLocked);
                 break;
         }
+    }
+
+    /// <summary>
+    /// The one place `lock cursor`, `unlock cursor` and `toggle cursor lock` change the pointer.
+    /// The state is kept here instead of read back from the engine: the engine's
+    /// <c>Cursor.lockState</c> getter answered with the old value, so a `toggle` after an unlock
+    /// asked for "unlocked" again and one Tab press was all a scene ever got.
+    /// </summary>
+    private void SetCursorLock(bool locked)
+    {
+        cursorLocked = locked;
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        if (locked)
+        {
+            cursorHidden = false;
+            Cursor.visible = true;
+        }
+        SyncCursorGlobal();
     }
 
     private void SyncCursorGlobal()

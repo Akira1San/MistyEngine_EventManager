@@ -2507,6 +2507,22 @@ public static class Program
                 CrouchStance.Headroom(-2, 0.5, -1) == 0);
         }
 
+        // ---- 62f: the air motion behind a jump on a CharacterController ----
+        {
+            Check("a take-off falls back at 9.81 m/s²",
+                Math.Abs(AirMotion.Gravity - 9.81) < 1e-12 &&
+                Math.Abs(AirMotion.VelocityAfter(3.5, 0.5) - (3.5 - 4.905)) < 1e-9);
+            Check("a paused tick does not drop the body, and a broken tick changes nothing",
+                AirMotion.VelocityAfter(2, 0) == 2 && AirMotion.VelocityAfter(2, -1) == 2 &&
+                AirMotion.VelocityAfter(2, double.NaN) == 2);
+            Check("the ground probe looks from the centre past the feet",
+                Math.Abs(AirMotion.ProbeLength(1.8, AirMotion.GroundMargin) - 1.05) < 1e-9 &&
+                Math.Abs(AirMotion.ProbeLength(-4, 0.1) - 0.1) < 1e-9);
+            Check("a fall ends only on the ground and on the way down",
+                AirMotion.TouchesDown(-0.5, true) && AirMotion.TouchesDown(0, true) &&
+                !AirMotion.TouchesDown(0.5, true) && !AirMotion.TouchesDown(-0.5, false));
+        }
+
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
         Check("a buff's time-left name is built the source's way",
             Buffs.TimeLeftName("stim") == "buff stim time left" &&

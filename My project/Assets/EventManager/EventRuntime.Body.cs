@@ -562,8 +562,9 @@ public partial class EventRuntime
         }
     }
 
-    /// <summary>Gravity for the scripted (no-body) jump arc, m/s² — Flax's 981 cm/s².</summary>
-    private const float AirGravity = 9.81f;
+    /// <summary>Gravity for the scripted jump arc, m/s² — Flax's 981 cm/s² (one source of the
+    /// number, in <see cref="AirMotion"/>).</summary>
+    private const float AirGravity = (float)AirMotion.Gravity;
 
     /// <summary>`jump` with no strength, m/s — Flax's <c>DefaultJumpStrength</c> (350 cm/s).</summary>
     private const double DefaultJump = 3.5;
@@ -623,6 +624,29 @@ public partial class EventRuntime
             // flight. Touching down hands the `my Jumps` back, and nothing else clears it — the
             // same lifetime Flax's jump flag has.
             if (body.velocity.y <= 0.05f && World.IsOnGround(sheet.Actor))
+                Land(sheet);
+            return;
+        }
+        CharacterController controller = sheet.Actor.GetComponent<CharacterController>();
+        if (controller != null)
+        {
+            // A controller carries no gravity of its own: step the arc through it, so the rise and
+            // the fall stop on a floor or a ceiling instead of passing through them. `AirGroundY`
+            // is the safety net for a scene with no collider ground — the body comes back to the
+            // height it took off from rather than sinking through the map.
+            float move = Misty.Time.deltaTime;
+            sheet.AirVelocity = (float)AirMotion.VelocityAfter(sheet.AirVelocity, move);
+            controller.Move(new Vector3(0f, sheet.AirVelocity * move, 0f));
+            Vector3 at = sheet.Actor.transform.position;
+            if (at.y < sheet.AirGroundY)
+            {
+                at.y = sheet.AirGroundY;
+                sheet.Actor.transform.position = at;
+                sheet.AirVelocity = 0f;
+                Land(sheet);
+                return;
+            }
+            if (AirMotion.TouchesDown(sheet.AirVelocity, controller.isGrounded))
                 Land(sheet);
             return;
         }

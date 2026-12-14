@@ -364,6 +364,10 @@ public partial class EventRuntime
     private readonly List<string> cursorStack = new List<string>();
     private string sheetCursor = "";
     private bool cursorHidden;
+
+    /// <summary>Whether the pointer is locked, as this runtime last set it — the engine's own
+    /// read is not trusted for a toggle (see <c>SetCursorLock</c>).</summary>
+    private bool cursorLocked;
     private readonly HashSet<string> knownCursors = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<GameObject, Inventory> inventories = new Dictionary<GameObject, Inventory>();
     private readonly Dictionary<GameObject, int> heldCells = new Dictionary<GameObject, int>();

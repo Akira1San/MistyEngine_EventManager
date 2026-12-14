@@ -151,6 +151,17 @@ public class MistyWorld : IEventWorld
         if (go == null)
             return true;
         Vector3 pos = go.transform.position;
+        // A CharacterController body is measured from its own centre: half its height plus a small
+        // margin reaches the floor under its feet whatever the pivot is. The ray starts inside the
+        // controller, so the controller itself is never the hit.
+        CharacterController controller = go.GetComponent<CharacterController>();
+        if (controller != null && controller.height > 0f)
+        {
+            Vector3 centre = pos + Vector3.up * controller.center.y;
+            float reach = (float)AirMotion.ProbeLength(controller.height, AirMotion.GroundMargin);
+            if (Physics.Raycast(centre, Vector3.down, out _, reach))
+                return true;
+        }
         return Physics.Raycast(pos, Vector3.down, out RaycastHit hit, 0.1f);
     }
 
