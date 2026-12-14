@@ -2477,6 +2477,30 @@ public static class Program
                 wx == 0 && wy == 0 && wz == 0);
         }
 
+        // ---- 62f: the stance geometry (Flax Runtime/Stance.cs) ----
+        {
+            Check("a crouch keeps 55% of the standing height",
+                Math.Abs(CrouchStance.Height(1.8) - 0.99) < 1e-9 &&
+                Math.Abs(CrouchStance.HeightFactor - 0.55) < 1e-12);
+            Check("a crouch never flattens the body below 20 cm",
+                Math.Abs(CrouchStance.Height(0.1) - 0.2) < 1e-9 &&
+                CrouchStance.Height(-3) == 0.2);
+            Check("the shortened capsule keeps its feet on the floor",
+                Math.Abs(CrouchStance.Centre(1.8, 0.9, 0.99) - 0.495) < 1e-9 &&
+                Math.Abs(CrouchStance.Centre(1.8, 0.9, 0.99) -
+                    (0.9 - 1.8 * 0.5) - 0.99 * 0.5) < 1e-9);
+            Check("the body and the eye drop by half the lost height",
+                Math.Abs(CrouchStance.Sink(1.8, 0.99) - 0.405) < 1e-9 &&
+                Math.Abs(CrouchStance.Eye(1.6, 1.8, 0.99) - 1.195) < 1e-9);
+            Check("a body that grew is not lifted, and an eye never sinks through the floor",
+                CrouchStance.Sink(1.0, 1.8) == 0 &&
+                CrouchStance.Eye(0.1, 1.8, 0.99) == 0);
+            Check("the fallback body is a doorway height, so a body with no controller still crouches",
+                Math.Abs(CrouchStance.DefaultBodyHeight - 1.8) < 1e-12 &&
+                Math.Abs(CrouchStance.Eye(1.6, CrouchStance.DefaultBodyHeight,
+                    CrouchStance.Height(CrouchStance.DefaultBodyHeight)) - 1.195) < 1e-9);
+        }
+
         // ---- 38c: buffs (Flax Runtime/Buffs.cs) ----
         Check("a buff's time-left name is built the source's way",
             Buffs.TimeLeftName("stim") == "buff stim time left" &&

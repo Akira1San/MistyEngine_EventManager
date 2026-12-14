@@ -80,9 +80,8 @@ public partial class EventRuntime
     }
 
     /// <summary>`crouch` / `stand` / `toggle crouch`: the sheet's posture, mirrored into `my Stance`
-    /// as Flax does. There is no CharacterController to shorten in this engine, so the capsule half
-    /// of Flax's stance is the one part that cannot come across — the speed halving and the mirror
-    /// do.</summary>
+    /// as Flax does. The body itself is <see cref="TickStances"/>: it shortens the actor's own
+    /// <c>CharacterController</c> and lowers the camera child, and puts both back on `stand`.</summary>
     private static void SetCrouch(EventContext context, bool crouched)
     {
         if (context.Sheet == null || context.Sheet.Crouched == crouched)

@@ -677,6 +677,9 @@ public partial class EventRuntime
         // Ducts (62f): the rail, the crawl lock and the stand refusal, after the bodies moved this
         // tick, so a clamp lands on the frame's own position.
         TickVents();
+        // Stance (62f): the short body, the feet on the floor and the lowered eye, after the ducts
+        // so a posture they hold this tick already has its body.
+        TickStances();
         TickClimbs(delta);
         TickGrabs(delta);
         TickWander(delta);

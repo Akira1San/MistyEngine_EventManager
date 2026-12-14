@@ -4,7 +4,7 @@
 # camera (pitch), and `set my MoveRelative to 1` makes the move words walk where the player
 # looks. The look's feel is three globals: LookSensitivity (degrees per pixel), LookInvertX
 # and LookInvertY. The RTS camera verbs stay quiet while First Person is on.
-# Keys: mouse = look, WASD = walk, C = crouch, Escape = free pointer, R = grab it again,
+# Keys: mouse = look, WASD = walk, Ctrl = crouch on or off, Tab = pointer lock on or off,
 # Y / U = invert the pitch on / off.
 # No Play run yet: the scene has never been opened, so the feel is unchecked on screen.
 
@@ -13,14 +13,11 @@ when scene starts
   set LookInvertX to 0
   set LookInvertY to 0
   set my MoveRelative to 1
-  print "FPS look: mouse looks, WASD walks, C crouches, Escape frees the pointer, R grabs it"
+  print "FPS look: mouse looks, WASD walks, Ctrl toggles crouch, Tab toggles the pointer"
   lock cursor
 
-when Escape is pressed
-  unlock cursor
-
-when R is pressed
-  lock cursor
+when Tab is pressed
+  toggle cursor lock
 
 when Y is pressed
   set LookInvertY to 1
@@ -42,5 +39,5 @@ when A is held
 when D is held
   move right speed 3
 
-when C is pressed
+when ctrl is pressed
   toggle crouch
