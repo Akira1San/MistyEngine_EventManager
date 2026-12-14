@@ -40,6 +40,59 @@ public partial class EventRuntime
         PaintList(context, listName, rows);
     }
 
+    /// <summary>`remove &lt;value&gt; from list &lt;thing&gt;` (round 2 §9.5): the first row holding
+    /// that value (case-insensitive, like names elsewhere) comes out and the list repaints;
+    /// absent is a silent no-op.</summary>
+    private void RemoveListRow(EventContext context, string listName, string value)
+    {
+        List<string> rows = ListOf(listName);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (string.Equals(rows[i], value ?? "", StringComparison.OrdinalIgnoreCase))
+            {
+                rows.RemoveAt(i);
+                break;
+            }
+        }
+        PaintList(context, listName, rows);
+    }
+
+    /// <summary>One row's text for `row &lt;n&gt; of list &lt;thing&gt;` reads (round 2 §9.5):
+    /// 1-based, empty outside the list. Never creates the list — a read is not a write.</summary>
+    public string ListRowText(string listName, int oneBasedIndex)
+    {
+        if (string.IsNullOrEmpty(listName))
+            listName = "List";
+        if (oneBasedIndex < 1 || !lists.TryGetValue(listName, out List<string> rows))
+            return "";
+        int index = oneBasedIndex - 1;
+        return index < rows.Count ? (rows[index] ?? "") : "";
+    }
+
+    /// <summary>Parses a carried row-read name (`row 2 of list BagList`, the shape the value
+    /// readers build) into its 1-based row and list name. False for anything else, so an
+    /// ordinary variable that happens to start with `row` still reads as itself.</summary>
+    internal static bool TryParseListRowName(string name, out int oneBasedIndex, out string listName)
+    {
+        oneBasedIndex = 0;
+        listName = "";
+        if (string.IsNullOrEmpty(name) || !name.StartsWith("row ", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string rest = name.Substring(4).TrimStart();
+        int space = rest.IndexOf(' ');
+        if (space < 0 || !int.TryParse(rest.Substring(0, space), out int number) || number < 1)
+            return false;
+        string tail = rest.Substring(space).TrimStart();
+        const string marker = "of list ";
+        if (!tail.StartsWith(marker, StringComparison.OrdinalIgnoreCase))
+            return false;
+        listName = tail.Substring(marker.Length).Trim();
+        if (listName.Length == 0)
+            return false;
+        oneBasedIndex = number;
+        return true;
+    }
+
     private List<string> ListOf(string listName)
     {
         if (string.IsNullOrEmpty(listName))

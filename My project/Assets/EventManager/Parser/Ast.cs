@@ -334,6 +334,14 @@ namespace Game
         public ValueNode Value = new TextValue();
     }
 
+    /// <summary><c>remove &lt;value&gt; from list &lt;thing&gt;</c> (round 2 §9.5) — takes the
+    /// first row holding that value out of the list; absent is a silent no-op.</summary>
+    public class RemoveListRowNode : StatementNode
+    {
+        public string Thing = "";
+        public ValueNode Value = new TextValue();
+    }
+
     /// <summary><c>fill list &lt;thing&gt; from my bag</c> — replaces the list with one row per
     /// carried item, a count when there is more than one (Task 34 Part A).</summary>
     public class FillListNode : StatementNode

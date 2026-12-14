@@ -5626,6 +5626,68 @@ public static class Program
                 scratchContext.Scratch[EventContext.ScratchKey("Star Count")].AsNumber() == 9);
         }
 
+        // ---- round 2 §9.3 remainder: arithmetic in conditions, amounts, every-interval ----
+        {
+            ConditionNode exprCond = Conditions.Parse(Cond("my Health is higher than my MaxHealth / 2"));
+            ExpressionValue condExpr = exprCond.Right as ExpressionValue;
+            Check("a condition's right side folds an arithmetic tail",
+                exprCond.Kind == ConditionKind.Higher && condExpr != null &&
+                condExpr.Parts.Count == 2 && condExpr.Ops.Count == 1 && condExpr.Ops[0] == '/' &&
+                condExpr.Parts[0] is VariableValue condVar && condVar.Owner == "my" && condVar.Name == "MaxHealth" &&
+                condExpr.Parts[1] is NumberValue divisor && divisor.Value == 2);
+            Check("the condition expression evaluates with precedence (100 / 2 = 50)",
+                condExpr != null &&
+                ValueEvaluator.Evaluate(condExpr, v => ValueBox.OfNumber(v.Name == "MaxHealth" ? 100 : 0)).AsNumber() == 50);
+            ConditionNode plainCond = Conditions.Parse(Cond("my Health is higher than 3"));
+            Check("a plain condition number stays a plain number",
+                plainCond.Right is NumberValue plainThree && plainThree.Value == 3);
+
+            ActionSpec exprAmount = Actions.Parse(Raw("jump strength my Power + 2"));
+            Check("an amount folds its arithmetic tail into one expression",
+                exprAmount.AmountNode is ExpressionValue amountExpr &&
+                amountExpr.Parts.Count == 2 && amountExpr.Ops.Count == 1 && amountExpr.Ops[0] == '+');
+            ActionSpec plainAmount = Actions.Parse(Raw("jump strength 4"));
+            Check("a plain amount keeps its literal shape",
+                plainAmount.AmountNode == null && plainAmount.HasNumber && plainAmount.Number == 4);
+
+            TriggerDescriptor everyExpr = TriggerClassifier.Classify(Triggers("every 20 - my level seconds"));
+            Check("an every interval folds its arithmetic tail",
+                everyExpr.Kind == TriggerKind.EverySeconds &&
+                everyExpr.WatchTarget is ExpressionValue everyValue &&
+                everyValue.Ops.Count == 1 && everyValue.Ops[0] == '-');
+        }
+
+        // ---- round 2 §9.5: list verbs (`add … to list`, `remove … from list`, row reads) ----
+        {
+            StatementNode addToList = Body("when scene starts\n  add \"Find the key\" to list QuestList")[0].Statement;
+            Check("`add <value> to list <thing>` parses as a list append",
+                addToList is AddListRowNode addRow && addRow.Thing == "QuestList" &&
+                addRow.Value is TextValue keyText && keyText.Text == "Find the key");
+            StatementNode removeRow = Body("when scene starts\n  remove my Quest from list QuestList")[0].Statement;
+            Check("`remove <value> from list <thing>` parses as a list removal",
+                removeRow is RemoveListRowNode removedRow && removedRow.Thing == "QuestList" &&
+                removedRow.Value is VariableValue questVar && questVar.Owner == "my" && questVar.Name == "Quest");
+            StatementNode rowRead = Body("when scene starts\n  set X to row 2 of list BagList")[0].Statement;
+            Check("`row <n> of list <thing>` reads as one carried value in a set",
+                rowRead is SetNode setRow && setRow.Value is VariableValue rowVar &&
+                rowVar.Name == "row 2 of list BagList");
+            ActionSpec rowAmount = Actions.Parse(Raw("jump strength row 1 of list BagList"));
+            Check("a row read works in an amount position too",
+                rowAmount.AmountNode is VariableValue rowAmountVar &&
+                rowAmountVar.Name == "row 1 of list BagList");
+
+            bool rowParsed = EventRuntime.TryParseListRowName("row 12 of list BagList", out int rowIndex, out string rowList);
+            Check("the carried row name parses back to its row and list",
+                rowParsed && rowIndex == 12 && rowList == "BagList");
+            Check("ordinary names that start with `row` are not row reads",
+                !EventRuntime.TryParseListRowName("row boat", out _, out _) &&
+                !EventRuntime.TryParseListRowName("row 0 of list BagList", out _, out _) &&
+                !EventRuntime.TryParseListRowName("Score", out _, out _));
+            var listRuntime = new EventRuntime(new NullEventWorld());
+            Check("a row read outside any list is empty, and creates nothing",
+                listRuntime.ListRowText("BagList", 1) == "" && listRuntime.ListRowText("BagList", 0) == "");
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

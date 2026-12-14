@@ -366,7 +366,59 @@ public static class Actions
     /// `move … speed` takes. A number is kept as written; anything else is read at run time, so
     /// `jump strength my JumpPower` follows the variable and not the value it had at load.
     /// </summary>
+    /// <summary>One amount with an optional arithmetic tail (round 2 §9.3 remainder):
+    /// `speed my Speed + 2` folds into one <see cref="ExpressionValue"/> in
+    /// <see cref="ActionSpec.AmountNode"/>, the shape every amount consumer already evaluates.
+    /// A plain amount keeps its exact old shape (number in <see cref="ActionSpec.Number"/>,
+    /// or the single node), so existing parses are unchanged.</summary>
     private static int ReadAmount(List<Token> words, int index, ActionSpec spec)
+    {
+        int consumed = ReadAmountSingle(words, index, spec);
+        if (consumed == 0)
+            return 0;
+        var parts = new List<ValueNode> { spec.AmountNode ?? new NumberValue { Value = spec.Number } };
+        var ops = new List<char>();
+        int at = index + consumed;
+        while (at < words.Count && words[at].Type == TokenType.Word &&
+               words[at].Text.Length == 1 && "+-*/".IndexOf(words[at].Text[0]) >= 0)
+        {
+            char op = words[at].Text[0];
+            at++;
+            if (at >= words.Count)
+                break;
+            spec.AmountNode = null;
+            spec.HasNumber = false;
+            int used = ReadAmountSingle(words, at, spec);
+            if (used == 0)
+                break;
+            ops.Add(op);
+            parts.Add(spec.AmountNode ?? new NumberValue { Value = spec.Number });
+            at += used;
+        }
+        if (ops.Count > 0)
+        {
+            spec.AmountNode = new ExpressionValue { Parts = parts, Ops = ops };
+            spec.HasNumber = false;
+        }
+        else
+        {
+            // Restore the plain single-value shape the loop's reset may have cleared.
+            ValueNode only = parts[0];
+            if (only is NumberValue number)
+            {
+                spec.AmountNode = null;
+                spec.Number = number.Value;
+                spec.HasNumber = true;
+            }
+            else
+            {
+                spec.AmountNode = only;
+            }
+        }
+        return at - index;
+    }
+
+    private static int ReadAmountSingle(List<Token> words, int index, ActionSpec spec)
     {
         if (index >= words.Count)
             return 0;
@@ -390,6 +442,20 @@ public static class Actions
                 Name = words[index + 1].Text,
             };
             return 2;
+        }
+        // `row <n> of list <thing>` (round 2 §9.5) — a list row read as this amount, carried
+        // in the variable name like the parser's readers build it.
+        if (string.Equals(token.Text, "row", StringComparison.OrdinalIgnoreCase) &&
+            index + 4 < words.Count && words[index + 1].Type == TokenType.Number &&
+            string.Equals(words[index + 2].Text, "of", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(words[index + 3].Text, "list", StringComparison.OrdinalIgnoreCase) &&
+            words[index + 4].Type == TokenType.Word)
+        {
+            spec.AmountNode = new VariableValue
+            {
+                Name = "row " + words[index + 1].Text + " of list " + words[index + 4].Text,
+            };
+            return 5;
         }
         spec.AmountNode = new VariableValue { Name = token.Text };
         return 1;

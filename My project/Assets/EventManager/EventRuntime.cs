@@ -112,6 +112,10 @@ public class EventContext
         else if (string.IsNullOrEmpty(variable.Owner) && variable.Name == "my bag")
             box = ReadMy("bag");
         else if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&
+                 EventRuntime.TryParseListRowName(variable.Name, out int rowNumber, out string rowList))
+            // `row <n> of list <thing>` (round 2 §9.5) — one runtime list row, read live.
+            box = ValueBox.OfText(Runtime != null ? Runtime.ListRowText(rowList, rowNumber) : "");
+        else if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&
                  variable.Name.StartsWith("description of ", StringComparison.OrdinalIgnoreCase))
         {
             // `description of <thing>` (Task 59b): the base's Description from ItemData.events.
@@ -174,6 +178,9 @@ public class EventContext
         if (Scratch != null && name != null &&
             Scratch.TryGetValue(ScratchKey(name), out ValueBox scratch))
             return scratch;
+        // `my row <n> of list <thing>` reads the same row as the bare shape (round 2 §9.5).
+        if (name != null && EventRuntime.TryParseListRowName(name, out int myRowNumber, out string myRowList))
+            return ValueBox.OfText(Runtime != null ? Runtime.ListRowText(myRowList, myRowNumber) : "");
         // `my selected unit` / `building` / `kind` / `count` — the selection as a readable value
         // (13.7a part C), so a HUD line shows it without a condition of its own. The names are the
         // runtime's, so a sheet that wants its own `selected kind` local should pick another word.

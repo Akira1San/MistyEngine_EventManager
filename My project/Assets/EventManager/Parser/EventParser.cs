@@ -1445,6 +1445,25 @@ namespace Game
             // value like `my bag count of <thing>`: a bare item name, or `my <var>` for a
             // dynamic name (inspect-on-click reads `description of my ClickedSlot`). The
             // operand rides in the variable name after the prefix; EventContext.Read answers it.
+            // `row <n> of list <thing>` (round 2 §9.5) — one runtime list row read as a value,
+            // carried in the variable name like `description of …` and answered by
+            // EventContext.Read. The list name may be several words; it ends at an operator.
+            if (t.Text == "row" && index + 4 < words.Count &&
+                words[index + 1].Type == TokenType.Number &&
+                words[index + 2].Text == "of" && words[index + 3].Text == "list" &&
+                words[index + 4].Type == TokenType.Word)
+            {
+                string rowName = "row " + words[index + 1].Text + " of list";
+                int nameIndex = index + 4;
+                while (nameIndex < words.Count && words[nameIndex].Type == TokenType.Word &&
+                       !(words[nameIndex].Text.Length == 1 && "+-*/".IndexOf(words[nameIndex].Text[0]) >= 0))
+                {
+                    rowName += " " + words[nameIndex].Text;
+                    nameIndex++;
+                }
+                index = nameIndex;
+                return new VariableValue { Line = t.Line, Name = rowName };
+            }
             if (t.Text == "description" && index + 1 < words.Count &&
                 words[index + 1].Type == TokenType.Word && words[index + 1].Text == "of")
             {
@@ -2467,6 +2486,32 @@ namespace Game
                     return killNode;
                 }
             }
+            // `add <value> to list <thing>` (round 2 §9.5) — the value-first spelling of
+            // `add row to list <thing> with <value>` above; both append the same row.
+            {
+                int listTo = -1;
+                for (int i = 2; i < words.Count; i++)
+                {
+                    if (words[i].Type == TokenType.Word && words[i].Text == "to")
+                    {
+                        listTo = i;
+                        break;
+                    }
+                }
+                if (listTo > 1 && listTo + 2 < words.Count && words[listTo + 1].Type == TokenType.Word &&
+                    words[listTo + 1].Text == "list" && words[listTo + 2].Type == TokenType.Word)
+                {
+                    var listNode = new AddListRowNode { Line = line.Line, Thing = words[listTo + 2].Text };
+                    int valueIndex = 1;
+                    listNode.Value = ReadValue(words, ref valueIndex, line.Line);
+                    if (listNode.Value is MathValue)
+                        throw new ParseException("`add` takes one plain value — do the math in a `set` line instead", line.Line);
+                    if (valueIndex != listTo)
+                        throw new ParseException("`add` to a list looks like this: `add \"Find the key\" to list QuestList`", line.Line);
+                    CheckEndOfLine(words, listTo + 3, line.Line, "add <value> to list QuestList");
+                    return listNode;
+                }
+            }
             // `add <n> to build progress of <building>` — named RTS construction
             // progress (Task 18 Part C follow-up). Detected before the trailing-word
             // form so a building name after `of` is not read as a variable.
@@ -2956,6 +3001,21 @@ namespace Game
                 var node = new BagRemoveNode { Line = line.Line, Thing = words[index].Text };
                 CheckEndOfLine(words, index + 4, line.Line, "remove Potion from my bag");
                 return node;
+            }
+            // `remove <value> from list <thing>` (round 2 §9.5) — the first matching row out
+            // of a runtime list (absent is a silent no-op at run time).
+            {
+                int valueIndex = 1;
+                ValueNode value = ReadValue(words, ref valueIndex, line.Line);
+                if (value is MathValue)
+                    throw new ParseException("`remove` takes one plain value — do the math in a `set` line instead", line.Line);
+                if (valueIndex + 2 < words.Count && words[valueIndex].Text == "from" &&
+                    words[valueIndex + 1].Text == "list" && words[valueIndex + 2].Type == TokenType.Word)
+                {
+                    var node = new RemoveListRowNode { Line = line.Line, Thing = words[valueIndex + 2].Text, Value = value };
+                    CheckEndOfLine(words, valueIndex + 3, line.Line, "remove <value> from list QuestList");
+                    return node;
+                }
             }
             throw new ParseException("`remove` looks like this: `remove Potion from my bag`", line.Line);
         }

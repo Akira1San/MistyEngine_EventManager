@@ -332,6 +332,12 @@ public partial class EventRuntime
             SetListRow(context, setRow.Thing, setRow.Index, value.AsText());
             return false;
         }
+        if (statement is RemoveListRowNode removeRow)
+        {
+            ValueBox value = ValueEvaluator.Evaluate(removeRow.Value, context.Resolve);
+            RemoveListRow(context, removeRow.Thing, value.AsText());
+            return false;
+        }
         if (statement is FillGridNode fillGrid)
         {
             Inventory bag = InventoryOf(context.Me);
