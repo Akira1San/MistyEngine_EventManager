@@ -1962,9 +1962,17 @@ when me touches any Grass
 # so poll on a stride timer instead. `me is touching Ground` is surface-aware now,
 # so it holds anywhere on the plane, not only near its centre.
 when every 0.35 seconds
+  print ""poll tick""
   if me is moving
-    if me is touching Ground
+    print ""moving YES""
+  otherwise
+    print ""moving NO""
+  if me is touching Ground
+    print ""touching YES""
+    if me is moving
       play step sound ""Grass""
+  otherwise
+    print ""touching NO""
 " },
         { "GotoTest", @"when scene starts
   set my arrived to 0
