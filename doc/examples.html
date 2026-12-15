@@ -94,7 +94,7 @@
   <section id="declarations">
     <div class="card">
       <h3>Declarations first: <code>var</code> and <code>const</code> on top</h3>
-      <p>Initial values belong at the top of the file, not in a <code>when me appears</code> or <code>when scene starts</code> block.
+      <p>Initial values can also live at the top of the file instead of in a <code>when me appears</code> or <code>when scene starts</code> block &mdash; both work, and setting them in an init block is fine; declarations are just the tidier preference (one place, applied before any block runs, no init block to forget on a respawned clone).
       A <code>var &lt;name&gt; = &lt;value&gt;</code> line declares this actor's own variable (<code>my &lt;name&gt;</code>), fresh for
       every clone and applied when the sheet registers &mdash; before any block runs. A <code>const &lt;name&gt; = &lt;value&gt;</code>
       line declares a shared global that every sheet reads by its bare name. The value is read once, when the sheet registers;
