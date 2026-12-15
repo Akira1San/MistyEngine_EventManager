@@ -97,3 +97,11 @@ when me touches any Grass
   me is moving
   play step sound "Grass"
   print "step sound: grass"
+
+# Strides on the open ground: continuous surface contact has no enter edge to catch,
+# so poll on a stride timer instead. `me is touching Ground` is surface-aware now,
+# so it holds anywhere on the plane, not only near its centre.
+when every 0.35 seconds
+  me is moving
+  me is touching Ground
+  play step sound "Grass"
