@@ -70,8 +70,8 @@ kinds**. They cover the Flax vocabulary of these areas:
   cooldowns, the in-game self-test, tweens, messages and patterns.
 
 **What a word does not do yet** is written in its registry row. Two groups are
-missing on purpose: the bridge views' remaining drawing halves, the UI
-hit-test rules (ported, but nothing calls them) and scale pathfinding (§62f —
+missing on purpose: the UI hit-test rules (ported, but nothing calls them) and
+scale pathfinding (§62f —
 the first-person look, the aug energy, the debug sight overlay, the stealth
 sighting, the security camera's cone, the vent crawl, the axis freeze, the
 asset-name keys, the live `by …` reach, the numbered spawn names, `set game
@@ -119,7 +119,7 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   triggers). Data files such as `ItemData.events` and `WeaponData.events` load
   by name before the first tick.
 - **Two checks, not one.** `Tools/EventHarness` drives the parser and every
-  engine-free class and prints `ALL OK` (1322 checks); `Tools/SheetSweep` parses every
+  engine-free class and prints `ALL OK` (1348 checks); `Tools/SheetSweep` parses every
   shipped sheet and dialogue (122 sheets, 846 action lines, 208 conditions) and
   reports unreadable lines, unknown enemy types, unset states and dialogue-audit
   findings.
@@ -176,10 +176,10 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   `Animator` cannot name the controller an actor uses. `stop anim`, `set anim
   speed`, root motion and engine-state animation timing wait for upstream PR
   #25 (open) to merge into the engine build.
-- **§62f — whole subsystems:** the bridge views' remaining drawing halves
-  (`CursorView`, `CoverCamera`, `MarkerAnimEvent`, `ICosmeticControl`,
-  `FocusNavigation`), scale pathfinding (`Separation`, `Steering`, 200+ units),
-  and the UI hit-test/tooltip rules (ported and tested, but nothing calls them).
+- **§62f — whole subsystems:** scale pathfinding (`Separation`, `Steering`,
+  200+ units) and the UI hit-test/tooltip rules (ported and tested, but nothing
+  calls them). The cursor art, the camera peek and focus navigation are in;
+  `ICosmeticControl` needed no port and clip Animation Events moved to §62h.
 - **§62h — engine-API-blocked:** a per-control focus read (`focus` covers the rest),
   Canvas hover and tooltips,
   pointer drag-and-drop, dynamic icons, `stop anim`/root motion/parameter

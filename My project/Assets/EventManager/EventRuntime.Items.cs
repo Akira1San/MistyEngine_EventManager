@@ -68,13 +68,24 @@ public partial class EventRuntime
         SyncCursorGlobal();
     }
 
-    private void SyncCursorGlobal()
+    /// <summary>
+    /// The cursor in effect right now: the top of the stack, else the last `set cursor`, else
+    /// `default`; `hide cursor` answers `hidden` (62f, Flax's <c>CursorState.For</c>). The drawing
+    /// half reads this same answer, so the name a sheet resolved and the art on screen cannot
+    /// disagree.
+    /// </summary>
+    private string ResolvedCursorName()
     {
-        string resolved = cursorStack.Count > 0
+        if (cursorHidden)
+            return Game.CursorArt.HiddenName;
+        return cursorStack.Count > 0
             ? cursorStack[cursorStack.Count - 1]
             : string.IsNullOrEmpty(sheetCursor) ? "default" : sheetCursor;
-        if (cursorHidden)
-            resolved = "hidden";
+    }
+
+    private void SyncCursorGlobal()
+    {
+        string resolved = ResolvedCursorName();
         knownCursors.Add(resolved);
         for (int s = 0; s < Sheets.Count; s++)
         {
@@ -756,29 +767,9 @@ public partial class EventRuntime
         NotifyBagChanged(context.Me);
     }
 
-    private void TickCursorArt()
-    {
-        string active = "";
-        for (int s = 0; s < Sheets.Count; s++)
-        {
-            SheetInstance sheet = Sheets[s];
-            if (sheet == null || sheet.Variables == null)
-                continue;
-            active = sheet.Variables.GetGlobal(Game.EventRuntime.CursorGlobal).AsText();
-            break;
-        }
-        if (cursorHidden)
-            active = "hidden";
-        Vector3 mouse = Input.mousePosition;
-        foreach (string name in knownCursors)
-        {
-            if (string.IsNullOrEmpty(name) || name == "hidden")
-                continue;
-            GameObject go = GameObject.Find("Cursor_" + name);
-            if (go == null)
-                continue;
-            bool match = !cursorHidden && string.Equals(name, active, System.StringComparison.OrdinalIgnoreCase);
-            go.transform.position = match ? new Vector3(mouse.x, mouse.y, 0f) : new Vector3(-9999f, -9999f, 0f);
-        }
-    }
+    // The old cursor-art tick lived here: it put each `Cursor_<Name>` actor at the pointer's
+    // screen pixels as world coordinates, so the art sat in the scene's own plane rather than in
+    // front of the camera, and it drew one actor per cursor name it had ever seen. The port now
+    // draws the resolved cursor in `EventRuntime.CursorArt.cs` (62f), with frames, a hotspot and
+    // the camera projection.
 }

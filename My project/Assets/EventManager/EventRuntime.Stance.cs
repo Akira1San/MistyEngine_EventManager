@@ -17,7 +17,9 @@ using Misty;
 /// is the <c>CharacterController</c> the actor has; an actor with only a capsule keeps its shape
 /// and still gets the lower eye, exactly as Flax treats a body without a controller. The authored
 /// height, centre and eye offset are remembered once, so <c>stand</c> restores the scene's own
-/// numbers rather than a guess.
+/// numbers rather than a guess. The eye's memory leaves the camera peek's own slide out of it (the
+/// peek slides that same camera child), so a peek that was active at the crouch is not baked into
+/// the height `stand` puts back.
 /// </summary>
 public partial class EventRuntime
 {
@@ -109,10 +111,14 @@ public partial class EventRuntime
         if (eye != null)
         {
             shape.Eye = eye.transform;
-            shape.StandEyePosition = shape.Eye.localPosition;
-            Vector3 lowered = shape.StandEyePosition;
+            // The peek slides this same eye every tick with its own amounts, so the remembered rest
+            // leaves the peek's slide out of it: a peek active now must not be baked into the height
+            // `stand` puts back.
+            shape.StandEyePosition = shape.Eye.localPosition - PeekSlide(shape.Eye);
+            // Lower only the height: the side the peek put the eye on stays where the peek has it.
+            Vector3 lowered = shape.Eye.localPosition;
             lowered.y = (float)CrouchStance.Eye(shape.StandEyePosition.y, standHeight, crouchHeight);
-            if (lowered.y != shape.StandEyePosition.y)
+            if (lowered.y != shape.Eye.localPosition.y)
             {
                 shape.Eye.localPosition = lowered;
                 changed = true;
@@ -193,7 +199,9 @@ public partial class EventRuntime
             centre.y = shape.StandCentre;
             shape.Controller.center = centre;
         }
+        // The remembered rest has no peek slide in it, so the slide the peek holds now is added
+        // back: a peek active at the crouch is not restored, and one made while crouched stays.
         if (shape.Eye != null)
-            shape.Eye.localPosition = shape.StandEyePosition;
+            shape.Eye.localPosition = shape.StandEyePosition + PeekSlide(shape.Eye);
     }
 }

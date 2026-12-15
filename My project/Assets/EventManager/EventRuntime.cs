@@ -711,6 +711,9 @@ public partial class EventRuntime
         TickCamera(delta);
         // The free camera (60a) moves the scene camera after the follow and the shake, so the rig has
         // the last word while it is armed.
+        // The camera peek (62f): a player in cover slides its eyes, not its body, before the rig
+        // settles, so this frame's view uses this frame's slide.
+        TickCoverCameras();
         TickFreeCamera(delta);
         // Selection feedback (Task 32 part B): boxes, the drag rectangle, the hover box and the
         // ground rings, drawn after the camera has settled so they land on this frame's units.
@@ -718,6 +721,9 @@ public partial class EventRuntime
         // The sight overlay (62f) is drawn on the same settled frame as the selection feedback, so
         // its rings and ray sit on this frame's positions. Off until a sheet writes `debug sight`.
         TickSightDebug();
+        // The drawn cursor (62f): the resolved cursor's `Cursor_<Name>` actor follows the pointer,
+        // stepped to its frame, on this settled frame like the overlays above.
+        TickCursorArt();
         // RTS construction and production advance on the event clock and raise their edges before
         // the pushes are drained, so a sheet answers `when construction completes` / `when Barracks
         // finishes training Marine` on the frame it happened (13.7d). Only managers that exist are

@@ -5912,8 +5912,66 @@ public static class Program
                 KeyboardDefaults.Load("", out missing) == null && missing.Length > 0);
         }
 
+        // ---- 62f: the drawn cursor (CursorArt) and the camera peek (CoverPeek) ----
+        {
+            Check("a cursor name names its actor", CursorArt.ActorName("Attack") == "Cursor_Attack");
+            Check("a blank name has no art", !CursorArt.IsDrawable("") && CursorArt.ActorName("  ") == "");
+            Check("the hidden name has no art", !CursorArt.IsDrawable(CursorArt.HiddenName));
+
+            Check("a still cursor shows frame 0", CursorArt.FrameIndexAt(12, 1, 1.3) == 0);
+            Check("a one-frame-a-second cursor steps once a second",
+                CursorArt.FrameIndexAt(1, 4, 0.9) == 0 && CursorArt.FrameIndexAt(1, 4, 1.1) == 1);
+            Check("the frames loop round the end", CursorArt.FrameIndexAt(10, 4, 0.45) == 0);
+            Check("a zero or negative fps holds frame 0", CursorArt.FrameIndexAt(0, 4, 9) == 0 &&
+                CursorArt.FrameIndexAt(-3, 4, 9) == 0);
+            Check("no frames means no art", CursorArt.FrameIndexAt(12, 0, 1) == -1);
+            Check("a time before zero wraps instead of going negative", CursorArt.FrameIndexAt(2, 4, -0.3) >= 0);
+
+            Check("a hotspot reads as Flax wrote it",
+                CursorArt.TryHotspot("4, 4", out double hx, out double hy) && hx == 4 && hy == 4);
+            Check("a space between the numbers is the same hotspot",
+                CursorArt.TryHotspot("2 6", out double sx, out double sy) && sx == 2 && sy == 6);
+            Check("one number is a square hotspot",
+                CursorArt.TryHotspot("3", out double singleX, out double singleY) &&
+                singleX == 3 && singleY == 3);
+            Check("an unreadable hotspot reads as none",
+                !CursorArt.TryHotspot("wide", out _, out _) && !CursorArt.TryHotspot("", out _, out _));
+            Check("three numbers are not a hotspot", !CursorArt.TryHotspot("1, 2, 3", out _, out _));
+
+            Check("the six fallback words are read in any case",
+                CursorArt.FallbackName("Hand") == "hand" && CursorArt.FallbackName(" HIDDEN ") == "hidden");
+            Check("a word that is not a fallback reads as none", CursorArt.FallbackName("arrow") == "");
+
+            Check("the hotspot pulls the art left and lifts it up the screen",
+                OffsetOf(4, 4, 0.5) == (-2.0, 2.0));
+            Check("no hotspot leaves the art under the pointer", OffsetOf(0, 0, 0.5) == (0.0, 0.0));
+        }
+        {
+            Check("a full right peek slides the whole distance", CoverPeek.Target(1, 1, 0.4) == 0.4);
+            Check("out of cover the camera wants its centre", CoverPeek.Target(1, 0, 0.4) == 0);
+            Check("a peek past the end is clamped", CoverPeek.Target(4, 1, 0.4) == 0.4 &&
+                CoverPeek.Target(-4, 1, 0.4) == -0.4);
+            Check("a negative distance slides nothing", CoverPeek.Target(1, 1, -0.4) == 0);
+
+            Check("a step lands exactly on the target when it is close enough",
+                CoverPeek.Step(0.3, 0.4, 1.2, 0.1) == 0.4);
+            Check("a step moves at most speed times the tick",
+                Math.Abs(CoverPeek.Step(0, 1, 1.2, 0.1) - 0.12) < 0.0001);
+            Check("a step backwards moves the same way",
+                Math.Abs(CoverPeek.Step(0, -1, 1.2, 0.1) + 0.12) < 0.0001);
+            Check("a zero speed or a zero tick does not move the camera",
+                CoverPeek.Step(0.2, 0.4, 0, 0.1) == 0.2 && CoverPeek.Step(0.2, 0.4, 1.2, 0) == 0.2);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
+    }
+
+    /// <summary>The two metre offsets <see cref="CursorArt.Offset"/> gives, as a pair.</summary>
+    private static (double, double) OffsetOf(double hotspotX, double hotspotY, double worldPerPixel)
+    {
+        CursorArt.Offset(hotspotX, hotspotY, worldPerPixel, out double right, out double up);
+        return (Math.Round(right, 4), Math.Round(up, 4));
     }
 
     private static ProgramFile Parse(string source)
