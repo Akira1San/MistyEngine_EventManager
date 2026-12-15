@@ -65,25 +65,36 @@ public class MistyWorld : IEventWorld
         if (ga == null || gb == null)
             return false;
         Vector3 pa = ga.transform.position;
-        Vector3 pb = gb.transform.position;
-        double dx = pa.x - pb.x;
-        double dz = pa.z - pb.z;
-        if (Math.Sqrt(dx * dx + dz * dz) < 0.5)
-            return true;
         // Centre distance misses every large target: a player standing anywhere on an
         // 8 m ground plane is metres from the plane actor's centre, so `touches` by
         // name or tag never fires except near the exact middle. When the target has
-        // colliders, measure to the nearest collider surface instead (the subject's
-        // own centre to that point, XZ) — the same surface idea the `touches wall`
-        // probes use. No colliders anywhere in the subtree keeps the centre test.
-        return TouchingSurface(pa, gb);
+        // colliders, measure surface to surface in 3-D instead (the same surface idea
+        // the `touches wall` probes use): a body 2 m above the plane is not touching
+        // it, wherever it stands. No colliders anywhere in the subtree keeps the
+        // centre-distance test, which is what collider-less logic actors rely on.
+        bool hasSurface = false;
+        if (TouchingSurface(pa, ga, gb, ref hasSurface))
+            return true;
+        if (hasSurface)
+            return false;
+        Vector3 pb = gb.transform.position;
+        double dx = pa.x - pb.x;
+        double dz = pa.z - pb.z;
+        return Math.Sqrt(dx * dx + dz * dz) < 0.5;
     }
 
-    /// <summary>True when any collider in the target's subtree comes within the 0.5 m
-    /// touch reach (XZ) of the subject's position, measured to the collider's nearest
-    /// point. Walks the subtree because colliders commonly ride on children.</summary>
-    private static bool TouchingSurface(Vector3 subjectPos, GameObject target)
+    /// <summary>True when the subject's surface comes within the 0.5 m touch reach of any
+    /// collider in the target's subtree. Two-sided in 3-D: the target point nearest the
+    /// subject's origin, or the subject's own nearest surface point to it — either
+    /// origin convention (feet or centre) reads as contact when the bodies truly meet,
+    /// and a body hovering metres above the surface reads as apart. Sets
+    /// <paramref name="hasSurface"/> when the target subtree has any collider at all,
+    /// so the caller can fall back to centre distance only for collider-less targets.
+    /// Walks the subtree because colliders commonly ride on children.</summary>
+    private static bool TouchingSurface(Vector3 subjectPos, GameObject subject, GameObject target,
+                                        ref bool hasSurface)
     {
+        Collider[] subjectColliders = CollectColliders(subject);
         var pending = new Stack<Transform>();
         pending.Push(target.transform);
         while (pending.Count > 0)
@@ -97,11 +108,16 @@ public class MistyWorld : IEventWorld
                 Collider[] colliders = go.GetComponents<Collider>();
                 for (int i = 0; i < colliders.Length; i++)
                 {
+                    hasSurface = true;
                     Vector3 nearest = colliders[i].ClosestPoint(subjectPos);
-                    double dx = nearest.x - subjectPos.x;
-                    double dz = nearest.z - subjectPos.z;
-                    if (dx * dx + dz * dz < 0.25)
+                    if ((nearest - subjectPos).magnitude < 0.5f)
                         return true;
+                    for (int s = 0; s < subjectColliders.Length; s++)
+                    {
+                        Vector3 mine = subjectColliders[s].ClosestPoint(nearest);
+                        if ((mine - nearest).magnitude < 0.5f)
+                            return true;
+                    }
                 }
             }
             int children = t.childCount;
@@ -109,6 +125,27 @@ public class MistyWorld : IEventWorld
                 pending.Push(t.GetChild(i));
         }
         return false;
+    }
+
+    /// <summary>Every collider in one actor's subtree (its own first).</summary>
+    private static Collider[] CollectColliders(GameObject root)
+    {
+        var found = new List<Collider>();
+        var pending = new Stack<Transform>();
+        pending.Push(root.transform);
+        while (pending.Count > 0)
+        {
+            Transform t = pending.Pop();
+            if (t == null)
+                continue;
+            GameObject go = t.gameObject;
+            if (go != null)
+                found.AddRange(go.GetComponents<Collider>());
+            int children = t.childCount;
+            for (int i = 0; i < children; i++)
+                pending.Push(t.GetChild(i));
+        }
+        return found.ToArray();
     }
 
     public bool CanSee(object from, object to)
