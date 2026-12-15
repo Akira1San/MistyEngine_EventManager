@@ -23,6 +23,7 @@ when scene starts
   set my SprintSpeed to 1.6
   set my AimZoom to 0.75
   set my AimSpread to 0.5
+  set my GrassStep to "GrassStepSound"
   set weapon to "Pistol"
   print "FPS look: mouse looks, WASD walks, Q/E strafes, Shift sprints, Space jumps, Ctrl crouches, Tab frees the pointer, Right Mouse aims, Left Mouse fires"
   lock cursor
@@ -86,3 +87,13 @@ when Shift is held
 
 when Shift is released
   walk
+
+# Step-sound tag test: the Ground and the four GrassPatch slabs in this scene carry the
+# Grass tag (the Ground also carries the physics material). The event lives on the PLAYER
+# sheet because `me` is the walker touching the surface; the ground needs only the tag.
+# Add a GrassStepSound bank actor (AudioSource + a clip) in the scene to hear it; the
+# print makes the trigger observable either way. Fires once per entry onto a patch.
+when me touches any Grass
+  me is moving
+  play step sound "Grass"
+  print "step sound: grass"

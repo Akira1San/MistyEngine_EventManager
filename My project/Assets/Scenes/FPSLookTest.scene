@@ -6,6 +6,123 @@
           "active": true,
           "component_order": [
             "Transform",
+            "Post-process Volume"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Effects",
+          "tag": "Untagged"
+        },
+        "Post-process Volume": {
+          "bloom": {
+            "active": true,
+            "intensity": 0.6,
+            "scatter": 0.79,
+            "threshold": 0.45,
+            "tint": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "color_adjustments": {
+            "active": false,
+            "color_filter": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "contrast": 0.0,
+            "post_exposure": 0.0,
+            "saturation": 0.0
+          },
+          "enabled": true,
+          "fog": {
+            "active": true,
+            "albedo": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ambient_dimmer": 1.0,
+            "anisotropy": 0.4,
+            "attenuation_distance": 150.0,
+            "base_height": 0.0,
+            "denoising": true,
+            "enabled": true,
+            "max_fog_distance": 400.0,
+            "maximum_height": 50.0,
+            "noise_intensity": 0.0,
+            "noise_scale": 8.0,
+            "noise_scroll": [
+              0.6,
+              0.0,
+              0.3
+            ],
+            "quality": "Medium",
+            "volumetric": true,
+            "volumetric_distance": 1.0
+          },
+          "priority": 0.0,
+          "sun_shafts": {
+            "active": true,
+            "intensity": 1.17,
+            "length": 0.66,
+            "radius": 1.35,
+            "threshold": 0.0,
+            "tint": [
+              0.8,
+              0.9490196,
+              1.0
+            ]
+          },
+          "tonemapping": {
+            "active": false,
+            "mode": "PbrNeutral"
+          },
+          "vignette": {
+            "active": false,
+            "color": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "intensity": 0.25,
+            "smoothness": 0.2
+          }
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            6.0,
+            -1.0,
+            7.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
             "Light"
           ],
           "is_static": false,
@@ -19,12 +136,14 @@
             0.957,
             0.839
           ],
+          "contact_shadows": true,
           "enabled": true,
           "intensity": 1.0,
           "kind": "Directional",
           "range": 10.0,
           "shadows": "Soft",
-          "spot_angle": 30.0
+          "spot_angle": 30.0,
+          "volumetric_multiplier": 1.5
         },
         "Transform": {
           "euler_hint": [
@@ -33,9 +152,9 @@
             0.0
           ],
           "position": [
-            0.0,
+            14.039455,
             10.0,
-            0.0
+            -10.643333
           ],
           "rotation": [
             0.4082179,
@@ -65,12 +184,13 @@
           "is_static": true,
           "layer": 0,
           "name": "Ground",
-          "tag": "Untagged"
+          "tag": "Grass"
         },
         "Mesh Collider": {
           "convex": false,
           "enabled": true,
           "is_trigger": false,
+          "material": "Assets/Materials/New Physics Material.physicmat",
           "surface": {
             "bounciness": 0.0,
             "friction": 0.6
@@ -317,7 +437,7 @@
           ]
         }
       },
-      "parent": 3
+      "parent": 4
     },
     {
       "components": {
@@ -1217,6 +1337,278 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "GrassPatch",
+          "tag": "Grass"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": false,
+          "enabled": true,
+          "material": "Assets/Materials/box.mat",
+          "receive_shadows": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.05,
+            2.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            0.1,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "GrassPatch",
+          "tag": "Grass"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": false,
+          "enabled": true,
+          "material": "Assets/Materials/box.mat",
+          "receive_shadows": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.05,
+            -2.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            0.1,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "GrassPatch",
+          "tag": "Grass"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": false,
+          "enabled": true,
+          "material": "Assets/Materials/box.mat",
+          "receive_shadows": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            2.0,
+            0.05,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            0.1,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "GrassPatch",
+          "tag": "Grass"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": false,
+          "enabled": true,
+          "material": "Assets/Materials/box.mat",
+          "receive_shadows": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -2.0,
+            0.05,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            0.1,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
   "version": 1,
@@ -1224,6 +1616,7 @@
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
     "Assets/Materials/Accent.mat": "903af1aa0f3e307b9e15d4abf993e570",
+    "Assets/Materials/New Physics Material.physicmat": "e1f3e1f0b5bbe85d9fefe863741886bd",
     "Assets/Materials/box.mat": "0c980b7ece4aa9ac7e35a2d05691a0b3",
     "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101",
     "Assets/Scripts/EnterRotateTest.cs": "f0c4c8e91a484d3f81fa57c899ce99c4"
