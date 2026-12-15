@@ -52,6 +52,7 @@
   <a href="#setup">Actor setup</a>
   <a href="#declarations">Declarations</a>
   <a href="#indentation">Indentation</a>
+  <a href="#blocks">Blocks &amp; loops</a>
   <a href="#movement">Movement</a>
   <a href="#combat">Combat</a>
   <a href="#weapons">Weapons &amp; ammo</a>
@@ -148,6 +149,64 @@
       <p class="alt">Without the extra indent, an <code>if</code> is a flat gate: it conditions <i>every</i> line below it in the
       block until the next condition line — useful as a guard, a trap mid-block. The RPG slice below has a whole card on that
       gate (and the bug it caused); the indented branch above is the shipped sheets' usual shape.</p>
+    </div>
+  </section>
+
+  <section id="blocks">
+    <div class="card">
+      <h3>Blocks, conditions and loops: <code>when … and …</code>, <code>if</code>, <code>unless</code>, <code>repeat</code></h3>
+      <p>A block is a <code>when</code> trigger line plus the lines indented under it. Triggers come in two temperaments:
+      <b>edges</b> fire once when something changes (<code>when W is pressed</code>, <code>when me appears</code>,
+      <code>when anim "Attack" ends</code>), while <b>polls</b> run again and again (<code>when W is held</code> every tick,
+      <code>when every 0.35 seconds</code> on a timer). Appending <code>and &lt;condition&gt;</code> clauses to the trigger line
+      ANDs them at match time — every clause must pass before the block runs at all (there is no compound
+      <code>if A and B</code> line; conditions are always one test per clause):</p>
+      <div class="syntax-box">
+        <span class="alt"># the stride poll, in one trigger line (all clauses must pass):</span><br>
+        <span class="kw">when every 0.35 seconds and me is moving and me is touching Ground</span><br>
+        &nbsp;&nbsp;<span class="kw">play step sound "Grass"</span>
+      </div>
+      <p>Inside a block, conditions gate the lines below them. A bare condition line is a flat gate at its level
+      (see <a href="#indentation">Indentation</a> and the gate card in the <a href="#rpg">RPG slice</a>); indented under
+      <code>if</code> / <code>unless</code> / <code>otherwise</code> they form a scoped branch instead.
+      <code>unless</code> is simply an inverted <code>if</code> — the same test, negated — in both forms:</p>
+      <div class="syntax-box">
+        <span class="alt"># flat gate form:</span><br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless reloading</span><br>
+        &nbsp;&nbsp;<span class="kw">fire my Weapon</span><br>
+        <br>
+        <span class="alt"># indented branch form:</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my bag has Sword</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "unarmed"</span>
+      </div>
+      <p>Loops run <i>inside</i> one event run, unlike a poll trigger, which starts a fresh run each time it fires.
+      The block under a <code>repeat</code> line repeats, and a <code>wait</code> inside pauses the loop mid-pass and
+      resumes it where it left off:</p>
+      <div class="syntax-box">
+        <span class="alt"># repeat &lt;n&gt; times — count read once at entry; my repeat index is the pass counter</span><br>
+        <span class="kw">when Space is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">repeat 3 times</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print my repeat index</span><br>
+        <br>
+        <span class="alt"># repeat while &lt;condition&gt; — re-read before every pass (1000 passes max, then it warns and stops)</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">repeat while my Health is higher than 0</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">wait 1 seconds</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "alive"</span><br>
+        <br>
+        <span class="alt"># repeat for each &lt;thing&gt; — snapshot at entry; other is each actor in turn</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">repeat for each Enemy</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print other</span>
+      </div>
+      <p class="alt"><code>stop repeating</code> breaks the innermost loop at that line and the block continues after it
+      (outside a loop it does nothing). Prefer a poll (<code>when every …</code>) for ambient ticking — it keeps its own
+      timer even while other blocks run — and a <code>repeat</code> loop for a sequence that should play out step by step
+      inside one event, <code>wait</code>s included. Full word rows: <a href="triggers.html">Triggers</a>,
+      <a href="conditions.html">Conditions</a>, <a href="structural.html">Structural</a>.</p>
     </div>
   </section>
 
