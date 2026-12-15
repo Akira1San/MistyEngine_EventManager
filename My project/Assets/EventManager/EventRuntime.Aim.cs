@@ -7,7 +7,8 @@ using Misty;
 /// The running half of aim down sights (Flax <c>Task_FPS</c> Phase 4, added by this port). The
 /// rules are engine-free in <see cref="AimDownSights"/>; this part writes the actor's
 /// <c>my Aiming</c> flag and holds the eye's hip field of view, so `aim down sights` narrows it
-/// and `stop aiming` puts it back.
+/// and `stop aiming` puts it back. `TickAim` also puts it back when the flag goes false or is
+/// dropped without `stop aiming`, and when the actor leaves the scene.
 ///
 /// <b>Which eye:</b> the actor's own camera child, the same one the first-person look and the
 /// crouch stance use. An actor with no camera still raises the flag, so spread narrows and the
@@ -94,8 +95,9 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// Puts the field of view back for an aiming actor that left the scene, so a destroyed
-    /// player never leaves the view stuck at the aimed width.
+    /// Puts the field of view back for an aiming actor whose aim ended without `stop aiming`:
+    /// the sheet cleared or dropped `my Aiming`, or the actor left the scene. So a sheet that
+    /// stops writing the aim words never leaves the view stuck at the aimed width.
     /// </summary>
     private void TickAim()
     {
@@ -103,8 +105,22 @@ public partial class EventRuntime
             return;
         var stale = new List<SheetInstance>();
         foreach (KeyValuePair<SheetInstance, AimState> pair in aimStates)
-            if (!Alive(pair.Key) || pair.Key.Actor == null)
-                stale.Add(pair.Key);
+        {
+            SheetInstance sheet = pair.Key;
+            if (!Alive(sheet) || sheet.Actor == null)
+            {
+                stale.Add(sheet);
+                continue;
+            }
+            object actor = sheet.Actor;
+            EventVariables variables = sheet.Variables;
+            // `aim down sights` raised `my Aiming`; if the sheet set it back to false or dropped
+            // it (a `set my Aiming to 0`, or a line removed) without `stop aiming`, the aim is
+            // over and the hip view comes back here.
+            if (variables == null || !variables.HasLocal(actor, AimDownSights.AimingVariable) ||
+                !variables.GetLocal(actor, AimDownSights.AimingVariable).AsBoolean())
+                stale.Add(sheet);
+        }
         for (int i = 0; i < stale.Count; i++)
         {
             AimState state = aimStates[stale[i]];

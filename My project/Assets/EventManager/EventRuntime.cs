@@ -769,8 +769,9 @@ public partial class EventRuntime
         // Stance (62f): the short body, the feet on the floor and the lowered eye, after the ducts
         // so a posture they hold this tick already has its body.
         TickStances();
-        // Aim down sights (62f, FPS Phase 4): puts the field of view back for an aiming actor that
-        // left the scene, so the view is never left at the aimed width.
+        // Aim down sights (62f, FPS Phase 4): puts the field of view back for an aiming actor
+        // whose `my Aiming` went false or was dropped without `stop aiming`, or that left the
+        // scene, so the view is never left at the aimed width.
         TickAim();
         TickClimbs(delta);
         TickGrabs(delta);
