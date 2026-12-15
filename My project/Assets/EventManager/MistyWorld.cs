@@ -176,6 +176,14 @@ public class MistyWorld : IEventWorld
         return false;
     }
 
+    // Per-actor last-frame position/result for IsMoving's displacement check. Keyed by the
+    // actor wrapper the sheets hold (context.Me is that same instance), so a clone's entry
+    // never answers for its sibling. Entries for destroyed actors linger until the world
+    // does; they are three small values per actor ever asked about.
+    private readonly Dictionary<GameObject, Vector3> lastPositions = new Dictionary<GameObject, Vector3>();
+    private readonly Dictionary<GameObject, int> lastMoveFrames = new Dictionary<GameObject, int>();
+    private readonly Dictionary<GameObject, bool> lastMoveResults = new Dictionary<GameObject, bool>();
+
     public bool IsMoving(object actor)
     {
         var go = Go(actor);
@@ -184,11 +192,25 @@ public class MistyWorld : IEventWorld
         var body = go.GetComponent<Rigidbody>();
         if (body != null && body.velocity.magnitude > 0.01f)
             return true;
-        // A CharacterController walk never sets a Rigidbody's velocity (there may be no
-        // Rigidbody at all), so the controller's own last-move velocity counts too —
-        // otherwise `me is moving` reads false for every controller-driven walker.
-        var controller = go.GetComponent<CharacterController>();
-        return controller != null && controller.velocity.magnitude > 0.01f;
+        // A CharacterController walk never sets a Rigidbody's velocity, and the controller's
+        // own velocity is only its LAST move's displacement — it goes stale the moment the
+        // walk stops, which read as moving forever. Measure this frame's displacement
+        // instead (cached per frame, since polls and conditions ask several times a tick).
+        int frame = Time.frameCount;
+        if (lastMoveFrames.TryGetValue(go, out int seenFrame) && seenFrame == frame &&
+            lastMoveResults.TryGetValue(go, out bool cached))
+            return cached;
+        Vector3 pos = go.transform.position;
+        bool moving = false;
+        if (lastPositions.TryGetValue(go, out Vector3 last))
+        {
+            float dt = Math.Max(Time.deltaTime, 0.0001f);
+            moving = (pos - last).magnitude / dt > 0.01f;
+        }
+        lastPositions[go] = pos;
+        lastMoveFrames[go] = frame;
+        lastMoveResults[go] = moving;
+        return moving;
     }
 
     public bool IsOnGround(object actor)
