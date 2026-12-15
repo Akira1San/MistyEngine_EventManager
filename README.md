@@ -162,14 +162,18 @@ that are still owed.
   (`set anim float|integer|bool|trigger` and `my anim "<name>" is <value>`) do
   run through `Animator.Set*`/`Get*`, but no shipped controller authors a
   parameter, so they warn once until one does.
-- **Not ported yet:** the UI hit-test rules (ported, but no runtime calls
-  them) and scale pathfinding for 200+ units (flow fields, steering,
-  separation). `RootMotion`, `AnimPlayback` and clip Animation Events wait for
+- **Ported with no caller:** the UI hit-test rules, and `NavRoute` — the
+  three-answer path rule needs a navmesh query the engine does not give (it
+  reports one status for "no way" and "no mesh" both). Scale pathfinding's
+  `Separation` (the sideways push that keeps chasers apart) and `WallSteering`
+  (the corner fan and wall tangent) now run through `move toward <thing> …
+  around walls`. `RootMotion`,
+  `AnimPlayback` and clip Animation Events wait for
   animator members the engine does not have. The minimap is a world-space panel, not a screen-space
   one, and `when <thing> is hovered` on UI waits with the Canvas gap above.
 - **Verification debt.** Almost every slice is compile-and-harness verified; the
   camera feel, the drawn selection boxes, the fog plates, the minimap panel and
-  the sound have not been watched in Play. The harness reports `ALL OK` (1348
+  the sound have not been watched in Play. The harness reports `ALL OK` (1393
   checks) and `SheetSweep` parses every sheet and dialogue clean.
 - **Path base and keys.** No `Application.persistentDataPath` and no
   `KeyCode.CapsLock`; the GameFiles folder is found by walking up from the

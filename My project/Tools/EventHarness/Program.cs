@@ -5963,6 +5963,185 @@ public static class Program
                 CoverPeek.Step(0.2, 0.4, 0, 0.1) == 0.2 && CoverPeek.Step(0.2, 0.4, 1.2, 0) == 0.2);
         }
 
+        // ---- 62f: separation, wall steering and the nav-route answers ----
+        {
+            var none = new SeparationNeighbour[0];
+            Check("a chaser with no neighbours is not pushed",
+                !Separation.Push(0, 0, 0.25, none, 0, 1, out _, out _, out _));
+            Check("a neighbour out of reach is not pushed",
+                !Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = 2, Radius = 0.25 } }, 0, 1,
+                    out _, out _, out _));
+            Check("a neighbour behind the actor is not reacted to",
+                !Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = -0.1, Radius = 0.25 } }, 0, 1,
+                    out _, out _, out _));
+            Check("a push needs a heading to judge front from back",
+                !Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = 0.1, Radius = 0.25 } }, 0, 0,
+                    out _, out _, out _));
+            Check("two bodies on one spot still separate, to the actor's right",
+                Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = 0, Radius = 0.25 } }, 0, 1,
+                    out double stackX, out double stackZ, out double stackWeight) &&
+                Math.Abs(stackX - 1) < 1e-9 && Math.Abs(stackZ) < 1e-9 && stackWeight == 1);
+            Check("a neighbour dead ahead makes the actor sidestep right",
+                Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = 0.1, Radius = 0.25 } }, 0, 1,
+                    out double aheadX, out double aheadZ, out double aheadWeight) &&
+                Math.Abs(aheadX - 1) < 1e-9 && Math.Abs(aheadZ) < 1e-9 && aheadWeight > 0.8);
+            Check("a grazing neighbour bends the path less than a touching one",
+                Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = 0.5, Radius = 0.25 } }, 0, 1,
+                    out _, out _, out double graze) &&
+                Separation.Push(0, 0, 0.25,
+                    new[] { new SeparationNeighbour { X = 0, Z = 0.1, Radius = 0.25 } }, 0, 1,
+                    out _, out _, out double touch) && graze < touch);
+            Check("the breathing room is 6 cm in metres", Separation.Gap == 0.06);
+
+            Separation.BlendHeading(0, 1, 1, 0, 0, out double stillX, out double stillZ);
+            Check("a zero push leaves the heading exactly as it was", stillX == 0 && stillZ == 1);
+            Separation.BlendHeading(0, 1, 1, 0, 1, out double bentX, out double bentZ);
+            Check("a full push bends the heading by 0.8 and stays a unit heading",
+                Math.Abs(bentX - 0.6247) < 0.001 && Math.Abs(bentZ - 0.7809) < 0.001 &&
+                Math.Abs(bentX * bentX + bentZ * bentZ - 1) < 1e-9);
+        }
+        {
+            List<double> rightFan = WallSteering.FanCandidates(SteerSide.Right, WallSteering.MaxRaysPerTick);
+            Check("the fan picks the smallest turn first, right side first",
+                rightFan.Count == 6 && rightFan[0] == 15 && rightFan[1] == -15 && rightFan[2] == 30);
+            Check("a committed left side samples left first",
+                WallSteering.FanCandidates(SteerSide.Left, 7)[0] == -15);
+            Check("the ray budget caps the fan, the probe included",
+                WallSteering.FanCandidates(SteerSide.Right, 3).Count == 2 &&
+                WallSteering.FanCandidates(SteerSide.Right, 1).Count == 0);
+
+            WallSteering.Heading(0, out double steerZeroX, out double steerZeroZ);
+            WallSteering.Heading(90, out double steerNinetyX, out double steerNinetyZ);
+            Check("bearing 0 faces +Z and bearing 90 faces +X",
+                Math.Abs(steerZeroZ - 1) < 1e-9 && Math.Abs(steerZeroX) < 1e-9 &&
+                Math.Abs(steerNinetyX - 1) < 1e-9 && Math.Abs(steerNinetyZ) < 1e-9);
+            Check("the bearing of a direction reads back in degrees",
+                WallSteering.Bearing(0, 1) == 0 && Math.Abs(WallSteering.Bearing(1, 0) - 90) < 1e-9);
+            Check("a right turn is a positive deviation",
+                Math.Abs(WallSteering.DeviationDegrees(0, 1, 1, 0) - 90) < 1e-9 &&
+                Math.Abs(WallSteering.DeviationDegrees(0, 1, -1, 0) + 90) < 1e-9);
+
+            WallSteering.WallTangent(0, 1, 0, 1, out double tangentX, out double tangentZ);
+            Check("the wall tangent runs along the surface",
+                Math.Abs(tangentX - 1) < 1e-9 && Math.Abs(tangentZ) < 1e-9);
+            WallSteering.WallTangent(0, 0, 0, 1, out double flatX, out double flatZ);
+            Check("a degenerate normal leaves the heading alone", flatX == 0 && flatZ == 1);
+
+            var steering = new WallSteering();
+            Check("a missing query steers nothing", !steering.Step(null).Steer);
+            Check("a clear way spends the probe and steers nothing",
+                !steering.Step(new SteerQuery { Actor = "clear", DeltaTime = 0.1, DirectClear = true }).Steer);
+
+            SteerChoice corner = steering.Step(new SteerQuery
+            {
+                Actor = "corner", DeltaTime = 0.1, BearingX = 0, BearingZ = 1, DirectClear = false,
+                IsClear = deviation => Math.Abs(deviation - 30) < 1e-9,
+            });
+            Check("the first clear fan ray wins",
+                corner.Steer && !corner.Tangent && Math.Abs(corner.DeviationDegrees - 30) < 1e-9);
+            Check("the fan spends one ray per try plus the probe", corner.RaysCast == 4);
+            Check("the steered heading is the bearing turned by the deviation",
+                Math.Abs(corner.HeadingX - 0.5) < 1e-9 && Math.Abs(corner.HeadingZ - 0.8660254) < 1e-6);
+
+            SteerChoice tangent = steering.Step(new SteerQuery
+            {
+                Actor = "tangent", DeltaTime = 0.1, BearingX = 0, BearingZ = 1, DirectClear = false,
+                HasHitNormal = true, HitNormalX = 0, HitNormalZ = 1,
+                IsClear = deviation => false,
+            });
+            Check("with no clear ray the wall tangent is driven",
+                tangent.Steer && tangent.Tangent && Math.Abs(tangent.DeviationDegrees - 90) < 1e-6 &&
+                tangent.RaysCast == WallSteering.MaxRaysPerTick);
+            Check("a wall with no normal and no clear ray steers nothing",
+                !steering.Step(new SteerQuery
+                {
+                    Actor = "stuck-wall", DeltaTime = 0.1, DirectClear = false,
+                    IsClear = deviation => false,
+                }).Steer);
+            Check("a trimmed budget tries fewer rays",
+                steering.Step(new SteerQuery
+                {
+                    Actor = "budget", DeltaTime = 0.1, DirectClear = false, MaxRays = 3,
+                    IsClear = deviation => Math.Abs(deviation - 30) < 1e-9,
+                }).RaysCast == 3);
+
+            var stuckSteering = new WallSteering();
+            var standing = new SteerQuery { Actor = "standing", DeltaTime = 0.2, DirectClear = true };
+            SteerChoice firstStep = stuckSteering.Step(standing);
+            SteerChoice secondStep = stuckSteering.Step(standing);
+            SteerChoice thirdStep = stuckSteering.Step(standing);
+            Check("an actor that cannot move is called stuck after 0.4 s",
+                !firstStep.Stuck && !secondStep.Stuck && thirdStep.Stuck);
+
+            var biasSteering = new WallSteering();
+            SteerChoice leftTurn = biasSteering.Step(new SteerQuery
+            {
+                Actor = "bias", DeltaTime = 0.1, DirectClear = false,
+                IsClear = deviation => Math.Abs(deviation + 30) < 1e-9,
+            });
+            SteerChoice heldTurn = biasSteering.Step(new SteerQuery
+            {
+                Actor = "bias", DeltaTime = 0.1, DirectClear = false,
+                IsClear = deviation => Math.Abs(Math.Abs(deviation) - 15) < 1e-9,
+            });
+            Check("a committed side holds when both sides are clear",
+                leftTurn.Side == SteerSide.Left && Math.Abs(heldTurn.DeviationDegrees + 15) < 1e-9);
+            bool wasSteering = biasSteering.IsSteering("bias");
+            biasSteering.Clear("bias");
+            Check("steering reads back until it is cleared",
+                wasSteering && !biasSteering.IsSteering("bias") &&
+                biasSteering.StateOf("bias").Side == SteerSide.None);
+            Check("the tie goes to the side the actor already faces",
+                WallSteering.TieBreakSide(new SteerQuery { BearingX = 0.1, BearingZ = 0.995, ForwardX = 0, ForwardZ = 1 }) == SteerSide.Left &&
+                WallSteering.TieBreakSide(new SteerQuery { BearingX = -0.1, BearingZ = 0.995, ForwardX = 0, ForwardZ = 1 }) == SteerSide.Right);
+        }
+        {
+            Check("a found route ignores the rest of the answers",
+                NavRoute.Classify(false, true, false, 9, false, 9, false) == NavRouteAnswer.Found);
+            Check("a mesh still building cannot answer",
+                NavRoute.Classify(true, false, true, 0, true, 0, false) == NavRouteAnswer.Unavailable);
+            Check("a point with no mesh under it cannot answer",
+                NavRoute.Classify(false, false, false, 0, true, 0, false) == NavRouteAnswer.Unavailable);
+            Check("a point too far off the mesh cannot answer",
+                NavRoute.Classify(false, false, true, 0.02, true, 0, true) == NavRouteAnswer.Unavailable);
+            Check("a route between the snapped points is a route",
+                NavRoute.Classify(false, false, true, 0.005, true, 0.005, true) == NavRouteAnswer.Found);
+            Check("both ends on a built mesh with no way through is a block",
+                NavRoute.Classify(false, false, true, 0, true, 0, false) == NavRouteAnswer.Blocked);
+            Check("only an unavailable mesh walks the straight line",
+                NavRoute.WalksStraight(NavRouteAnswer.Unavailable) &&
+                !NavRoute.WalksStraight(NavRouteAnswer.Blocked) &&
+                !NavRoute.WalksStraight(NavRouteAnswer.Found));
+            Check("only a block stops the unit",
+                NavRoute.Stops(NavRouteAnswer.Blocked) &&
+                !NavRoute.Stops(NavRouteAnswer.Unavailable) && !NavRoute.Stops(NavRouteAnswer.Found));
+            Check("the off-mesh distance is horizontal", NavRoute.OffMesh(0, 0, 3, 4) == 5);
+        }
+        {
+            ActionSpec chase = Actions.Parse(Raw("move toward Player speed 2 around walls facing forward"));
+            Check("move toward is the chase verb, not a one-step walk",
+                chase.Verb == ActionVerb.MoveToward && chase.Thing == "Player");
+            Check("the chase reads its speed", chase.HasNumber && chase.Number == 2);
+            Check("the chase reads around walls and facing forward", chase.AroundWalls && chase.Facing);
+            ActionSpec bareChase = Actions.Parse(Raw("move toward Enemy"));
+            Check("a chase with no extras keeps the straight bearing",
+                bareChase.Verb == ActionVerb.MoveToward && bareChase.Thing == "Enemy" &&
+                !bareChase.AroundWalls && !bareChase.HasNumber && !bareChase.Facing);
+            ActionSpec variableChase = Actions.Parse(Raw("move toward Player speed my ChaseSpeed around walls"));
+            Check("a chase speed may be a variable",
+                variableChase.Verb == ActionVerb.MoveToward && variableChase.AmountNode != null &&
+                variableChase.AroundWalls && !variableChase.Facing);
+            ActionSpec walk = Actions.Parse(Raw("move forward speed 5"));
+            Check("a plain move is still a move",
+                walk.Verb == ActionVerb.Move && walk.Dir == "forward" && walk.Number == 5);
+        }
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }

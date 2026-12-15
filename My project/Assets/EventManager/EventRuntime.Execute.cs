@@ -74,6 +74,9 @@ public partial class EventRuntime
                 ClearWander(context.Sheet);
                 break;
             }
+            case ActionVerb.MoveToward:
+                ChaseToward(context, spec);
+                break;
             case ActionVerb.Step:
                 StepCells(context, spec);
                 break;

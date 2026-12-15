@@ -1,0 +1,39 @@
+# ---- ChaseTest.events (62f `move toward`, 2026-12-15) ----
+# The one scene case for the chase step, and the sheet that makes SheetSweep
+# read the verb. Put this on an enemy (any actor that is not the Player) in a
+# level whose walls and crates have colliders.
+#   G   chase with `around walls` — probes ahead, takes the first clear fan
+#       ray, and follows the wall it hit when no ray is clear
+#   H   chase straight at the player, ignoring walls (to see the difference)
+#   J   stop chasing
+# The pace is 2 m/s. The enemy stops 0.05 m short of the player and never
+# pushes into it, so a chase does not shove the player around. A walking body
+# is never a wall, so two enemies on this sheet sidestep instead of stacking.
+# Needs scene actors: this enemy, a Player, and colliders on the world.
+
+when scene starts
+  set my Chase to 0
+  print "ChaseTest ready: G = around walls, H = straight, J = stop"
+
+when every 0.1 seconds
+  my Chase is 1
+  move toward Player speed 2 around walls facing forward
+
+when every 0.1 seconds
+  my Chase is 2
+  move toward Player speed 2 facing forward
+
+when G is pressed
+  set my Chase to 1
+  print "ChaseTest: chasing around walls"
+
+when H is pressed
+  set my Chase to 2
+  print "ChaseTest: chasing in a straight line"
+
+when J is pressed
+  set my Chase to 0
+  print "ChaseTest: stopped"
+
+when me is near Player by 0.5
+  print "ChaseTest: reached the player"

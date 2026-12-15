@@ -6,6 +6,8 @@ public enum ActionVerb
 {
     Unknown,
     Move,
+    /// <summary>`move toward &lt;thing&gt;` — the chase step (62f), not a one-step walk.</summary>
+    MoveToward,
     StopMoving,
     Turn,
     LookAt,
@@ -289,6 +291,9 @@ public class ActionSpec
     /// <summary>`goto … facing forward` — the body turns onto its walk heading (Flax
     /// <c>OngoingMove.FaceForward</c>).</summary>
     public bool Facing;
+    /// <summary>`move toward … around walls` — probe and corner-sample around obstacles instead of
+    /// walking into them (62f, Flax <c>WallSteering</c>).</summary>
+    public bool AroundWalls;
     /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
     public bool Again;
     /// <summary>`play anim "&lt;name&gt;" length &lt;s&gt;` — the clip length in seconds. Misty's
@@ -701,6 +706,48 @@ public static class Actions
                 spec.Verb = ActionVerb.Move;
                 if (words.Count >= 2)
                     spec.Dir = words[1].Text;
+                // `move toward <thing> [speed <n>] [around walls] [facing forward]` (62f): a chase,
+                // so its own verb — the runtime probes and steers toward the thing instead of
+                // stepping one fixed direction. Read before the plain `speed` tail, because the
+                // chase keeps its speed after the target's name.
+                if (IsWord(words, 1, "toward") && words.Count >= 3)
+                {
+                    spec.Verb = ActionVerb.MoveToward;
+                    spec.Thing = words[2].Text;
+                    for (int i = 3; i < words.Count; i++)
+                    {
+                        if (IsWord(words, i, "speed") && i + 1 < words.Count)
+                        {
+                            if (IsNumber(words, i + 1))
+                            {
+                                spec.Number = words[i + 1].Number;
+                                spec.HasNumber = true;
+                                i++;
+                            }
+                            else if (IsWord(words, i + 1, "my") && i + 2 < words.Count)
+                            {
+                                spec.AmountNode = new VariableValue { Owner = "my", Name = words[i + 2].Text };
+                                i += 2;
+                            }
+                            else if (words[i + 1].Type == TokenType.Word)
+                            {
+                                spec.AmountNode = new VariableValue { Name = words[i + 1].Text };
+                                i++;
+                            }
+                        }
+                        else if (IsWord(words, i, "around") && IsWord(words, i + 1, "walls"))
+                        {
+                            spec.AroundWalls = true;
+                            i++;
+                        }
+                        else if (IsWord(words, i, "facing") && IsWord(words, i + 1, "forward"))
+                        {
+                            spec.Facing = true;
+                            i++;
+                        }
+                    }
+                    break;
+                }
                 if (IsWord(words, 2, "speed") && IsNumber(words, 3))
                 {
                     spec.Number = words[3].Number;
