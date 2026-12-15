@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager — Globals &amp; built-in data (Misty port)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #0f172a; color: #e2e8f0; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header { background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  th { background: #334155; color: #f8fafc; font-size: 13px; text-align: left; padding: 10px 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #243447; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #0f172a; border-radius: 4px; padding: 1px 5px; color: #a5b4fc; }
+  .syntax-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #cbd5e1; }
+  .syntax-box .kw { color: #818cf8; }
+  .syntax-box .alt { color: #94a3b8; font-size: 12px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .card p { color: #cbd5e1; margin-bottom: 16px; }
+  p.alt, .alt { color: #94a3b8; font-size: 12px; }
+  nav { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px; }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  nav a.here { color: #f8fafc; font-weight: 600; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .footnote a { color: #818cf8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="examples.html">Examples</a>
+  <a href="triggers.html">Triggers</a>
+  <a href="conditions.html">Conditions</a>
+  <a href="actions.html">Actions</a>
+  <a href="values.html">Values</a>
+  <a href="structural.html">Structural</a>
+  <a href="directives.html">Directives</a>
+  <a href="physics.html">Physics</a>
+  <a href="dialogue.html">Dialogue</a>
+  <a href="globals.html" class="here">Globals</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Event Manager — Globals &amp; built-in data</h1>
+    <div class="subtitle">Variable scopes and the shipped data conventions | <a href="index.html">Index</a></div>
+  </header>
+
+  <h2>The four scopes</h2>
+  <table>
+    <thead><tr><th style="width:24%">Written as</th><th style="width:76%">Lives where, read as</th></tr></thead>
+    <tbody>
+      <tr><td><code>set Score to 0</code></td><td>A bare name is a <b>global</b>: one value for the whole game, read bare (<code>Score</code>) on every sheet. Unset globals read as none/0.</td></tr>
+      <tr><td><code>set my Health to 100</code></td><td>A <code>my</code> name is the acting actor's own variable — separate per actor and per clone, read as <code>my Health</code>. A bare name and a <code>my</code> name with the same spelling are different variables.</td></tr>
+      <tr><td><code>var Health = 100</code></td><td>A top-of-file declaration of the actor's own variable, applied fresh at registration (see <a href="examples.html#declarations">Declarations</a>).</td></tr>
+      <tr><td><code>const Score = 0</code></td><td>A top-of-file declaration of the global, applied at registration and again on hot reload.</td></tr>
+      <tr><td><code>set local Row to 0</code></td><td>Event-run scratch: lives only for the current block run (carried across its <code>wait</code>s), read as <code>my Row</code> while it lives.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Built-in reads and runtime globals</h2>
+  <p>These names are written or read by the runtime and the shipped sheets themselves — the conventions the port's sheets already share:</p>
+  <table>
+    <thead><tr><th style="width:30%">Name</th><th style="width:70%">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>Player&lt;n&gt; Score</code></td><td>Local-multiplayer score global per slot (watched by <code>when player &lt;n&gt; score changes</code>; <code>add 1 to Player1Score</code> is the deathmatch tally shape).</td></tr>
+      <tr><td><code>BestScore</code></td><td>High-score global written only through <code>set best score to &lt;var&gt;</code> (it only ever rises); <code>when new high score</code> fires on the rise.</td></tr>
+      <tr><td><code>GameFile</code></td><td>The scene-wide global sheet's name, written by <code>set game file to "..."</code> (default <code>Game</code>), read as <code>my game file</code>.</td></tr>
+      <tr><td><code>kills total</code> · <code>kills &lt;type&gt;</code> · <code>accuracy</code> · <code>time elapsed</code> · <code>level number</code> · <code>level name</code></td><td>Run statistics reads (see <a href="values.html">Value forms</a>); sheets maintain the counters, these reads present them.</td></tr>
+      <tr><td><code>DamageNumbers</code> · <code>DamageNumberLabels</code> · <code>DamageNumberLifetime</code> · <code>DamageNumberRise</code></td><td>Floating damage numbers: the on/off global, the label actor names, and the look in seconds/metres.</td></tr>
+      <tr><td><code>BacklogLimit</code></td><td>Dialogue backlog cap (default 100).</td></tr>
+      <tr><td><code>Cursor fps</code> · <code>Cursor hotspot</code> · <code>Cursor fallback</code></td><td>Animated cursor pacing, hotspot offset in pixels, and the reported-not-applied fallback name (see <a href="actions.html">Actions</a>).</td></tr>
+      <tr><td><code>LookSensitivity</code> · <code>LookInvertX/Y</code></td><td>First-person look settings written by <code>set look sensitivity to <n></code> / <code>set look invert &lt;axis&gt; to on|off</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Data files: tables written as globals</h2>
+  <p>Most "balance" in shipped games is not code: a data sheet runs once and writes a table of globals that behaviour sheets read.
+  Adding a row is six lines in the data file, no C#. The shipped set:</p>
+  <table>
+    <thead><tr><th style="width:24%">File</th><th style="width:76%">Writes (read by)</th></tr></thead>
+    <tbody>
+      <tr><td><code>EnemyTypes.events</code></td><td>Per type: <code>&lt;Type&gt;Speed</code>, <code>&lt;Type&gt;SightDistance</code>, <code>&lt;Type&gt;Health</code>, <code>&lt;Type&gt;Weapon</code>, <code>&lt;Type&gt;Hostile</code>, <code>&lt;Type&gt;ExplosionDeath</code>… — copied onto the actor by <code>enemy type "..."</code>.</td></tr>
+      <tr><td><code>WeaponData.events</code></td><td>Per weapon: <code>&lt;Weapon&gt;Speed</code>, <code>&lt;Weapon&gt;Damage</code>, <code>&lt;Weapon&gt;Blast</code>, <code>&lt;Weapon&gt;Knockback</code>, <code>&lt;Weapon&gt;Reload</code>… for the shooting words.</td></tr>
+      <tr><td><code>SpellData.events</code> / <code>SkillTree.events</code></td><td>Spell costs, damage, cooldowns and bullet stats; skill nodes with <code>Cost</code>, <code>MaxLevel</code>, <code>Prereq</code>, <code>Stat</code>, <code>Buff</code>, <code>Spell</code> fields.</td></tr>
+      <tr><td><code>ItemData.events</code> / <code>AffixData.events</code> / <code>Loot.events</code></td><td>Item bases (<code>&lt;Base&gt;Width/Height/MaxStack/Description</code>…), rarity affixes, and weighted drop tables.</td></tr>
+      <tr><td><code>Matchups.events</code></td><td><code>&lt;A&gt;CanAttack&lt;B&gt;</code> permission globals for the unit-type matchup table.</td></tr>
+      <tr><td><code>Resources.events</code></td><td>The resource name list itself — read <i>by name</i> at load, before other sheets parse, so <code>Minerals</code>, <code>enough Minerals for Barracks</code> and <code>&lt;Building&gt;&lt;Resource&gt;Cost</code> work on your spellings; missing file means the built-in nine.</td></tr>
+      <tr><td><code>Recipes / VendorData</code></td><td>Crafting recipes and shop stock/prices in the same field-per-row shape.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h3>The pattern in one sheet</h3>
+    <div class="syntax-box">
+      <span class="alt"># EnemyTypes.events writes the table once; Enemy.events reads it per actor</span><br>
+      <span class="kw">when game starts</span><br>
+      &nbsp;&nbsp;<span class="kw">set PistolboySpeed to 0.7</span><br>
+      &nbsp;&nbsp;<span class="kw">set PistolboySightDistance to 2.5</span><br>
+      <br>
+      <span class="alt"># on the enemy actor:</span><br>
+      <span class="kw">when me appears</span><br>
+      &nbsp;&nbsp;<span class="kw">enemy type my name</span> &nbsp;<span class="alt"># copies Speed/SightDistance/Health/... onto me</span>
+    </div>
+  </div>
+
+  <div class="footnote">Hand-written guide for the Misty port. The per-word reference (including every <code>my ...</code> read) is in <a href="values.html">Value forms</a>; declaration syntax is on the <a href="structural.html">Structural</a> page and in <a href="examples.html#declarations">Examples</a>.</div>
+</div>
+</body>
+</html>

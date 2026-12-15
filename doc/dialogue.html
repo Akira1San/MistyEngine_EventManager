@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager — Dialogue files (Misty port)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #0f172a; color: #e2e8f0; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header { background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  th { background: #334155; color: #f8fafc; font-size: 13px; text-align: left; padding: 10px 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #243447; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #0f172a; border-radius: 4px; padding: 1px 5px; color: #a5b4fc; }
+  .syntax-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #cbd5e1; }
+  .syntax-box .kw { color: #818cf8; }
+  .syntax-box .alt { color: #94a3b8; font-size: 12px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .card p { color: #cbd5e1; margin-bottom: 16px; }
+  p.alt, .alt { color: #94a3b8; font-size: 12px; }
+  nav { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px; }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  nav a.here { color: #f8fafc; font-weight: 600; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .footnote a { color: #818cf8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="examples.html">Examples</a>
+  <a href="triggers.html">Triggers</a>
+  <a href="conditions.html">Conditions</a>
+  <a href="actions.html">Actions</a>
+  <a href="values.html">Values</a>
+  <a href="structural.html">Structural</a>
+  <a href="directives.html">Directives</a>
+  <a href="physics.html">Physics</a>
+  <a href="dialogue.html" class="here">Dialogue</a>
+  <a href="globals.html">Globals</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Event Manager — Dialogue files</h1>
+    <div class="subtitle">The <code>.dialog</code> file format | <a href="index.html">Index</a></div>
+  </header>
+
+  <p>A conversation is a <code>.dialog</code> file in the project's <code>GameFiles</code> folder (a <code>Dialogue/</code> subfolder is fine), named by the conversation:
+  <code>Innkeeper.dialog</code> is run with <code>talk to "Innkeeper"</code> from a sheet. The sheet needs only that word and
+  <code>when dialogue ends</code>; every line, choice and branch lives in the writer's file. A second <code>talk to</code> from the same
+  sheet replaces the running conversation (and does not fire <code>when dialogue ends</code>); a missing or broken file warns once,
+  naming the near-miss.</p>
+
+  <h2>A node</h2>
+  <p><code>== name ==</code> opens a node. Spoken lines type out in order, <code>&gt; words -&gt; node</code> is a numbered choice,
+  <code>-&gt; node</code> jumps on without asking, and <code>-&gt; end</code> closes the conversation — as does running out of lines,
+  choices and jumps. A node with both choices and a jump is a load error. This is the shipped <code>Innkeeper.dialog</code>, shortened:</p>
+  <div class="syntax-box">
+    <span class="kw">== greet ==</span><br>
+    <span class="kw">@speaker</span> Innkeeper<br>
+    <span class="kw">@portrait</span> InnkeeperPortrait innkeeper<br>
+    <span class="kw">@voice</span> innkeeper_greet<br>
+    <span class="kw">@if</span> my MetInnkeeper is true<br>
+    Back again? The room is still three coins.<br>
+    <span class="kw">@if</span> my MetInnkeeper is false<br>
+    A warm room, three coins a night. Interested?<br>
+    <span class="kw">&gt;</span> I'll take it. <span class="kw">-&gt;</span> rent<br>
+    <span class="kw">&gt;</span> Just looking. <span class="kw">-&gt;</span> browse<br>
+    <br>
+    <span class="kw">== rent ==</span><br>
+    <span class="kw">@flag</span> MetInnkeeper<br>
+    <span class="kw">@flag</span> RentedRoom<br>
+    Third door on the left. Sleep well.<br>
+    <span class="kw">-&gt; end</span>
+  </div>
+
+  <h2>Tags</h2>
+  <table>
+    <thead><tr><th style="width:22%">Tag</th><th style="width:78%">What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>@speaker &lt;name&gt;</code></td><td>Names the speaker label from here on, carried across nodes until changed; <code>@speaker</code> alone clears it.</td></tr>
+      <tr><td><code>@portrait &lt;thing&gt; &lt;sprite&gt;</code></td><td>Shows that sprite in the portrait box (<code>Sprite_&lt;name&gt;</code> child actors toggle), carried across nodes; <code>@portrait</code> alone clears the sprite and keeps the actor.</td></tr>
+      <tr><td><code>@voice &lt;clip&gt;</code></td><td>Plays the clip on the one voice-over channel for the lines below it, resolved like <code>play sound</code>; carried like <code>@speaker</code>, cut short by a click-to-skip, <code>clear dialogue</code> or closing. A missing clip warns once.</td></tr>
+      <tr><td><code>@label &lt;thing&gt;</code></td><td>The label this node types into. Per node: it resets to <code>DialogLabel</code> at every node, because scene wiring belongs to the node.</td></tr>
+      <tr><td><code>@speed &lt;n&gt;</code></td><td>Typing speed in characters per second for this node (default 40; 0 shows the whole line at once). Per node, like <code>@label</code>.</td></tr>
+      <tr><td><code>@flag &lt;name&gt;</code></td><td>Sets <code>my &lt;name&gt;</code> true when the node is entered — a story flag a later visit (or the same tree, via <code>@if</code>) can ask about.</td></tr>
+      <tr><td><code>@if &lt;condition&gt;</code></td><td>Gates the spoken lines below it in the node, read on the sheet that ran <code>talk to</code> (the greet node above uses it to mean two different first lines).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Scene actors a conversation expects</h2>
+  <p>The runner drives ordinary scene actors — the shipped innkeeper scene is the reference setup:</p>
+  <table>
+    <thead><tr><th style="width:28%">Actor</th><th style="width:72%">Role</th></tr></thead>
+    <tbody>
+      <tr><td><code>DialogLabel</code> (or the <code>@label</code>)</td><td>Where lines type out.</td></tr>
+      <tr><td><code>SpeakerLabel</code></td><td>The current <code>@speaker</code> name. <code>set speaker to ...</code> from a sheet writes it too.</td></tr>
+      <tr><td>portrait box + <code>Sprite_*</code> children</td><td><code>@portrait</code> shows one child and hides the rest (<code>set portrait of &lt;thing&gt; to "&lt;sprite&gt;"</code> does the same from a sheet).</td></tr>
+      <tr><td><code>Choice1</code>, <code>Choice2</code>, …</td><td>The numbered choice buttons, in node order.</td></tr>
+      <tr><td><code>BacklogRow1</code>, <code>BacklogRow2</code>, …</td><td>Dialogue history, newest lines first, capped by <code>BacklogLimit</code> (100 by default); a sheet appends with <code>add to backlog "..."</code> and the history survives scene changes.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card">
+    <h3>Sheet side</h3>
+    <p><code>talk to "&lt;name&gt;"</code> starts the conversation on the acting sheet; <code>when dialogue ends</code> fires there once
+    when the tree closes; <code>clear dialogue</code> dismisses it in one word (typing line, choices and speaker go; the backlog stays).
+    See <a href="actions.html">Actions</a> and <a href="triggers.html">Triggers</a> for the exact rows.</p>
+  </div>
+
+  <div class="footnote">Hand-written guide for the Misty port, describing the shipped <code>Innkeeper.dialog</code> format as parsed by <code>Parser/DialogueFileParser.cs</code>.</div>
+</div>
+</body>
+</html>

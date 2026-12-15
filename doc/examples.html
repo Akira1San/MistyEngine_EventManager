@@ -178,7 +178,7 @@
         <span class="kw">when W is released</span><br>
         &nbsp;&nbsp;<span class="kw">play anim "Idle"</span>
       </div>
-      <p class="alt">Play the walk once on press, not every tick while held — re-playing <code>play anim</code> / <code>loop anim</code> each tick restarts the state/clip from frame 0 in Misty (<code>loop anim</code> is an alias of <code>play anim</code>; looping is authored in the state/clip). Tip: each <code>move</code> writes <code>Position</code> every tick. Tick <b>Use Physics Movement</b> on the <code>EventSheet</code> and give the actor a <code>RigidBody</code> to move through physics instead.</p>
+      <p class="alt">Play the walk once on press, not every tick while held — re-playing <code>play anim</code> / <code>loop anim</code> each tick restarts the state/clip from frame 0 in Misty (<code>loop anim</code> is an alias of <code>play anim</code>; looping is authored in the state/clip). Tip: each <code>move</code> writes the position every tick. Give the actor a <code>CharacterController</code> to walk through physics instead (walls stop the step, dynamic bodies get shoved) &mdash; see the <a href="physics.html">Physics guide</a>; Misty has no movement-mode switch to tick.</p>
     </div>
 
     <div class="card">

@@ -52,6 +52,9 @@
 <nav>
   <a href="index.html">Index</a>
   <a href="examples.html">Examples</a>
+  <a href="physics.html">Physics</a>
+  <a href="dialogue.html">Dialogue</a>
+  <a href="globals.html">Globals</a>
   <a href="triggers.html">Triggers</a>
   <a href="conditions.html">Conditions</a>
   <a href="actions.html">Actions</a>
@@ -62,7 +65,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Structural words</h1>
-    <div class="subtitle">Misty port | 9 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 10 words | <a href="index.html">Index</a></div>
   </header>
   <p>Block structure: <code>if</code> and <code>otherwise</code>, named blocks (<code>== name ==</code> and <code>run</code>), top-of-file declarations (<code>var</code> / <code>const</code>), and <code>repeat</code> loops.</p>
   <table>
@@ -74,6 +77,7 @@
       <tr><td><span class="kw">run "&lt;name&gt;"</span></td><td><span class="example">run "cleanup"</span></td><td>executes the named block inline with this run's context, then continues after the <code>run</code> (round 2 §9.4) · nesting is capped at 64 with a warning · a missing block warns once and does nothing · cycles and never-run blocks are load warnings (and sweep findings)</td></tr>
       <tr><td><span class="kw">var &lt;name&gt; = &lt;value&gt;</span></td><td><span class="example">var Score = 0</span></td><td>top-of-file declaration (round 2 §12.1): initialises this sheet actor's local when the sheet registers, before any block runs · each clone applies it afresh · hot reload does not re-apply it (live state wins) · the value is read once, at registration</td></tr>
       <tr><td><span class="kw">const &lt;name&gt; = &lt;value&gt;</span></td><td><span class="example">const GridWidth = 10</span></td><td>top-of-file declaration (round 2 §12.1): writes the shared global when a sheet registers, and again on hot reload · two files declaring the same const: the later registration wins · the value is read once, when applied</td></tr>
+      <tr><td><span class="kw">include "&lt;file&gt;"</span></td><td><span class="example">include "Controls"</span></td><td>file reuse at the top level: splices another GameFiles file's events into this sheet at the include line's position (the name is case-insensitive, extension optional) · the blocks run on the including sheet, so <code>my</code> still means that actor · each name is included once per sheet, a cycle or a chain deeper than 8 is a load error, and only events splice (the included file's <code>var</code>/<code>const</code> declarations do not carry over)</td></tr>
       <tr><td><span class="kw">repeat &lt;n&gt; times</span></td><td><span class="example">repeat 3 times</span></td><td>runs its indented block <code>&lt;n&gt;</code> times — a number, <code>my Count</code> or a bare global (the count is read once, at loop entry) · <code>my repeat index</code> is the 0-based pass counter inside · a <code>wait</code> in the block pauses the loop and resumes mid-block · the block ends at the dedent, like an <code>if</code> block (no <code>end repeat</code>)</td></tr>
       <tr><td><span class="kw">repeat for each &lt;thing&gt;</span></td><td><span class="example">repeat for each Enemy</span></td><td>runs the block once per actor with that name (numbered clones count) or tag, snapshotted at loop entry — spawns and deaths mid-loop do not change the set · each actor is bound as <code>other</code>; <code>me</code> stays this sheet's actor · <code>my repeat index</code> counts the passes</td></tr>
       <tr><td><span class="kw">repeat while &lt;condition&gt;</span></td><td><span class="example">repeat while my Health is higher than 0</span></td><td>re-reads the condition before every pass, up to 1000 passes, then warns once and stops · <code>my repeat index</code> counts the passes</td></tr>

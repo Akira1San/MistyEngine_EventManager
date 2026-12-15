@@ -34,7 +34,7 @@ ManagerProbe: programs=<N> sheets=2
 ## Word list (a quick look)
 
 The full list is `doc/index.html`, generated from
-`Parser/WordRegistry.cs` (500 rows, each with its caveats) by
+`Parser/WordRegistry.cs` (505 rows, each with its caveats) by
 `Tools/KeywordsGenerator` — regenerate with
 `dotnet run --project "My project/Tools/KeywordsGenerator"` from the repo root,
 and do not edit the pages under `doc/` by hand. A sheet can say 132

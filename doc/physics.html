@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager — Physics (Misty port)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #0f172a; color: #e2e8f0; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header { background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  th { background: #334155; color: #f8fafc; font-size: 13px; text-align: left; padding: 10px 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #243447; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #0f172a; border-radius: 4px; padding: 1px 5px; color: #a5b4fc; }
+  .syntax-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin: 16px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #cbd5e1; }
+  .syntax-box .kw { color: #818cf8; }
+  .syntax-box .alt { color: #94a3b8; font-size: 12px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .card p { color: #cbd5e1; margin-bottom: 16px; }
+  p.alt, .alt { color: #94a3b8; font-size: 12px; }
+  nav { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px; }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  nav a.here { color: #f8fafc; font-weight: 600; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .footnote a { color: #818cf8; }
+  .how-it-works { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .how-it-works h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .how-it-works ol { color: #cbd5e1; padding-left: 20px; line-height: 1.8; }
+  .how-it-works li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="examples.html">Examples</a>
+  <a href="triggers.html">Triggers</a>
+  <a href="conditions.html">Conditions</a>
+  <a href="actions.html">Actions</a>
+  <a href="values.html">Values</a>
+  <a href="structural.html">Structural</a>
+  <a href="directives.html">Directives</a>
+  <a href="physics.html" class="here">Physics</a>
+  <a href="dialogue.html">Dialogue</a>
+  <a href="globals.html">Globals</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Event Manager — Physics in Misty</h1>
+    <div class="subtitle">How movement words meet bodies | <a href="index.html">Index</a></div>
+  </header>
+
+  <p>Movement is transform-based by default: <code>move</code> writes the actor's position every tick, so nothing needs a collider.
+  Bodies change <i>how the same words land</i>, and in this port the components on the actor decide — there is no mode switch to flip
+  (the <code>Use Physics Movement</code> tick carried over from Flax sheets is read by nothing here; add the body, not the tick).</p>
+
+  <h2>What decides</h2>
+  <table>
+    <thead><tr><th style="width:22%">Actor has</th><th style="width:78%">What the movement words do</th></tr></thead>
+    <tbody>
+      <tr><td><code>CharacterController</code></td><td><code>move</code>, <code>step</code>, <code>goto</code> and wander walk through <code>CharacterController.Move</code>: a wall stops the step, the floor keeps the feet, and a dynamic body the walk runs into is shoved ahead of the walker. Gravity for a controller body is the runtime's fall step.</td></tr>
+      <tr><td>dynamic <code>Rigidbody</code></td><td><code>push</code> applies a real impulse; <code>jump</code> / <code>wall jump</code> set the body's velocity; <code>grab</code> holds it with a spring. Plain walking still writes position (or goes through the controller) — velocity is for pushes, jumps and holds.</td></tr>
+      <tr><td>kinematic <code>Rigidbody</code></td><td>Velocity and forces are ignored, so <code>jump</code> falls back to the scripted arc, <code>push</code> steps the transform, and <code>grab</code> refuses the hold.</td></tr>
+      <tr><td>nothing</td><td>Plain transform writes: <code>move</code> steps the position, <code>jump</code> runs the scripted arc, <code>push</code> nudges by <code>strength × dt</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Per word</h2>
+  <table>
+    <thead><tr><th style="width:24%">Word</th><th style="width:76%">In Misty</th></tr></thead>
+    <tbody>
+      <tr><td><span class="kw">move</span> / <span class="kw">move toward</span> / <span class="kw">goto</span> / <span class="kw">wander</span></td><td>One displacement computed from pace × dt (terrain the unit's type cannot cross refuses the step first), then stepped through the <code>CharacterController</code> when present, else written to the transform. <code>goto</code> / <code>move toward</code> follow the pathfinding walk; a dynamic body on its own does not turn walking into velocity driving.</td></tr>
+      <tr><td><span class="kw">push</span></td><td>Dynamic <code>Rigidbody</code>: <code>AddForce(dir × strength, Impulse)</code> in the target's own frame. Anything else: stepped along by <code>strength × dt</code> (for <code>for <s> seconds</code> it keeps shoving until it runs out).</td></tr>
+      <tr><td><span class="kw">jump</span> / <span class="kw">wall jump</span></td><td>Dynamic body: take-off sets <code>velocity.y</code> (wall jump also pushes away from the wall). Otherwise the scripted arc: fixed rise and fall under gravity, landing back at take-off height. Wall jump is refused on the ground or with no wall in reach.</td></tr>
+      <tr><td><span class="kw">climb</span> / <span class="kw">stop climbing</span></td><td>Locks X/Z to the ladder actor and drives Y at the climb speed; reaching the top or bottom ends the climb. The position drive is the whole climb in every body mode — <code>stop climbing</code> lets go (and zeroes a dynamic body's velocity).</td></tr>
+      <tr><td><span class="kw">grab</span> / <span class="kw">stop grabbing</span></td><td>Dynamic <code>Rigidbody</code> only: a damped spring holds it at <code>my GrabDistance</code> in front of the holder, clear it with <code>stop grabbing</code>, <code>my GrabBreak</code>, death or a warp; read it back with <code>my Grabbed</code>. Kinematic or body-less targets are refused.</td></tr>
+      <tr><td><span class="kw">stop moving</span></td><td>Cancels the ongoing move/wander. (Ending a climb or a hold has its own words above.)</td></tr>
+      <tr><td><span class="kw">teleport</span> / <span class="kw">respawn</span> / <span class="kw">turn</span> / <span class="kw">face</span></td><td>Direct writes in every mode. <code>respawn</code> also stops a dynamic body and clears fall/jump/climb state.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Setup</h2>
+  <div class="how-it-works">
+    <ol>
+      <li>Put the <code>EventSheet</code> on the actor your events name (<code>me</code>), with the mesh and colliders as its children.</li>
+      <li>Put the body on that same actor: a <code>CharacterController</code> for walking into walls, a <code>Rigidbody</code> for pushes, jumps and holds. The runtime looks bodies up on the actor itself.</li>
+      <li>Write the same movement words in both cases — <code>move</code>, <code>goto</code>, <code>stop moving</code> — and let the body decide how they land.</li>
+    </ol>
+  </div>
+
+  <p class="alt">This is a deliberate deviation from the Flax original, whose <code>Use Physics Movement</code> checkbox switched
+  movement words between transform, dynamic-velocity and kinematic-swept paths (with PhysX recipes per body role). Misty's
+  runtime has no such switch: behavior follows the components present, as tabulated above.</p>
+
+  <div class="footnote">Hand-written guide for the Misty port — the word-by-word reference lives in the <a href="triggers.html">trigger</a>, <a href="conditions.html">condition</a> and <a href="actions.html">action</a> pages; worked movement sheets are in <a href="examples.html">examples.html</a>.</div>
+</div>
+</body>
+</html>
