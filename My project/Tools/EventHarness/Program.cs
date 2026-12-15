@@ -2718,6 +2718,10 @@ public static class Program
             Check("a jump from a standstill carries nothing, so it goes straight up",
                 Math.Abs(stillX) < 1e-9 && Math.Abs(stillZ) < 1e-9 &&
                 Math.Abs(slowX) < 1e-9 && Math.Abs(slowZ) < 1e-9);
+            Check("only a walk from this tick or the tick before carries, so a released key leaves no drift",
+                AirMotion.CarryFresh(100, 100) && AirMotion.CarryFresh(100, 99) &&
+                !AirMotion.CarryFresh(100, 98) && !AirMotion.CarryFresh(100, int.MinValue) &&
+                !AirMotion.CarryFresh(100, 101));
             Check("only a body in front of the walk is ahead, so a crate beside or behind it is spared",
                 BodyPush.IsAhead(1, 0, 1, 0) && BodyPush.IsAhead(1, 1, 1, 1) &&
                 !BodyPush.IsAhead(1, 0, -1, 0) && !BodyPush.IsAhead(1, 0, 0, 1) &&

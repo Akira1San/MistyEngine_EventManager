@@ -67,6 +67,24 @@ public static class AirMotion
         z = walkZ / length * pace;
     }
 
+    /// <summary>How many ticks an old walk still counts at take-off: the tick it ran and the one
+    /// after, so the jump and the held-key move can be read in either order in one tick.</summary>
+    public const int CarryWindow = 1;
+
+    /// <summary>
+    /// True when a walk recorded at <paramref name="lastWalkFrame"/> is still the walk the body is
+    /// doing now, so a jump keeps its heading. A walk whose key came up many ticks ago no longer
+    /// counts: pressing A, letting go and then jumping goes straight up instead of drifting left
+    /// every jump. No walk yet (<c>int.MinValue</c>) is never fresh.
+    /// </summary>
+    public static bool CarryFresh(int nowFrame, int lastWalkFrame)
+    {
+        if (lastWalkFrame == int.MinValue)
+            return false;
+        int age = nowFrame - lastWalkFrame;
+        return age >= 0 && age <= CarryWindow;
+    }
+
     /// <summary>
     /// True when an ongoing move already drives the body's height, so a fall must stand down: a
     /// <c>climb</c> holds the climber on the ladder's axis, a duct clamps the crawling body, and a

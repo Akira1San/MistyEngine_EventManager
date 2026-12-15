@@ -64,6 +64,10 @@ public class SheetInstance
     /// </summary>
     public float AirCarryX;
     public float AirCarryZ;
+    /// <summary>The frame the walk that set <see cref="AirCarryX"/> / <see cref="AirCarryZ"/> ran
+    /// (<c>int.MinValue</c> = none). A take-off uses the carry only while it is fresh (see
+    /// <see cref="AirMotion.CarryFresh"/>), so a released key leaves no drift behind.</summary>
+    public int AirCarryFrame = int.MinValue;
     /// <summary>
     /// Take-offs spent since the last landing — what `my Jumps` counts down (Flax
     /// <c>PhysicsMovement.JumpsSpent</c>). Only `jump again` spends one; a plain `jump` uses the

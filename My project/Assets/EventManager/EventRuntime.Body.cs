@@ -439,6 +439,7 @@ public partial class EventRuntime
             sheet.AirDrift = Vector3.zero;
             sheet.AirCarryX = 0f;
             sheet.AirCarryZ = 0f;
+            sheet.AirCarryFrame = int.MinValue;
             sheet.FallVelocity = 0f;
             sheet.JumpsSpent = 0;
         }
@@ -851,9 +852,22 @@ public partial class EventRuntime
             sheet.AirVelocity = (float)strength;
             sheet.AirGroundY = context.Me.transform.position.y;
         }
-        // One fixed hop: the carry the last walk left ready, kept for the whole flight, so a held
-        // key cannot stretch the jump and a jump from a standstill goes straight up.
-        sheet.AirDrift = new Vector3(sheet.AirCarryX, 0f, sheet.AirCarryZ);
+        // One fixed hop: only a walk the body is doing now (a held key this tick or the tick
+        // before) gives the hop its heading, kept for the whole flight so a held key cannot
+        // stretch the jump. A walk from a key that came up is stale and carries nothing, so a
+        // jump after pressing A and letting go goes straight up; a second take-off in the air
+        // keeps the drift the first one already has.
+        if (AirMotion.CarryFresh(Misty.Time.frameCount, sheet.AirCarryFrame))
+        {
+            sheet.AirDrift = new Vector3(sheet.AirCarryX, 0f, sheet.AirCarryZ);
+            sheet.AirCarryX = 0f;
+            sheet.AirCarryZ = 0f;
+            sheet.AirCarryFrame = int.MinValue;
+        }
+        else if (!sheet.Airborne)
+        {
+            sheet.AirDrift = Vector3.zero;
+        }
         sheet.Airborne = true;
         // A jump owns the body's motion until it lands, so a wander leg would be walking it
         // sideways mid-air — drop it. Flax does not clear a wander on take-off; this is the same

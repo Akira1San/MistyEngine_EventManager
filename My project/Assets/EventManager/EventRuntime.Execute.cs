@@ -68,6 +68,7 @@ public partial class EventRuntime
                         AirMotion.Carry(dir.x, dir.z, pace * speedFactor, out double carryX, out double carryZ);
                         walker.AirCarryX = (float)carryX;
                         walker.AirCarryZ = (float)carryZ;
+                        walker.AirCarryFrame = Misty.Time.frameCount;
                     }
                 }
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
