@@ -101,6 +101,12 @@ public partial class EventRuntime
 
     private bool RunBody(SheetInstance sheet, int eventIndex, List<BodyLineNode> body, int startIndex, bool gate, bool conditionGate, EventContext context)
     {
+        // The first condition line in this body ANDs with the gate inherited from the
+        // enclosing branch: a nested `if` at the top of a false branch must not re-open
+        // the gate by overwriting it with its own result. Later same-level conditions
+        // keep the flat gate behaviour (each resets the gate for the lines below it,
+        // which is what the re-open idiom in shipped sheets relies on).
+        bool firstCondition = true;
         for (int i = startIndex; i < body.Count; i++)
         {
             BodyLineNode line = body[i];
@@ -122,7 +128,8 @@ public partial class EventRuntime
                 if (line.Words.Count > 0 && line.Words[0].Text == "unless")
                     result = !result;
                 conditionGate = result;
-                gate = conditionGate;
+                gate = firstCondition ? (gate && result) : result;
+                firstCondition = false;
                 if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
                     return true;
                 continue;
