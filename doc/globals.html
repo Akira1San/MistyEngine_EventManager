@@ -11,6 +11,7 @@
   header { background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px; margin-bottom: 24px; }
   h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
   h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  h3 { margin: 28px 0 8px; font-size: 16px; color: #f8fafc; }
   p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
   .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
   table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
@@ -93,20 +94,169 @@
   before any actor's <code>when me appears</code> runs). Where a row is missing, the built-in defaults noted per file apply; a brand-new
   row (weapon, spell, enemy type, item) exists only once your own data sheet writes its globals. The field lists below are the
   complete contract per file — copy the shape into your own data sheet (<code>when game starts</code> block, one <code>set</code> per global).</p>
+  <p>One table per file: each global on its own line — <b>parameter — meaning — example</b> (examples are real rows from the demo sheets).</p>
+
+  <h3>EnemyTypes.events — per enemy type</h3>
+  <p><code>enemy type "..."</code> copies these onto the actor as <code>my Speed</code>, <code>my SightDistance</code>, <code>my Health</code>, <code>my Weapon</code>, <code>my Hostile</code>, <code>my ExplosionDeath</code>, <code>my Level</code>, <code>my Type</code>.</p>
   <table>
-    <thead><tr><th style="width:24%">File (you supply it)</th><th style="width:76%">Globals to write, per row</th></tr></thead>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example (Pistolboy)</th></tr></thead>
     <tbody>
-      <tr><td><code>EnemyTypes.events</code></td><td>Per type: <code>&lt;Type&gt;Speed</code> (m/s), <code>&lt;Type&gt;SightDistance</code> (m), <code>&lt;Type&gt;Health</code>, <code>&lt;Type&gt;Weapon</code> (a weapon name), <code>&lt;Type&gt;Hostile</code>, <code>&lt;Type&gt;ExplosionDeath</code>, <code>&lt;Type&gt;Level</code>. <code>enemy type "..."</code> copies them onto the actor as <code>my Speed</code>, <code>my SightDistance</code>, <code>my Health</code>, <code>my Weapon</code>, <code>my Hostile</code>, <code>my ExplosionDeath</code>, <code>my Level</code>, <code>my Type</code> — retune here, not in code.</td></tr>
-      <tr><td><code>WeaponData.events</code></td><td>Per weapon, seventeen globals: <code>&lt;Weapon&gt;Bullet</code> (actor to clone), <code>Damage</code>, <code>FireRate</code> (seconds), <code>Spread</code>, <code>Multiplier</code> (pellets per shot), <code>Reload</code> (seconds), <code>Sound</code>, <code>Smoke</code>, <code>AmmoPerShot</code>, <code>Ammo</code> (starting rounds), <code>Speed</code> (m/s), <code>Knockback</code>, <code>Life</code> (seconds), <code>Blast</code> (metres), <code>Bounce</code>, <code>Explosive</code>, <code>Pierce</code>. Built-in Pistol / Shotgun / Uzi / Rocket / Grenade have code defaults that these globals override; a brand-new weapon needs just its fields. Held/ammo state is per actor: <code>my Weapon</code>, <code>my &lt;Weapon&gt;Ammo</code>.</td></tr>
-      <tr><td><code>SpellData.events</code></td><td>Per spell: <code>&lt;Spell&gt;Mana</code>, <code>&lt;Spell&gt;Cooldown</code> (seconds), <code>&lt;Spell&gt;Damage</code>, <code>&lt;Spell&gt;Blast</code> (metres), <code>&lt;Spell&gt;Element</code>, <code>&lt;Spell&gt;Bullet</code>, <code>&lt;Spell&gt;Speed</code> (m/s), <code>&lt;Spell&gt;Life</code>, <code>&lt;Spell&gt;Sound</code>. An empty <code>Bullet</code> means no projectile: <code>cast</code> sends the message <code>"cast &lt;Spell&gt;"</code> and events decide. A spell with no row keeps the ported defaults.</td></tr>
-      <tr><td><code>SkillTree.events</code></td><td>Per node: <code>&lt;Node&gt;Cost</code>, <code>&lt;Node&gt;MaxLevel</code>, and any of <code>&lt;Node&gt;Prereq</code> + <code>&lt;Node&gt;PrereqLevel</code>, <code>&lt;Node&gt;Stat</code> (+1 per level), <code>&lt;Node&gt;Buff</code> + <code>&lt;Node&gt;BuffAmount</code>, <code>&lt;Node&gt;Spell</code> (unlocks that spell while learned). Node names keep their spaces (<code>Fire Mastery</code>); <code>spend skill point on "..."</code> buys by that name.</td></tr>
-      <tr><td><code>ItemData.events</code></td><td>Per base (one-word names only): <code>&lt;Base&gt;Slot</code>, <code>&lt;Base&gt;Damage</code>, <code>&lt;Base&gt;Armor</code>, <code>&lt;Base&gt;ItemLevel</code>, <code>&lt;Base&gt;Width</code>, <code>&lt;Base&gt;Height</code>, <code>&lt;Base&gt;MaxStack</code>, <code>&lt;Base&gt;Value</code>, <code>&lt;Base&gt;Description</code>. Damage/Armor apply on <code>equip</code>; Width/Height/MaxStack default to 1 when left out; Value is the vendor default price.</td></tr>
-      <tr><td><code>AffixData.events</code></td><td>Rarities: <code>&lt;Rarity&gt;MinAffixes</code> / <code>&lt;Rarity&gt;MaxAffixes</code> (built-ins Common 0, Magic 1–2, Rare 1–3, Unique 3–4). Affixes: <code>&lt;Affix&gt;Stat</code> (damage, armor, resists, Strength/Dexterity/Vitality/Energy, MaxHealth, MaxMana, AllResist, FirePierce, CritChance, LifeLeech, or a skill's <code>&lt;Skill&gt;Level</code>), <code>&lt;Affix&gt;Min</code> / <code>&lt;Affix&gt;Max</code>, <code>&lt;Affix&gt;ItemLevel</code>, <code>&lt;Affix&gt;Word</code>, <code>&lt;Affix&gt;Suffix</code>, optional <code>&lt;Affix&gt;Bases</code>.</td></tr>
-      <tr><td><code>Loot.events</code></td><td>Per row: <code>&lt;Row&gt;Table</code> (e.g. <code>"Loot"</code>, <code>"BossLoot"</code>), <code>&lt;Row&gt;Base</code> (an ItemData base), <code>&lt;Row&gt;Weight</code> (relative share; 0 never drops), optional <code>&lt;Row&gt;Rarity</code>. The drop's item level is the dropper's <code>my Level</code>, else the <code>ItemLevel</code> global, else 1.</td></tr>
-      <tr><td><code>Matchups.events</code></td><td>One global per pair: <code>&lt;Attacker&gt;CanAttack&lt;Defender&gt;</code> = true/false (Land/Sea/Air × Land/Sea/Air). Built-in defaults (ground and sea cannot hit air; air hits everything) apply when the file or a pair is absent; a live global written by any sheet wins over both.</td></tr>
-      <tr><td><code>Resources.events</code></td><td>The resource name list itself, read <i>by name</i> at load before other sheets parse: <code>Resources</code> (comma-separated names), <code>ResourceAliases</code> (<code>Canonical=alias,alias; ...</code>), <code>SupplyUsedResource</code>, <code>SupplyCapResource</code>, <code>SupplyCapFallbackResource</code>, <code>DefaultCostResource</code>. Missing file means the built-in nine (Minerals, Gas, SupplyUsed, SupplyMax, FoodCap, Ore, Gems, Power, RUs). Per building, costs are <code>&lt;Building&gt;&lt;Resource&gt;Cost</code> globals for the economy words.</td></tr>
-      <tr><td><code>RecipeData.events</code></td><td>Per recipe, named by the first ingredient: <code>&lt;Item&gt;With</code> (the other ingredient), <code>&lt;Item&gt;Count</code> (default 1), <code>&lt;Item&gt;Output</code>, <code>&lt;Item&gt;OutputCount</code> (default 1). One direction only: <code>RingWith Amulet</code> makes <code>combine Ring with Amulet</code>, not the reverse.</td></tr>
-      <tr><td><code>VendorData.events</code></td><td>Per traded item: <code>&lt;Item&gt;Buy</code> (what the vendor charges), <code>&lt;Item&gt;Sell</code> (what it pays), <code>&lt;Item&gt;Stock</code> (how many; omitted is unlimited, 0 is an empty shelf). With neither price named, the item's <code>&lt;Base&gt;Value</code> is the default.</td></tr>
+      <tr><td><code>&lt;Type&gt;Speed</code></td><td>Walk/chase pace, m/s</td><td><code>PistolboySpeed = 0.7</code></td></tr>
+      <tr><td><code>&lt;Type&gt;SightDistance</code></td><td>Seeing distance, metres</td><td><code>PistolboySightDistance = 2.5</code></td></tr>
+      <tr><td><code>&lt;Type&gt;Health</code></td><td>Starting health</td><td><code>PistolboyHealth = 45</code></td></tr>
+      <tr><td><code>&lt;Type&gt;Weapon</code></td><td>Weapon it fires (a WeaponData / built-in name)</td><td><code>PistolboyWeapon = "Pistol"</code></td></tr>
+      <tr><td><code>&lt;Type&gt;Hostile</code></td><td>Hostile to the player (right-click rule, all-dead checks)</td><td><code>PistolboyHostile = true</code></td></tr>
+      <tr><td><code>&lt;Type&gt;ExplosionDeath</code></td><td>Dies in an explosion instead of gibs</td><td><code>PistolboyExplosionDeath = false</code></td></tr>
+      <tr><td><code>&lt;Type&gt;Level</code></td><td>Monster level (loot level, scaling)</td><td><code>PistolboyLevel = 3</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>WeaponData.events — per weapon</h3>
+  <p>Built-in Pistol / Shotgun / Uzi / Rocket / Grenade have code defaults these globals override; a brand-new weapon needs just its fields. Held state stays per actor: <code>my Weapon</code>, <code>my &lt;Weapon&gt;Ammo</code>.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example (Pistol)</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Weapon&gt;Bullet</code></td><td>Actor cloned per shot</td><td><code>PistolBullet = "Bullet"</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Damage</code></td><td>Damage per pellet</td><td><code>PistolDamage = 10</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;FireRate</code></td><td>Seconds between shots</td><td><code>PistolFireRate = 0.25</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Spread</code></td><td>Fan width across pellets</td><td><code>PistolSpread = 0</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Multiplier</code></td><td>Pellets per shot</td><td><code>PistolMultiplier = 1</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Reload</code></td><td>Seconds to reload</td><td><code>PistolReload = 1.2</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Sound</code></td><td>Fire sound clip/bank name</td><td><code>PistolSound = "gunshot"</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Smoke</code></td><td>Muzzle smoke actor</td><td><code>PistolSmoke = "muzzle"</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;AmmoPerShot</code></td><td>Rounds one shot spends</td><td><code>PistolAmmoPerShot = 1</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Ammo</code></td><td>Starting rounds (<code>my &lt;Weapon&gt;Ammo</code> on the holder)</td><td><code>PistolAmmo = 25</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Speed</code></td><td>Projectile speed, m/s</td><td><code>PistolSpeed = 4</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Knockback</code></td><td>Push given to the victim</td><td><code>PistolKnockback = 1</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Life</code></td><td>Projectile lifetime, seconds</td><td><code>PistolLife = 3</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Blast</code></td><td>Explosion radius, metres (0 = none)</td><td><code>PistolBlast = 0</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Bounce</code></td><td>Projectile bounces off walls</td><td><code>PistolBounce = false</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Explosive</code></td><td>Projectile explodes on hit</td><td><code>PistolExplosive = false</code></td></tr>
+      <tr><td><code>&lt;Weapon&gt;Pierce</code></td><td>Projectile flies through targets</td><td><code>PistolPierce = false</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>SpellData.events — per spell</h3>
+  <p>An empty <code>&lt;Spell&gt;Bullet</code> means no projectile: <code>cast</code> sends <code>"cast &lt;Spell&gt;"</code> and events decide. A spell with no row keeps the ported defaults.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example (Fireball)</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Spell&gt;Mana</code></td><td>Mana the cast spends</td><td><code>FireballMana = 10</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Cooldown</code></td><td>Seconds before it can be cast again</td><td><code>FireballCooldown = 1.2</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Damage</code></td><td>Damage stamped on the bullet</td><td><code>FireballDamage = 20</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Blast</code></td><td>Blast radius, metres</td><td><code>FireballBlast = 1.8</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Element</code></td><td>Damage element (<code>my Element</code> on the bullet)</td><td><code>FireballElement = "fire"</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Bullet</code></td><td>Projectile actor to clone (empty = message cast)</td><td><code>FireballBullet = "Fireball"</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Speed</code></td><td>Projectile speed, m/s</td><td><code>FireballSpeed = 4.2</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Life</code></td><td>Projectile lifetime, seconds</td><td><code>FireballLife = 2.5</code></td></tr>
+      <tr><td><code>&lt;Spell&gt;Sound</code></td><td>Cast sound clip/bank name</td><td><code>FireballSound = "fireball"</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>SkillTree.events — per skill node</h3>
+  <p>Node names keep their spaces (<code>Fire Mastery</code>); <code>spend skill point on "..."</code> buys by that name.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Node&gt;Cost</code></td><td>Skill points per level</td><td><code>FireballCost = 1</code></td></tr>
+      <tr><td><code>&lt;Node&gt;MaxLevel</code></td><td>Highest learnable level</td><td><code>FireballMaxLevel = 1</code></td></tr>
+      <tr><td><code>&lt;Node&gt;Prereq</code></td><td>Node that must be learned first</td><td><code>FireballPrereq = "Fire Mastery"</code></td></tr>
+      <tr><td><code>&lt;Node&gt;PrereqLevel</code></td><td>Level the prerequisite needs</td><td><code>FireballPrereqLevel = 3</code></td></tr>
+      <tr><td><code>&lt;Node&gt;Stat</code></td><td>Variable the level adds +1 to</td><td><code>FireMasteryStat = "FireDamage"</code></td></tr>
+      <tr><td><code>&lt;Node&gt;Buff</code></td><td>Permanent buff applied per level</td><td><code>FireMasteryBuff = "burn"</code></td></tr>
+      <tr><td><code>&lt;Node&gt;BuffAmount</code></td><td>Amount that buff adds</td><td><code>FireMasteryBuffAmount = 3</code></td></tr>
+      <tr><td><code>&lt;Node&gt;Spell</code></td><td>Spell unlocked while learned (locks again on reset)</td><td><code>FireballSpell = "Fireball"</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>ItemData.events — per item base</h3>
+  <p>Base names are one word. Damage/Armor apply on <code>equip</code>.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example (Ring)</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Base&gt;Slot</code></td><td>Equip slot it wants (<code>ring</code> → wearer's <code>my RingSlot</code>)</td><td><code>RingSlot = "ring"</code></td></tr>
+      <tr><td><code>&lt;Base&gt;Damage</code></td><td>Base damage granted</td><td><code>RingDamage = 0</code></td></tr>
+      <tr><td><code>&lt;Base&gt;Armor</code></td><td>Base armor granted</td><td><code>RingArmor = 0</code></td></tr>
+      <tr><td><code>&lt;Base&gt;ItemLevel</code></td><td>Item level the base is meant for</td><td><code>RingItemLevel = 1</code></td></tr>
+      <tr><td><code>&lt;Base&gt;Width</code></td><td>Grid cells wide (default 1)</td><td><code>RingWidth = 1</code></td></tr>
+      <tr><td><code>&lt;Base&gt;Height</code></td><td>Grid cells tall (default 1)</td><td><code>RingHeight = 1</code></td></tr>
+      <tr><td><code>&lt;Base&gt;MaxStack</code></td><td>Stack per cell (default 1 = no stacking)</td><td><code>RingMaxStack = 1</code></td></tr>
+      <tr><td><code>&lt;Base&gt;Value</code></td><td>Default vendor price (default 0)</td><td><code>RingValue = 40</code></td></tr>
+      <tr><td><code>&lt;Base&gt;Description</code></td><td>Inspect text (<code>description of &lt;thing&gt;</code>)</td><td><code>RingDescription = "A plain band…"</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>AffixData.events — rarities and affixes</h3>
+  <p>Rarity counts default to Common 0, Magic 1–2, Rare 1–3, Unique 3–4; rows below override. An affix grants each stat once per item (strongest drawn tier wins), values growing 5% per item level above its own.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Rarity&gt;MinAffixes</code></td><td>Least affixes that rarity rolls</td><td><code>MagicMinAffixes = 1</code></td></tr>
+      <tr><td><code>&lt;Rarity&gt;MaxAffixes</code></td><td>Most affixes that rarity rolls</td><td><code>MagicMaxAffixes = 2</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;Stat</code></td><td>Variable granted: damage, armor, resists, Strength/Dexterity/Vitality/Energy, MaxHealth, MaxMana, AllResist, FirePierce, CritChance, LifeLeech, or <code>&lt;Skill&gt;Level</code></td><td><code>FieryStat = "FireResist"</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;Min</code></td><td>Roll low end at its item level</td><td><code>FieryMin = 5</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;Max</code></td><td>Roll high end at its item level</td><td><code>FieryMax = 15</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;ItemLevel</code></td><td>Lowest item level it can appear on</td><td><code>FieryItemLevel = 1</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;Word</code></td><td>Name adjective ("Fiery Ring"); defaults to the affix name</td><td><code>FieryWord = "Fiery"</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;Suffix</code></td><td>true renders after the base ("Ring of the Fox")</td><td><code>FierySuffix = false</code></td></tr>
+      <tr><td><code>&lt;Affix&gt;Bases</code></td><td>Optional base/slot filter (comma list); left out = any item</td><td><code>(left out)</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Loot.events — per drop row</h3>
+  <p>The drop's item level is the dropper's <code>my Level</code>, else the <code>ItemLevel</code> global, else 1. Weights are relative.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example (Trinket)</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Row&gt;Table</code></td><td>Table the row belongs to</td><td><code>TrinketTable = "Loot"</code></td></tr>
+      <tr><td><code>&lt;Row&gt;Base</code></td><td>ItemData base it drops</td><td><code>TrinketBase = "Ring"</code></td></tr>
+      <tr><td><code>&lt;Row&gt;Weight</code></td><td>Share of its table (0 never drops)</td><td><code>TrinketWeight = 50</code></td></tr>
+      <tr><td><code>&lt;Row&gt;Rarity</code></td><td>Optional fixed rarity; absent uses the word's, else Magic</td><td><code>TrinketRarity = "Magic"</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Matchups.events — per attacker/defender pair</h3>
+  <p>Built-in defaults: Land and Sea cannot hit Air, Air hits everything; a live global written by any sheet wins over file and defaults.</p>
+  <table>
+    <thead><tr><th style="width:36%">Global</th><th style="width:34%">Meaning</th><th style="width:30%">Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Attacker&gt;CanAttack&lt;Defender&gt;</code></td><td>May that unit type attack that target type (Land/Sea/Air × Land/Sea/Air)</td><td><code>LandCanAttackAir = false</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Resources.events — the economy's names</h3>
+  <p>Read <i>by name</i> before other sheets parse; a missing file means the built-in nine (Minerals, Gas, SupplyUsed, SupplyMax, FoodCap, Ore, Gems, Power, RUs). Per-building costs are <code>&lt;Building&gt;&lt;Resource&gt;Cost</code> globals.</p>
+  <table>
+    <thead><tr><th style="width:34%">Global</th><th style="width:36%">Meaning</th><th style="width:30%">Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>Resources</code></td><td>Comma-separated resource names, in report order</td><td><code>"Minerals, Gas, SupplyUsed, …"</code></td></tr>
+      <tr><td><code>ResourceAliases</code></td><td>Extra spellings: <code>Canonical=alias,alias; …</code></td><td><code>"Minerals=minerals,min; …"</code></td></tr>
+      <tr><td><code>SupplyUsedResource</code></td><td>The "used" supply counter's name</td><td><code>"SupplyUsed"</code></td></tr>
+      <tr><td><code>SupplyCapResource</code></td><td>The supply ceiling's name</td><td><code>"SupplyMax"</code></td></tr>
+      <tr><td><code>SupplyCapFallbackResource</code></td><td>Ceiling used when the cap was never set</td><td><code>"FoodCap"</code></td></tr>
+      <tr><td><code>DefaultCostResource</code></td><td>Resource <code>&lt;Building&gt;Cost</code> charges</td><td><code>"Minerals"</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>RecipeData.events — per recipe</h3>
+  <p>Named by the first ingredient, one direction only: <code>RingWith Amulet</code> makes <code>combine Ring with Amulet</code>, not the reverse.</p>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Item&gt;With</code></td><td>The other ingredient</td><td><code>RingWith = "Amulet"</code></td></tr>
+      <tr><td><code>&lt;Item&gt;Count</code></td><td>Of the first ingredient one combine uses (default 1)</td><td><code>SwordCount = 2</code></td></tr>
+      <tr><td><code>&lt;Item&gt;Output</code></td><td>What the pair makes (no Output = no recipe)</td><td><code>RingOutput = "Crate"</code></td></tr>
+      <tr><td><code>&lt;Item&gt;OutputCount</code></td><td>How many it makes (default 1)</td><td><code>(left out = 1)</code></td></tr>
+    </tbody>
+  </table>
+
+  <h3>VendorData.events — per traded item</h3>
+  <table>
+    <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;Item&gt;Buy</code></td><td>What the vendor charges for one (<code>buy Sword</code>)</td><td><code>SwordBuy = 120</code></td></tr>
+      <tr><td><code>&lt;Item&gt;Sell</code></td><td>What the vendor pays for one (<code>sell Sword</code>)</td><td><code>SwordSell = 55</code></td></tr>
+      <tr><td><code>&lt;Item&gt;Stock</code></td><td>How many it has; left out = unlimited, 0 = empty shelf</td><td><code>CrateStock = 1</code></td></tr>
     </tbody>
   </table>
 
