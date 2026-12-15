@@ -213,13 +213,17 @@ public class MistyWorld : IEventWorld
         return false;
     }
 
-    // Per-actor last-frame position/result for IsMoving's displacement check. Keyed by the
-    // actor wrapper the sheets hold (context.Me is that same instance), so a clone's entry
-    // never answers for its sibling. Entries for destroyed actors linger until the world
-    // does; they are three small values per actor ever asked about.
-    private readonly Dictionary<GameObject, Vector3> lastPositions = new Dictionary<GameObject, Vector3>();
-    private readonly Dictionary<GameObject, int> lastMoveFrames = new Dictionary<GameObject, int>();
-    private readonly Dictionary<GameObject, bool> lastMoveResults = new Dictionary<GameObject, bool>();
+    // Per-actor recent positions for IsMoving's displacement check. Keyed by the actor
+    // wrapper the sheets hold (context.Me is that same instance), so a clone's entry never
+    // answers for its sibling. Entries for destroyed actors linger until the world does.
+    private sealed class MoveTrack
+    {
+        public readonly List<KeyValuePair<int, Vector3>> Samples = new List<KeyValuePair<int, Vector3>>();
+        public int LastFrame = -1;
+        public bool Result;
+    }
+
+    private readonly Dictionary<GameObject, MoveTrack> moveTracks = new Dictionary<GameObject, MoveTrack>();
 
     public bool IsMoving(object actor)
     {
@@ -231,22 +235,35 @@ public class MistyWorld : IEventWorld
             return true;
         // A CharacterController walk never sets a Rigidbody's velocity, and the controller's
         // own velocity is only its LAST move's displacement — it goes stale the moment the
-        // walk stops, which read as moving forever. Measure this frame's displacement
-        // instead (cached per frame, since polls and conditions ask several times a tick).
+        // walk stops, which read as moving forever. Measure sustained displacement over a
+        // short window instead (cached per frame, since polls and conditions ask several
+        // times a tick): a landed controller's per-frame gravity settle jitters millimetres
+        // and nets to ~0 over the window, while real walking keeps its pace.
         int frame = Time.frameCount;
-        if (lastMoveFrames.TryGetValue(go, out int seenFrame) && seenFrame == frame &&
-            lastMoveResults.TryGetValue(go, out bool cached))
-            return cached;
-        Vector3 pos = go.transform.position;
-        bool moving = false;
-        if (lastPositions.TryGetValue(go, out Vector3 last))
+        if (!moveTracks.TryGetValue(go, out MoveTrack track))
         {
-            float dt = Math.Max(Time.deltaTime, 0.0001f);
-            moving = (pos - last).magnitude / dt > 0.01f;
+            track = new MoveTrack();
+            moveTracks[go] = track;
         }
-        lastPositions[go] = pos;
-        lastMoveFrames[go] = frame;
-        lastMoveResults[go] = moving;
+        if (track.LastFrame == frame)
+            return track.Result;
+        track.LastFrame = frame;
+        Vector3 pos = go.transform.position;
+        track.Samples.Add(new KeyValuePair<int, Vector3>(frame, pos));
+        while (track.Samples.Count > 0 && frame - track.Samples[0].Key > 6)
+            track.Samples.RemoveAt(0);
+        bool moving = false;
+        if (track.Samples.Count > 1)
+        {
+            KeyValuePair<int, Vector3> oldest = track.Samples[0];
+            int spanFrames = frame - oldest.Key;
+            if (spanFrames > 0)
+            {
+                float dt = Math.Max(Time.deltaTime, 0.0001f);
+                moving = (pos - oldest.Value).magnitude / (spanFrames * dt) > 0.05f;
+            }
+        }
+        track.Result = moving;
         return moving;
     }
 
