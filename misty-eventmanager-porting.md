@@ -6,7 +6,7 @@ open. It is written from the port backlog in `tasks.md` §62 (2026-12-12), so it
 describes the port as it stands and not the 2026 MVP.
 
 The truth for any single word is `My project/Assets/EventManager/Parser/WordRegistry.cs`
-(505 rows, each with its caveats) and the generated pages under `doc/`
+(506 rows, each with its caveats) and the generated pages under `doc/`
 (`doc/index.html` links the category pages). The truth for
 what is missing is `tasks.md` §62d–§62j.
 

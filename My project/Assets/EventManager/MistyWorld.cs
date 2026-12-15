@@ -68,7 +68,47 @@ public class MistyWorld : IEventWorld
         Vector3 pb = gb.transform.position;
         double dx = pa.x - pb.x;
         double dz = pa.z - pb.z;
-        return Math.Sqrt(dx * dx + dz * dz) < 0.5;
+        if (Math.Sqrt(dx * dx + dz * dz) < 0.5)
+            return true;
+        // Centre distance misses every large target: a player standing anywhere on an
+        // 8 m ground plane is metres from the plane actor's centre, so `touches` by
+        // name or tag never fires except near the exact middle. When the target has
+        // colliders, measure to the nearest collider surface instead (the subject's
+        // own centre to that point, XZ) — the same surface idea the `touches wall`
+        // probes use. No colliders anywhere in the subtree keeps the centre test.
+        return TouchingSurface(pa, gb);
+    }
+
+    /// <summary>True when any collider in the target's subtree comes within the 0.5 m
+    /// touch reach (XZ) of the subject's position, measured to the collider's nearest
+    /// point. Walks the subtree because colliders commonly ride on children.</summary>
+    private static bool TouchingSurface(Vector3 subjectPos, GameObject target)
+    {
+        var pending = new Stack<Transform>();
+        pending.Push(target.transform);
+        while (pending.Count > 0)
+        {
+            Transform t = pending.Pop();
+            if (t == null)
+                continue;
+            GameObject go = t.gameObject;
+            if (go != null)
+            {
+                Collider[] colliders = go.GetComponents<Collider>();
+                for (int i = 0; i < colliders.Length; i++)
+                {
+                    Vector3 nearest = colliders[i].ClosestPoint(subjectPos);
+                    double dx = nearest.x - subjectPos.x;
+                    double dz = nearest.z - subjectPos.z;
+                    if (dx * dx + dz * dz < 0.25)
+                        return true;
+                }
+            }
+            int children = t.childCount;
+            for (int i = 0; i < children; i++)
+                pending.Push(t.GetChild(i));
+        }
+        return false;
     }
 
     public bool CanSee(object from, object to)
