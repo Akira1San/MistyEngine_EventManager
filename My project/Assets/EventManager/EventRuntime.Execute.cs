@@ -65,7 +65,9 @@ public partial class EventRuntime
                     // own heading over one fixed hop.
                     if (walker != null)
                     {
-                        AirMotion.Carry(dir.x, dir.z, pace * speedFactor, out double carryX, out double carryZ);
+                        AirMotion.Carry(dir.x, dir.z, pace * speedFactor,
+                            LocalNumber(context, JumpCarryMaxVariable, AirMotion.CarryMax),
+                            out double carryX, out double carryZ);
                         walker.AirCarryX = (float)carryX;
                         walker.AirCarryZ = (float)carryZ;
                         walker.AirCarryFrame = Misty.Time.frameCount;
@@ -740,7 +742,8 @@ public partial class EventRuntime
                 // the actor is falling past, pushing away from it rather than into it.
                 if (!wall || !IsAirborne(context))
                     break;
-                TakeOff(context, TakeOffStrength(context, spec), headingX * WallJumpPush, headingZ * WallJumpPush);
+                double push = ActorSetting(context, WallJumpPushVariable, AirMotion.WallJumpPush);
+                TakeOff(context, TakeOffStrength(context, spec), headingX * push, headingZ * push);
                 break;
             }
             case ActionVerb.Bounce:

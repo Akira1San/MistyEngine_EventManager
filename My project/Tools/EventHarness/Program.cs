@@ -2722,6 +2722,26 @@ public static class Program
                 AirMotion.CarryFresh(100, 100) && AirMotion.CarryFresh(100, 99) &&
                 !AirMotion.CarryFresh(100, 98) && !AirMotion.CarryFresh(100, int.MinValue) &&
                 !AirMotion.CarryFresh(100, 101));
+            Check("the jump and air numbers keep their Flax defaults and read a sheet's own my setting",
+                AirMotion.Setting(0, 3) == 3 && AirMotion.Setting(-1, 3) == 3 &&
+                AirMotion.Setting(double.NaN, 3) == 3 && AirMotion.Setting(2, 3) == 2 &&
+                AirMotion.JumpStrength(0, false, 0, 0) == AirMotion.DefaultJump &&
+                AirMotion.JumpStrength(0, false, 5, 0) == 5 &&
+                AirMotion.JumpStrength(6, true, 0, 0) == 6 &&
+                AirMotion.JumpStrength(0.05, true, 5, 0.5) == 0.5 &&
+                Math.Abs(AirMotion.VelocityAfter(3.5, 0.5, 20) - (3.5 - 10)) < 1e-9 &&
+                Math.Abs(AirMotion.FallSpeed(0, 0.5, 20) + 10) < 1e-9);
+            Check("a sheet's carry cap and carry window change the jump carry, and a broken one falls back",
+                AirMotion.WindowSetting(0, 1) == 0 && AirMotion.WindowSetting(2.7, 1) == 2 &&
+                AirMotion.WindowSetting(-1, 1) == 1 && AirMotion.WindowSetting(double.NaN, 1) == 1 &&
+                AirMotion.CarryFresh(100, 100, 0) && !AirMotion.CarryFresh(100, 99, 0) &&
+                AirMotion.CarryFresh(100, 97, 3) && !AirMotion.CarryFresh(100, 96, 3) &&
+                AirMotion.CarryFresh(100, 99, -1));
+            AirMotion.Carry(1, 0, 10, 5, out double ownX, out double ownZ);
+            AirMotion.Carry(1, 0, 10, 0, out double fallbackX, out double fallbackZ);
+            Check("a sheet's own carry cap sets the hop pace, and zero keeps the 3 m/s cap",
+                Math.Abs(ownX - 5) < 1e-9 && Math.Abs(ownZ) < 1e-9 &&
+                Math.Abs(fallbackX - AirMotion.CarryMax) < 1e-9 && Math.Abs(fallbackZ) < 1e-9);
             Check("only a body in front of the walk is ahead, so a crate beside or behind it is spared",
                 BodyPush.IsAhead(1, 0, 1, 0) && BodyPush.IsAhead(1, 1, 1, 1) &&
                 !BodyPush.IsAhead(1, 0, -1, 0) && !BodyPush.IsAhead(1, 0, 0, 1) &&

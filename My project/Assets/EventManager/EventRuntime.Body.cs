@@ -569,20 +569,27 @@ public partial class EventRuntime
         }
     }
 
-    /// <summary>Gravity for the scripted jump arc, m/s² — Flax's 981 cm/s² (one source of the
-    /// number, in <see cref="AirMotion"/>).</summary>
-    private const float AirGravity = (float)AirMotion.Gravity;
+    // The jump and air numbers each sheet may change with its own `my` variables; the fallbacks
+    // are the Flax constants in AirMotion (3.5 m/s take-off, 0.2 floor, 2.2 wall push, 3 m/s carry
+    // cap, one-frame carry window, 9.81 m/s² gravity).
+    private const string JumpStrengthVariable = "JumpStrength";
+    private const string JumpMinVariable = "JumpMin";
+    private const string WallJumpPushVariable = "WallJumpPush";
+    private const string JumpCarryMaxVariable = "JumpCarryMax";
+    private const string JumpCarryWindowVariable = "JumpCarryWindow";
+    private const string GravityVariable = "Gravity";
 
-    /// <summary>`jump` with no strength, m/s — Flax's <c>DefaultJumpStrength</c> (350 cm/s).</summary>
-    private const double DefaultJump = 3.5;
+    /// <summary>One `my` number on this actor, or the fallback when it is unset or unusable.</summary>
+    private static double ActorSetting(EventContext context, string name, double fallback)
+        => Setting(context != null ? context.Sheet : null, context != null ? context.Me : null, name, fallback);
 
-    /// <summary>Slowest take-off worth applying, m/s — Flax's <c>MinJumpStrength</c> floor.
-    /// `jump strength -5` rises at this instead of driving the actor through the floor.</summary>
-    private const double MinJump = 0.2;
-
-    /// <summary>Sideways speed a `wall jump` springs away from the wall at, m/s — Flax's
-    /// <c>WallJumpSpeed</c> (220 cm/s).</summary>
-    private const double WallJumpPush = 2.2;
+    private static double Setting(SheetInstance sheet, GameObject actor, string name, double fallback)
+    {
+        if (sheet == null || sheet.Variables == null || actor == null ||
+            !sheet.Variables.HasLocal(actor, name))
+            return fallback;
+        return AirMotion.Setting(sheet.Variables.GetLocal(actor, name).AsNumber(), fallback);
+    }
 
     /// <summary>`my Jumps` when the sheet never set one, and the blast radius when neither the
     /// qualifier nor `my blast` gives one (Flax <c>DefaultJumps</c> / 150 cm).</summary>
@@ -642,7 +649,8 @@ public partial class EventRuntime
             // is the safety net for a scene with no collider ground — the body comes back to the
             // height it took off from rather than sinking through the map.
             float move = Misty.Time.deltaTime;
-            sheet.AirVelocity = (float)AirMotion.VelocityAfter(sheet.AirVelocity, move);
+            double gravity = Setting(sheet, sheet.Actor, GravityVariable, AirMotion.Gravity);
+            sheet.AirVelocity = (float)AirMotion.VelocityAfter(sheet.AirVelocity, move, gravity);
             // The rise, the fall and the fixed carry travel in one step: a pure sideways step
             // would let the controller snap the body back to the floor and cancel the jump.
             controller.Move(new Vector3(sheet.AirDrift.x * move,
@@ -661,7 +669,7 @@ public partial class EventRuntime
             return;
         }
         float dt = Misty.Time.deltaTime;
-        sheet.AirVelocity -= AirGravity * dt;
+        sheet.AirVelocity -= (float)Setting(sheet, sheet.Actor, GravityVariable, AirMotion.Gravity) * dt;
         Vector3 p = sheet.Actor.transform.position;
         p.y += sheet.AirVelocity * dt;
         p += sheet.AirDrift * dt;
@@ -777,7 +785,8 @@ public partial class EventRuntime
                 sheet.FallVelocity = 0f;
                 continue;
             }
-            sheet.FallVelocity = (float)AirMotion.FallSpeed(sheet.FallVelocity, delta);
+            double gravity = Setting(sheet, actor, GravityVariable, AirMotion.Gravity);
+            sheet.FallVelocity = (float)AirMotion.FallSpeed(sheet.FallVelocity, delta, gravity);
             controller.Move(new Vector3(0f, sheet.FallVelocity * (float)delta, 0f));
         }
     }
@@ -815,10 +824,13 @@ public partial class EventRuntime
     /// </summary>
     private static double TakeOffStrength(EventContext context, ActionSpec spec)
     {
+        bool requested = spec.AmountNode != null || spec.HasNumber;
         double strength = spec.AmountNode != null
             ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
-            : spec.HasNumber ? spec.Number : DefaultJump;
-        return Math.Max(MinJump, strength);
+            : spec.Number;
+        return AirMotion.JumpStrength(strength, requested,
+            ActorSetting(context, JumpStrengthVariable, AirMotion.DefaultJump),
+            ActorSetting(context, JumpMinVariable, AirMotion.MinJump));
     }
 
     /// <summary>`my Jumps` — take-offs allowed between landings — else Flax's default of one.</summary>
@@ -857,7 +869,9 @@ public partial class EventRuntime
         // stretch the jump. A walk from a key that came up is stale and carries nothing, so a
         // jump after pressing A and letting go goes straight up; a second take-off in the air
         // keeps the drift the first one already has.
-        if (AirMotion.CarryFresh(Misty.Time.frameCount, sheet.AirCarryFrame))
+        double authoredWindow = LocalNumber(context, JumpCarryWindowVariable, AirMotion.CarryWindow);
+        if (AirMotion.CarryFresh(Misty.Time.frameCount, sheet.AirCarryFrame,
+                AirMotion.WindowSetting(authoredWindow, AirMotion.CarryWindow)))
         {
             sheet.AirDrift = new Vector3(sheet.AirCarryX, 0f, sheet.AirCarryZ);
             sheet.AirCarryX = 0f;

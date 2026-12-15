@@ -11,8 +11,30 @@ using System;
 /// </summary>
 public static class AirMotion
 {
-    /// <summary>Gravity for a take-off arc, m/s² — Flax's 981 cm/s².</summary>
+    /// <summary>Gravity for a take-off arc, m/s² — Flax's 981 cm/s². A sheet may set `my Gravity`
+    /// to change it for that actor.</summary>
     public const double Gravity = 9.81;
+
+    /// <summary>A `my` setting when the sheet gave a usable number, else the fallback. Zero, a
+    /// negative number, NaN or infinity in the sheet falls back, so a typo cannot zero gravity or
+    /// the carry cap.</summary>
+    public static double Setting(double authored, double fallback)
+    {
+        if (double.IsNaN(authored) || double.IsInfinity(authored) || authored <= 0.0)
+            return fallback;
+        return authored;
+    }
+
+    /// <summary>A `my` frame count for the carry window: 0 is allowed (only the same frame counts a
+    /// walk), a negative or broken number falls back.</summary>
+    public static int WindowSetting(double authored, int fallback)
+    {
+        if (double.IsNaN(authored) || double.IsInfinity(authored) || authored < 0.0)
+            return fallback;
+        if (authored >= int.MaxValue)
+            return int.MaxValue;
+        return (int)Math.Floor(authored);
+    }
 
     /// <summary>How far past the body's own bottom the ground probe reaches (m), so a body that
     /// stands on a surface reads as grounded instead of half a millimetre short of it.</summary>
@@ -21,10 +43,15 @@ public static class AirMotion
     /// <summary>The speed one tick later: the old speed less gravity × time. A zero or missing
     /// tick changes nothing, so a paused frame cannot drop a body.</summary>
     public static double VelocityAfter(double velocity, double deltaTime)
+        => VelocityAfter(velocity, deltaTime, Gravity);
+
+    /// <summary>The speed one tick later under a given gravity (m/s²): `my Gravity`, or the
+    /// default. A zero or missing tick changes nothing.</summary>
+    public static double VelocityAfter(double velocity, double deltaTime, double gravity)
     {
         if (deltaTime <= 0 || double.IsNaN(deltaTime))
             return velocity;
-        return velocity - Gravity * deltaTime;
+        return velocity - gravity * deltaTime;
     }
 
     /// <summary>How far down from the body's centre the ground probe looks: half the height plus
@@ -56,13 +83,19 @@ public static class AirMotion
     /// carries nothing, so a jump from a standstill is a jump straight up.
     /// </summary>
     public static void Carry(double walkX, double walkZ, double walkSpeed, out double x, out double z)
+        => Carry(walkX, walkZ, walkSpeed, CarryMax, out x, out z);
+
+    /// <summary>The same carry under a sheet's own cap (`my JumpCarryMax`). A cap that is zero,
+    /// negative or broken falls back to <see cref="CarryMax"/>.</summary>
+    public static void Carry(double walkX, double walkZ, double walkSpeed, double carryMax,
+        out double x, out double z)
     {
         x = 0.0;
         z = 0.0;
         double length = Math.Sqrt(walkX * walkX + walkZ * walkZ);
         if (length < 1e-9 || walkSpeed <= 0.0)
             return;
-        double pace = Math.Min(walkSpeed, CarryMax);
+        double pace = Math.Min(walkSpeed, Setting(carryMax, CarryMax));
         x = walkX / length * pace;
         z = walkZ / length * pace;
     }
@@ -78,11 +111,41 @@ public static class AirMotion
     /// every jump. No walk yet (<c>int.MinValue</c>) is never fresh.
     /// </summary>
     public static bool CarryFresh(int nowFrame, int lastWalkFrame)
+        => CarryFresh(nowFrame, lastWalkFrame, CarryWindow);
+
+    /// <summary>The same freshness test with a sheet's own window (`my JumpCarryWindow`, in
+    /// frames). A window of 0 keeps only a walk from the same frame; a negative window falls back
+    /// to <see cref="CarryWindow"/>.</summary>
+    public static bool CarryFresh(int nowFrame, int lastWalkFrame, int window)
     {
         if (lastWalkFrame == int.MinValue)
             return false;
+        int limit = window >= 0 ? window : CarryWindow;
         int age = nowFrame - lastWalkFrame;
-        return age >= 0 && age <= CarryWindow;
+        return age >= 0 && age <= limit;
+    }
+
+    /// <summary>Take-off speed a plain `jump` uses when the sheet never wrote `my JumpStrength`,
+    /// m/s — Flax's <c>DefaultJumpStrength</c> (350 cm/s).</summary>
+    public const double DefaultJump = 3.5;
+
+    /// <summary>Slowest take-off worth applying, m/s — Flax's <c>MinJumpStrength</c> floor. A sheet
+    /// can raise or lower it with `my JumpMin`.</summary>
+    public const double MinJump = 0.2;
+
+    /// <summary>Sideways speed a `wall jump` springs away from the wall at, m/s — Flax's
+    /// <c>WallJumpSpeed</c> (220 cm/s). A sheet can change it with `my WallJumpPush`.</summary>
+    public const double WallJumpPush = 2.2;
+
+    /// <summary>The strength of one take-off: the requested strength when the line gave one, else
+    /// the sheet's `my JumpStrength` (or the default), and never below the sheet's `my JumpMin`
+    /// (or the default floor). A requested strength below the floor still rises at the floor.</summary>
+    public static double JumpStrength(double requested, bool hasRequested,
+        double authoredDefault, double authoredFloor)
+    {
+        double fallback = Setting(authoredDefault, DefaultJump);
+        double floor = Setting(authoredFloor, MinJump);
+        return Math.Max(floor, hasRequested ? requested : fallback);
     }
 
     /// <summary>
@@ -101,9 +164,13 @@ public static class AirMotion
     /// value. A rising number is treated as a fall from rest, because the take-off arc owns a rise.
     /// </summary>
     public static double FallSpeed(double velocity, double deltaTime)
+        => FallSpeed(velocity, deltaTime, Gravity);
+
+    /// <summary>The same fall under a given gravity (`my Gravity`, or the default).</summary>
+    public static double FallSpeed(double velocity, double deltaTime, double gravity)
     {
         if (velocity > 0)
             velocity = 0;
-        return Math.Max(-FallMax, VelocityAfter(velocity, deltaTime));
+        return Math.Max(-FallMax, VelocityAfter(velocity, deltaTime, gravity));
     }
 }

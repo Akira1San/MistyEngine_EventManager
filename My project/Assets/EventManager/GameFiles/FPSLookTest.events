@@ -21,6 +21,16 @@ when scene starts
   set my Stamina to 100
   set my MaxStamina to 100
   set my SprintSpeed to 1.6
+  # Jump and air feel knobs, set to the Flax defaults: change them here to test.
+  # my JumpStrength = plain `jump` speed, my JumpMin = slowest take-off, my WallJumpPush = sideways
+  # wall-jump speed, my JumpCarryMax = top sideways hop speed, my JumpCarryWindow = frames a walk
+  # still counts for the hop, my Gravity = fall gravity.
+  set my JumpStrength to 3.5
+  set my JumpMin to 0.2
+  set my WallJumpPush to 2.2
+  set my JumpCarryMax to 3
+  set my JumpCarryWindow to 1
+  set my Gravity to 9.81
   set my AimZoom to 0.75
   set my AimSpread to 0.5
   set my GrassStep to "GrassStepSound"
