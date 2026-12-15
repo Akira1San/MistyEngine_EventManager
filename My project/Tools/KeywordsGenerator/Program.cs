@@ -173,6 +173,10 @@ internal static class Program
                         WordRegistry.All.Length + " words, generated from <code>Parser/WordRegistry.cs</code></div>");
         html.AppendLine("  </header>");
 
+        html.AppendLine("  <h2>What is Event Manager?</h2>");
+        html.AppendLine("  <p>Event Manager is a data-driven event system: game logic lives in plain-text <code>.events</code> files instead of C# code. Each file is a sheet — a small program of <code>when &#8230;</code> blocks with actions inside — attached to an actor through an <code>EventSheet</code> component (<code>me</code> is that actor). The <code>EventManager</code> on the Game object loads every sheet in the project and runs them every frame: triggers fire blocks, conditions gate them, and actions move actors, spawn and destroy them, play sounds and animation, talk, save, and write variables.</p>");
+        html.AppendLine("  <p>This port runs the Flax EventManager vocabulary on Misty — the same sheet language over a Misty runtime — covering movement and combat, RTS orders, items and inventory, dialogue, saves, camera, and minimap. This reference is generated from the parser&#8217;s word registry, the single source for which words exist and exactly what each one does; the category pages below are that full word list, and <a href=\"examples.html\">examples.html</a> shows complete sheets built from them.</p>");
+
         html.AppendLine("  <div class=\"how-it-works\">");
         html.AppendLine("    <h3>How a sheet works</h3>");
         html.AppendLine("    <ol>");
