@@ -34,12 +34,15 @@ public class EventManager : MonoBehaviour
         ProgramFile program;
         if (programs.TryGetValue(source, out program))
             return program;
-        if (string.IsNullOrEmpty(folder))
-            return null;
+        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+        {
+            // No folder at all (a built exe): the copy embedded in the build by
+            // GameFilesEmbedder is the same sheet.
+            string embedded;
+            return GameFilesEmbedded.TryGetEvent(source, out embedded) ? ParseText(source, embedded) : null;
+        }
         string path = Path.Combine(folder, source + ".events");
-        if (!File.Exists(path))
-            return null;
-        return ParseFile(path);
+        return File.Exists(path) ? ParseFile(path) : null;
     }
     public int SheetCount { get { return Runtime.Sheets.Count; } }
 
@@ -83,8 +86,11 @@ public class EventManager : MonoBehaviour
         for (int i = 0; i < sheets.Length; i++)
             RegisterInternal(sheets[i]);
         // The factory player keys (62f): read here, applied on the first tick before the scene's
-        // `when game starts` blocks and the player's saved keys.
-        Runtime.LoadKeyboardDefaults(folder);
+        // `when game starts` blocks and the player's saved keys. The loaded program doubles as
+        // the embedded fallback for a build with no GameFiles folder on disk.
+        ProgramFile keyboardDefaults;
+        Runtime.LoadKeyboardDefaults(folder,
+            programs.TryGetValue(KeyboardDefaults.FileName, out keyboardDefaults) ? keyboardDefaults : null);
         Debug.Log("EventManager: loaded " + programs.Count + " program(s)");
     }
 
@@ -163,30 +169,48 @@ public class EventManager : MonoBehaviour
         // seen and its warnings are reported again (58c).
         declaredAnimParams = null;
         warnedAnimParams.Clear();
-        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+        // The GameFiles folder when it is there (the editor, hot reload, a folder shipped beside
+        // the exe) is the whole truth — deleting a sheet there removes it. GameFilesEmbedded's
+        // snapshot stands in only when there is no folder at all: a built exe finds none beside
+        // it (the walk-up in ResolveGameFilesFolder is a project-layout assumption), so without
+        // the embedded copies it loaded zero programs while the C#-driven mouse look kept working.
+        var diskPaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        bool folderThere = !string.IsNullOrEmpty(folder) && Directory.Exists(folder);
+        if (folderThere)
         {
-            Debug.LogWarning("EventManager: GameFiles folder not found: " + folder);
+            foreach (string path in Directory.GetFiles(folder, "*.events"))
+                diskPaths[Path.GetFileNameWithoutExtension(path)] = path;
+        }
+        var names = folderThere
+            ? new List<string>(diskPaths.Keys)
+            : new List<string>(GameFilesEmbedded.EventNames);
+        names.Sort(StringComparer.OrdinalIgnoreCase);
+        if (names.Count == 0)
+        {
+            Debug.LogWarning("EventManager: GameFiles folder not found: " + folder +
+                             " (and no embedded sheets — regenerate with Tools/GameFilesEmbedder)");
             return;
         }
-        string[] files = Directory.GetFiles(folder, "*.events");
-        Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+        if (!folderThere)
+            Debug.Log("EventManager: GameFiles folder not found (" + folder + "); using the " +
+                      GameFilesEmbedded.EventNames.Length + " embedded sheet(s) from the build");
         // The economy's names are data (13.7b): Resources.events is read before the other sheets
         // are parsed, so `set Supply Used to 5` and `increase Supply Max by 8` canonicalise through
         // the table the file declares — Flax loads it first for the same reason.
         ProgramFile resources = null;
-        for (int i = 0; i < files.Length; i++)
+        foreach (string name in names)
         {
-            if (!IsResourceFile(files[i]))
+            if (!IsResourceName(name))
                 continue;
-            resources = ParseFile(files[i]);
+            resources = LoadSource(name, diskPaths);
             break;
         }
         ResourceManager.LoadData(resources);
-        for (int i = 0; i < files.Length; i++)
+        foreach (string name in names)
         {
-            if (IsResourceFile(files[i]))
+            if (IsResourceName(name))
                 continue;
-            ParseFile(files[i]);
+            LoadSource(name, diskPaths);
         }
         // Weapon stats come from the data file too, so `spawn Bullet` already knows the
         // numbers before any actor's `me appears` runs (Task 38b).
@@ -225,16 +249,47 @@ public class EventManager : MonoBehaviour
         }
     }
 
+    /// <summary>Loads one named sheet from the disk map when the folder has it (stamped, so hot
+    /// reload keeps working), else from the embedded snapshot; null when it fails to parse.</summary>
+    private ProgramFile LoadSource(string name, Dictionary<string, string> diskPaths)
+    {
+        string path;
+        if (diskPaths.TryGetValue(name, out path))
+            return ParseFile(path);
+        string embedded;
+        return GameFilesEmbedded.TryGetEvent(name, out embedded) ? ParseText(name, embedded) : null;
+    }
+
     /// <summary>Parses one <c>.events</c> file and registers it; null when it fails to parse.
     /// The failure is logged once, here, so a broken sheet never reaches the runtime.</summary>
     private ProgramFile ParseFile(string path)
     {
         string name = Path.GetFileNameWithoutExtension(path);
+        string text;
         try
         {
-            var program = new EventParser().Parse(File.ReadAllText(path));
-            programs[name] = program;
+            text = File.ReadAllText(path);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError("EventManager: " + name + " " + e.Message);
+            return null;
+        }
+        ProgramFile program = ParseText(name, text);
+        if (program != null)
             stamps[name] = File.GetLastWriteTime(path);
+        return program;
+    }
+
+    /// <summary>Parses one sheet's text and registers it under its name; null when it fails to
+    /// parse. The disk and embedded loaders both end here, so a broken sheet is reported once
+    /// and never reaches the runtime.</summary>
+    private ProgramFile ParseText(string name, string text)
+    {
+        try
+        {
+            var program = new EventParser().Parse(text);
+            programs[name] = program;
             WarnUnsetStates(name, program);
             WarnRunCycles(name, program);
             WarnUnknownAnimParams(name, program);
@@ -247,10 +302,9 @@ public class EventManager : MonoBehaviour
         }
     }
 
-    private static bool IsResourceFile(string path)
+    private static bool IsResourceName(string name)
     {
-        return string.Equals(Path.GetFileNameWithoutExtension(path), ResourceManager.FileName,
-            StringComparison.OrdinalIgnoreCase);
+        return string.Equals(name, ResourceManager.FileName, StringComparison.OrdinalIgnoreCase);
     }
 
     private void CheckHotReload()

@@ -397,13 +397,19 @@ public partial class EventRuntime
     /// keys (62f, Flax's startup order). A project without the sheet starts with unbound keys, as
     /// it did before, and says nothing.
     /// </summary>
-    public void LoadKeyboardDefaults(string gameFilesFolder)
+    public void LoadKeyboardDefaults(string gameFilesFolder, ProgramFile embeddedDefaults = null)
     {
-        if (string.IsNullOrEmpty(gameFilesFolder))
+        if (string.IsNullOrEmpty(gameFilesFolder) && embeddedDefaults == null)
             return;
-        string error;
-        keyboardDefaults = KeyboardDefaults.Load(gameFilesFolder, out error);
-        if (keyboardDefaults == null && System.IO.File.Exists(
+        string error = "";
+        keyboardDefaults = string.IsNullOrEmpty(gameFilesFolder)
+            ? null
+            : KeyboardDefaults.Load(gameFilesFolder, out error);
+        // A built exe has no GameFiles folder on disk: the copy LoadAll already parsed
+        // (from disk in the editor, from GameFilesEmbedded in a build) carries the keys.
+        if (keyboardDefaults == null)
+            keyboardDefaults = embeddedDefaults;
+        if (keyboardDefaults == null && !string.IsNullOrEmpty(gameFilesFolder) && System.IO.File.Exists(
                 System.IO.Path.Combine(gameFilesFolder, KeyboardDefaults.FileName + ".events")))
             Debug.Log("EventRuntime: " + error);
     }

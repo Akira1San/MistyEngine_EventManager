@@ -6202,6 +6202,48 @@ public static class Program
             Check("a plain set is still a variable write",
                 Actions.Parse(Raw("set Speed to 3")).Verb == ActionVerb.Unknown);
         }
+        {
+            // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
+            // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must
+            // still come up with the sheets from the embedded copies. Point the manager at a
+            // folder that does not exist and load for real.
+            Check("the embedded sheets include FPSLookTest",
+                GameFilesEmbedded.TryGetEvent("FPSLookTest", out string fpsText) && fpsText != null);
+            Check("the embedded FPSLookTest parses and still binds W",
+                fpsText != null && new EventParser().Parse(fpsText) != null &&
+                fpsText.Contains("when W is held"));
+            // LoadAll itself logs through the engine (its Debug calls are native in the shim),
+            // so the merge is checked at its inputs instead: every embedded sheet parses, and
+            // TryGetProgram — the save words' on-demand loader — resolves from the snapshot
+            // alone when the folder does not exist.
+            string parseFailure = null;
+            foreach (string embeddedName in GameFilesEmbedded.EventNames)
+            {
+                GameFilesEmbedded.TryGetEvent(embeddedName, out string sheetText);
+                try
+                {
+                    new EventParser().Parse(sheetText);
+                }
+                catch (Exception problem)
+                {
+                    parseFailure = embeddedName + ": " + problem.Message;
+                    break;
+                }
+            }
+            Check("every embedded sheet parses" +
+                  (parseFailure == null ? "" : " (" + parseFailure + ")"), parseFailure == null);
+            var builtManager = new EventManager();
+            typeof(EventManager).GetField("folder",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                .SetValue(builtManager,
+                    Path.Combine(Path.GetTempPath(), "misty-no-gamefiles-" + Guid.NewGuid().ToString("N")));
+            Check("TryGetProgram falls back to the embedded sheet with no folder",
+                builtManager.TryGetProgram("FPSLookTest") != null);
+            Check("the embedded dialogues parse",
+                GameFilesEmbedded.DialogueEntries.Length > 0 &&
+                DialogueFiles.LoadEmbeddedText(GameFilesEmbedded.DialogueEntries[0].Name,
+                    GameFilesEmbedded.DialogueEntries[0].Text).Error.Length == 0);
+        }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

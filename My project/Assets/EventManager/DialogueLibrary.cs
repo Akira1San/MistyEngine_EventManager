@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text;
 
 namespace Game
@@ -95,7 +96,12 @@ namespace Game
             var freshErrors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (DialogueFileResult result in DialogueFiles.LoadAll(Folder))
+            // No folder on disk (a built exe): the conversations embedded by
+            // GameFilesEmbedder. The folder, when there is one, stays authoritative.
+            List<DialogueFileResult> loaded = Directory.Exists(Folder)
+                ? DialogueFiles.LoadAll(Folder)
+                : LoadEmbeddedDialogues();
+            foreach (DialogueFileResult result in loaded)
             {
                 if (string.IsNullOrEmpty(result.Name))
                     continue;
@@ -128,6 +134,16 @@ namespace Game
             foreach (var pair in freshErrors)
                 errors[pair.Key] = pair.Value;
             return warnings;
+        }
+
+        /// <summary>The conversations GameFilesEmbedded carries, parsed the way the folder loader
+        /// parses files; empty in a project that was never embedded.</summary>
+        private List<DialogueFileResult> LoadEmbeddedDialogues()
+        {
+            var results = new List<DialogueFileResult>();
+            foreach (var entry in GameFilesEmbedded.DialogueEntries)
+                results.Add(DialogueFiles.LoadEmbeddedText(entry.Name, entry.Text));
+            return results;
         }
 
         /// <summary>Forgets every conversation (a test's fresh start).</summary>

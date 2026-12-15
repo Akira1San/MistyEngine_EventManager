@@ -74,6 +74,32 @@ namespace Game
             return result;
         }
 
+        /// <summary>Parses one embedded conversation text (GameFilesEmbedded); the twin of
+        /// <see cref="LoadOne"/> for a build with no GameFiles folder on disk. A broken
+        /// conversation comes back with <see cref="DialogueFileResult.Error"/> set instead of
+        /// throwing, exactly like a broken file.</summary>
+        public static DialogueFileResult LoadEmbeddedText(string name, string source)
+        {
+            var result = new DialogueFileResult
+            {
+                Name = name,
+                Path = name + Extension + " (embedded in the build)",
+            };
+            try
+            {
+                result.Program = new DialogueFileParser().Parse(source, name + Extension);
+            }
+            catch (DialogueParseException error)
+            {
+                result.Error = error.Message;
+            }
+            catch (Exception error)
+            {
+                result.Error = $"Line 0: I couldn't read this dialogue file — {error.Message}";
+            }
+            return result;
+        }
+
         /// <summary>Every conversation file's last-write time, keyed by full path, so the scene's
         /// watcher can notice a save without re-reading the trees (Task 50 Part B).</summary>
         public static Dictionary<string, string> Signatures(string folder)
