@@ -697,9 +697,9 @@
         <span class="kw">when my Health becomes 0</span><br>
         &nbsp;&nbsp;<span class="kw">add 1 to kills my Type</span><br>
         &nbsp;&nbsp;<span class="kw">if my ExplosionDeath is true</span><br>
-        &nbsp;&nbsp;<span class="kw">spawn Explosion at me</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">spawn Explosion at me</span><br>
         &nbsp;&nbsp;<span class="kw">otherwise</span><br>
-        &nbsp;&nbsp;<span class="kw">spawn Gib at me offset 0</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">spawn Gib at me offset 0</span><br>
         &nbsp;&nbsp;<span class="kw">destroy me</span>
       </div>
 
@@ -931,7 +931,7 @@
         &nbsp;&nbsp;<span class="kw">remove ManaPotion from my bag</span><br>
         &nbsp;&nbsp;<span class="kw">add 40 to my Mana</span><br>
         &nbsp;&nbsp;<span class="kw">if my Mana is higher than my MaxMana</span><br>
-        &nbsp;&nbsp;<span class="kw">set my Mana to my MaxMana</span>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Mana to my MaxMana</span>
       </div>
       <p class="alt">The spell is aimed, not homing: it leaves the <code>weapon_spawn</code> empty at the hero's hand and
       flies to the clicked ground point, so a cast at empty floor spends the mana and burns nobody. The zero-length tween
@@ -944,7 +944,7 @@
       <p>An <code>if</code> line is a <i>condition</i>, not a one-line branch: there is no <code>end if</code>. It sets the
       gate for every statement below it in that same block, and the gate holds until the next condition line or the end of
       the block. Conditions written one under another are a single gate that must pass as a whole (they <code>and</code>
-      together), and <code>otherwise</code> opens the false branch of the condition directly above it. So a conditional step
+      together), and <code>otherwise</code> opens the false branch of the condition directly above it. Indenting the lines under an <code>if</code> / <code>otherwise</code> instead makes a scoped branch &mdash; only the indented lines are gated, and lines back at block level always run (the shipped sheets&#8217; usual shape). So a conditional step
       written in the middle of a block does not condition one line — while it is false it silently skips every statement
       below it, up to the next condition line or the end of the block.</p>
 
@@ -975,7 +975,7 @@
         &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
         &nbsp;&nbsp;<span class="alt"># … the arm, the level, the weapon, the camera and the potions …</span><br>
         &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
-        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
       </div>
 
       <div class="syntax-box">
@@ -983,7 +983,7 @@
         <span class="kw">when my Strength changes</span><br>
         &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
         &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
-        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
       </div>
 
       <p class="alt">When the conditional work cannot be last, move it into its own event instead of leaving it mid-block.
@@ -1035,8 +1035,8 @@
         &nbsp;&nbsp;<span class="kw">goto other speed 0.9 facing forward</span><br>
         &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
         &nbsp;&nbsp;<span class="kw">if my mode is "investigate"</span><br>
-        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
-        &nbsp;&nbsp;<span class="kw">stop moving</span>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">stop moving</span>
       </div>
       <p class="alt">A noise only pulls a guard from its own territory (<code>by 4.2</code>, wider than the leash) and only
       while it is idle, so hearing never interrupts a sighting. The <code>wait</code> resumes under the gate of its block, and
@@ -1064,22 +1064,19 @@
         &nbsp;&nbsp;<span class="kw">hide Gold</span><br>
         &nbsp;&nbsp;<span class="kw">set my DropRoll to random 1 to 3</span><br>
         &nbsp;&nbsp;<span class="kw">if my DropRoll is 1</span><br>
-        &nbsp;&nbsp;<span class="kw">show Sword</span><br>
-        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">show Sword</span><br>
         &nbsp;&nbsp;<span class="kw">if my DropRoll is 2</span><br>
-        &nbsp;&nbsp;<span class="kw">show Axe</span><br>
-        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">show Axe</span><br>
         &nbsp;&nbsp;<span class="kw">if my DropRoll is 3</span><br>
-        &nbsp;&nbsp;<span class="kw">show Gold</span><br>
-        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">show Gold</span><br>
         &nbsp;&nbsp;<span class="kw">destroy me</span>
       </div>
       <p class="alt">Three drop rules to keep: <code>show Drop_items</code> comes <em>before</em> the per-prop
       <code>hide</code>s (a hidden parent hides its children whatever they say); <code>destroy me</code> is last so every name
       above it still resolves, and it really deletes the body, where <code>hide me</code> only made it inactive while its sheet
-      kept ticking; and a false <code>if</code> skips the rest of its block, so each next test is re-opened with the always-true
-      <code>if my Health is lower than 1</code>. Without that last line, a roll of 1 or 2 skipped <code>destroy me</code> and the
-      corpse stayed in the map at 0 health.</p>
+      kept ticking; and each <code>if</code> owns only the one indented line under it, so <code>destroy me</code> back at block
+      level always runs. Written flat (no extra indent), the last <code>if</code> would gate <code>destroy me</code> too, and
+      rolls of 1 and 2 would leave the corpse in the map at 0 health.</p>
     </div>
 
     <div class="card">
