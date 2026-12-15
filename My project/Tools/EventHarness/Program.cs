@@ -597,6 +597,13 @@ public static class Program
             SelectionInfo.AllowsOrderScope(ActionVerb.HoldPosition) &&
             SelectionInfo.AllowsOrderScope(ActionVerb.AddOrderToQueue) &&
             SelectionInfo.AllowsOrderScope(ActionVerb.ClearOrders));
+        Check("a chase is allowed on a selection", SelectionInfo.AllowsOrderScope(ActionVerb.MoveToward));
+        Check("a selected chase keeps its target and its wall work",
+            Actions.Parse(Raw("selected units move toward Player speed 2 around walls facing forward")) is ActionSpec selectedChase &&
+            selectedChase.Verb == ActionVerb.Selected && selectedChase.Scope == SelectionOrderScope.Units &&
+            Actions.Parse(selectedChase.OrderWords) is ActionSpec chaseOrder &&
+            chaseOrder.Verb == ActionVerb.MoveToward && chaseOrder.Thing == "Player" &&
+            chaseOrder.Number == 2 && chaseOrder.AroundWalls && chaseOrder.Facing);
 
         // ---- 13.7c-2: a new order forgets the walk the previous one owned ----
         var walkSheet = new SheetInstance();
