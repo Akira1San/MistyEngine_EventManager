@@ -16,7 +16,8 @@ using Game;
 /// here are unchanged.
 ///
 /// <b>Feel lives in globals</b>, so a sheet tunes it with the ordinary words —
-/// <c>set LookSensitivity to 0.2</c>, <c>set LookInvertY to 1</c>:
+/// <c>set LookSensitivity to 0.2</c>, <c>set LookInvertY to 1</c> — or with the look words
+/// `set look sensitivity to <n>` and `set look invert x|y to true|false` (FPS Phase 1, 62f):
 /// <c>LookSensitivity</c> (degrees per pixel, default 0.12), <c>LookInvertX</c> /
 /// <c>LookInvertY</c> (1 flips that axis).
 /// </summary>
@@ -40,8 +41,16 @@ public static class MouseLook
     {
         if (variables == null || !variables.HasGlobal(SensitivityVariable))
             return DefaultSensitivity;
-        double value = variables.GetGlobal(SensitivityVariable).AsNumber();
-        return value > 0.0 ? value : DefaultSensitivity;
+        return Sensitivity(variables.GetGlobal(SensitivityVariable).AsNumber());
+    }
+
+    /// <summary>
+    /// A written sensitivity with the floor applied: zero or negative falls back to the default,
+    /// so `set look sensitivity to 0` cannot freeze the mouse look.
+    /// </summary>
+    public static double Sensitivity(double written)
+    {
+        return written > 0.0 ? written : DefaultSensitivity;
     }
 
     /// <summary>True when an invert global is authored non-zero.</summary>

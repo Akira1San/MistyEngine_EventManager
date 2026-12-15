@@ -25,6 +25,22 @@ public partial class EventRuntime
     public bool FirstPersonLive => cameraState != null && cameraState.IsFirstPerson;
 
     /// <summary>
+    /// Writes a look-feel global (`LookSensitivity`, `LookInvertX`, `LookInvertY`) into the store
+    /// the first-person tick reads — the first live sheet's globals — and into the acting sheet's
+    /// own store, so `set look …` on any sheet changes the view and a sheet that reads the global
+    /// back sees the same number (62f, FPS Phase 1).
+    /// </summary>
+    private void WriteLookGlobal(EventContext context, string name, ValueBox value)
+    {
+        EventVariables controller = sheetsControllerVariables;
+        if (controller != null)
+            controller.SetGlobal(name, value);
+        EventVariables own = context != null && context.Sheet != null ? context.Sheet.Variables : null;
+        if (own != null && !ReferenceEquals(own, controller))
+            own.SetGlobal(name, value);
+    }
+
+    /// <summary>
     /// The first-person tick: find the flagged sheet, enter or leave the mode, step the look and
     /// place the answer. Runs before <see cref="TickCamera"/>, which keeps quiet while a first-person
     /// player owns the camera.

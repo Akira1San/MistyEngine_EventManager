@@ -65,6 +65,10 @@ public enum ActionVerb
     DisableLight,
     ToggleLight,
     SetTimeScale,
+    /// <summary>`set look sensitivity to &lt;n&gt;` — the first-person look's degrees per pixel (FPS Phase 1, 62f).</summary>
+    SetLookSensitivity,
+    /// <summary>`set look invert x|y to true|false` — flips one axis of the first-person look.</summary>
+    SetLookInvert,
     Quit,
     SpawnScene,
     AddScene,
@@ -96,6 +100,8 @@ public enum ActionVerb
     Crouch,
     Stand,
     ToggleCrouch,
+    AimDownSights,
+    StopAiming,
     Sprint,
     Walk,
     ToggleSprint,
@@ -1008,6 +1014,13 @@ public static class Actions
 
             case "aim":
             {
+                // `aim down sights` (FPS Phase 4, 62f): the first-person aim, not the ability
+                // pick below. It takes no ability name, so it is read before the quoted form.
+                if (IsWord(words, 1, "down") && IsWord(words, 2, "sights"))
+                {
+                    spec.Verb = ActionVerb.AimDownSights;
+                    break;
+                }
                 // `aim "psi storm"` (38a): the ability is quoted, then `at a point|a unit|me`
                 // narrows what a click accepts and `for <n> seconds` overrides the 8 s lapse.
                 if (IsStr(words, 1))
@@ -1211,6 +1224,8 @@ public static class Actions
                     spec.Verb = ActionVerb.StopClimbing;
                 else if (IsWord(words, 1, "grabbing"))
                     spec.Verb = ActionVerb.StopGrab;
+                else if (IsWord(words, 1, "aiming"))
+                    spec.Verb = ActionVerb.StopAiming;
                 else if (IsWord(words, 1, "this") && IsWord(words, 2, "event"))
                     spec.Verb = ActionVerb.StopEvent;
                 else if (IsWord(words, 1, "repeating") || IsWord(words, 1, "repeat"))
@@ -2502,6 +2517,31 @@ public static class Actions
                         }
                         break;
                     }
+                }
+                if (IsWord(words, 1, "look") && IsWord(words, 2, "sensitivity") && IsWord(words, 3, "to"))
+                {
+                    // `set look sensitivity to <n>` (FPS Phase 1, 62f): the look feel word, beside
+                    // the `LookSensitivity` global it writes. The value is an amount, so `my Sens`
+                    // or a bare global works as well as a number.
+                    spec.Verb = ActionVerb.SetLookSensitivity;
+                    ReadAmount(words, 4, spec);
+                    break;
+                }
+                if (IsWord(words, 1, "look") && IsWord(words, 2, "invert") &&
+                    (IsWord(words, 3, "x") || IsWord(words, 3, "y")) && IsWord(words, 4, "to"))
+                {
+                    // `set look invert x|y to true|false` (FPS Phase 1, 62f): `1` / `0` and
+                    // `on` / `off` read the same, and a missing value turns the invert on.
+                    spec.Verb = ActionVerb.SetLookInvert;
+                    spec.Dir = words[3].Text;
+                    spec.HasBool = true;
+                    spec.BoolValue = true;
+                    if (IsNumber(words, 5))
+                        spec.BoolValue = words[5].Number != 0;
+                    else if (words.Count > 5 &&
+                             (words[5].Type == TokenType.Word || words[5].Type == TokenType.Str))
+                        spec.BoolValue = AnimParams.IsYes(words[5].Text);
+                    break;
                 }
                 if (IsWord(words, 1, "level") && IsWord(words, 2, "to"))
                 {

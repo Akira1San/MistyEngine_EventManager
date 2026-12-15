@@ -6,19 +6,37 @@
 # and LookInvertY. The RTS camera verbs stay quiet while First Person is on.
 # Keys: mouse = look, WASD = walk, Q / E = strafe, Space = jump, Ctrl = crouch on or off,
 # Shift = sprint while the legs have stamina, Tab = pointer lock on or off, Y / U = invert
-# the pitch on / off.
+# the pitch on / off, Right Mouse = aim down sights, Left Mouse = fire a Pistol bullet.
+# Aim (Task_FPS Phase 4, added by this port): holding Right Mouse narrows the view to my AimZoom
+# of its width and halves the weapon's spread (my AimSpread); releasing it puts the view back.
+# Firing needs a `Bullet` template actor in the scene, and the shot leaves the body along the way
+# the player faces, not from the tilted camera (this engine spawns from an actor's own forward).
 # No Play run yet: the scene has never been opened, so the feel is unchecked on screen.
 
 when scene starts
-  set LookSensitivity to 0.12
+  set look sensitivity to 0.12
   set LookInvertX to 0
   set LookInvertY to 0
   set my MoveRelative to 1
   set my Stamina to 100
   set my MaxStamina to 100
   set my SprintSpeed to 1.6
-  print "FPS look: mouse looks, WASD walks, Q/E strafes, Shift sprints, Space jumps, Ctrl crouches, Tab frees the pointer"
+  set my AimZoom to 0.75
+  set my AimSpread to 0.5
+  set weapon to "Pistol"
+  print "FPS look: mouse looks, WASD walks, Q/E strafes, Shift sprints, Space jumps, Ctrl crouches, Tab frees the pointer, Right Mouse aims, Left Mouse fires"
   lock cursor
+
+# Right Mouse is aim down sights: held is aimed, released puts the camera's view back.
+when mouse 1 is held
+  aim down sights
+
+when mouse 1 is released
+  stop aiming
+
+# Left Mouse fires one Pistol shot from the body; the weapon's own Spread is halved while aiming.
+when mouse 0 is pressed
+  spawn Bullet at me offset 0.3
 
 when Tab is pressed
   toggle cursor lock
@@ -31,11 +49,11 @@ when Space is pressed
   jump
 
 when Y is pressed
-  set LookInvertY to 1
+  set look invert y to true
   print "FPS look: pitch inverted"
 
 when U is pressed
-  set LookInvertY to 0
+  set look invert y to false
   print "FPS look: pitch back to normal"
 
 when W is held

@@ -6148,6 +6148,56 @@ public static class Program
             Check("a plain move is still a move",
                 walk.Verb == ActionVerb.Move && walk.Dir == "forward" && walk.Number == 5);
         }
+        {
+            // ---- FPS Phase 4: aim down sights (AimDownSights) ----
+            Check("aiming narrows the view to the zoom factor",
+                AimDownSights.FieldOfView(60, 0.75) == 45);
+            Check("a zero or negative zoom uses the default quarter narrower",
+                AimDownSights.FieldOfView(60, 0) == 45 && AimDownSights.FieldOfView(60, -1) == 45);
+            Check("an aim never widens the view", AimDownSights.FieldOfView(60, 2) == 60);
+            Check("a tiny zoom is held at the floor",
+                Math.Abs(AimDownSights.FieldOfView(60, 0.001) - 3) < 1e-9);
+            Check("a hip view of zero stays zero", AimDownSights.FieldOfView(0, 0.75) == 0);
+            Check("aiming halves the spread", AimDownSights.Spread(12, 0.5) == 6);
+            Check("a zero spread factor is a tight shot and a big one is the weapon's own spread",
+                AimDownSights.Spread(12, 0) == 0 && AimDownSights.Spread(12, 2) == 12 &&
+                AimDownSights.Spread(12, -1) == 0 && AimDownSights.Spread(0, 0.5) == 0);
+
+            Check("aim down sights is its own verb",
+                Actions.Parse(Raw("aim down sights")).Verb == ActionVerb.AimDownSights);
+            Check("stop aiming is its own verb",
+                Actions.Parse(Raw("stop aiming")).Verb == ActionVerb.StopAiming);
+            Check("the ability aim and the other stop words are unchanged",
+                Actions.Parse(Raw("aim \"psi storm\"")).Verb == ActionVerb.Aim &&
+                Actions.Parse(Raw("cancel aim")).Verb == ActionVerb.CancelAim &&
+                Actions.Parse(Raw("stop")).Verb == ActionVerb.StopOrder &&
+                Actions.Parse(Raw("stop moving")).Verb == ActionVerb.StopMoving);
+        }
+        {
+            // ---- FPS Phase 1: the look feel words ----
+            Check("a written sensitivity keeps a positive number", MouseLook.Sensitivity(0.2) == 0.2);
+            Check("a zero or negative sensitivity falls back to the default",
+                MouseLook.Sensitivity(0) == MouseLook.DefaultSensitivity &&
+                MouseLook.Sensitivity(-1) == MouseLook.DefaultSensitivity);
+            ActionSpec sens = Actions.Parse(Raw("set look sensitivity to 0.2"));
+            Check("set look sensitivity is its own verb with its value",
+                sens.Verb == ActionVerb.SetLookSensitivity && sens.HasNumber && sens.Number == 0.2);
+            ActionSpec sensVar = Actions.Parse(Raw("set look sensitivity to my Sens"));
+            Check("a look sensitivity may come from a variable",
+                sensVar.Verb == ActionVerb.SetLookSensitivity && sensVar.AmountNode != null);
+            ActionSpec invertX = Actions.Parse(Raw("set look invert x to true"));
+            ActionSpec invertY = Actions.Parse(Raw("set look invert y to false"));
+            Check("set look invert reads its axis and its on or off",
+                invertX.Verb == ActionVerb.SetLookInvert && invertX.Dir == "x" && invertX.HasBool && invertX.BoolValue &&
+                invertY.Verb == ActionVerb.SetLookInvert && invertY.Dir == "y" && invertY.HasBool && !invertY.BoolValue);
+            Check("an invert word also reads 1, 0, on and off",
+                Actions.Parse(Raw("set look invert x to 1")).BoolValue &&
+                !Actions.Parse(Raw("set look invert y to 0")).BoolValue &&
+                Actions.Parse(Raw("set look invert y to on")).BoolValue &&
+                !Actions.Parse(Raw("set look invert x to off")).BoolValue);
+            Check("a plain set is still a variable write",
+                Actions.Parse(Raw("set Speed to 3")).Verb == ActionVerb.Unknown);
+        }
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

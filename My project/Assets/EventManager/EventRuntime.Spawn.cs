@@ -53,9 +53,13 @@ public partial class EventRuntime
         double offset = spec.AmountNode != null
             ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
             : spec.HasSpawnOffset ? spec.SpawnOffset : 0;
-        // `Multiplier` pellets per shot, fanned across `Spread` degrees around the aim.
+        // `Multiplier` pellets per shot, fanned across `Spread` degrees around the aim. While the
+        // shooter aims down sights the fan narrows by its `my AimSpread` factor (62f, FPS Phase 4).
         int pellets = weapon == null ? 1 : Math.Max(1, (int)Math.Round(weapon.Multiplier));
-        double[] yaws = BulletMath.SpreadAngles(weapon == null ? 0 : weapon.Spread, pellets);
+        double spread = weapon == null ? 0 : weapon.Spread;
+        if (isBullet && Aiming(context, out double aimSpread))
+            spread = AimDownSights.Spread(spread, aimSpread);
+        double[] yaws = BulletMath.SpreadAngles(spread, pellets);
         Vector3 spawnAt = dest.transform.position + dest.transform.forward * (float)offset;
         Vector3 baseEuler = dest.transform.rotation.eulerAngles;
         for (int i = 0; i < pellets; i++)

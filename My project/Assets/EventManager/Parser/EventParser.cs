@@ -1904,6 +1904,17 @@ namespace Game
                 raw.Words.AddRange(words);
                 return raw;
             }
+            // `set look sensitivity to <n>` / `set look invert x|y to true|false` — the first-person
+            // look feel words (FPS Phase 1, 62f), handled as raw action words like `set time scale`
+            // so the ordinary `set <name> to <value>` variable write below stays untouched.
+            if (words.Count >= 4 && words[1].Type == TokenType.Word && words[1].Text == "look" &&
+                words[2].Type == TokenType.Word &&
+                (words[2].Text == "sensitivity" || words[2].Text == "invert"))
+            {
+                var lookRaw = new RawActionNode { Line = line.Line };
+                lookRaw.Words.AddRange(words);
+                return lookRaw;
+            }
             // `set rally point to <target>` — an RTS order action (Task 18 Part E), parsed by
             // ActionWords rather than as a variable called "rally".
             if (words.Count >= 5 && words[1].Type == TokenType.Word && words[1].Text == "rally" &&

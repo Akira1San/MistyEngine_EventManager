@@ -407,6 +407,24 @@ public partial class EventRuntime
                 child.transform.parent = null;
                 break;
             }
+            case ActionVerb.SetLookSensitivity:
+            {
+                // `set look sensitivity to <n>` (FPS Phase 1, 62f): degrees of turn per pixel. A
+                // zero or negative number falls back to the default, so the look never freezes.
+                double written = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.Number;
+                WriteLookGlobal(context, MouseLook.SensitivityVariable,
+                    ValueBox.OfNumber(MouseLook.Sensitivity(written)));
+                break;
+            }
+            case ActionVerb.SetLookInvert:
+            {
+                string variable = spec.Dir == "y" ? MouseLook.InvertYVariable : MouseLook.InvertXVariable;
+                bool on = spec.HasBool ? spec.BoolValue : true;
+                WriteLookGlobal(context, variable, ValueBox.OfNumber(on ? 1 : 0));
+                break;
+            }
             case ActionVerb.SetTimeScale:
             {
                 if (!spec.HasNumber)
@@ -818,6 +836,12 @@ public partial class EventRuntime
                 break;
             case ActionVerb.ToggleCrouch:
                 SetCrouch(context, context.Sheet == null || !context.Sheet.Crouched);
+                break;
+            case ActionVerb.AimDownSights:
+                SetAiming(context, true);
+                break;
+            case ActionVerb.StopAiming:
+                SetAiming(context, false);
                 break;
             case ActionVerb.Sprint:
                 SetPace(context, true);
