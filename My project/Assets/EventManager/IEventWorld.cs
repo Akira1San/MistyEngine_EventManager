@@ -19,6 +19,10 @@ public interface IEventWorld
     /// hit at the origin, which is why a word that must not invent a spot asks this instead.</summary>
     bool TryGroundPoint(out Vector3 point);
     bool IsMoving(object actor);
+    /// <summary>Per-frame sampling hook the runtime calls at the top of every tick, so
+    /// movement reads (<see cref="IsMoving"/>) can measure sustained displacement instead
+    /// of depending on how often conditions happen to ask. No-op worlds do nothing.</summary>
+    void TickMoveTracks();
     bool IsOnGround(object actor);
 
     /// <summary>True when something solid is within reach of the actor's sides; the heading it

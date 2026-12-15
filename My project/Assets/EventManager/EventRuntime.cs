@@ -626,6 +626,10 @@ public partial class EventRuntime
         lastTickTime = time;
         Time = time;
         UpdateAudio();
+        // Sample movement tracks before anything polls this tick, so `me is moving`
+        // reads this frame's displacement however rarely conditions ask.
+        if (World != null)
+            World.TickMoveTracks();
         // A `load game` that has a scene to reload applies its state only after that scene is up
         // (a Misty load finishes between frames), so the first thing a tick does is finish one.
         TickPendingLoad();

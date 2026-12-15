@@ -235,36 +235,59 @@ public class MistyWorld : IEventWorld
             return true;
         // A CharacterController walk never sets a Rigidbody's velocity, and the controller's
         // own velocity is only its LAST move's displacement — it goes stale the moment the
-        // walk stops, which read as moving forever. Measure sustained displacement over a
-        // short window instead (cached per frame, since polls and conditions ask several
-        // times a tick): a landed controller's per-frame gravity settle jitters millimetres
-        // and nets to ~0 over the window, while real walking keeps its pace.
-        int frame = Time.frameCount;
+        // walk stops, which read as moving forever. The tracked result (sampled every tick
+        // by TickMoveTracks) measures sustained displacement instead: a landed controller's
+        // per-frame gravity settle jitters millimetres and nets to ~0 over the window,
+        // while real walking keeps its pace. Sampling only here would starve the window —
+        // conditions ask at poll ticks ~21 frames apart, pruning every older sample.
         if (!moveTracks.TryGetValue(go, out MoveTrack track))
         {
             track = new MoveTrack();
             moveTracks[go] = track;
         }
-        if (track.LastFrame == frame)
-            return track.Result;
-        track.LastFrame = frame;
-        Vector3 pos = go.transform.position;
-        track.Samples.Add(new KeyValuePair<int, Vector3>(frame, pos));
-        while (track.Samples.Count > 0 && frame - track.Samples[0].Key > 6)
-            track.Samples.RemoveAt(0);
-        bool moving = false;
-        if (track.Samples.Count > 1)
+        return track.Result;
+    }
+
+    public void TickMoveTracks()
+    {
+        if (moveTracks.Count == 0)
+            return;
+        int frame = Time.frameCount;
+        float dt = Math.Max(Time.deltaTime, 0.0001f);
+        List<GameObject> dead = null;
+        foreach (KeyValuePair<GameObject, MoveTrack> entry in moveTracks)
         {
-            KeyValuePair<int, Vector3> oldest = track.Samples[0];
-            int spanFrames = frame - oldest.Key;
-            if (spanFrames > 0)
+            GameObject go = entry.Key;
+            MoveTrack track = entry.Value;
+            if (go == null)
             {
-                float dt = Math.Max(Time.deltaTime, 0.0001f);
-                moving = (pos - oldest.Value).magnitude / (spanFrames * dt) > 0.05f;
+                if (dead == null)
+                    dead = new List<GameObject>();
+                dead.Add(go);
+                continue;
             }
+            if (track.LastFrame == frame)
+                continue;
+            track.LastFrame = frame;
+            Vector3 pos = go.transform.position;
+            track.Samples.Add(new KeyValuePair<int, Vector3>(frame, pos));
+            while (track.Samples.Count > 0 && frame - track.Samples[0].Key > 6)
+                track.Samples.RemoveAt(0);
+            bool moving = false;
+            if (track.Samples.Count > 1)
+            {
+                KeyValuePair<int, Vector3> oldest = track.Samples[0];
+                int spanFrames = frame - oldest.Key;
+                if (spanFrames > 0)
+                    moving = (pos - oldest.Value).magnitude / (spanFrames * dt) > 0.05f;
+            }
+            track.Result = moving;
         }
-        track.Result = moving;
-        return moving;
+        if (dead != null)
+        {
+            for (int i = 0; i < dead.Count; i++)
+                moveTracks.Remove(dead[i]);
+        }
     }
 
     public bool IsOnGround(object actor)
@@ -587,6 +610,10 @@ public class NullEventWorld : IEventWorld
     public bool IsMoving(object actor)
     {
         return false;
+    }
+
+    public void TickMoveTracks()
+    {
     }
 
     public bool IsOnGround(object actor)
