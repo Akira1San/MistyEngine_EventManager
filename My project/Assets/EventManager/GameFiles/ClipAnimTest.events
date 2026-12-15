@@ -1,0 +1,35 @@
+# ClipAnimTest.events — the legacy Animation backend (no Animator, no blending/states).
+# Put this sheet on a top-down actor that carries an Animation component with clips named
+# by file name without ".anim" (e.g. an "attack" clip). `play anim` falls back to that
+# component when the actor has no Animator. A clip play needs `length <s>` for
+# reaches/hits percentages; `ends` also answers when the clip stops playing.
+
+when scene starts
+  set my anims to 0
+  set anim speed to 1
+
+when T is pressed
+  play anim "attack" length 0.4 hits "impact" at 50%
+  add 1 to my anims
+
+when anim "attack" hits "impact"
+  print "clip impact"
+
+when anim "attack" ends
+  print "clip attack ends"
+  add 1 to my anims
+
+when G is pressed
+  set anim speed to 2
+
+when H is pressed
+  set anim speed to my Speed
+
+when Space is pressed
+  stop anim
+
+when R is pressed
+  set root motion on
+
+when F is pressed
+  set root motion off

@@ -137,9 +137,12 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   anchoring and no clipping. UI hover and tooltips are 3-D raycast only; real
   keyboard focus, navigation and pointer drag-and-drop wait for an engine API
   (`tasks.md` §62h).
-- **No animation events.** `when anim "<name>" ends`/`reaches <n>%`/`hits
-  "<marker>"` time the play from the `length` and the marker percentage the sheet
-  writes, not from the controller.
+- **No Animator clip-event list.** `when anim "<name>" ends`/`reaches <n>%` poll
+  `GetCurrentAnimatorStateInfo` (legacy `Animation` clips: `IsPlaying`/`time`, with a
+  sheet `length` for percentages); `hits "<marker>"` times the authored marker
+  percentage against that progress. `play anim` prefers an `Animator` and falls back
+  to a legacy `Animation` clip; `stop anim`, `set anim speed`, and root motion run
+  on the chosen backend.
 - **Units.** Flax works in centimetres and Misty in metres: authored Flax
   distances and speeds divide by 100 (150 cm → 1.5 m).
 - **Path base.** `persistentDataPath` is missing, so GameFiles are located from

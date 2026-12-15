@@ -696,8 +696,8 @@ public partial class EventRuntime
                 break;
             case ActionVerb.SetAnimParam:
                 // `set anim float|bool|integer|trigger "<name>" …` (58a): a controller parameter on
-                // this sheet's own actor. The write names the kind, because the C# API cannot ask
-                // a controller what kind a parameter is.
+                // this sheet's own actor. The write names the kind; when the controller declares
+                // the name with another kind, WriteAnimParam warns once instead of writing it.
                 WriteAnimParam(context, spec);
                 break;
             case ActionVerb.Focus:
@@ -1029,51 +1029,20 @@ public partial class EventRuntime
                 break;
             }
             case ActionVerb.PlayAnimation:
-            {
-                GameObject target = string.IsNullOrEmpty(spec.To) ? context.Me : ResolveActor(context, spec.To);
-                if (target == null)
-                {
-                    if (warnedActions.Add("animtarget:" + spec.To))
-                        Debug.Log("EventRuntime: play anim target not found: \"" + spec.To + "\"");
-                    break;
-                }
-                Animator animator = target.GetComponent<Animator>();
-                if (animator != null)
-                {
-                    animator.Play(spec.Thing, -1, 0f);
-                    Debug.Log("EventRuntime: play anim \"" + spec.Thing + "\" on " + target.name);
-                    // Follow the play so `when anim "<name>" ends` / `reaches <n>%` / `hits` can
-                    // answer it, and raise the `starts` edge. A new play of the same name replaces
-                    // the old one, so the triggers track the latest clip (Flax's per-actor poll).
-                    SheetInstance playSheet = context.Sheet;
-                    if (playSheet != null)
-                    {
-                        for (int p = playSheet.AnimPlays.Count - 1; p >= 0; p--)
-                        {
-                            if (string.Equals(playSheet.AnimPlays[p].Name, spec.Thing, System.StringComparison.OrdinalIgnoreCase))
-                                playSheet.AnimPlays.RemoveAt(p);
-                        }
-                        playSheet.AnimPlays.Add(new AnimPlayState
-                        {
-                            Name = spec.Thing,
-                            // Misty's Animator cannot report a clip's length, so the sheet's
-                            // `length <s>` qualifier is the only source (0 = unknown).
-                            Length = spec.HasLength ? spec.Length : 0,
-                            Marker = spec.Marker ?? "",
-                            MarkerPercent = spec.HasMarker ? spec.MarkerPercent : -1,
-                        });
-                        playSheet.PushQueue.Enqueue(new PushSignal
-                        {
-                            Kind = TriggerKind.AnimStarts,
-                            Name = spec.Thing,
-                            Other = target,
-                        });
-                    }
-                }
-                else if (warnedActions.Add("anim:" + spec.Thing))
-                    Debug.Log("EventRuntime: no Animator on \"" + target.name + "\" for play anim \"" + spec.Thing + "\" — add an Animator with that state");
+                // `play anim "<name>"` / `loop anim "<name>"`: an Animator state when the
+                // target has an Animator, else the named legacy Animation clip. The play is
+                // recorded with its backend so `when anim ...` polls read the right engine.
+                ExecutePlayAnimation(context, spec);
                 break;
-            }
+            case ActionVerb.StopAnimation:
+                ExecuteStopAnimation(context, spec);
+                break;
+            case ActionVerb.SetAnimSpeed:
+                ExecuteSetAnimSpeed(context, spec);
+                break;
+            case ActionVerb.SetRootMotion:
+                ExecuteSetRootMotion(context, spec);
+                break;
             case ActionVerb.PlayParticle:
             {
                 ParticleSystem ps = FindParticle(context, spec.Thing);

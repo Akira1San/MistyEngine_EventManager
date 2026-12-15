@@ -155,10 +155,12 @@ that are still owed.
 - **Canvas hover, tooltips, keyboard focus and pointer drag-and-drop are not
   available.** `when <thing> is hovered` and clicks are 3-D raycasts. Click then
   click (`hold inventory slot` + `move held item`) stands in for drag-and-drop.
-- **No animation events.** `when anim … ends`/`reaches`/`hits` are timed from the
-  `length` and the marker percentage the sheet writes, not from the controller.
-  `stop anim`, `set anim speed` and root motion have no engine member yet
-  (upstream Misty PR #25 adds the rest). The animator parameter verbs
+- **No clip-event list on the Animator.** `when anim … ends`/`reaches` poll the
+  controller's state info (normalized time/length), and `hits` times the marker
+  percentage the sheet writes against that progress; a legacy `Animation` clip play
+  uses `IsPlaying`/`time` and still needs a sheet `length` for percentages.
+  `stop anim`, `set anim speed` and `set root motion on/off` run on both backends
+  (Animator first, legacy `Animation` fallback). The animator parameter verbs
   (`set anim float|integer|bool|trigger` and `my anim "<name>" is <value>`) do
   run through `Animator.Set*`/`Get*`, but no shipped controller authors a
   parameter, so they warn once until one does.

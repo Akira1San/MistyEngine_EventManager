@@ -5438,8 +5438,45 @@ public static class Program
             ActionSpec floatVar = Actions.Parse(Raw("set anim float \"Speed\" to my WalkSpeed"));
             Check("a float parameter can follow a variable",
                 floatVar.Verb == ActionVerb.SetAnimParam && floatVar.AmountNode != null);
-            ActionSpec staleSpeed = Actions.Parse(Raw("set anim speed to 1.5"));
-            Check("`set anim speed` is not a parameter write", staleSpeed.Verb != ActionVerb.SetAnimParam);
+            ActionSpec animSpeed = Actions.Parse(Raw("set anim speed to 1.5"));
+            Check("`set anim speed` is the playback-speed verb, not a parameter write",
+                animSpeed.Verb == ActionVerb.SetAnimSpeed && animSpeed.HasNumber && animSpeed.Number == 1.5);
+            ActionSpec animSpeedVar = Actions.Parse(Raw("set anim speed to my WalkSpeed"));
+            Check("`set anim speed` can follow a variable", animSpeedVar.Verb == ActionVerb.SetAnimSpeed &&
+                animSpeedVar.AmountNode != null);
+            ActionSpec stopAnim = Actions.Parse(Raw("stop anim"));
+            Check("`stop anim` is its own verb, not the RTS cancel",
+                stopAnim.Verb == ActionVerb.StopAnimation && stopAnim.Verb != ActionVerb.StopOrder);
+            ActionSpec stopAnimOn = Actions.Parse(Raw("stop anim on Player"));
+            Check("`stop anim on <thing>` parses its target",
+                stopAnimOn.Verb == ActionVerb.StopAnimation && stopAnimOn.To == "Player");
+            ActionSpec stopUpper = Actions.Parse(Raw("stop anim upper body"));
+            Check("`stop anim upper body` stays unsupported (no slot API)",
+                stopUpper.Verb == ActionVerb.Unknown);
+            ActionSpec rootOn = Actions.Parse(Raw("set root motion on"));
+            Check("`set root motion on` parses as its own verb",
+                rootOn.Verb == ActionVerb.SetRootMotion && rootOn.HasBool && rootOn.BoolValue);
+            ActionSpec rootOff = Actions.Parse(Raw("set root motion off"));
+            Check("`set root motion off` parses as false",
+                rootOff.Verb == ActionVerb.SetRootMotion && rootOff.HasBool && !rootOff.BoolValue);
+            Check("the backend choice prefers an Animator, then a legacy Animation",
+                AnimParams.Choose(true, true) == AnimBackend.Animator &&
+                AnimParams.Choose(true, false) == AnimBackend.Animator &&
+                AnimParams.Choose(false, true) == AnimBackend.Animation &&
+                AnimParams.Choose(false, false) == AnimBackend.Unknown);
+            Check("enumerated parameter type codes map to sheet kinds",
+                AnimParams.KindOfTypeCode(1) == AnimParamKind.Float &&
+                AnimParams.KindOfTypeCode(3) == AnimParamKind.Integer &&
+                AnimParams.KindOfTypeCode(4) == AnimParamKind.Bool &&
+                AnimParams.KindOfTypeCode(9) == AnimParamKind.Trigger &&
+                AnimParams.KindOfTypeCode(2) == AnimParamKind.Unknown);
+            Check("normalized time reads as loop progress",
+                Math.Abs(AnimParams.FractionalTime(0.25, false) - 0.25) < 1e-9 &&
+                AnimParams.FractionalTime(1.5, false) == 1.0 &&
+                Math.Abs(AnimParams.FractionalTime(1.5, true) - 0.5) < 1e-9 &&
+                AnimParams.FractionalTime(2.0, true) == 1.0 &&
+                AnimParams.FractionalTime(-3, true) == 0 &&
+                AnimParams.LoopIndex(2.7) == 2 && AnimParams.LoopIndex(0.5) == 0);
 
             ProgramFile animSheet = Parse("when scene starts\n  set anim float \"Speed\" to 1\n");
             Check("the parser routes `set anim` to an action, not a variable called anim",

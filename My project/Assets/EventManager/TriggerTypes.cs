@@ -69,17 +69,18 @@ public enum TriggerKind
     /// <c>AnimStarts</c>). Raised as a push when `play anim` / `loop anim` runs. Appended last so
     /// no saved enum value moves.</summary>
     AnimStarts,
-    /// <summary>`when anim "&lt;name&gt;" ends` — that play's clock reached the `length &lt;s&gt;`
-    /// the sheet wrote. A timer, not the engine: Misty cannot report a clip's length or a state.
-    /// A play with no `length` warns once and never ends.</summary>
+    /// <summary>`when anim "&lt;name&gt;" ends` — that play ended: an Animator state's
+    /// normalized time reached 1 (or the state was left), a legacy clip stopped playing, or
+    /// the sheet timer reached its `length &lt;s&gt;` as the fallback. A legacy clip play with
+    /// no length and no engine end warns once and never ends.</summary>
     AnimEnds,
-    /// <summary>`when anim "&lt;name&gt;" reaches &lt;n&gt;%` — the same authored clock crossed
-    /// that normalised time (0 % on the first tick, 100 % on the last frame), so it also needs
-    /// `play anim "…" length &lt;s&gt;` and is a timer, not a state read.</summary>
+    /// <summary>`when anim "&lt;name&gt;" reaches &lt;n&gt;%` — the play's engine progress
+    /// (Animator normalized time, or clip time over its length) crossed that percentage
+    /// (0 % on the first tick, 100 % on the last frame), timer fallback included.</summary>
     AnimReaches,
-    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — the same authored clock passed
-    /// the percentage the sheet wrote on the play (`hits "&lt;marker&gt;" at &lt;n&gt;%`). Misty
-    /// exposes no Animation Events, so the marker's moment is authored, not fired by a clip.</summary>
+    /// <summary>`when anim "&lt;name&gt;" hits "&lt;marker&gt;"` — the play's progress passed
+    /// the percentage the sheet wrote on the play (`hits "&lt;marker&gt;" at &lt;n&gt;%`). The
+    /// Animator API exposes no clip-event list, so the marker's moment stays authored.</summary>
     AnimHits,
     /// <summary>`when resources change` / `when ResourcesChange` (13.7b) — polled once per tick
     /// against the signature of every declared resource, so it fires once for a tick in which any

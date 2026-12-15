@@ -3,8 +3,8 @@
 # `AnimLayer` (an integer) picks a layer of the graph.
 #
 # The parameters must exist in the actor's controller, or every line warns once and does
-# nothing. No shipped controller authors any parameter yet (all three have "parameters": []),
-# so open the controller on the sheet's actor and add them there first.
+# nothing. Assets/anim/AnimParamTest.controller declares Speed/Grounded/AnimLayer/Attack
+# for this sheet's scene; another controller needs its own names added there first.
 
 when scene starts
   set anim float "Speed" to 0

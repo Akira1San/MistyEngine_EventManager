@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "TechTest", "Test", "TimeScaleTest", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "TechTest", "Test", "TimeScaleTest", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -297,8 +297,8 @@ when Y is pressed
 # `AnimLayer` (an integer) picks a layer of the graph.
 #
 # The parameters must exist in the actor's controller, or every line warns once and does
-# nothing. No shipped controller authors any parameter yet (all three have ""parameters"": []),
-# so open the controller on the sheet's actor and add them there first.
+# nothing. Assets/anim/AnimParamTest.controller declares Speed/Grounded/AnimLayer/Attack
+# for this sheet's scene; another controller needs its own names added there first.
 
 when scene starts
   set anim float ""Speed"" to 0
@@ -334,7 +334,8 @@ when every 1 seconds
     print ""in the air""
 " },
         { "AnimTriggerTest", @"# AnimTriggerTest.events — `when anim ""<name>"" starts/ends/reaches <n>%` (Task 33)
-# Misty's Animator cannot report a clip's length, so `play anim ""Attack"" length 2` supplies it.
+# An Animator state reports its own length and normalized time now, so `length 2` below is
+# only the timer fallback; a legacy Animation clip still needs it for percentages.
 # The controller state's Loop Time decides looping; `loop anim` is an alias of `play anim` here.
 
 when scene starts
@@ -874,6 +875,42 @@ when every 1 seconds
     print ""Climbing""
   if my Grabbed is not """"
     print ""Holding a crate""
+" },
+        { "ClipAnimTest", @"# ClipAnimTest.events — the legacy Animation backend (no Animator, no blending/states).
+# Put this sheet on a top-down actor that carries an Animation component with clips named
+# by file name without "".anim"" (e.g. an ""attack"" clip). `play anim` falls back to that
+# component when the actor has no Animator. A clip play needs `length <s>` for
+# reaches/hits percentages; `ends` also answers when the clip stops playing.
+
+when scene starts
+  set my anims to 0
+  set anim speed to 1
+
+when T is pressed
+  play anim ""attack"" length 0.4 hits ""impact"" at 50%
+  add 1 to my anims
+
+when anim ""attack"" hits ""impact""
+  print ""clip impact""
+
+when anim ""attack"" ends
+  print ""clip attack ends""
+  add 1 to my anims
+
+when G is pressed
+  set anim speed to 2
+
+when H is pressed
+  set anim speed to my Speed
+
+when Space is pressed
+  stop anim
+
+when R is pressed
+  set root motion on
+
+when F is pressed
+  set root motion off
 " },
         { "CollisionTest", @"when scene starts
   set my hits to 0

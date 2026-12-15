@@ -378,9 +378,8 @@ public class EventManager : MonoBehaviour
     /// the program.
     /// </summary>
     // 58c: the parameter names every controller under Assets/anim declares, read once per load.
-    // The C# Animator cannot enumerate parameters and cannot name its controller asset, so this
-    // check is project-wide: a name passes when some controller declares it, not necessarily the
-    // acting actor's own (see `Parser/AnimParamCheck.cs`).
+    // This offline check stays project-wide (a name passes when some controller declares it);
+    // the runtime additionally verifies each actor's own Animator via `Animator.parameters`.
     private static HashSet<string> declaredAnimParams;
     private static int animControllerCount;
     private static readonly HashSet<string> warnedAnimParams = new HashSet<string>();

@@ -230,6 +230,14 @@ public enum ActionVerb
     /// <summary>`set local &lt;name&gt; to &lt;value&gt;` (round 2 §9.2) — write this event run's
     /// scratch slot, read back by `my &lt;name&gt;` until the run ends.</summary>
     SetLocal,
+    /// <summary>`stop anim` — halt this actor's animation playback: the legacy clip stops
+    /// outright; an Animator is disabled (pose kept) until the next `play anim`.</summary>
+    StopAnimation,
+    /// <summary>`set anim speed to &lt;n&gt;` — playback speed of this actor's Animator or
+    /// legacy Animation component (1 normal, 0 paused).</summary>
+    SetAnimSpeed,
+    /// <summary>`set root motion on|off` — whether this actor's Animator root motion moves it.</summary>
+    SetRootMotion,
 }
 
 public class ActionSpec
@@ -302,16 +310,17 @@ public class ActionSpec
     public bool AroundWalls;
     /// <summary>`jump again` — the counted air take-off (Flax <c>ActionSpec.Again</c>).</summary>
     public bool Again;
-    /// <summary>`play anim "&lt;name&gt;" length &lt;s&gt;` — the clip length in seconds. Misty's
-    /// Animator cannot report a clip's length, so `when anim "&lt;name&gt;" ends` / `reaches &lt;n&gt;%`
-    /// time against this author-supplied value (Flax read it from the clip).</summary>
+    /// <summary>`play anim "&lt;name&gt;" length &lt;s&gt;` — the state/clip length in seconds
+    /// when the sheet writes one. An Animator state also reports its length, so this is now
+    /// chiefly the legacy Animation component's length source (and a timer fallback) for
+    /// `when anim "&lt;name&gt;" ends` / `reaches &lt;n&gt;%`.</summary>
     public double Length;
     public bool HasLength;
     /// <summary>`play anim "&lt;name&gt;" length &lt;s&gt; hits "&lt;marker&gt;" at &lt;n&gt;%` — the
-    /// marker's own time in the clip, as a percentage. Misty's Animator exposes no Animation
-    /// Events, so the sheet supplies the moment `when anim "&lt;name&gt;" hits "&lt;marker&gt;"`
-    /// fires, the same way `length` supplies the clip length. <see cref="HasMarker"/> is false
-    /// when the play wrote none.</summary>
+    /// marker's own time in the state/clip, as a percentage. The Animator API exposes no
+    /// clip-event list, so the sheet supplies the moment `when anim "&lt;name&gt;" hits
+    /// "&lt;marker&gt;"` fires, timed against engine normalized progress. <see cref="HasMarker"/>
+    /// is false when the play wrote none.</summary>
     public string Marker = "";
     public double MarkerPercent = -1;
     public bool HasMarker;
@@ -1242,6 +1251,24 @@ public static class Actions
                 }
                 else if (IsWord(words, 1, "music"))
                     spec.Verb = ActionVerb.StopMusic;
+                else if (IsWord(words, 1, "anim"))
+                {
+                    // `stop anim` (optionally `stop anim on <thing>`) halts playback on the
+                    // chosen backend. `stop anim upper body` names a Flax animation slot this
+                    // engine cannot address, so it stays unknown instead of cancelling orders.
+                    if (words.Count == 2)
+                        spec.Verb = ActionVerb.StopAnimation;
+                    else if (IsWord(words, 2, "on") && words.Count >= 4)
+                    {
+                        spec.Verb = ActionVerb.StopAnimation;
+                        spec.To = words[3].Text;
+                    }
+                    else
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                    }
+                }
                 break;
 
             case "fade":
@@ -1921,16 +1948,19 @@ public static class Actions
                         spec.To = words[ai + 1].Text;
                         ai += 2;
                     }
-                    // `length <s>` — Misty's Animator cannot report a clip's length, so the sheet
-                    // supplies it for `when anim "<name>" ends` / `reaches <n>%` to time against.
+                    // `length <s>` — optional now: an Animator state reports its length, while
+                    // the legacy Animation component exposes no length, so a clip still needs
+                    // the sheet's value for `reaches <n>%` / `hits` percentages (and as the
+                    // timer fallback for `ends`).
                     if (IsWord(words, ai, "length") && ai + 1 < words.Count && IsNumber(words, ai + 1))
                     {
                         spec.Length = words[ai + 1].Number;
                         spec.HasLength = true;
                         ai += 2;
                     }
-                    // `hits "<marker>" at <n>%` — the marker's time in the clip, because Misty's
-                    // Animator exposes no Animation Events; `when anim "…" hits "…"` reads it.
+                    // `hits "<marker>" at <n>%` — the marker's time as a percentage of the
+                    // state/clip: poll `when anim "…" hits "…"` times it against engine
+                    // normalized progress (the Animator API exposes no clip-event list).
                     if (IsWord(words, ai, "hits") && ai + 3 < words.Count && IsStr(words, ai + 1) &&
                         IsWord(words, ai + 2, "at") && TryPercent(words[ai + 3].Text, out double markerPercent))
                     {
@@ -2094,16 +2124,19 @@ public static class Actions
                         spec.To = words[ai + 1].Text;
                         ai += 2;
                     }
-                    // `length <s>` — Misty's Animator cannot report a clip's length, so the sheet
-                    // supplies it for `when anim "<name>" ends` / `reaches <n>%` to time against.
+                    // `length <s>` — optional now: an Animator state reports its length, while
+                    // the legacy Animation component exposes no length, so a clip still needs
+                    // the sheet's value for `reaches <n>%` / `hits` percentages (and as the
+                    // timer fallback for `ends`).
                     if (IsWord(words, ai, "length") && ai + 1 < words.Count && IsNumber(words, ai + 1))
                     {
                         spec.Length = words[ai + 1].Number;
                         spec.HasLength = true;
                         ai += 2;
                     }
-                    // `hits "<marker>" at <n>%` — the marker's time in the clip, because Misty's
-                    // Animator exposes no Animation Events; `when anim "…" hits "…"` reads it.
+                    // `hits "<marker>" at <n>%` — the marker's time as a percentage of the
+                    // state/clip: poll `when anim "…" hits "…"` times it against engine
+                    // normalized progress (the Animator API exposes no clip-event list).
                     if (IsWord(words, ai, "hits") && ai + 3 < words.Count && IsStr(words, ai + 1) &&
                         IsWord(words, ai + 2, "at") && TryPercent(words[ai + 3].Text, out double markerPercent))
                     {
@@ -2474,11 +2507,31 @@ public static class Actions
                 break;
 
             case "set":
+                // `set anim speed to <n>` — whole-component playback speed (`Animator.speed` /
+                // legacy `Animation.speed`), not a controller parameter. Read before the
+                // parameter kinds below, whose `speed` word is unknown to them. The parser
+                // already routes this line to the action parser (EventParser.ParseSet).
+                if (IsWord(words, 1, "anim") && IsWord(words, 2, "speed") && IsWord(words, 3, "to") &&
+                    words.Count >= 5)
+                {
+                    spec.Verb = ActionVerb.SetAnimSpeed;
+                    ReadAmount(words, 4, spec);
+                    break;
+                }
+                // `set root motion on|off` — the actor's Animator root-motion switch. Also
+                // routed here by the parser; a bare `set root motion` stays unknown.
+                if (IsWord(words, 1, "root") && IsWord(words, 2, "motion") && words.Count >= 4 &&
+                    (IsWord(words, 3, "on") || IsWord(words, 3, "off")))
+                {
+                    spec.Verb = ActionVerb.SetRootMotion;
+                    spec.HasBool = true;
+                    spec.BoolValue = IsWord(words, 3, "on");
+                    break;
+                }
                 // `set anim float "Speed" to 1.5` / `set anim bool "Grounded" to on` /
                 // `set anim integer "Clip" to 2` / `set anim trigger "Attack"` (58a) — a
                 // controller parameter, not a variable. Read before every other `set` shape, or
-                // `anim` would be taken for a variable name. `set anim speed to <n>` is
-                // deliberately not here: Misty's Animator has no `speed` member.
+                // `anim` would be taken for a variable name.
                 if (IsWord(words, 1, "anim") && words.Count >= 4 && words[2].Type == TokenType.Word)
                 {
                     AnimParamKind paramKind = AnimParams.KindOfWord(words[2].Text);

@@ -191,16 +191,32 @@ public class SheetInstance
 }
 
 /// <summary>
-/// One `play anim` / `loop anim` still running on a sheet: the state name, its length in seconds
-/// (0 until the Animator reports it), how far it has played, and the per-trigger edges already
-/// answered so `ends` / `reaches <n>%` / `hits` fire once per play.
+/// One `play anim` / `loop anim` still running on a sheet: the played name (an Animator state
+/// or a legacy Animation clip), which backend started it and on which actor, its length in
+/// seconds (the sheet's `length <s>`, or the Animator state's reported length once seen), how
+/// far it has played on the sheet timer and in engine normalized time, and the per-trigger
+/// edges already answered so `ends` / `reaches <n>%` / `hits` fire once per play.
 /// </summary>
 public class AnimPlayState
 {
     public string Name = "";
+    public AnimBackend Backend = AnimBackend.Unknown;
+    public GameObject Target;
+    /// <summary>The Animator layer the state was last seen on (-1 until seen; plays search all
+    /// layers, like `Animator.Play` with layer -1).</summary>
+    public int Layer = -1;
     public double Length;
     public double Elapsed;
     public bool EndFired;
+    /// <summary>True once `stop anim` halted this play; stopped plays never answer triggers.</summary>
+    public bool Stopped;
+    /// <summary>Engine progress mirrors: the last seen normalized time / loop flag for an
+    /// Animator state (or `Animation.time / Length` for a clip), whether the name was seen
+    /// playing, and which loop it reached. -1 normalized time means not seen yet.</summary>
+    public double LastNormalized = -1;
+    public bool LastLooping;
+    public bool WasPlaying;
+    public int LastLoop = -1;
     /// <summary>`hits "&lt;marker&gt;" at &lt;n&gt;%` on the play that started this one: the marker
     /// and its time in the clip. Empty / −1 when the play wrote none, so a `hits` trigger warns
     /// once instead of guessing the moment (Misty exposes no Animation Events).</summary>

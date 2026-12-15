@@ -30,4 +30,12 @@ public class EventSheet : MonoBehaviour
     {
         EventManager.Unregister(this);
     }
+
+    /// <summary>Root-motion callback (delivered per object by the engine): forwards this
+    /// actor's frame of root motion to the runtime, which applies it manually when the actor
+    /// has no Character Controller to receive it.</summary>
+    void OnAnimatorMove()
+    {
+        EventManager.Instance?.Runtime?.ApplyRootMotion(gameObject);
+    }
 }
