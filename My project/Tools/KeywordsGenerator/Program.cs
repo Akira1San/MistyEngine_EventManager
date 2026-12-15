@@ -7,8 +7,10 @@
 //   dotnet run --project "My project/Tools/KeywordsGenerator"
 // An explicit repo root may be passed as the first argument.
 //
-// The pages under doc/ are generated — do not edit them by hand. Edit the registry
-// rows (each row's caveats live in its AltShape) and re-run this tool.
+// The category pages under doc/ are generated — do not edit them by hand. Edit the
+// registry rows (each row's caveats live in its AltShape) and re-run this tool.
+// doc/examples.html is hand-written (adapted Flax worked examples) and is preserved:
+// this tool writes only index.html and the category pages, and links to it.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -202,8 +204,11 @@ internal static class Program
         html.AppendLine("    </tbody>");
         html.AppendLine("  </table>");
 
+        html.AppendLine("  <h2>Worked examples</h2>");
+        html.AppendLine("  <p>Complete <code>.events</code> files for common setups — movement, combat, weapons, UI, animation (Animator states and legacy clips), enemies, states, and a full mini-game — live in <a href=\"examples.html\">examples.html</a>. Numbers there are metres and seconds, like the shipped sheets under <code>GameFiles/</code>.</p>");
+
         html.AppendLine("  <h2>Regenerating these pages</h2>");
-        html.AppendLine("  <p>Every page under <code>doc/</code> is generated from <code>Parser/WordRegistry.cs</code> — the one row per word, with its caveats in the notes column. Do not edit the HTML by hand: fix the registry row, then run <code>dotnet run --project \"My project/Tools/KeywordsGenerator\"</code> from the repo root.</p>");
+        html.AppendLine("  <p>The category pages under <code>doc/</code> are generated from <code>Parser/WordRegistry.cs</code> — the one row per word, with its caveats in the notes column. Do not edit those pages by hand: fix the registry row, then run <code>dotnet run --project \"My project/Tools/KeywordsGenerator\"</code> from the repo root. (<code>examples.html</code> is hand-written and kept as-is.)</p>");
         html.AppendLine("  <div class=\"footnote\">Project docs: <a href=\"../README.md\">README</a> · <a href=\"../misty-eventmanager-porting.md\">Porting notes</a> · <a href=\"../tasks.md\">Task list</a></div>");
         html.AppendLine("</div>");
         html.AppendLine("</body>");
@@ -258,6 +263,7 @@ internal static class Program
     {
         html.AppendLine("<nav>");
         html.AppendLine("  <a href=\"index.html\">Index</a>");
+        html.AppendLine("  <a href=\"examples.html\">Examples</a>");
         foreach (KeyValuePair<Category, List<WordEntry>> page in pages)
         {
             string cls = page.Key.File == currentFile ? " class=\"here\"" : "";

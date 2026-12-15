@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager — Examples (v0.1)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; padding: 0; background: #0f172a; color: #e2e8f0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header {
+    background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px;
+    margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  h3 { margin: 20px 0 8px; font-size: 16px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  .syntax-box {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin: 16px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #cbd5e1;
+  }
+  .syntax-box .kw { color: #818cf8; }
+  .syntax-box .example { color: #2dd4bf; }
+  .syntax-box .alt { color: #94a3b8; font-size: 12px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .card p { color: #cbd5e1; margin-bottom: 16px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; margin-right: 6px; }
+  .badge-file { background: #1e3a5f; color: #bfdbfe; }
+  .badge-todo { background: #4a3728; color: #fcd34d; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; white-space: nowrap; }
+  .placeholder { color: #64748b; font-style: italic; }
+  nav {
+    background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px;
+  }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="#setup">Actor setup</a>
+  <a href="#movement">Movement</a>
+  <a href="#combat">Combat</a>
+  <a href="#weapons">Weapons &amp; ammo</a>
+  <a href="#collisions">Collisions</a>
+  <a href="#variables">Variables</a>
+  <a href="#items">Items & bag</a>
+  <a href="#ui">UI & menus</a>
+  <a href="#cursors">Cursors</a>
+  <a href="#animation">Animation</a>
+  <a href="#enemies">Enemy types</a>
+  <a href="#states">States</a>
+  <a href="#rpg">RPG slice</a>
+  <a href="#levels">Levels &amp; stats</a>
+  <a href="#multiplayer">Two-player</a>
+  <a href="#topdown">Top-Down Shooter</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Event Manager — Worked Examples</h1>
+    <div class="subtitle">Plain-text game logic · Misty Engine port · Copy these into <code>.events</code> files</div>
+  </header>
+
+  <p>Each example is a complete <code>.events</code> file. Attach it to an actor of the matching name (auto-attach by filename), or point an <code>EventSheet</code> component at it. Words are defined in the <a href="index.html">keyword reference</a> (<code>doc/</code>). Speeds and distances are in metres (m/s, m) and times in seconds — the Flax originals behind some of these examples were authored in centimetres and are divided by 100 here, like the shipped sheets under <code>GameFiles/</code>.</p>
+
+  <section id="setup">
+    <div class="card">
+      <h3>Actor setup (the one-time editor step)</h3>
+      <p>Place actors in the Misty scene and name them exactly what your events file references. Name matching is case- and space-sensitive.</p>
+      <div class="syntax-box">
+        <span class="alt"># In the Misty editor: create these actors and name them exactly:</span><br>
+        Player &nbsp;•&nbsp; Bullet &nbsp;•&nbsp; Enemy &nbsp;•&nbsp; SpawnPoint &nbsp;•&nbsp; Waypoint &nbsp;•&nbsp; Grass &nbsp;•&nbsp; Wall<br>
+        <span class="alt"># Then give each one an EventSheet component → Event File (blank = actor's own name):</span><br>
+        Player → Player.events &nbsp;•&nbsp; Enemy → Enemy.events &nbsp;•&nbsp; Wall → Wall.events
+      </div>
+      <p class="alt">No component? A <code>Hero.events</code> file still auto-attaches to an actor named <code>Hero</code> (zero-click fallback).</p>
+    </div>
+  </section>
+
+  <section id="movement">
+    <div class="card">
+      <h3>8-direction top-down movement (Player)</h3>
+      <p>Transform-based movement by default — no colliders needed. Hold shift to run.</p>
+      <div class="syntax-box">
+        <span class="alt"># Player.events</span><br>
+        <span class="kw">when W is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed 5</span><br>
+        <br>
+        <span class="kw">when S is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move back speed 5</span><br>
+        <br>
+        <span class="kw">when A is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move left speed 5</span><br>
+        <br>
+        <span class="kw">when D is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move right speed 5</span><br>
+        <br>
+        <span class="kw">when Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed 10</span><br>
+        <br>
+        <span class="kw">when W is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Walk"</span><br>
+        <br>
+        <span class="kw">when W is released</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Idle"</span>
+      </div>
+      <p class="alt">Play the walk once on press, not every tick while held — re-playing <code>play anim</code> / <code>loop anim</code> each tick restarts the state/clip from frame 0 in Misty (<code>loop anim</code> is an alias of <code>play anim</code>; looping is authored in the state/clip). Tip: each <code>move</code> writes <code>Position</code> every tick. Tick <b>Use Physics Movement</b> on the <code>EventSheet</code> and give the actor a <code>RigidBody</code> to move through physics instead.</p>
+    </div>
+
+    <div class="card">
+      <h3>Point & click: walk to where you clicked (Ground)</h3>
+      <p><code>goto there</code> walks to the last clicked position using a baked NavMesh.</p>
+      <div class="syntax-box">
+        <span class="alt"># Player.events</span><br>
+        <span class="kw">when Ground is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">goto there</span><br>
+        &nbsp;&nbsp;<span class="kw">loop anim "animation walk"</span><br>
+        <br>
+        <span class="kw">when me arrives at there</span><br>
+        &nbsp;&nbsp;<span class="kw">loop anim "animation idle pose"</span>
+      </div>
+      <p class="alt">Requires a baked NavMesh in the level, and an actor named <code>Ground</code> that receives clicks.</p>
+    </div>
+  </section>
+
+  <section id="combat">
+    <div class="card">
+      <h3>Shooting: spawn a bullet, aim at the nearest enemy (Player)</h3>
+      <p><code>spawn Bullet at me</code> clones the named scene actor and inherits your facing.</p>
+      <div class="syntax-box">
+        <span class="alt"># Player.events</span><br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">look at nearest Enemy</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Bullet at me</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "shot.wav"</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Bullet.events — travels forward, dies on hit or after 1s</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed 20</span><br>
+        <br>
+        <span class="kw">when me touches Enemy</span><br>
+        &nbsp;&nbsp;<span class="kw">send message "hit"</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span><br>
+        <br>
+        <span class="kw">when every 1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Enemy.events — takes damage, dies at 0</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my health to 3</span><br>
+        <br>
+        <span class="kw">when message "hit" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">add -1 to my health</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my health is higher than 0</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">play sound "boom.wav"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Hurt with invulnerability blink (Player)</h3>
+      <div class="syntax-box">
+        <span class="alt"># Player.events</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Invulnerable to false</span><br>
+        <br>
+        <span class="kw">when me overlaps Enemy</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my Invulnerable is true</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "hurt.wav"</span><br>
+        &nbsp;&nbsp;<span class="kw">add -1 to Lives</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Invulnerable to true</span><br>
+        &nbsp;&nbsp;<span class="kw">hide me</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 1 second</span><br>
+        &nbsp;&nbsp;<span class="kw">show me</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Invulnerable to false</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="weapons">
+    <div class="card">
+      <h3>Weapons &amp; ammo: one held weapon, per-weapon rounds (Player)</h3>
+      <p>A weapon is data, like an enemy type: seventeen <code>&lt;Weapon&gt;&lt;Field&gt;</code> globals in
+      <code>WeaponData.events</code>, read before any sheet runs. <code>set weapon to "Shotgun"</code> stores the name in
+      <code>my Weapon</code>, and <code>spawn Bullet</code> then clones that weapon's bullet &mdash; once per pellet, fanned across
+      its spread, with its damage, speed, life and knockback stamped on each copy. Ammo lives in <code>my &lt;Weapon&gt;Ammo</code>,
+      and <code>ammo my Weapon</code> means "whatever I am holding", so one fire block serves every gun.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># WeaponData.events &mdash; one block per weapon</span><br>
+        <span class="alt"># Built-ins (Pistol, Shotgun, Uzi, Rocket, Grenade) have code defaults.</span><br>
+        <span class="alt"># Anything set here overrides them. Add a brand-new weapon with just its fields.</span><br>
+        <br>
+        <span class="alt"># --- Pistol: TK4's starting sidearm ---</span><br>
+        <span class="kw">set PistolBullet to "Bullet"</span><br>
+        <span class="kw">set PistolDamage to 10</span><br>
+        <span class="kw">set PistolFireRate to 0.25</span><br>
+        <span class="kw">set PistolSpread to 0</span><br>
+        <span class="kw">set PistolMultiplier to 1</span><br>
+        <span class="kw">set PistolReload to 1.2</span><br>
+        <span class="kw">set PistolSound to "gunshot"</span><br>
+        <span class="kw">set PistolSmoke to "muzzle"</span><br>
+        <span class="kw">set PistolAmmoPerShot to 1</span><br>
+        <span class="kw">set PistolAmmo to 25</span><br>
+        <span class="kw">set PistolSpeed to 400</span><br>
+        <span class="kw">set PistolKnockback to 100</span><br>
+        <span class="kw">set PistolLife to 3</span><br>
+        <span class="kw">set PistolBlast to 0</span><br>
+        <span class="kw">set PistolBounce to false</span><br>
+        <span class="kw">set PistolExplosive to false</span><br>
+        <span class="kw">set PistolPierce to false</span><br>
+        <br>
+        <span class="alt"># --- Flamer: a brand-new weapon with no C# builtin ---</span><br>
+        <span class="kw">set FlamerBullet to "Bullet"</span><br>
+        <span class="kw">set FlamerDamage to 4</span><br>
+        <span class="kw">set FlamerFireRate to 0.1</span><br>
+        <span class="kw">set FlamerSpread to 20</span> &nbsp;<span class="alt"># wide cone</span><br>
+        <span class="kw">set FlamerMultiplier to 4</span> &nbsp;<span class="alt"># four pellets per shot</span><br>
+        <span class="kw">set FlamerReload to 1.8</span><br>
+        <span class="kw">set FlamerAmmo to 60</span><br>
+        <span class="kw">set FlamerLife to 0.5</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Player.events &mdash; carry it, spend it, reload it, show it</span><br>
+        <span class="kw">bind WeaponLabel to my Weapon and my Ammo format "Weapon: {0}   Ammo: {1}"</span><br>
+        <br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set weapon to "Pistol"</span><br>
+        &nbsp;&nbsp;<span class="kw">set ammo Pistol to 25</span><br>
+        &nbsp;&nbsp;<span class="kw">set ammo Shotgun to 0</span><br>
+        <br>
+        <span class="kw">when 2 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">my HasShotgun is true</span><br>
+        &nbsp;&nbsp;<span class="kw">set weapon to "Shotgun"</span><br>
+        <br>
+        <span class="kw">when Space is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless reloading</span><br>
+        &nbsp;&nbsp;<span class="kw">unless ammo my Weapon is 0</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span><br>
+        &nbsp;&nbsp;<span class="kw">add -1 to ammo my Weapon</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "shot"</span><br>
+        <br>
+        <span class="kw">when R is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless reloading</span><br>
+        &nbsp;&nbsp;<span class="kw">reload</span><br>
+        <br>
+        <span class="kw">when reload completes</span><br>
+        &nbsp;&nbsp;<span class="kw">print "reload done"</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Type</th><th>What it does</th><th>Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>&lt;Weapon&gt;Bullet</code></td><td>text</td><td>Actor template <code>spawn Bullet</code> clones while this weapon is held.</td><td><code>set PistolBullet to "Bullet"</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Damage</code></td><td>number</td><td>Damage per hit, stamped on each bullet as <code>my damage</code>.</td><td><code>set ShotgunDamage to 6</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;FireRate</code></td><td>number</td><td>Seconds between shots. Enforced by the fire block.</td><td><code>set UziFireRate to 0.08</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Spread</code></td><td>number</td><td>Pellet spread angle in degrees, fanned across <code>&lt;Weapon&gt;Multiplier</code> pellets.</td><td><code>set ShotgunSpread to 12</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Multiplier</code></td><td>number</td><td>Pellets per shot (shotgun = 6, pistol = 1).</td><td><code>set ShotgunMultiplier to 6</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Reload</code></td><td>number</td><td>Seconds a <code>reload</code> takes.</td><td><code>set RocketReload to 2.5</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Sound</code></td><td>text</td><td>Sound played when the weapon fires (one per shot, not per pellet).</td><td><code>set RocketSound to "rocket"</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Smoke</code></td><td>text</td><td>Particle played at the muzzle.</td><td><code>set ShotgunSmoke to "muzzle"</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;AmmoPerShot</code></td><td>number</td><td>Ammo one shot spends.</td><td><code>set ShotgunAmmoPerShot to 1</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Ammo</code></td><td>number</td><td>Starting ammo count for a fresh actor.</td><td><code>set PistolAmmo to 25</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Speed</code></td><td>number</td><td>Projectile speed in m/s.</td><td><code>set PistolSpeed to 4</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Knockback</code></td><td>number</td><td>Push strength applied to a victim.</td><td><code>set RocketKnockback to 2</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Life</code></td><td>number</td><td>Projectile lifetime in seconds (0 = sheet default).</td><td><code>set GrenadeLife to 6</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Blast</code></td><td>number</td><td>Explosion radius in metres (only with <code>&lt;Weapon&gt;Explosive</code>).</td><td><code>set GrenadeBlast to 1.2</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Bounce</code></td><td>true/false</td><td>Projectile reflects off walls instead of dying.</td><td><code>set PistolBounce to false</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Explosive</code></td><td>true/false</td><td>Projectile explodes where it stops (wall or victim).</td><td><code>set RocketExplosive to true</code></td></tr>
+          <tr><td><code>&lt;Weapon&gt;Pierce</code></td><td>true/false</td><td>Projectile passes through a victim instead of stopping.</td><td><code>set PistolPierce to false</code></td></tr>
+        </tbody>
+      </table>
+
+      <h4>Ammo is per-actor</h4>
+      <p>Ammo lives on the actor as <code>my &lt;Weapon&gt;Ammo</code>, so two players holding the same
+      pistol keep separate counts: <code>set ammo Pistol to 25</code> / <code>add -1 to ammo Pistol</code>.
+      <code>my Ammo</code> (no weapon name) reads the held weapon's count &mdash; useful for HUD labels:
+      <code>bind WeaponLabel to my Weapon and my Ammo format "Weapon: {0} Ammo: {1}"</code>.
+      An actor that has never set a count starts from the data's <code>&lt;Weapon&gt;Ammo</code>.</p>
+
+      <h4>Per-player weapon upgrades (Task 27 Part B)</h4>
+      <p>A player can buff their own guns without touching <code>WeaponData.events</code>. Two
+      globals per weapon field stack on top of the shared base:</p>
+      <table>
+        <thead>
+          <tr><th>Global</th><th>Meaning</th><th>Example</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>&lt;Player&gt; &lt;Weapon&gt;&lt;Field&gt;</code></td><td>Flat bonus added to the base value.</td><td><code>set Player2 PistolDamage to 5</code> adds +5 damage.</td></tr>
+          <tr><td><code>&lt;Player&gt; &lt;Weapon&gt;&lt;Field&gt;BonusMultiplier</code></td><td>Multiplier applied before the bonus.</td><td><code>set Player2 PistolDamageBonusMultiplier to 1.5</code> multiplies by 1.5.</td></tr>
+        </tbody>
+      </table>
+      <p>Formula: <code>base × multiplier + bonus</code>. With Pistol base damage 10,
+      <code>Player2 PistolDamageBonusMultiplier = 1.5</code> and <code>Player2 PistolDamage = 5</code>
+      gives <code>10 × 1.5 + 5 = 20</code>. Works on all numeric fields (Damage, FireRate, Spread,
+      Multiplier, Reload, AmmoPerShot, Ammo, Speed, Knockback, Life, Blast). Text and flag fields
+      take a plain override instead (<code>set Player2 PistolBullet to "PlasmaBolt"</code>).</p>
+
+      <p class="alt">Pickups cannot write another actor's <code>my</code> variables, so the pickup
+      sends a message and the player owns every change:
+      <code>when message "pickup_shotgun" arrives &#8594; set my HasShotgun to true &#8594;
+      add 8 to ammo Shotgun &#8594; set weapon to "Shotgun"</code>. Reload time and magazine size stay
+      in the data file; the sheet only asks.</p>
+    </div>
+  </section>
+
+  <section id="music">
+    <h2>Audio — menu music, a level switch and dialogue ducking</h2>
+    <div class="card">
+      <h3>Menu track fades out, level track fades in</h3>
+      <p>There is one music player: starting a track replaces the old one, and a track started after a fade-out ramps itself back up. Fades are advanced by the event runtime each tick, so no coroutine or animation is involved.</p>
+      <div class="two-col">
+        <div>
+          <div class="syntax-box">
+            <span class="alt"># Menu.events</span><br>
+            <span class="kw">when scene starts</span><br>
+            &nbsp;&nbsp;<span class="kw">loop music "menu"</span><br>
+            <br>
+            <span class="kw">when PlayButton is clicked</span><br>
+            &nbsp;&nbsp;<span class="kw">fade music to 0 in 0.5</span><br>
+            &nbsp;&nbsp;<span class="kw">wait 0.5 seconds</span><br>
+            &nbsp;&nbsp;<span class="kw">load scene "Level1"</span>
+          </div>
+        </div>
+        <div>
+          <div class="syntax-box">
+            <span class="alt"># Level1.events — the music never stopped, only the volume did</span><br>
+            <span class="kw">when scene starts</span><br>
+            &nbsp;&nbsp;<span class="kw">loop music "level1"</span><br>
+            <br>
+            <span class="kw">when state is boss</span><br>
+            &nbsp;&nbsp;<span class="kw">duck music by 0.6 for 4</span><br>
+            &nbsp;&nbsp;<span class="kw">play sound "roar" at Boss</span><br>
+            <br>
+            <span class="kw">when music ends</span><br>
+            &nbsp;&nbsp;<span class="kw">print "the credits track finished"</span><br>
+            &nbsp;&nbsp;<span class="kw">loop music "menu"</span>
+          </div>
+        </div>
+      </div>
+      <p class="alt">Volumes are the globals <code>MusicVolume</code>, <code>SoundVolume</code> and <code>MasterVolume</code> (0–1), so a pause menu or settings screen writes them with the same <code>set</code> words and can <code>bind</code> a label to them. <code>play sound "roar" at Boss</code> parents a positional one-shot to that actor, attenuated with distance. The <code>when state is boss</code> line is the state machine's entry edge (see <a href="#states">States</a>): the boss sheet gets there with <code>set state boss</code>. Note it is <b>not</b> <code>when state becomes "boss"</code> — that shape watches a variable named <code>state</code>, not the sheet's state, and never fires here.</p>
+    </div>
+  </section>
+
+  <section id="collisions">
+    <div class="card">
+      <h3>Fireball hits a wall → wall crumbles + sound</h3>
+      <p>The fireball sends a message; the wall animates and destroys itself. Actions run on <code>me</code>, so the target must run its own logic.</p>
+      <div class="two-col">
+        <div>
+          <div class="syntax-box">
+            <span class="alt"># Fireball.events</span><br>
+            <span class="kw">when me appears</span><br>
+            &nbsp;&nbsp;<span class="kw">move forward speed 30</span><br>
+            <br>
+            <span class="kw">when me touches Wall</span><br>
+            &nbsp;&nbsp;<span class="kw">send message "crash" to Wall</span><br>
+            &nbsp;&nbsp;<span class="kw">destroy me</span><br>
+            <br>
+            <span class="kw">when every 3 seconds</span><br>
+            &nbsp;&nbsp;<span class="kw">destroy me</span>
+          </div>
+        </div>
+        <div>
+          <div class="syntax-box">
+            <span class="alt"># Wall.events</span><br>
+            <span class="kw">when message "crash" arrives</span><br>
+            &nbsp;&nbsp;<span class="kw">play anim "wall_fall"</span><br>
+            &nbsp;&nbsp;<span class="kw">play sound "wall_break.wav"</span><br>
+            &nbsp;&nbsp;<span class="kw">destroy me</span>
+          </div>
+        </div>
+      </div>
+      <p class="alt"><code>touches</code> is a distance poll (no colliders needed); <code>overlaps</code> is its 3-D, polled-enter-edge cousin. For real physics contact use <code>when me collides with &lt;thing&gt;</code> with colliders on both actors (see <a href="triggers.html">Triggers</a>).</p>
+    </div>
+
+    <div class="card">
+      <h3>Player steps on grass → footstep sound</h3>
+      <p><code>touches</code> fires once on contact enter, not every step while walking, so gate the sound with the <code>me is moving</code> condition and play the material step sound: <code>play step sound "Grass"</code> plays the Grass step bank (a <code>GrassStepSound</code> actor, or the sound named by <code>my GrassStep</code>).</p>
+      <div class="syntax-box">
+        <span class="alt"># One-shot on first touch:</span><br>
+        <span class="kw">when me touches Grass</span><br>
+        &nbsp;&nbsp;<span class="kw">play step sound "Grass"</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Per-step while walking on grass (the condition gates the trigger's block):</span><br>
+        <span class="kw">when me touches Grass</span><br>
+        &nbsp;&nbsp;<span class="kw">me is moving</span><br>
+        &nbsp;&nbsp;<span class="kw">play step sound "Grass"</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Or poll while near grass and moving:</span><br>
+        <span class="kw">when every 0.3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near Grass by 1</span><br>
+        &nbsp;&nbsp;<span class="kw">me is moving</span><br>
+        &nbsp;&nbsp;<span class="kw">play step sound "Grass"</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="variables">
+    <div class="card">
+      <h3>Per-actor variables: Hero has health and mana</h3>
+      <p><code>my …</code> belongs to that actor only — each copy keeps its own. Globals (capitalized) are shared.</p>
+      <div class="syntax-box">
+        <span class="alt"># Hero.events — per-actor health / mana</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my health to 100</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mana to 100</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Global score / lives (shared by everything)</span><br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set Score to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">set Lives to 3</span>
+      </div>
+      <p class="alt">Reading anyone's variable: <code>other's damage</code>, <code>Player's gold</code>. Writing: only your own <code>my …</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3>Where <code>my X</code> comes from: the first <code>set</code> creates it</h3>
+      <p>There is no declaration list, no inspector field and no C# behind a <code>my</code> variable. The runtime keeps
+      one small name/value bag per actor, and <b>writing <code>my Whatever</code> is what creates <code>Whatever</code></b>. So a
+      sheet can invent a variable on any line, and a second actor running the same sheet gets a separate bag with its own
+      copy (that is why <code>my Health</code> on two enemies is two health pools, not one shared number).</p>
+      <p>Skipping a <code>set</code> is the usual bug: nothing declares it for you. A <code>my</code> name nobody has written
+      reads as an empty/zero value and logs one warning, so the line that gives it a starting value belongs in
+      <code>when me appears</code> — that <code>set</code> is the closest thing this language has to a declaration.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Player.events &mdash; the first `set` is the declaration; every later line just uses it</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my HitWanted to 0</span> &nbsp;<span class="alt"># created here, per actor</span><br>
+        <br>
+        <span class="kw">when DoorButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">set my HitWanted to 1</span> &nbsp;<span class="alt"># a later frame reads this</span><br>
+        <br>
+        <span class="kw">when every 0.5 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my HitWanted is 1</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "open"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my HitWanted to 0</span> &nbsp;<span class="alt"># spend it, so one click is one action</span>
+      </div>
+
+      <h4>The latch pattern: remembering a click for a later block</h4>
+      <p>A click hands you <code>other</code> and <code>there</code> only while that click's block is running. When the block
+      that acts on it runs on a timer a frame or two later, the click is gone — so the click writes a flag into
+      <code>my</code>, and the later block reads it and clears it. That flag is a latch: set by the intent, spent by the action,
+      so the action happens exactly once.</p>
+      <p><code>hero_rpg.events</code> is the worked version: any left click clears <code>my SwingWanted</code> (so a walk to empty
+      floor never swings), a click that lands on a guard sets it to <code>1</code> together with <code>my TargetGuard</code>, the
+      0.1 s in-reach block reads it to swing, and the same block sets it back to <code>0</code>. Nothing in the engine knows about
+      <code>SwingWanted</code> — it is purely that sheet's memory.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Two naming rules that follow from "the name is the variable"</span><br>
+        <span class="kw">my SwingWanted</span> and <span class="kw">my swingwanted</span> are two different variables &mdash; names are exact.<br>
+        <span class="kw">my SwingWanted</span> is one word, but <span class="kw">my Swing Wanted</span> is not a name at all &mdash; a space splits it.<br>
+        <br>
+        <span class="alt"># `my` and a global never share a value: Score is one number, my Score is one per actor</span><br>
+        <span class="kw">set Score to 0</span> &nbsp;<span class="alt"># shared by every sheet</span><br>
+        <span class="kw">set my Score to 0</span> &nbsp;<span class="alt"># this actor only</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="items">
+    <div class="card">
+      <h3>Items & bag: pick up a sword, equip it, +5 damage</h3>
+      <div class="syntax-box">
+        <span class="alt"># Sword.events (item actor)</span><br>
+        <span class="kw">when me gets equipped</span><br>
+        &nbsp;&nbsp;<span class="kw">add 5 to my damage</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Player.events — pickup and equip</span><br>
+        <span class="kw">when me touches Sword</span><br>
+        &nbsp;&nbsp;<span class="kw">add Sword to my bag</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "pickup.wav"</span><br>
+        <br>
+        <span class="kw">when 1 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my bag has Sword</span><br>
+        &nbsp;&nbsp;<span class="kw">equip Sword</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Enemy.events — takes the attacker's damage (possessive read)</span><br>
+        <span class="kw">when message "damage" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">add -(other's damage) to my health</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my health is higher than 0</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="ui">
+    <div class="card">
+      <h3>UI & menus: HUD label and main menu</h3>
+      <p>Menus are just another scene. A label actor named <code>ScoreLabel</code> holds a <code>UIControl</code> with a <code>Label</code>.</p>
+      <div class="syntax-box">
+        <span class="alt"># Menu.events (global sheet, title scene)</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set Score to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show PlayButton</span><br>
+        &nbsp;&nbsp;<span class="kw">show QuitButton</span><br>
+        <br>
+        <span class="kw">when PlayButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">load scene "Level1"</span><br>
+        <br>
+        <span class="kw">when QuitButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">quit game</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Level1 HUD — keep the label in sync</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">show ScoreLabel</span><br>
+        &nbsp;&nbsp;<span class="kw">set text of ScoreLabel to Score</span><br>
+        <br>
+        <span class="kw">when Score changes</span><br>
+        &nbsp;&nbsp;<span class="kw">set text of ScoreLabel to Score</span>
+      </div>
+      <p class="alt">Create a <code>GameText</code> actor with a Label for <code>show text "…"</code> center-screen messages.</p>
+    </div>
+  </section>
+
+  <section id="cursors">
+    <div class="card">
+      <h3>Animated cursors: the pointer is scene content</h3>
+      <p>There is no cursor importer and no C# to write. A cursor is a <code>UIControl</code> actor named
+      <code>Cursor_&lt;Name&gt;</code>, and the name after the prefix is what the words look up
+      (case-insensitively, so <code>Cursor_Attack</code> answers <code>set cursor "attack"</code>).</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Editor setup, once per cursor — this part is not a .events file</span><br>
+        <span class="kw">1.</span> Under a <code>UI Canvas</code>, add a <code>UIControl</code> actor named
+        <code>Cursor_Attack</code>.<br>
+        <span class="kw">2.</span> Set its UI Control type to <code>Image</code> and give that Image a
+        <strong>Brush</strong> — the sprite or texture that points. A sprite-atlas slot works: the brush is
+        copied by reference out of the scene, not looked up by asset name.<br>
+        <span class="kw">3.</span> For an animated cursor, add <strong>child UI actors</strong> under it, each with an
+        <code>Image</code> control. The direct children <em>are</em> the frames, in child order; the parent's own
+        Image is the still frame.<br>
+        <span class="kw">4.</span> Leave them all inactive. The view switches the drawer on only while it draws, and the
+        catalog rescans five times a second, so a brush assigned during play appears within 0.2 s.
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Cursor_Attack.events — the cursor's own sheet</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Cursor fps to 12</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Cursor hotspot to "4, 4"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Cursor fallback to "cross"</span>
+      </div>
+      <p class="alt">These four variables are actor-local, so they live on the cursor's own sheet.
+      <code>Cursor fps</code>: unset means 12 for a 2+ frame strip, and 0 holds the first frame still.
+      <code>Cursor hotspot</code>: pixels from the pointer to the art's top-left corner — <strong>it must be
+      quoted</strong>, because a comma inside a bare value is a word break.
+      <code>Cursor fallback</code>: <code>default</code>, <code>hand</code>, <code>cross</code>, <code>no</code>,
+      <code>hidden</code> or <code>image</code> — the OS pointer used when the cursor has no art, so a cursor
+      with no frames never hides the pointer.
+      <code>Cursor image</code>: the file for <code>image</code>, like
+      <code>set my Cursor image to "Content/Cursors/arrow.cur"</code>; the engine loads it as cursor art
+      (Windows reads <code>.cur</code>/<code>.ani</code>), and a platform that refuses the file keeps the
+      default arrow.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Game.events — using the cursor (the mode words live with the game logic)</span><br>
+        <span class="kw">when Q is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">push cursor "Attack"</span><br>
+        &nbsp;&nbsp;<span class="kw">aim attack</span><br>
+        <br>
+        <span class="kw">when aim is done</span><br>
+        &nbsp;&nbsp;<span class="kw">pop cursor</span><br>
+        <br>
+        <span class="kw">when me is hovered</span><br>
+        &nbsp;&nbsp;<span class="kw">set cursor "Hand"</span><br>
+        <br>
+        <span class="kw">when me loses hover</span><br>
+        &nbsp;&nbsp;<span class="kw">set cursor to default</span><br>
+        <br>
+        <span class="kw">hide cursor</span> &nbsp;/&nbsp; <span class="kw">show cursor</span> &nbsp;— no pointer and no art, for a cutscene
+      </div>
+      <p class="alt">The pointer comes back by itself when a mode ends, and popping past the bottom keeps
+      <code>default</code>, so a sheet that forgets its pop cannot strand the game on the combat cursor.
+      The automatic sources need no words at all: once a scene authors <code>Cursor_Hand</code>,
+      <code>Cursor_Attack</code> and <code>Cursor_Cross</code>, hovering a unit, hovering a visible enemy and
+      dragging a selection box answer those cursors on their own — <code>set Cursor auto to 0</code> switches
+      that off, and <code>set Cursor hand to "Point"</code> repoints one rule. Read the answer with
+      <code>my cursor</code>, and react to it with <code>when cursor changes</code>.</p>
+      <p class="alt">A pure OS pointer needs no art at all: name the actor <code>Cursor_Hand</code>, give it no
+      Image, set <code>my Cursor fallback</code> to <code>"hand"</code>, and <code>push cursor "Hand"</code> shows
+      the platform hand with nothing drawn or hidden.</p>
+    </div>
+  </section>
+
+  <section id="animation">
+    <div class="card">
+      <h3>Character: walk, shoot, return to idle — Animator states or plain Animation clips</h3>
+      <p>One pair of words, two backends: <code>play anim</code> starts an <b>Animator</b> controller state when the actor has an <code>Animator</code>, otherwise the named clip file (without <code>.anim</code>) on its legacy <code>Animation</code> component — the simple choice for top-down actors that need no blending or state machine. Play <b>once</b> on press/release, not every tick while held: Misty re-plays from frame 0 on each <code>play anim</code> / <code>loop anim</code> line (<code>loop anim</code> is an alias; looping is authored in the state/clip). <code>when anim "..." ends</code> polls engine state — normalized time for a controller state, clip playing-time for a legacy clip.</p>
+      <div class="syntax-box">
+        <span class="alt"># Character.events — Animator version (states Walk / Idle / Attack in the controller)</span><br>
+        <span class="kw">when W is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Walk"</span><br>
+        <br>
+        <span class="kw">when W is released</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Idle"</span><br>
+        <br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Attack"</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span><br>
+        <br>
+        <span class="kw">when anim "Attack" ends</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Idle"</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Character.events — legacy Animation version (clips walk / idle / attack, no controller)</span><br>
+        <span class="kw">when W is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "walk"</span><br>
+        <br>
+        <span class="kw">when W is released</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "idle"</span><br>
+        <br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "attack"</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span><br>
+        <br>
+        <span class="kw">when anim "attack" ends</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "idle"</span><br>
+        <br>
+        <span class="kw">when Space is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">stop anim</span>
+      </div>
+      <p class="alt">Tune playback with <code>set anim speed to 2</code> (both backends); drive a controller blend tree instead with <code>set anim float "Speed" to 1.5</code> and read it back with <code>my anim "Speed" is 1.5</code>. A marker moment is authored on the play — <code>play anim "Attack" hits "impact" at 60%</code> — and caught by <code>when anim "Attack" hits "impact"</code>; a legacy clip play also needs <code>length &lt;s&gt;</code> for its percentages. See <a href="actions.html">Actions</a> and <a href="triggers.html">Triggers</a>.</p>
+    </div>
+  </section>
+
+  <section id="enemies">
+    <div class="card">
+      <h3>Typed enemies: one data table, one gunner sheet (TK4)</h3>
+      <p>An enemy type is six numbers and a name, and they live in data. <code>enemy type "&lt;name&gt;"</code> copies them
+      onto the actor as its own <code>my</code> variables, so a sheet reads <code>my Speed</code>, <code>my SightDistance</code>,
+      <code>my Health</code>, <code>my Weapon</code>, <code>my Hostile</code> and <code>my ExplosionDeath</code> instead of
+      repeating numbers. Adding a type is six more lines in <code>EnemyTypes.events</code> — no C#. Speeds are m/s and sight distances metres: the Flax table was authored in centimetres, and this port divides those numbers by 100 (see the shipped <code>EnemyTypes.events</code> header).</p>
+      <div class="syntax-box">
+        <span class="alt"># EnemyTypes.events — the table (one block per type; Zombie and Turret ship too)</span><br>
+        <span class="kw">set PistolboySpeed to 0.7</span><br>
+        <span class="kw">set PistolboySightDistance to 2.5</span><br>
+        <span class="kw">set PistolboyHealth to 45</span><br>
+        <span class="kw">set PistolboyWeapon to "Pistol"</span><br>
+        <span class="kw">set PistolboyHostile to true</span><br>
+        <span class="kw">set PistolboyExplosionDeath to false</span><br>
+        <br>
+        <span class="alt"># and a bystander: no weapon, and `my Hostile false` keeps it out of `when all enemies dead`</span><br>
+        <span class="kw">set CivilianSpeed to 0.7</span><br>
+        <span class="kw">set CivilianWeapon to ""</span><br>
+        <span class="kw">set CivilianHostile to false</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># TK_Gunner.events — one sheet for every armed type; `my name` is the actor's own name</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">enemy type my name</span> &nbsp;<span class="alt"># actor named "Pistolboy" → the Pistolboy row</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "patrol"</span><br>
+        &nbsp;&nbsp;<span class="kw">goto random Waypoint speed my Speed</span><br>
+        <br>
+        <span class="kw">when me sees player by my SightDistance</span><br>
+        &nbsp;&nbsp;<span class="kw">my Hostile is true</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">goto nearest player speed my Speed</span><br>
+        <br>
+        <span class="kw">when every 0.75 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">my Armed is true</span> &nbsp;<span class="alt"># set from `my Weapon` in the appear block</span><br>
+        &nbsp;&nbsp;<span class="kw">face nearest player</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span> &nbsp;<span class="alt"># fires the held weapon — rocket for BazookaBoy</span><br>
+        <br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to kills my Type</span><br>
+        &nbsp;&nbsp;<span class="kw">if my ExplosionDeath is true</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Explosion at me</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Gib at me offset 0</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Civilian.events — a non-hostile type that bolts when shot</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">enemy type "Civilian"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my FleeSpeed to my Speed + 0.7</span><br>
+        &nbsp;&nbsp;<span class="kw">wander speed my Speed</span><br>
+        <br>
+        <span class="kw">when message "damage" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Blood at me</span><br>
+        &nbsp;&nbsp;<span class="kw">set my LastDmg to other's damage</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to my Health - my LastDmg</span><br>
+        &nbsp;&nbsp;<span class="kw">face other</span><br>
+        &nbsp;&nbsp;<span class="kw">wander speed my FleeSpeed</span>
+      </div>
+
+      <p class="alt">Setup: <code>EventSheet</code> on the enemy, Event File = <code>TK_Gunner</code>, and name the actor after its type
+      (several actors may share a name; a spawned copy like <code>Pistolboy 2</code> still matches). A name that is not a
+      type warns once and lists the real ones. Types, weapons and every number: <code>EnemyTypes.events</code> and
+      <code>WeaponData.events</code>.</p>
+    </div>
+  </section>
+
+  <section id="states">
+    <div class="card">
+      <h3>States: one sheet, one small state machine (patrol → chase → attack)</h3>
+      <p>Every actor owns a state name: <code>"default"</code> until something writes another. <code>set state patrol</code> switches
+      it, <code>when state is patrol</code> fires <b>once when the actor enters</b> that state, and <code>my state</code> reads the
+      current one as text. There is no enum and no inspector field, and two actors running the same sheet have separate states — an
+      Orc mid-chase does not put the skeleton into chase. The guard sheet shipped with the project is the whole pattern:</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Guard.events — patrol hunts waypoints, chase follows, attack strikes, then back to chase</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set state patrol</span><br>
+        <br>
+        <span class="kw">when state is patrol</span> &nbsp;<span class="alt"># entry edge: runs once, not every tick</span><br>
+        &nbsp;&nbsp;<span class="kw">goto random Waypoint speed 5 facing forward</span><br>
+        <br>
+        <span class="kw">when me sees Player by 8</span><br>
+        &nbsp;&nbsp;<span class="kw">set state chase</span><br>
+        <br>
+        <span class="kw">when state is chase</span><br>
+        &nbsp;&nbsp;<span class="kw">goto Player speed 8 facing forward</span><br>
+        <br>
+        <span class="kw">when every 0.2 seconds state chase</span> &nbsp;<span class="alt"># keep steering, only while chasing</span><br>
+        &nbsp;&nbsp;<span class="kw">goto Player speed 8 facing forward</span><br>
+        <br>
+        <span class="kw">when me is near Player by 1.5 state chase</span><br>
+        &nbsp;&nbsp;<span class="kw">set state attack</span><br>
+        <br>
+        <span class="kw">when state is attack</span><br>
+        &nbsp;&nbsp;<span class="kw">play anim "Attack"</span><br>
+        &nbsp;&nbsp;<span class="kw">send message "hurt" to Player</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">set state chase</span> &nbsp;<span class="alt"># leaving attack re-runs the chase entry block</span><br>
+        <br>
+        <span class="kw">when me stops seeing Player by 8</span><br>
+        &nbsp;&nbsp;<span class="kw">set state patrol</span>
+      </div>
+
+      <p class="alt">A state name is a bare word (<code>set state patrol</code>, <code>when state is chase</code>), never a quoted
+      string — but <code>my state</code> reads as text, so <code>my state is "chase"</code> compares fine. Re-entering a state is a
+      fresh entry: patrol → chase → patrol runs the patrol block a second time. A state that has to keep <i>doing</i> something needs
+      a repeating trigger (<code>when every 0.2 seconds state chase</code>), because the entry edge only fires once. States are saved
+      with the game, so a load puts an actor back in the state it was in without re-running that state's entry block.</p>
+    </div>
+
+    <div class="card">
+      <h3>Gating with <code>state &lt;name&gt;</code> — and pausing the whole game with it</h3>
+      <p>Appending <code>state &lt;name&gt;</code> to any <code>when</code> line makes that event run only while the sheet is in that
+      state. That is how one sheet answers the same key differently in two states — the real pause/resume pair from
+      <code>Game.events</code>:</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Game.events — the global sheet keeps the game's own state</span><br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set state menu</span><br>
+        <br>
+        <span class="kw">when P is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless state is paused</span><br>
+        &nbsp;&nbsp;<span class="kw">set state paused</span><br>
+        <br>
+        <span class="kw">when P is pressed state paused</span> &nbsp;<span class="alt"># same key, the other state</span><br>
+        &nbsp;&nbsp;<span class="kw">set state playing</span><br>
+        <br>
+        <span class="kw">when state is paused</span><br>
+        &nbsp;&nbsp;<span class="kw">set time scale to 0</span><br>
+        <br>
+        <span class="kw">when state is playing</span><br>
+        &nbsp;&nbsp;<span class="kw">set time scale to 1</span>
+      </div>
+
+      <p class="alt">There are two ways to test the state and they behave differently. The <b>modifier</b> (<code>state paused</code>
+      on the <code>when</code> line) skips the event entirely, so nothing in the block starts — what a pause needs. A <b>condition</b>
+      line inside the block (<code>my state is "paused"</code>) stops the lines below it, but the block already started, which matters
+      around a <code>wait</code>: a block that resumes after one re-checks its conditions. The knockdown in
+      <code>Arcade_Enemy.events</code> uses both — <code>my state is not "down"</code> before <code>set state down</code>, so a burst of
+      hits cannot restart the stand-up timer, and <code>when every … state walk</code>, so a downed enemy neither walks nor swings.</p>
+    </div>
+
+    <div class="card">
+      <h3><code>my mode</code>, and the three different “idle”s</h3>
+      <p>The enemy sheets do not use <code>set state</code> at all: <code>Enemy.events</code>, <code>Zombie.events</code> and
+      <code>TK_Gunner.events</code> write a string into an ordinary per-actor variable — <code>set my mode to "patrol"</code> — and read
+      it back as a condition (<code>my mode is "chase"</code>). That is the <code>my</code>-variable pattern from the
+      <a href="#variables">Variables</a> section, not an engine state: nothing fires when it changes, and <code>state &lt;name&gt;</code>
+      does not gate it. Keep it for a mode you also want to print, bind to a label, or hold beside a second axis (a guard can be
+      chasing <i>and</i> crouching; one sheet state cannot say both). Reach for <code>set state</code> when you want the entry edge,
+      the gate, or the save behaviour.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Enemy_Walls.events — a mode is just a variable with agreed values</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "patrol"</span><br>
+        <br>
+        <span class="kw">when me sees player by my SightDistance</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "patrol"</span> &nbsp;<span class="alt"># don't hijack a hunt or chase</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span>
+      </div>
+
+      <p><code>idle</code> is a third thing again, and none of these makes a state machine run:</p>
+      <p class="alt"><b><code>Barracks is idle</code></b> — the RTS production/research queue is empty (nothing is being trained).<br>
+      <b><code>my current order is idle</code></b> — the unit's order queue: <code>idle</code>, <code>stop</code> or <code>hold</code>,
+      read live from the queue, not from a variable you set; <code>my train time</code> is <code>0</code> while a building is idle.<br>
+      <b><code>set state idle</code></b> — nothing special; it just names a state <code>idle</code>. If “stopped” should have an entry
+      edge or gate other events, set that state in your own stop handling — the engine will not do it for you.</p>
+      <p class="alt">One last trap: <code>state</code> is not a global variable. <code>when state is boss</code> is the trigger;
+      <code>when state becomes "boss"</code> builds a <i>variable</i> watcher on a variable called <code>state</code>, which no sheet
+      state ever writes, so it never fires.</p>
+    </div>
+  </section>
+
+  <section id="rpg">
+    <div class="card">
+      <h3>RPG slice: one hero, two guards, a guard post and a drop (RPG_Temp)</h3>
+      <p>A complete, playable slice built from four sheets with nothing shared with the other test scenes:
+      <code>Game_rpg</code> (the scene's global sheet), <code>hero_rpg</code>, the two guard sheets
+      <code>orc_rpg</code> / <code>skeleton_rpg</code>, and the target <code>enemy_rpg</code>. The full files live in
+      <code>Source/Game/GameFiles</code>; what follows is the shape of each, with the numbers the scene actually uses.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Game_rpg.events &mdash; the scene's own global sheet</span><br>
+        <span class="alt"># The scene's EventsManager actor is named `Game_rpg`, so the file is attached by name;</span><br>
+        <span class="alt"># `set game file` then makes it the project-wide global sheet. No title screen here.</span><br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set game file to "Game_rpg"</span><br>
+        &nbsp;&nbsp;<span class="kw">set state playing</span><br>
+        &nbsp;&nbsp;<span class="kw">set EnemyKills to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumbers to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumberLabels to "Damage1, Damage2, Damage3, Damage4"</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumberLifetime to 0.9</span><br>
+        &nbsp;&nbsp;<span class="kw">set DamageNumberRise to 40</span><br>
+        <br>
+        <span class="kw">when R is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">restart scene</span>
+      </div>
+      <p class="alt">The four damage-number labels are ordinary <code>UIControl</code> labels named by the sheet, so the
+      floating hit numbers need no editor wiring beyond their names. <code>EnemyKills</code> is deliberately not called
+      <code>Kills</code> &mdash; a bare <code>Kills</code> reads as the level statistic <code>kills &lt;type&gt;</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3>The hero: click to walk, click a guard to attack, Shift to swing in place</h3>
+      <p>A left click walks to the point under the cursor (<code>there</code>). A click that lands on a guard arms a swing
+      and walks to <b>that guard</b>, stopping 0.7 m short instead of stepping onto its pivot. Holding
+      <code>Left Shift</code> turns the click into an attack from where the hero stands. Right click spends 20 mana on an
+      aimed spell, <code>Q</code> drinks a potion, <code>E</code> is a free steel hit for reading the stat rules.</p>
+      <div class="syntax-box">
+        <span class="alt"># hero_rpg.events &mdash; the walking click, and the click that arms an attack</span><br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">goto there facing forward</span><br>
+        <br>
+        <span class="kw">when Orc is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">unless Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">set my TargetGuard to "Orc"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        &nbsp;&nbsp;<span class="kw">goto nearest Orc by 0.7 facing forward</span><br>
+        <br>
+        <span class="alt"># in reach: plant the feet, turn onto the guard, spend the arm (one click = one swing)</span><br>
+        <span class="kw">when every 0.1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my SwingWanted is 1</span><br>
+        &nbsp;&nbsp;<span class="kw">my TargetGuard is "Orc"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near Orc by 0.7</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        &nbsp;&nbsp;<span class="kw">look at nearest Orc</span><br>
+        &nbsp;&nbsp;<span class="kw">damage nearest Orc by my MeleeDamage steel</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show weapon_hitbox</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide weapon_hitbox</span>
+      </div>
+      <p class="alt">Names are exact and scene-specific: the RPG scene's guards are <code>Orc</code> and <code>Sleleton</code>,
+      and the sheet says those names (an older <code>when Enemy is clicked</code> matched no actor at all and silently never
+      fired). <code>by 0.7</code> on a walk is its end point, not a condition, so two bodies closing on each other cannot
+      overshoot it between polls. <code>weapon_hitbox</code> is the front-mounted trigger the swing actually damages with.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># hero_rpg.events &mdash; Shift + click attacks on the spot; RMB casts, Q drinks</span><br>
+        <span class="kw">when Left Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">Left Shift is held</span><br>
+        &nbsp;&nbsp;<span class="kw">stop</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">look at there</span><br>
+        &nbsp;&nbsp;<span class="kw">show weapon_hitbox</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide weapon_hitbox</span><br>
+        <br>
+        <span class="kw">when Right Mouse is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">unless my Mana is lower than 20</span><br>
+        &nbsp;&nbsp;<span class="kw">stop</span><br>
+        &nbsp;&nbsp;<span class="kw">add -20 to my Mana</span><br>
+        &nbsp;&nbsp;<span class="kw">tween weapon_spell position to weapon_spawn in 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show weapon_spell</span><br>
+        &nbsp;&nbsp;<span class="kw">tween weapon_spell position to there in 0.25</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.35 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">damage area around there by 15 fire for radius 1.2</span><br>
+        &nbsp;&nbsp;<span class="kw">hide weapon_spell</span><br>
+        <br>
+        <span class="kw">when Q is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">my bag has ManaPotion</span><br>
+        &nbsp;&nbsp;<span class="kw">remove ManaPotion from my bag</span><br>
+        &nbsp;&nbsp;<span class="kw">add 40 to my Mana</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Mana is higher than my MaxMana</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Mana to my MaxMana</span>
+      </div>
+      <p class="alt">The spell is aimed, not homing: it leaves the <code>weapon_spawn</code> empty at the hero's hand and
+      flies to the clicked ground point, so a cast at empty floor spends the mana and burns nobody. The zero-length tween
+      first snaps the sphere back onto the hand, so a second cast never starts from the last landing spot. A cast the pool
+      cannot pay for gets its own block that prints <code>"Not enough mana."</code> rather than looking broken.</p>
+    </div>
+
+    <div class="card">
+      <h3>An <code>if</code> gates everything below it — keep the step last, or give it its own event</h3>
+      <p>An <code>if</code> line is a <i>condition</i>, not a one-line branch: there is no <code>end if</code>. It sets the
+      gate for every statement below it in that same block, and the gate holds until the next condition line or the end of
+      the block. Conditions written one under another are a single gate that must pass as a whole (they <code>and</code>
+      together), and <code>otherwise</code> opens the false branch of the condition directly above it. So a conditional step
+      written in the middle of a block does not condition one line — while it is false it silently skips every statement
+      below it, up to the next condition line or the end of the block.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># WRONG shape — at Strength 14 everything below the `if` is skipped</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SwingWanted to 0</span> &nbsp;<span class="alt"># never runs at 14</span><br>
+        &nbsp;&nbsp;<span class="kw">set weapon to "Sword"</span> &nbsp;<span class="alt"># never runs at 14</span><br>
+        &nbsp;&nbsp;<span class="kw">camera follows me</span> &nbsp;<span class="alt"># never runs at 14</span><br>
+        &nbsp;&nbsp;<span class="kw">add ManaPotion to my bag</span> &nbsp;<span class="alt"># never runs at 14</span>
+      </div>
+
+      <p>That was a real bug in <code>hero_rpg.events</code>: the E5 Strength step sat between the stat sets and the rest of
+      <code>when me appears</code>. The hero starts at Strength 14, so the step was false and the arm, the level, the weapon
+      label, the camera follow and both potions were skipped — while the HP and mana lines still looked correct, because
+      those paints come before the gate. Nothing in the play log says a line was skipped, which is what makes it expensive
+      to spot.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># hero_rpg.events — the shipped shape: the step is the block's last statement</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Strength to 14</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Vitality to 6</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxHealth to 90 + my Vitality * 5</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
+        &nbsp;&nbsp;<span class="alt"># … the arm, the level, the weapon, the camera and the potions …</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># …and the same rule in the watcher: the `if` step ends the block too</span><br>
+        <span class="kw">when my Strength changes</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 12</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Strength is higher than 15</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MeleeDamage to 18</span>
+      </div>
+
+      <p class="alt">When the conditional work cannot be last, move it into its own event instead of leaving it mid-block.
+      The Shift stand attack in the same sheet does this: the box, the sound and the <code>wait</code>/<code>hide</code> must
+      run even on a swing that lands nothing, so the reach test is not in that block at all — the touch on
+      <code>weapon_hitbox</code> is its own <code>when Left Mouse is pressed</code> block, and the box itself is the reach.
+      Two habits cover every case: a conditional step goes last in its block, or it gets a <code>when</code> of its own. A
+      false gate skips statements, not condition lines — a later <code>if</code> starts a fresh gate for the lines under it —
+      but a reader then has to work out which line re-opened it, so a two-way step reads better as <code>if</code> …
+      <code>otherwise</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3>A guard on its post: roam, sight, hearing, leash, swing, drop</h3>
+      <p>The guard's whole behaviour hangs off one string, <code>my mode</code> (<code>idle</code>, <code>chase</code>,
+      <code>investigate</code>, <code>return</code>), and one leash: <code>me is near GuardPost_Orc by 2.2</code>. It roams, chases
+      what it sees, investigates what it hears and walks home when either leaves the territory. The post is a plain
+      <code>EmptyActor</code> with no sheet of its own &mdash; <code>near</code> finds it by name.</p>
+      <div class="syntax-box">
+        <span class="alt"># orc_rpg.events &mdash; post it, roam it, chase what it sees</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxHealth to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">debug sight 2.6 post GuardPost_Orc by 2.2</span><br>
+        &nbsp;&nbsp;<span class="kw">goto GuardPost_Orc speed 0.9 facing forward</span><br>
+        <br>
+        <span class="kw">when me arrives at GuardPost_Orc</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        <br>
+        <span class="alt"># a real walk, then a beat of standing watch &mdash; a bare `wander` re-rolls too often</span><br>
+        <span class="kw">when every 6 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near GuardPost_Orc by 2.2</span><br>
+        &nbsp;&nbsp;<span class="kw">wander speed 0.45 duration 3</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span><br>
+        <br>
+        <span class="kw">when me sees player by 2.6</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Orc spots the hero."</span><br>
+        &nbsp;&nbsp;<span class="kw">goto nearest player speed 1.1 facing forward</span><br>
+        <br>
+        <span class="kw">when me hears "gunshot" by 3.2</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near GuardPost_Orc by 4.2</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "investigate"</span><br>
+        &nbsp;&nbsp;<span class="kw">goto other speed 0.9 facing forward</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">if my mode is "investigate"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">stop moving</span>
+      </div>
+      <p class="alt">A noise only pulls a guard from its own territory (<code>by 4.2</code>, wider than the leash) and only
+      while it is idle, so hearing never interrupts a sighting. The <code>wait</code> resumes under the gate of its block, and
+      <code>if my mode is "investigate"</code> re-checks the mode at resume time &mdash; a chase or a walk home that started
+      meanwhile is never overwritten. The chase itself holds 0.6 m off the hero, so the guard plants its feet and turns
+      instead of shoving its capsule through him.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># orc_rpg.events &mdash; the swing comes from the scene's own hitbox, and the drop is scene props</span><br>
+        <span class="kw">when every 0.8 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my mode is "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">me is near player by 1.5</span><br>
+        &nbsp;&nbsp;<span class="kw">damage area around Orc_hitbox by 12 steel for radius 0.4</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "swing"</span><br>
+        &nbsp;&nbsp;<span class="kw">show Orc_hitbox</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 0.2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Orc_hitbox</span><br>
+        <br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to EnemyKills</span><br>
+        &nbsp;&nbsp;<span class="kw">tween Drop_items position to me in 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show Drop_items</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Sword</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Axe</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Gold</span><br>
+        &nbsp;&nbsp;<span class="kw">set my DropRoll to random 1 to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">if my DropRoll is 1</span><br>
+        &nbsp;&nbsp;<span class="kw">show Sword</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;<span class="kw">if my DropRoll is 2</span><br>
+        &nbsp;&nbsp;<span class="kw">show Axe</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;<span class="kw">if my DropRoll is 3</span><br>
+        &nbsp;&nbsp;<span class="kw">show Gold</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+      <p class="alt">Three drop rules to keep: <code>show Drop_items</code> comes <em>before</em> the per-prop
+      <code>hide</code>s (a hidden parent hides its children whatever they say); <code>destroy me</code> is last so every name
+      above it still resolves, and it really deletes the body, where <code>hide me</code> only made it inactive while its sheet
+      kept ticking; and a false <code>if</code> skips the rest of its block, so each next test is re-opened with the always-true
+      <code>if my Health is lower than 1</code>. Without that last line, a roll of 1 or 2 skipped <code>destroy me</code> and the
+      corpse stayed in the map at 0 health.</p>
+    </div>
+
+    <div class="card">
+      <h3>Seeing the guard's brain: the editor-only sight overlay</h3>
+      <p><code>debug sight &lt;radius&gt;</code> is not gameplay &mdash; it draws a cyan ground ring at the sight range and, while
+      the player is inside it, a ray to the nearest player that is green the moment <code>me sees player</code> can fire and
+      red while a wall blocks the cast. <code>post &lt;thing&gt; by &lt;radius&gt;</code> adds an amber ring at the guard's leash, so
+      the post's territory is on screen too.</p>
+      <div class="syntax-box">
+        <span class="alt"># The four shapes; `debug` was already an alias for `print`, so its own shapes are all it claims</span><br>
+        <span class="kw">debug sight 2.6</span> &nbsp;<span class="alt"># sight ring only</span><br>
+        <span class="kw">debug sight 2.2 post GuardPost_skeleton by 1.9</span> &nbsp;<span class="alt"># both rings, ray when in range</span><br>
+        <span class="kw">debug post GuardPost_Orc by 2.2</span> &nbsp;<span class="alt"># leash ring only</span><br>
+        <span class="kw">debug off</span> &nbsp;<span class="alt"># clear this actor's overlay</span><br>
+        <br>
+        <span class="alt"># `debug &quot;text&quot;` still prints, exactly like `print &quot;text&quot;`</span><br>
+        <span class="kw">debug "still just a print"</span>
+      </div>
+      <p class="alt">The state lives on the runtime and the drawing pass is compiled only in editor configurations, so a game
+      build contains none of it. Shapes drawn exactly on the floor plane lose to the slab, which is why the rings lift
+      slightly (0.02 m) and skip the depth test.</p>
+    </div>
+
+    <div class="card">
+      <h3>The target, and the stats the hero's hits meet</h3>
+      <p><code>enemy_rpg</code> is the punching bag that proves the numbers: it carries <code>FireResist 50</code> and
+      <code>AllResist 10</code>, and a slow steel poke so the hero's <code>LifeLeech</code> has health to win back. The hero
+      starts with <code>CritChance 50</code> (a crit doubles the number before resistance), <code>FirePierce 25</code> (25 flat
+      points off fire resist, never off <code>AllResist</code>) and <code>LifeLeech 30</code> (30% of health actually lost comes
+      back).</p>
+      <div class="syntax-box">
+        <span class="alt"># enemy_rpg.events &mdash; health on the HUD, defence, a poke that stops at 0</span><br>
+        <span class="kw">bind EnemyHealthLabel to my Health and my MaxHealth format "Enemy: {0}/{1}"</span><br>
+        <br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxHealth to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my FireResist to 50</span><br>
+        &nbsp;&nbsp;<span class="kw">set my AllResist to 10</span><br>
+        <br>
+        <span class="kw">when every 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my Health is higher than 0</span><br>
+        &nbsp;&nbsp;<span class="kw">damage Player by 6 steel</span>
+      </div>
+      <p class="alt">Binds only start from a change baseline, so each sheet also does one explicit <code>set text of</code> in
+      <code>when me appears</code> &mdash; without it the HUD line would stay blank until the first hit. The always-on
+      <code>every 3 seconds</code> needs the health gate: a timer keeps ticking while the sheet lives, so a dead target with
+      skipped cleanup would otherwise keep poking from an invisible corpse.</p>
+    </div>
+  </section>
+
+  <section id="levels">
+    <div class="card">
+      <h3>Levels &amp; statistics: clear the room, advance, keep the score</h3>
+      <p>A level is a scene. Every enemy tags itself with <code>my Type</code>, so <code>when all enemies dead</code> fires
+      once when the last one is gone (a non-hostile type is ignored). <code>next level</code> raises
+      <code>when level completes</code> and then loads the next scene <em>at the end of the tick</em>, so the events queued with
+      the signal still run. The run's numbers are ordinary globals &mdash; <code>Kills Total</code>, <code>Kills &lt;type&gt;</code>,
+      <code>Shots</code>, <code>Hits</code>, <code>Accuracy</code>, <code>Time Elapsed</code>, <code>LevelName</code>,
+      <code>LevelNumber</code> &mdash; so any label can bind one or print one.</p>
+      <div class="syntax-box">
+        <span class="alt"># Game.events &mdash; the level flow</span><br>
+        <span class="kw">when level starts</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Level started"</span><br>
+        <br>
+        <span class="kw">when all enemies dead</span><br>
+        &nbsp;&nbsp;<span class="kw">show text "Level complete!"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 2</span><br>
+        &nbsp;&nbsp;<span class="kw">next level</span><br>
+        <br>
+        <span class="kw">when level completes</span><br>
+        &nbsp;&nbsp;<span class="kw">save stats</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># HUD lines and per-level rules</span><br>
+        <span class="kw">bind KillLabel to kills total format "Kills: {0}"</span><br>
+        <span class="kw">bind TimeLabel to time elapsed format "Time: {0}s"</span><br>
+        <span class="kw">bind LevelLabel to level number format "Level {0}"</span><br>
+        <br>
+        <span class="kw">when every 5 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">kills Zombie is higher than 10</span><br>
+        &nbsp;&nbsp;<span class="kw">accuracy is lower than 50</span><br>
+        &nbsp;&nbsp;<span class="kw">show text "Sloppy &mdash; ammo is not free"</span><br>
+        <br>
+        <span class="alt"># jumping straight to a level, and the run lifecycle</span><br>
+        <span class="kw">when F5 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">set level to 2</span><br>
+        <br>
+        <span class="kw">when F9 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">load stats</span><br>
+        <br>
+        <span class="kw">when F10 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">wipe game variables</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Enemy.events &mdash; the death that feeds all of it</span><br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to kills my Type</span> &nbsp;<span class="alt"># counts the type and Kills Total</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Gib at me offset 0</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+      <p class="alt"><code>Shots</code> counts a player sheet's <code>spawn Bullet</code> and <code>Hits</code> a landed
+      <code>"damage"</code> on an enemy; <code>Accuracy</code> refreshes once a tick. <code>save stats</code> /
+      <code>load stats</code> are a per-session checkpoint of every global, and <code>wipe game variables</code> forgets them all
+      and re-seeds the level (a new run).</p>
+    </div>
+  </section>
+
+  <section id="multiplayer">
+    <div class="card">
+      <h3>Two players on one keyboard (local co-op / deathmatch)</h3>
+      <p>One sheet drives both players: on a player's sheet <code>when Shoot is pressed</code> means <em>that player's</em>
+      shoot button, and <code>when Left Arrow is held</code> means that player's turn-left key. Key signals carry their owner, so
+      P1's keys never reach P2's sheet. Defaults: P1 = arrows / Space / Left Shift / R / 1-3, P2 = WASD / Left Ctrl / Left Alt /
+      Q / 4-6, and gamepad 0 / 1 raise the same actions.</p>
+      <div class="syntax-box">
+        <span class="alt"># Player1.events &mdash; the same file runs on Player2 (each actor gets its own `my` variables)</span><br>
+        <span class="kw">when Shoot is held</span><br>
+        &nbsp;&nbsp;<span class="kw">unless reloading</span><br>
+        &nbsp;&nbsp;<span class="kw">unless ammo my Weapon is 0</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span><br>
+        &nbsp;&nbsp;<span class="kw">add -1 to ammo my Weapon</span><br>
+        <br>
+        <span class="kw">when Sprint is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed 2</span><br>
+        <br>
+        <span class="kw">when Reload is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">reload</span><br>
+        <br>
+        <span class="kw">when Weapon 2 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">set weapon to "Shotgun"</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Game.events &mdash; player slots, co-op lives, deathmatch scoring</span><br>
+        <span class="kw">when player 1 joins</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Player 1 joined"</span><br>
+        <br>
+        <span class="kw">when player 1 dies</span><br>
+        &nbsp;&nbsp;<span class="kw">add -1 to Player1 Lives</span><br>
+        <br>
+        <span class="kw">when player 1 kills player 2</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to Player1 Kills</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to Player1 Score</span><br>
+        <br>
+        <span class="kw">when all players dead</span><br>
+        &nbsp;&nbsp;<span class="kw">set state gameover</span><br>
+        <br>
+        <span class="alt"># an enemy hunting whichever player is closest</span><br>
+        <span class="kw">bind TargetLabel to my TargetPlayer format "Hunting: {0}"</span>
+      </div>
+
+      <div class="syntax-box">
+        <span class="alt"># Options screen: rebind an action, then keep it</span><br>
+        <span class="kw">bind P2ShootKey to Player2 ShootKey</span><br>
+        <br>
+        <span class="kw">when P2Shoot is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">rebind player 2 Shoot</span><br>
+        <br>
+        <span class="kw">when binding changes</span><br>
+        &nbsp;&nbsp;<span class="kw">set text of StatusLabel to my LastBoundKey</span><br>
+        <br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">load bindings</span><br>
+        &nbsp;&nbsp;<span class="kw">save bindings</span>
+      </div>
+      <p class="alt">Bindings are saved as ordinary globals (<code>Player1 ShootKey</code>, <code>Player2 ShootKey</code>, and so
+      on), so <code>save bindings</code> / <code>load bindings</code> carry them across scenes. Two actors sharing one file is the
+      whole trick: give <code>Player1</code> and <code>Player2</code> the same <code>EventSheet</code> and every <code>my</code>
+      variable stays per-actor.</p>
+    </div>
+  </section>
+
+  <section id="topdown">
+    <div class="card">
+      <h3>Complete mini-game: Top-Down Shooter</h3>
+      <p>~60 lines total — movement, shooting, enemies, scoring, win/lose. This is the v0.1 acceptance test.</p>
+      <div class="syntax-box">
+        <span class="alt"># Game.events (global sheet)</span><br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set Score to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">set Lives to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">show text "Shoot the enemies!"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">hide text</span><br>
+        <br>
+        <span class="kw">when every 5 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">unless Score is 5</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Enemy at SpawnPoint</span><br>
+        <br>
+        <span class="kw">when Score becomes 5</span><br>
+        &nbsp;&nbsp;<span class="kw">show text "You win!"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">restart scene</span><br>
+        <br>
+        <span class="kw">when Lives becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">show text "Game Over"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">restart scene</span>
+      </div>
+      <p class="alt">Player.events, Bullet.events and Enemy.events live in the <b>Combat</b> section above.</p>
+    </div>
+  </section>
+
+  <div class="footnote">
+    Source of truth for the language: the <a href="index.html">keyword reference</a> generated into <code>doc/</code> from <code>My project/Assets/EventManager/Parser/WordRegistry.cs</code>.<br>
+    Adapted from the Flax originals for the Misty port: speeds and distances are metres (Flax centimetres divided by 100), animation plays Animator states or legacy Animation clips, and the shipped converted sheets live in <code>My project/Assets/EventManager/GameFiles/</code>.<br>
+    Examples marked <span class="badge badge-todo">planned</span> need a word the Misty port has not landed yet (tracked in <code>tasks.md</code>) — they will not run until that task lands.
+  </div>
+</div>
+
+</body>
+</html>
