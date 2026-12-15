@@ -142,7 +142,13 @@ public class MistyWorld : IEventWorld
         if (go == null)
             return false;
         var body = go.GetComponent<Rigidbody>();
-        return body != null && body.velocity.magnitude > 0.01f;
+        if (body != null && body.velocity.magnitude > 0.01f)
+            return true;
+        // A CharacterController walk never sets a Rigidbody's velocity (there may be no
+        // Rigidbody at all), so the controller's own last-move velocity counts too —
+        // otherwise `me is moving` reads false for every controller-driven walker.
+        var controller = go.GetComponent<CharacterController>();
+        return controller != null && controller.velocity.magnitude > 0.01f;
     }
 
     public bool IsOnGround(object actor)
