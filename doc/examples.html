@@ -50,6 +50,8 @@
 <nav>
   <a href="index.html">Index</a>
   <a href="#setup">Actor setup</a>
+  <a href="#declarations">Declarations</a>
+  <a href="#indentation">Indentation</a>
   <a href="#movement">Movement</a>
   <a href="#combat">Combat</a>
   <a href="#weapons">Weapons &amp; ammo</a>
@@ -86,6 +88,66 @@
         Player → Player.events &nbsp;•&nbsp; Enemy → Enemy.events &nbsp;•&nbsp; Wall → Wall.events
       </div>
       <p class="alt">No component? A <code>Hero.events</code> file still auto-attaches to an actor named <code>Hero</code> (zero-click fallback).</p>
+    </div>
+  </section>
+
+  <section id="declarations">
+    <div class="card">
+      <h3>Declarations first: <code>var</code> and <code>const</code> on top</h3>
+      <p>Initial values belong at the top of the file, not in a <code>when me appears</code> or <code>when scene starts</code> block.
+      A <code>var &lt;name&gt; = &lt;value&gt;</code> line declares this actor's own variable (<code>my &lt;name&gt;</code>), fresh for
+      every clone and applied when the sheet registers &mdash; before any block runs. A <code>const &lt;name&gt; = &lt;value&gt;</code>
+      line declares a shared global that every sheet reads by its bare name. The value is read once, when the sheet registers;
+      on hot reload only <code>const</code> is re-applied (a live <code>var</code> keeps its current value).</p>
+      <div class="syntax-box">
+        <span class="alt"># Hero.events — declarations first, no init event needed</span><br>
+        <span class="kw">var Health = 100</span><br>
+        <span class="kw">var Mana = 50</span><br>
+        <span class="kw">var Speed = 5</span><br>
+        <span class="kw">const StartingLives = 3</span><br>
+        <br>
+        <span class="kw">when W is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed my Speed</span><br>
+        <br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">print "down"</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Before — the same setup inside an event (easy to forget on a respawned clone):</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 100</span><br>
+        &nbsp;&nbsp;<span class="kw">set Score to 0</span>
+      </div>
+      <p class="alt">Declarations are top-level lines, never indented under a <code>when</code>. <code>var</code> reads back as
+      <code>my &lt;name&gt;</code> on this actor only; <code>const</code> reads as bare <code>&lt;name&gt;</code> on any sheet.
+      Two files declaring the same <code>const</code>: the later registration wins.</p>
+    </div>
+  </section>
+
+  <section id="indentation">
+    <div class="card">
+      <h3>Indentation: levels, and <code>if</code> / <code>otherwise</code> branches</h3>
+      <p>Indentation is the block structure — two spaces per level in every shipped sheet. A <code>when</code> sits at level 0 and
+      its block at level 1. Lines indented one more level under an <code>if</code>, <code>unless</code>, <code>otherwise</code> or
+      <code>repeat</code> line form that branch's body; dedenting back ends the branch. <code>otherwise</code> sits at the same
+      level as the <code>if</code> it answers.</p>
+      <div class="syntax-box">
+        <span class="alt"># level 0</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="alt"># level 1 — the block: always runs (when the trigger fired)</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 100</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Health is lower than 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="alt"># level 2 — only when Health is below 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "hurt"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">hide me</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "fine"</span><br>
+        &nbsp;&nbsp;<span class="alt"># back at level 1 — always runs</span><br>
+        &nbsp;&nbsp;<span class="kw">print "always runs"</span>
+      </div>
+      <p class="alt">Without the extra indent, an <code>if</code> is a flat gate: it conditions <i>every</i> line below it in the
+      block until the next condition line — useful as a guard, a trap mid-block. The RPG slice below has a whole card on that
+      gate (and the bug it caused); the indented branch above is the shipped sheets' usual shape.</p>
     </div>
   </section>
 
