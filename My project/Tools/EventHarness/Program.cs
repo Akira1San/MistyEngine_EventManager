@@ -4244,6 +4244,49 @@ public static class Program
             var freshContext = new EventContext { Sheet = new SheetInstance(), Me = null };
             Check("my state reads default before any set state",
                 freshContext.ReadMy("state").AsText() == "default");
+            // The doc pause trap: a bare `state is paused` is a global comparison (both sides
+            // unset globals read 0), never the sheet's state — `my state is "paused"` is the read.
+            Check("a bare `state is paused` compares unset globals, not the sheet state",
+                Conditions.Evaluate(Conditions.Parse(Cond("state is paused")), freshContext));
+            // Text reads need the quoted form: a bare right-hand word is a global-variable read
+            // (unset globals read ""/0), so it never equals the mirror's text. Shown on `my state`,
+            // whose read needs no actor; the order mirror (`my current order`) reads the same way.
+            var idleContext = new EventContext { Sheet = new SheetInstance { CurrentState = "idle" }, Me = null };
+            Check("`my state is \"idle\"` reads the sheet state as text",
+                Conditions.Evaluate(Conditions.Parse(Cond("my state is \"idle\"")), idleContext));
+            Check("a bare `my state is idle` compares the global idle, not the sheet state",
+                !Conditions.Evaluate(Conditions.Parse(Cond("my state is idle")), idleContext));
+            // State names are one bare word in every spelling: quoted and multi-word forms refuse.
+            foreach (string refused in new[]
+            {
+                "when state becomes \"boss\"\n  print \"x\"",
+                "when state is \"chase\"\n  print \"x\"",
+                "when P is pressed state \"paused\"\n  print \"x\"",
+                "when scene starts\n  set state \"chase\"",
+                "when scene starts\n  set state boss fight",
+            })
+            {
+                bool refusedOk = false;
+                try { Parse(refused); }
+                catch (ParseException) { refusedOk = true; }
+                Check("state spelling refuses: " + refused.Split('\n')[0], refusedOk);
+            }
+            // The modifier extracts one bare state and leaves the `when state is` trigger itself alone.
+            ProgramFile gated = Parse("when P is pressed state paused\n  print \"x\"");
+            ProgramFile entry = Parse("when state is paused\n  print \"x\"");
+            Check("the `state <name>` modifier lands on RequiredState",
+                gated.Events[0].RequiredState == "paused" &&
+                TriggerClassifier.Classify(gated.Events[0].Trigger).Kind == TriggerKind.KeyPressed);
+            Check("`when state is <name>` stays a StateIs trigger, not a modifier",
+                entry.Events[0].RequiredState == "" &&
+                TriggerClassifier.Classify(entry.Events[0].Trigger).Kind == TriggerKind.StateIs);
+            // `default` is only the read fallback: a gate on it is unset until a sheet writes it.
+            ProgramFile defaultGate = Parse("when state is default\n  print \"x\"");
+            Check("a `state default` gate is reported unset on a sheet that never sets it",
+                StateCheck.Unset(defaultGate).Exists(f => f.State == "default"));
+            ProgramFile defaultSet = Parse("when scene starts\n  set state default\nwhen state is default\n  print \"x\"");
+            Check("an explicit `set state default` satisfies the same gate",
+                !StateCheck.Unset(defaultSet).Exists(f => f.State == "default"));
 
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
@@ -5701,6 +5744,13 @@ public static class Program
                 watchedVar != null && watchedVar.Owner == "my" && watchedVar.Name == "Health");
             Check("a bare `watch` stays unknown",
                 Actions.Parse(Raw("watch")).Verb == ActionVerb.Unknown);
+            // Known single-token limit (documented in the Debugging examples): a multi-word
+            // `my` name watched here reads only its first word, under the full written label.
+            ActionSpec watchedLong = Actions.Parse(Raw("watch my build progress"));
+            VariableValue watchedLongVar = watchedLong.AmountNode as VariableValue;
+            Check("`watch my build progress` reads the single-token name `build` under its full label",
+                watchedLong.Verb == ActionVerb.Watch && watchedLong.Thing == "my build progress" &&
+                watchedLongVar != null && watchedLongVar.Owner == "my" && watchedLongVar.Name == "build");
         }
 
         // ---- print substitution: `print "…" + <value>` parts, legacy literal otherwise ----
@@ -5721,6 +5771,21 @@ public static class Program
             ActionSpec quotedPlus = Actions.Parse(Raw("print \"a + b\""));
             Check("a `+` inside a quoted string does not start substitution",
                 quotedPlus.PrintParts == null && quotedPlus.Thing == "a + b");
+
+            // Known limits, documented in the Debugging examples (no bare-value print form):
+            // without a `+` even a value-shaped line stays literal, print parts take
+            // single-token names, and the `debug` alias never substitutes.
+            ActionSpec barePrint = Actions.Parse(Raw("print my Health"));
+            Check("a bare `print my Health` stays the literal words (no bare-value form)",
+                barePrint.Verb == ActionVerb.Print && barePrint.Thing == "my Health" && barePrint.PrintParts == null);
+            ActionSpec longPart = Actions.Parse(Raw("print \"x \" + Player1 Score"));
+            VariableValue longPartVar = longPart.PrintParts != null && longPart.PrintParts.Count == 2
+                ? longPart.PrintParts[1] as VariableValue : null;
+            Check("a multi-word print part truncates to its first token (`Player1 Score` reads `Player1`)",
+                longPartVar != null && longPartVar.Name == "Player1");
+            ActionSpec debugPlus = Actions.Parse(Raw("debug \"hp \" + my Health"));
+            Check("the `debug` alias does not substitute: `debug \"hp \" + my Health` logs only `hp `",
+                debugPlus.Verb == ActionVerb.Print && debugPlus.Thing == "hp " && debugPlus.PrintParts == null);
         }
 
         // ---- round 2 §10.3: high score (`set best score to …`, `when new high score`) ----

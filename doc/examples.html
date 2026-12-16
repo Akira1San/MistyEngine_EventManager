@@ -64,6 +64,7 @@
   <a href="#animation">Animation</a>
   <a href="#enemies">Enemy types</a>
   <a href="#states">States</a>
+  <a href="#debugging">Debugging</a>
   <a href="#rpg">RPG slice</a>
   <a href="#levels">Levels &amp; stats</a>
   <a href="#multiplayer">Two-player</a>
@@ -189,7 +190,7 @@
         <span class="kw">when Space is pressed</span><br>
         &nbsp;&nbsp;<span class="kw">repeat 3 times</span><br>
         &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">spawn Bullet at me offset 0.3</span><br>
-        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print my repeat index</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "shot"</span> &nbsp;<span class="alt"># once per pass; `my repeat index` itself reads in conditions (see Debugging for what print can read)</span><br>
         <br>
         <span class="alt"># repeat while &lt;condition&gt; — re-read before every pass (1000 passes max, then it warns and stops)</span><br>
         <span class="kw">when me appears</span><br>
@@ -200,7 +201,7 @@
         <span class="alt"># repeat for each &lt;thing&gt; — snapshot at entry; other is each actor in turn</span><br>
         <span class="kw">when scene starts</span><br>
         &nbsp;&nbsp;<span class="kw">repeat for each Enemy</span><br>
-        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print other</span>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "enemy"</span> &nbsp;<span class="alt"># once per pass, with that enemy bound as `other` for the lines that act on it</span>
       </div>
       <p class="alt"><code>stop repeating</code> breaks the innermost loop at that line and the block continues after it
       (outside a loop it does nothing). Prefer a poll (<code>when every …</code>) for ambient ticking — it keeps its own
@@ -468,7 +469,7 @@
             <span class="kw">when scene starts</span><br>
             &nbsp;&nbsp;<span class="kw">loop music "level1"</span><br>
             <br>
-            <span class="kw">when state is boss</span><br>
+            <span class="kw">when message "boss" arrives</span> &nbsp;<span class="alt"># the boss sheet broadcasts it on entering its boss state</span><br>
             &nbsp;&nbsp;<span class="kw">duck music by 0.6 for 4</span><br>
             &nbsp;&nbsp;<span class="kw">play sound "roar" at Boss</span><br>
             <br>
@@ -478,7 +479,7 @@
           </div>
         </div>
       </div>
-      <p class="alt">Volumes are the globals <code>MusicVolume</code>, <code>SoundVolume</code> and <code>MasterVolume</code> (0–1), so a pause menu or settings screen writes them with the same <code>set</code> words and can <code>bind</code> a label to them. <code>play sound "roar" at Boss</code> parents a positional one-shot to that actor, attenuated with distance. The <code>when state is boss</code> line is the state machine's entry edge (see <a href="#states">States</a>): the boss sheet gets there with <code>set state boss</code>. Note it is <b>not</b> <code>when state becomes "boss"</code> — that shape watches a variable named <code>state</code>, not the sheet's state, and never fires here.</p>
+      <p class="alt">Volumes are the globals <code>MusicVolume</code>, <code>SoundVolume</code> and <code>MasterVolume</code> (0–1), so a pause menu or settings screen writes them with the same <code>set</code> words and can <code>bind</code> a label to them. <code>play sound "roar" at Boss</code> parents a positional one-shot to that actor, attenuated with distance. State is per sheet (see <a href="#states">States</a>), so the level sheet cannot hear the boss actor's state change directly: the boss sheet's own <code>when state is boss</code> entry block broadcasts <code>send message "boss"</code>, and this sheet answers the message. Note the trigger is <b>not</b> <code>when state becomes "boss"</code> — that spelling fails at load (the parser reads <code>state becomes</code> as a modifier, leaving the unknown trigger <code>when "boss"</code>).</p>
     </div>
   </section>
 
@@ -849,17 +850,27 @@
   <section id="states">
     <div class="card">
       <h3>States: one sheet, one small state machine (patrol → chase → attack)</h3>
-      <p>Every actor owns a state name: <code>"default"</code> until something writes another. <code>set state patrol</code> switches
-      it, <code>when state is patrol</code> fires <b>once when the actor enters</b> that state, and <code>my state</code> reads the
-      current one as text. There is no enum and no inspector field, and two actors running the same sheet have separate states — an
-      Orc mid-chase does not put the skeleton into chase. The guard sheet shipped with the project is the whole pattern:</p>
+      <p>Every sheet starts with no state written. <code>set state patrol</code> switches
+      it, <code>when state is patrol</code> fires <b>once when the actor enters</b> that state (the
+      <code>set state</code> line queues it, and it runs on a following tick), and <code>my state</code> reads the
+      current one as text. Reading <code>my state</code> before anything was written gives <code>"default"</code> — but
+      that is only the read fallback: <code>when state is default</code> never fires and a <code>state default</code> gate
+      never passes until a sheet explicitly writes <code>set state default</code> (the loader warns about a gate on a
+      state the sheet never sets). There is no enum and no inspector field, and two actors running the same sheet have
+      separate states — an Orc mid-chase does not put the skeleton into chase. Simplified from the shipped
+      <code>GuardTest.events</code> (hard-coded speeds; the sheet keeps them in <code>my Speed</code>/<code>my ChaseSpeed</code>):</p>
 
       <div class="syntax-box">
-        <span class="alt"># Guard.events — patrol hunts waypoints, chase follows, attack strikes, then back to chase</span><br>
+        <span class="alt"># Guard.events — patrol hunts waypoints, chase follows, attack strikes, then back to chase (simplified)</span><br>
         <span class="kw">when me appears</span><br>
         &nbsp;&nbsp;<span class="kw">set state patrol</span><br>
         <br>
         <span class="kw">when state is patrol</span> &nbsp;<span class="alt"># entry edge: runs once, not every tick</span><br>
+        &nbsp;&nbsp;<span class="kw">goto random Waypoint speed 5 facing forward</span><br>
+        <br>
+        <span class="kw">when me arrives at Waypoint state patrol</span> &nbsp;<span class="alt"># next leg, or patrol stalls at the waypoint</span><br>
+        &nbsp;&nbsp;<span class="kw">wait random 0.5 to 2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my state is "patrol"</span> &nbsp;<span class="alt"># still patrolling after the wait?</span><br>
         &nbsp;&nbsp;<span class="kw">goto random Waypoint speed 5 facing forward</span><br>
         <br>
         <span class="kw">when me sees Player by 8</span><br>
@@ -876,38 +887,48 @@
         <br>
         <span class="kw">when state is attack</span><br>
         &nbsp;&nbsp;<span class="kw">play anim "Attack"</span><br>
-        &nbsp;&nbsp;<span class="kw">send message "hurt" to Player</span><br>
+        &nbsp;&nbsp;<span class="kw">damage Player by 1</span><br>
         &nbsp;&nbsp;<span class="kw">wait 1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my state is "attack"</span> &nbsp;<span class="alt"># stops-seeing may have moved us to patrol during the wait</span><br>
         &nbsp;&nbsp;<span class="kw">set state chase</span> &nbsp;<span class="alt"># leaving attack re-runs the chase entry block</span><br>
         <br>
         <span class="kw">when me stops seeing Player by 8</span><br>
         &nbsp;&nbsp;<span class="kw">set state patrol</span>
       </div>
 
-      <p class="alt">A state name is a bare word (<code>set state patrol</code>, <code>when state is chase</code>), never a quoted
-      string — but <code>my state</code> reads as text, so <code>my state is "chase"</code> compares fine. Re-entering a state is a
-      fresh entry: patrol → chase → patrol runs the patrol block a second time. A state that has to keep <i>doing</i> something needs
-      a repeating trigger (<code>when every 0.2 seconds state chase</code>), because the entry edge only fires once. States are saved
-      with the game, so a load puts an actor back in the state it was in without re-running that state's entry block.</p>
+      <p class="alt">A state name is one bare word (<code>set state patrol</code>, <code>when state is chase</code>), never a quoted
+      string and never two words — those spellings fail at load. But <code>my state</code> reads as text, so
+      <code>my state is "chase"</code> compares fine (case-sensitively: after <code>set state Chase</code> that reads
+      false, while the <code>when state is …</code> trigger and the <code>state &lt;name&gt;</code> gate match ignoring
+      case). Re-entering a state is a fresh entry: patrol → chase → patrol runs the patrol block a second time — and
+      setting the state it is already in re-runs the entry too, which is how a sheet restarts a patrol leg; a poll that
+      writes the same state every tick would restart the entry every tick. A state that has to keep <i>doing</i>
+      something needs a repeating trigger (<code>when every 0.2 seconds state chase</code>), because the entry edge
+      only fires once per <code>set state</code>. Actor states are saved with the game (an actor named <code>Game</code>
+      is excluded — its sheet is the global one), and a load writes the saved state back directly and drops queued
+      pushes and waits, so it lands in that state without re-running the entry block; a state that was never written
+      saves empty and restores as the literal <code>default</code>.</p>
     </div>
 
     <div class="card">
       <h3>Gating with <code>state &lt;name&gt;</code> — and pausing the whole game with it</h3>
       <p>Appending <code>state &lt;name&gt;</code> to any <code>when</code> line makes that event run only while the sheet is in that
-      state. That is how one sheet answers the same key differently in two states — the real pause/resume pair from
-      <code>Game.events</code>:</p>
+      state. Pausing an entire game with one key needs care, though: two blocks for the same key
+      (<code>when P is pressed</code> beside <code>when P is pressed state paused</code>) do <b>not</b> toggle. Both
+      blocks answer the same press in file order, and the gate is read when each block starts — so the first block
+      setting <code>paused</code> makes the second block pass on that very press and undo it. One block that reads the
+      state once avoids the cascade:</p>
 
       <div class="syntax-box">
-        <span class="alt"># Game.events — the global sheet keeps the game's own state</span><br>
+        <span class="alt"># Game.events — the global sheet keeps the game's own state; one P block reads it once</span><br>
         <span class="kw">when game starts</span><br>
         &nbsp;&nbsp;<span class="kw">set state menu</span><br>
         <br>
         <span class="kw">when P is pressed</span><br>
-        &nbsp;&nbsp;<span class="kw">unless state is paused</span><br>
-        &nbsp;&nbsp;<span class="kw">set state paused</span><br>
-        <br>
-        <span class="kw">when P is pressed state paused</span> &nbsp;<span class="alt"># same key, the other state</span><br>
-        &nbsp;&nbsp;<span class="kw">set state playing</span><br>
+        &nbsp;&nbsp;<span class="kw">if my state is "paused"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set state playing</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set state paused</span><br>
         <br>
         <span class="kw">when state is paused</span><br>
         &nbsp;&nbsp;<span class="kw">set time scale to 0</span><br>
@@ -919,40 +940,117 @@
       <p class="alt">There are two ways to test the state and they behave differently. The <b>modifier</b> (<code>state paused</code>
       on the <code>when</code> line) skips the event entirely, so nothing in the block starts — what a pause needs. A <b>condition</b>
       line inside the block (<code>my state is "paused"</code>) stops the lines below it, but the block already started, which matters
-      around a <code>wait</code>: a block that resumes after one re-checks its conditions. The knockdown in
-      <code>Arcade_Enemy.events</code> uses both — <code>my state is not "down"</code> before <code>set state down</code>, so a burst of
-      hits cannot restart the stand-up timer, and <code>when every … state walk</code>, so a downed enemy neither walks nor swings.</p>
+      around a <code>wait</code>: the gate is not re-checked when a waited block resumes, so the sheet repeats the check
+      after the wait (the Guard attack block above; shipped <code>EnemyStatesTest.events</code> does the same after
+      every wait). <code>FlankTest.events</code> guards its cover entry the same way —
+      <code>my state is not "cover"</code> before <code>set state cover</code>, so repeated low-health hits cannot
+      restart the fall-back. One spelling to avoid: a bare <code>state is paused</code> inside a block is <b>not</b> the
+      sheet state — it compares two globals named <code>state</code> and <code>paused</code> (both unset, so always
+      equal). The sheet read is <code>my state is "paused"</code>, quotes included.</p>
     </div>
 
     <div class="card">
       <h3><code>my mode</code>, and the three different “idle”s</h3>
-      <p>The enemy sheets do not use <code>set state</code> at all: <code>Enemy.events</code>, <code>Zombie.events</code> and
-      <code>TK_Gunner.events</code> write a string into an ordinary per-actor variable — <code>set my mode to "patrol"</code> — and read
-      it back as a condition (<code>my mode is "chase"</code>). That is the <code>my</code>-variable pattern from the
+      <p>The shipped stealth and civilian sheets do not use <code>set state</code> at all:
+      <code>StealthGuard.events</code> and <code>CivilianTest.events</code> write a string into an ordinary per-actor
+      variable — <code>set my mode to "normal"</code> / <code>"calm"</code> — and read it back as a condition
+      (<code>my mode is "hostile"</code>). That is the <code>my</code>-variable pattern from the
       <a href="#variables">Variables</a> section, not an engine state: nothing fires when it changes, and <code>state &lt;name&gt;</code>
       does not gate it. Keep it for a mode you also want to print, bind to a label, or hold beside a second axis (a guard can be
       chasing <i>and</i> crouching; one sheet state cannot say both). Reach for <code>set state</code> when you want the entry edge,
       the gate, or the save behaviour.</p>
 
       <div class="syntax-box">
-        <span class="alt"># Enemy_Walls.events — a mode is just a variable with agreed values</span><br>
+        <span class="alt"># The `my mode` shape (StealthGuard.events) — a mode is just a variable with agreed values</span><br>
         <span class="kw">when me appears</span><br>
-        &nbsp;&nbsp;<span class="kw">set my mode to "patrol"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "normal"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SightDistance to 9</span><br>
         <br>
         <span class="kw">when me sees player by my SightDistance</span><br>
-        &nbsp;&nbsp;<span class="kw">my mode is "patrol"</span> &nbsp;<span class="alt"># don't hijack a hunt or chase</span><br>
-        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span>
+        &nbsp;&nbsp;<span class="kw">my mode is "normal"</span> &nbsp;<span class="alt"># don't hijack a search or a fight</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "hostile"</span>
       </div>
 
       <p><code>idle</code> is a third thing again, and none of these makes a state machine run:</p>
       <p class="alt"><b><code>Barracks is idle</code></b> — the RTS production/research queue is empty (nothing is being trained).<br>
-      <b><code>my current order is idle</code></b> — the unit's order queue: <code>idle</code>, <code>stop</code> or <code>hold</code>,
-      read live from the queue, not from a variable you set; <code>my train time</code> is <code>0</code> while a building is idle.<br>
+      <b><code>my current order is "idle"</code></b> — the unit's order queue: <code>idle</code>, <code>stop</code> or <code>hold</code>,
+      read live from the queue, not from a variable you set. Quote the value: a bare <code>is idle</code> compares a global
+      named <code>idle</code>, not the queue's text.<br>
       <b><code>set state idle</code></b> — nothing special; it just names a state <code>idle</code>. If “stopped” should have an entry
       edge or gate other events, set that state in your own stop handling — the engine will not do it for you.</p>
-      <p class="alt">One last trap: <code>state</code> is not a global variable. <code>when state is boss</code> is the trigger;
-      <code>when state becomes "boss"</code> builds a <i>variable</i> watcher on a variable called <code>state</code>, which no sheet
-      state ever writes, so it never fires.</p>
+      <p class="alt">One last trap: <code>when state is boss</code> is the trigger. <code>when state becomes "boss"</code> does not
+      watch anything — the parser reads <code>state becomes</code> as a <code>state &lt;name&gt;</code> modifier, leaving an
+      unknown trigger (<code>when "boss"</code>), so the sheet fails at load instead of failing quietly.</p>
+    </div>
+  </section>
+
+  <section id="debugging">
+    <div class="card">
+      <h3>Debugging: <code>print</code>, <code>watch</code> and <code>debug</code></h3>
+      <p>Three words, three jobs — all of them write to the console/log only, never to the screen (on-screen text is
+      <code>bind</code> / <code>set text</code> / <code>show text</code>, see <a href="#ui">UI &amp; menus</a>):
+      <code>print</code> says something every time its block runs, <code>watch</code> says a value only when it changes,
+      and <code>debug</code> is print's literal alias plus the sight-overlay shapes. Put prints on edges (appears,
+      clicks, arrivals, damage) and <code>watch</code> in polls and loops — a <code>print</code> inside
+      <code>when every …</code> or <code>when W is held</code> logs every tick.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Guard.events — literals for moments, "+" parts for live values</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set state patrol</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Guard ready"</span><br>
+        &nbsp;&nbsp;<span class="kw">print "state " + my state</span><br>
+        <br>
+        <span class="kw">when message "damage" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">print "hurt! Health " + my Health + " of " + my MaxHealth</span>
+      </div>
+      <p class="alt">A top-level <code>+</code> is what turns words into values: the parts either side are read live and
+      joined as text, so numbers print plainly (<code>42</code>, <code>3.5</code>) and a <code>+</code> inside quotes is
+      just a character. Without a <code>+</code> the line is literal — <code>print my Health</code> logs the words
+      <i>my Health</i>, not the number; there is no bare-value shortcut. Part names are single words
+      (<code>my Health</code>, <code>my Score</code>, a bare global, a number, <code>true</code>/<code>false</code> all
+      work); a multi-word name in a part truncates to its first word (<code>Player1 Score</code> reads <code>Player1</code>,
+      <code>my repeat index</code> reads <code>repeat</code>) — ask those in a condition instead. A part nobody has
+      written prints as nothing, with the usual one-time unset warning.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># watch — the first poll announces each starting value, then only changes log</span><br>
+        <span class="kw">when every 0.5 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">watch my Health</span><br>
+        &nbsp;&nbsp;<span class="kw">watch my state</span><br>
+        &nbsp;&nbsp;<span class="kw">watch Score</span><br>
+        <br>
+        <span class="kw">when message "damage" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">watch other's damage</span>
+      </div>
+      <p class="alt"><code>watch &lt;value&gt;</code> logs <code>watch my Health = 100</code> the first time it runs, then
+      stays silent until the value changes (text compared exactly, numbers by value). The table is per sheet and keyed
+      by the written words, so the same watch line in two blocks shares one entry, and a second actor running the same
+      sheet announces its own starting values. Accepted shapes: a number, <code>my X</code>, <code>other's X</code> or a
+      bare global — single-word names again (<code>watch my build progress</code> watches <code>my build</code>). A
+      watch line costs nothing while its value stands still, so it is the safe thing to leave in a poll; take plain
+      prints out of polls before shipping, since the log floods either way.</p>
+
+      <div class="syntax-box">
+        <span class="alt"># Guard.events (continued) — debug alias, and the overlay drawn once on entry</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">debug "Guard ready"</span> &nbsp;<span class="alt"># alias: literal text only, no "+" parts</span><br>
+        &nbsp;&nbsp;<span class="kw">debug sight 8 post GuardPost by 2.2</span><br>
+        <br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">debug off</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+      <p class="alt">Every other <code>debug …</code> is print's alias, but literal only:
+      <code>debug "hp " + my Health</code> logs just <code>hp </code> — substitution belongs to <code>print</code>. The
+      overlay names its own shapes — <code>debug sight &lt;n&gt;</code>,
+      <code>debug sight &lt;n&gt; post &lt;thing&gt; by &lt;n&gt;</code>,
+      <code>debug post &lt;thing&gt; by &lt;n&gt;</code>, <code>debug off</code> — with literal metre radii only
+      (<code>debug sight my SightDistance</code> does not parse as an overlay). It draws for this actor while set, each
+      new <code>debug sight</code> line replaces the last, and <code>debug off</code> clears this actor only, so write
+      it once on entry rather than every tick. Setup (the <code>SightDebugBar</code> plate actor) and colours are in
+      the RPG slice's sight card <a href="#rpg">below</a>; note there is no editor gate in this engine — a build draws
+      the overlay too while the plate is in the scene, so take the plate (or the lines) out to ship clean.</p>
     </div>
   </section>
 
@@ -1216,9 +1314,12 @@
         <span class="alt"># `debug &quot;text&quot;` still prints, exactly like `print &quot;text&quot;`</span><br>
         <span class="kw">debug "still just a print"</span>
       </div>
-      <p class="alt">The state lives on the runtime and the drawing pass is compiled only in editor configurations, so a game
-      build contains none of it. Shapes drawn exactly on the floor plane lose to the slab, which is why the rings lift
-      slightly (0.02 m) and skip the depth test.</p>
+      <p class="alt">Setup: the scene needs one flat quad actor named <code>SightDebugBar</code> (a 1 m plate every shape
+      clones from) — without it the words still record but nothing draws, with one warning saying what to add. There is
+      no editor gate in this engine: the drawing pass runs in every configuration and the <code>debug</code> words are
+      the only switch, so a shipped game still draws the overlay while a plate is in the scene (see
+      <a href="#debugging">Debugging</a>). Shapes drawn exactly on the floor plane lose to the slab, which is why the
+      rings lift slightly (0.02 m) and skip the depth test.</p>
     </div>
 
     <div class="card">
