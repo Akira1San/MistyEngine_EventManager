@@ -2605,6 +2605,74 @@ Already covered elsewhere, no new work filed here: `set portrait of` and `@voice
 - [ ] Event-sheet lint pass (11, first item) — catches authoring mistakes before play mode.
 
 
+### 66. Oni-style TPS — third-person camera, combos, grabs/throws, range-based enemy AI
+
+**Status: IN PROGRESS (2026-12-15) — 66a only.** `GameFiles/CameraRig.events`, `GameFiles/Crosshair.events`, `Assets/Scripts/ThirdPersonCamera.cs` and `Assets/Scripts/Crosshair.cs` are written; SheetSweep is clean, EventHarness is ALL OK, and the scripts compile with 0 errors. The runtime condition `… is in range of my aim target` (subject's own sheet supplies the reach) is added in `Conditions.cs` + `WordRegistry.cs`. The tps_ scene wiring waits for the scene name, and nothing is Play-tested yet. A Bungie-Oni-style third-person action game built on the existing EventManager vocabulary, now that the Misty 0.53 build carries the full C# Animator API (PR #25: `AnimatorStateInfo`/`GetCurrentAnimatorStateInfo` at `My project/Library/ScriptAssemblies/build/MistyEngine.cs:5380`/:5520, `IsPlaying`:5526, root motion `deltaPosition`/`ApplyBuiltinRootMotion`:5488-5494, `OnAnimatorMove` callback:4049, plus the long-present `CharacterController`:1345 and `NavMeshAgent`:1885). The EventManager integration already landed: `EventRuntime.Anim.cs` (`TickAnimPlays`/`RefreshAnimPlay` polling real normalized time per layer, `PollAnimReaches`/`PollAnimHits`, `AnimPercent01` engine-progress-with-timer-fallback, `ApplyRootMotion` via `EventSheet.OnAnimatorMove`), `AnimParams.cs` (parameter kinds, `FractionalTime`/`LoopIndex`), and the four triggers `when anim "<name>" starts|ends|reaches <n>%|hits "<marker>"` (`TriggerTypes.cs` AnimStarts/AnimEnds/AnimReaches/AnimHits). So combos and grabs are now **animation-driven** (hit frames from engine progress), not `wait`-guessed timers. Two caveats to design around: the `hits` marker's moment is the percentage authored on the play (`play anim "Attack" hits "impact" at 60%`) because the Animator API exposes no clip-event list to the sheet runtime (`EventRuntime.Anim.cs:239-245`) — Misty's clip animation events calling C# methods exist at engine level but are not surfaced as sheet words; and a legacy `Animation` clip play still needs `length <s>` for `reaches`/`hits`/`ends` (an `Animator` state reports its own length). Reference behaviour is Oni itself, now readable in the decompiled source at `https://github.com/hogsy/OniFoxed/blob/main/OniProj/OniGameSource/Oni_AI/`: `Oni_AI2_Combat.c` (range Long/Medium/Short/+Retreat with a behaviour table per range — Stare, HoldAndFire, FiringCharge, Melee, RunForAlarm, boss specials), `Oni_AI2_Melee.c` + `Oni_AI2_MeleeProfile.h` (move types Attack/Position/Maneuver/Evade/Throw, the combo table `AI2gMeleeAttackTable` — "P", "P P P", "K K K", "P P K", heavy/super moves, throws from front/behind/running + pistol/rifle disarms, blockstun/stagger flags), `Oni_AI2_Knowledge.c` (contact strength dead/forgotten/weak/strong/definite, sight definite-vs-peripheral cones, sound contacts, degradation), `Oni_AI2_Fight.c` (multi-attacker spacing), `Oni_AI2_Patrol.c`/`Oni_AI2_Pursuit.c`/`Oni_AI2_Movement.c`.
+
+#### 66a. TPS camera
+
+- [x] Locked follow first (works today): `GameFiles/CameraRig.events` on the scene camera — `when me appears` → `camera follows Player by 0 1.8 -3.5`; tune the `CameraFollowDamping` global (`CameraFollow.cs`, default 6).
+- [x] Mouse-orbit shoulder camera in C# (`Assets/Scripts/ThirdPersonCamera.cs`): yaw/pitch around the player from `Input.GetAxis("Mouse X"/"Mouse Y")`, pitch clamped (-30..60), offset `(1.2, 1.0, -3.0)`, wall-clip pull-in via `Physics.Raycast` player→camera, FOV zoom from the scroll wheel.
+- [x] Crosshair: world-space actor at screen centre pinned by `Crosshair.cs` (`Camera.main.ViewportToWorldPoint`), and `GameFiles/Crosshair.events` rescales/recolours it when `Player is in range of my aim target` — the Player's own `my AttackRange` over the enemy the last `aim` pick landed on — no Canvas in Misty, so no screen-space UI.
+
+#### 66b. Player movement and combat
+
+- [ ] `CharacterController` on Player (`height 1.8`, `radius 0.4`, `slopeLimit 45`, `stepOffset 0.3`) driven by a small C# mover (`SimpleMove`/`Move`, `isGrounded` jump, gravity off-controller) or by existing `move`/`jump` when the actor's sheet uses them — decide one owner for Y, do not run both.
+- [ ] `GameFiles/Player.events`: WASD via `move forward/back/left/right speed my Speed` gated on state, camera-relative via the `Move Relative To Camera` flag (`CameraRelative.cs`); `jump strength my JumpStrength` on `me is on ground`; sprint/crouch from 27b with the stamina pool drained on a polled tick (sprint already drains at 50/s while moving — no new verb needed).
+- [ ] Shooting: `play anim "Shoot" length 0.4 hits "impact" at 50%` + named-bank `play sound "Pistol"`; target pick via the existing `aim` session (`EventRuntime.Combat.cs`) ending in `damage my aim target by <n>`. Note the pick is a pull-based edge (`when my aim picks a target` is a top-level trigger — never nest it inside another block).
+- [ ] Health: `my Health`/`my MaxHealth` through `HealthManager` (armor → shield → health); receive via `when message "damage" arrives` reading `other's damage`; `when my Health becomes 0` → `play anim "Die"` → `respawn at <Checkpoint>` (`save checkpoint` at level start).
+
+#### 66c. Combos (animation-driven)
+
+- [ ] `GameFiles/PlayerCombat.events`: combo counter + state gates (`idle`/`combo1`/`combo2`/`combo3`), each strike `play anim "Punch1" length 0.5 hits "impact" at 60%`.
+- [ ] Damage at the hit frame only: top-level `when anim "Punch1" hits "impact"` → `if me is in range of <target> by my AttackRange` → `damage <target> by my AttackDamage` (no `wait` anywhere in the chain). `nearest <thing>` resolves through `ResolveThing` (`EventRuntime.Actors.cs:66`), so `nearest Enemy` is fine in `damage`/`goto`/`face`, but verify multi-enemy scenes pick the intended actor.
+- [ ] Chain on the real end: `when anim "Punch1" ends` → if the attack key is held, play the next strike, else reset `my Combo`/`my State`. This replaces the old timer-window approximation entirely; delete the `ComboTimer` polled decay.
+- [ ] Verify in Play that `ends` fires once per play for a non-looping Animator state (normalized time reaching 1 / state left, `EventRuntime.Anim.cs:124-129`) and that a looping state does not false-end.
+
+#### 66d. Grab and throw
+
+- [ ] Fix `parent`/`unparent` parse to read multiword thing/target: `Actions.cs:2375-2397` currently keeps only `words[1]`/`words[3]`, so `parent nearest Enemy to me` binds thing=`nearest`, target=`Enemy`, and `unparent my GrabbedEnemy` binds thing=`my`. Join the words like the other verbs, or restrict v1 sheets to single-word actor names and say so in the sheet header. Harness parse checks + `SheetSweep` clean.
+- [ ] Grab sheet: on grab key + `me is near <enemy> by 1.6` → `play anim "Grab" hits "connect" at 50%` on me and `play anim "Grabbed" on <enemy>` in the same tick; the `when anim "Grab" hits "connect"` block does `parent <enemy> to me` (engine-progress timed, not a guessed wait). Release (`unparent`, both back to `Idle`) on key release or when the grabber takes damage (`when message "damage" arrives` → drop the held enemy before the hurt state).
+- [ ] **New C# verb `throw <dir> <force> on <thing>`** (confirmed absent: no `ActionVerb.Throw`/`ExecuteThrow` in the tree). Parse in `Actions.cs`, execute in `EventRuntime.Execute.cs`: resolve the target, require a non-kinematic `Rigidbody`, `WakeUp()`, then `AddForce(dir * force, ForceMode.Impulse)` (direction from the thrower's facing, or `camera` facing — pick one and document it), plus the landed-hit damage the sheet wants. Wire from the animation: `when anim "Throw" hits "release"` → `unparent <enemy>` → `throw forward 18 on <enemy>`.
+- [ ] Enemy-side reaction sheet fragment: grabbed (`Grabbed` anim while parented), thrown (`Thrown` on release), landing hurt via `when me collides with <wall|ground>` or the damage message — decide which edge carries throw damage and keep it in one place.
+- [ ] Decide grab physics vs parenting per case: `parent` moves the enemy with the hand through `CharacterController` movement (`UsePhysicsMovement` off); the spring `grab` verb (27c-1) is for physics bodies. Do not run both on one enemy.
+
+#### 66e. Block / parry
+
+- [ ] `my Block` flag while the block key is held (+ `play anim "Block"`); the damage-message block checks it first and plays blockstun instead of subtracting health — the Oni `HasBlockStun` flag in sheet form.
+- [ ] Parry window stays timer-free: an enemy strike is only blockable while its attack play is running; gate the check on `when anim "Attack" starts` state, and upgrade later with an Animator parameter (`<actor> anim "<name>" is <value>`, 58b) once the controller authors one.
+
+#### 66f. Enemy AI (range-based, Oni AI2 shape)
+
+- [ ] Types first: add `Enforcer`/`Bruiser`/`Flamer` rows to `GameFiles/EnemyTypes.events` (`<Type>Speed/SightDistance/Health/Weapon/Hostile/ExplosionDeath/Level`); sheets read them via `enemy type "<name>"` and override only tuning.
+- [ ] `GameFiles/OniEnemy.events` state machine: `idle` (look every 1.5 s via `me sees Player by my SightDistance`) → `patrol` (`goto random Waypoint speed my Speed facing forward`, pause on `when me arrives at Waypoint`) → `alert` (face, `play sound "alert"`, commit after a wait) → `chase` → `attack`; hearing (`when me hears "gunshot" by 12` → suspicious) and `when me stops seeing Player by my SightDistance` (lost contact → patrol) as the knowledge inputs.
+- [ ] Range table every 0.2 s in combat (`me is near Player by my MeleeRange` / `my GunRange`): Short → melee state, Medium/Long → hold-and-fire (`aim` + `damage my aim target`), matching `Oni_AI2_Combat.c`'s behaviour-per-range table; keep the table in the sheet, not C#.
+- [ ] Attack with real hit frames: `play anim "Attack" length <s> hits "impact" at 60%`, damage only in the top-level `when anim "Attack" hits "impact"` block gated on `me is in range of Player`; next decision in `when anim "Attack" ends` (flee below `my FleeHealth`, else re-chase). No `wait 0.6 seconds` hit guess anymore.
+- [ ] Hurt/death: `when message "damage" arrives` → `hurt` (`still`, `play anim "Hurt"`, `my StaggerTime`) → recover/flee/dead by health; `ExplosionDeath` types spawn their blast on the `dead` entry.
+- [ ] Bosses later, as data + two extra states each (Barabbas regen loop, Super Ninja teleport/fireball) — do not build boss C# until the grunt loop plays well.
+
+#### 66g. C# additions (the only engine-side work)
+
+- [ ] `throw` verb (66d) — the one new runtime verb this task needs.
+- [ ] `parent` multiword parse fix (66d).
+- [ ] Third-person shoulder camera script (66a) — plain `MonoBehaviour`, no EventManager change.
+- [ ] Fight spacing (Oni `Oni_AI2_Fight.c`): multiple attackers should not stack on one target — a runtime pass that offsets each attacker's approach point, or sheet-side `AttackPoint` actors per attacker slot. Decide after the single-enemy loop works in Play.
+- [ ] Knowledge table with degradation (Oni `Oni_AI2_Knowledge.c`): `me sees`/`me hears` already raise alert/LKP (`Awareness.cs`); a persistent contact-strength table with target switching is a stretch goal, not a prerequisite.
+
+#### 66h. Content and polish
+
+- [ ] Animator controllers: Player (`Idle/Walk/Run/Jump/Punch1/Punch2/Punch3/Shoot/Grab/Throw/Block/Hurt/Die`), Enemy (`Idle/Walk/Run/Grabbed/Thrown/Attack/Block/Hurt/Die/Alert`); `hits "impact" at <n>%` percentages measured from the actual clips, not guessed.
+- [ ] Root motion: `set root motion on` only where the clip should move the body (throws, lunges); verify `EventSheet.OnAnimatorMove` → `ApplyRootMotion` against a `CharacterController` actor in Play (the builtin step is skipped when a controller is present, `EventRuntime.Anim.cs:726-728` — movement ownership must be one system).
+- [ ] Audio banks: `footstep` (polled while `me is moving`), `attack`, `pain`, `death`, `alert`, gun names — pre-authored `AudioSource` actors, no runtime clip loading.
+- [ ] HUD without Canvas: health `Image.fillAmount` from `my Health / my MaxHealth`, combo `Text` from `my Combo`, world-space crosshair (66a).
+
+#### 66i. Acceptance
+
+- [ ] `Tools/SheetSweep` clean over all new sheets (0 unknown actions/triggers/conditions — every word above checked against `Parser/WordRegistry.cs` before writing the sheet, not after).
+- [ ] `Tools/EventHarness` `ALL OK` including new checks for the `throw` parse/execute seam and the `parent` parse fix.
+- [ ] Play pass in one scene: player moves (WASD/jump/sprint) under the orbit camera; shoots and combos with damage landing at the animation marker; grabs (enemy parented, both anims in sync), throws (enemy launches at the `release` hit, lands hurt); enemy patrols, spots, chases, fires at range, melees in Short range, blocks, flees at low health, dies; player blocks, takes damage, respawns.
+- [ ] Files: new `GameFiles/Player.events`, `GameFiles/PlayerCombat.events`, `GameFiles/OniEnemy.events`, `GameFiles/CameraRig.events`; rows in `GameFiles/EnemyTypes.events`; `Actions.cs` (throw verb + parent parse), `EventRuntime.Execute.cs` (throw), `Parser/WordRegistry.cs` (throw row); `Assets/Scripts/ThirdPersonCamera.cs`; test scene wiring (Player/Enemy `CharacterController` + colliders + Animators, Waypoints, Checkpoint, sound banks).
+
 ## Open notes
 
 - **Porting fidelity (read the source first):** these are ports of the Flax EventManager. Before implementing a verb/trigger/condition, read the original source under `C:\Users\plame\Documents\akira\New\EventManager\EventManager\Source\Game\` (esp. `Runtime\*.cs` and `Bridge\FlaxActions\*.cs`) **and** the originating task doc so the semantics match the original, not a guess:

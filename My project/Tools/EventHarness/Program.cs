@@ -3858,6 +3858,76 @@ public static class Program
             Check("a runtime with no pick has no aim session",
                 aimRuntime.AimSessionOf(new object()) == null && !aimRuntime.AimAtePointer);
 
+            // ---- 66a: `… is in range of my aim target` uses the subject's own attack range ----
+            ConditionNode aimedRange = Conditions.Parse(Cond("Player is in range of my aim target"));
+            Check("Player is in range of my aim target parses the subject and the aim target",
+                aimedRange.Kind == ConditionKind.InRange && aimedRange.Subject == "Player" &&
+                aimedRange.Thing == "my aim target" && !aimedRange.Negated);
+            ConditionNode meRange = Conditions.Parse(Cond("me is in range of Enemy"));
+            Check("me is in range of Enemy keeps its subject and actor target",
+                meRange.Kind == ConditionKind.InRange && meRange.Subject == "me" && meRange.Thing == "Enemy");
+            Check("is not in range of negates",
+                Conditions.Parse(Cond("Player is not in range of my aim target")).Negated);
+
+            var rangeWorld = new RangeWorld();
+            object rangePlayer = rangeWorld.Add("Player", 0, 0);
+            object rangeEnemy = rangeWorld.Add("Enemy", 3, 0);
+            object rangeFar = rangeWorld.Add("FarEnemy", 8, 0);
+            var rangeRuntime = new EventRuntime(rangeWorld);
+            var crosshairContext = new EventContext
+            {
+                Runtime = rangeRuntime,
+                Sheet = new SheetInstance { Variables = new EventVariables() },
+                Me = null,
+            };
+
+            // A crosshair sheet asks about the Player: the Player's own `my AttackRange` (5 m) decides,
+            // not the crosshair sheet's default 0.5 m.
+            rangeRuntime.Variables.SetLocal(rangePlayer, "AttackRange", ValueBox.OfNumber(5));
+            rangeRuntime.Targeting.Begin(rangePlayer, "attack", TargetAccepts.Unit, 0, 0, 0, 0);
+            rangeRuntime.Targeting.TryPick(rangePlayer, rangeEnemy, 3, 0);
+            Check("Player is in range of my aim target reads the Player's AttackRange",
+                Conditions.Evaluate(aimedRange, crosshairContext));
+            rangeRuntime.Variables.SetLocal(rangePlayer, "AttackRange", ValueBox.OfNumber(2));
+            Check("a shorter Player AttackRange puts the aimed enemy out of range",
+                !Conditions.Evaluate(aimedRange, crosshairContext));
+            rangeRuntime.Variables.SetLocal(rangePlayer, "AttackRange", ValueBox.OfNumber(5));
+
+            rangeRuntime.Targeting.Begin(rangePlayer, "attack", TargetAccepts.Unit, 0, 0, 0, 0);
+            rangeRuntime.Targeting.TryPick(rangePlayer, rangeFar, 8, 0);
+            Check("the last aim pick is the one the range reads",
+                !Conditions.Evaluate(aimedRange, crosshairContext));
+
+            rangeRuntime.Targeting.Cancel(rangePlayer);
+            Check("with no aim pick the range condition is false",
+                !Conditions.Evaluate(aimedRange, crosshairContext));
+
+            // `me is in range of Enemy` still reads the asking sheet's own attack range.
+            Misty.GameObject meBody = (Misty.GameObject)Activator.CreateInstance(typeof(Misty.GameObject),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new object[] { 0UL }, null);
+            rangeWorld.Place(meBody, 0, 0);
+            var meSheetVars = new EventVariables();
+            meSheetVars.SetLocal(meBody, "AttackRange", ValueBox.OfNumber(5));
+            var meContext = new EventContext
+            {
+                Runtime = rangeRuntime,
+                Me = meBody,
+                Sheet = new SheetInstance { Variables = meSheetVars },
+            };
+            Check("me is in range of Enemy reads the asking sheet's AttackRange",
+                Conditions.Evaluate(meRange, meContext));
+            var bareMeContext = new EventContext
+            {
+                Runtime = rangeRuntime,
+                Me = meBody,
+                Sheet = new SheetInstance { Variables = new EventVariables() },
+            };
+            Check("me is in range of Enemy without a declared range keeps the 0.5 m melee default",
+                !Conditions.Evaluate(meRange, bareMeContext));
+            Check("me is not in range of Enemy negates that",
+                Conditions.Evaluate(Conditions.Parse(Cond("me is not in range of Enemy")), bareMeContext));
+
             // Enemy.events takes damage on the message (`add -other's damage to my hp`), and `hp`
             // is a tracked spelling of Health. The verb's message is stamped as already spent, so
             // that handler runs its effects but cannot take the same hit a second time.
@@ -6511,6 +6581,44 @@ public static class Program
         {
             if (OnAdd != null)
                 OnAdd(name);
+        }
+    }
+
+    /// <summary>A world with named actors on the XZ plane, for the `is in range of` checks.
+    /// The actors are plain objects: the engine's own Object compares through native code.
+    /// Only the two reads the range condition asks are replaced.</summary>
+    private sealed class RangeWorld : NullEventWorld, IEventWorld
+    {
+        private readonly Dictionary<string, object> byName = new Dictionary<string, object>();
+        private readonly Dictionary<object, double[]> spots = new Dictionary<object, double[]>();
+
+        public object Add(string name, double x, double z)
+        {
+            var actor = new object();
+            byName[name] = actor;
+            spots[actor] = new[] { x, z };
+            return actor;
+        }
+
+        public void Place(object actor, double x, double z)
+        {
+            spots[actor] = new[] { x, z };
+        }
+
+        public new object FindActor(string name)
+        {
+            object actor;
+            return name != null && byName.TryGetValue(name, out actor) ? actor : null;
+        }
+
+        public new double Distance2D(object from, object to)
+        {
+            double[] a, b;
+            if (from == null || to == null || !spots.TryGetValue(from, out a) || !spots.TryGetValue(to, out b))
+                return double.MaxValue;
+            double dx = a[0] - b[0];
+            double dz = a[1] - b[1];
+            return Math.Sqrt(dx * dx + dz * dz);
         }
     }
 

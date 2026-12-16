@@ -1,0 +1,14 @@
+# CameraRig.events — locked-follow camera (task 66a, step 1).
+#
+# Put this sheet on the scene camera (EventSheet -> Event File: CameraRig) only in a scene
+# whose camera has NO ThirdPersonCamera.cs script. The script writes the camera every
+# LateUpdate, so a scene with the script overrides this sheet; do not use both.
+#
+# `camera follows` moves the camera's position only. Author the camera's rotation in the
+# scene so it looks at the Player at the start, and tune the follow with the
+# CameraFollowDamping global (default 6, per second; 0 snaps).
+#
+# The offset is metres: 0 right, 1.8 up, 3.5 behind the Player.
+
+when me appears
+  camera follows Player by 0 1.8 -3.5

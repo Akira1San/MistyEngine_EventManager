@@ -1,0 +1,38 @@
+# TPSPlayer.events — the Player sheet for TPS_Demo_test.scene (task 66a).
+#
+# Movement is the same as Player.events (WASD). Added for the third-person range test:
+#
+#   * F arms `aim "attack" at a unit`: the next left click on an enemy that has a sheet
+#     (the scene's Enemy) records it as the Player's `my aim target`. A right click or
+#     Escape cancels the aim, and the aim lapses after 8 s.
+#   * my AttackRange is the reach the crosshair sheet checks: the aimed enemy must be
+#     within this many metres of the Player for Crosshair.events to turn the crosshair
+#     red and larger.
+#
+# The camera (ThirdPersonCamera.cs on playerCamera) orbits this actor; the mouse looks
+# around and the wheel zooms the view.
+# Keys: WASD = walk, F then Left Click = aim and pick an enemy, Tab = lock or free the pointer.
+# With the pointer locked the click is at the screen centre, where the crosshair sits.
+
+when scene starts
+  set my AttackRange to 4
+  print "TPS demo: WASD walks, mouse orbits the camera, wheel zooms. F then Left Click an enemy aims. Crosshair turns red when the aimed enemy is in range."
+  lock cursor
+
+when F is pressed
+  aim "attack" at a unit
+
+when Tab is pressed
+  toggle cursor lock
+
+when W is held
+  move forward speed 5
+
+when S is held
+  move back speed 5
+
+when A is held
+  move left speed 5
+
+when D is held
+  move right speed 5

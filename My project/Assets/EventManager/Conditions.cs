@@ -1270,13 +1270,18 @@ public static class Conditions
             case ConditionKind.InRange:
             {
                 object subject = ResolveSubject(node.Subject, context);
-                object target = context.Runtime.World.FindActor(node.Thing);
+                object target = ResolveRangeTarget(context, node.Thing);
                 // One range rule for the condition and for the `attack` order (13.7c-1): the
                 // declared `my attack range`, else this unit's attack type's default (melee 0.5 m,
                 // ranged 3 m). Reading it here instead of hard-coding 0.5 is what stops `me is in
                 // range of …` and `OrderManager.StopDistanceFor` from disagreeing about a ranged
                 // unit — the attack would close to 3 m while the condition still asked for 0.5.
-                double range = OrderManager.AttackRangeOf(context);
+                // When the subject names another actor (`Player is in range of my aim target`),
+                // the reach is that actor's own sheet, not the asking sheet's: the crosshair
+                // asks about the Player's attack range, so the Player's `my AttackRange` decides.
+                double range = ReferenceEquals(subject, context.Me)
+                    ? OrderManager.AttackRangeOf(context)
+                    : OrderManager.AttackRangeOf(VariablesOf(context, subject), subject);
                 bool inRange = subject != null && target != null &&
                                context.Runtime.World.Distance2D(subject, target) <= range;
                 return node.Negated ? !inRange : inRange;
@@ -1681,6 +1686,40 @@ public static class Conditions
         if (subject == "other")
             return context.Other;
         return context.Runtime.World.FindActor(subject);
+    }
+
+    /// <summary>
+    /// The target side of `… is in range of &lt;target&gt;` (66a): `my aim target` / `my aim` /
+    /// `aim target` / `aim` is the unit the last `aim` pick landed on — the same session
+    /// `my aim target` reads, so a crosshair sheet with no aim of its own sees the Player's pick —
+    /// and anything else is a scene actor name.
+    /// </summary>
+    private static object ResolveRangeTarget(EventContext context, string thing)
+    {
+        if (thing == "my aim target" || thing == "my aim" || thing == "aim target" || thing == "aim")
+        {
+            TargetingSession session = context.Runtime != null ? context.Runtime.AimSessionOf(context.Me) : null;
+            return session != null && session.HasPick ? session.PickActor : null;
+        }
+        return context.Runtime.World.FindActor(thing);
+    }
+
+    /// <summary>The variables of the sheet driving <paramref name="actor"/> (its own `my …`
+    /// store), for a condition whose subject is another actor. Null when that actor has no sheet,
+    /// which the attack-range read treats as the melee default. An actor that is not an engine
+    /// object (a headless test) reads the run's shared store, where every live sheet's locals are.
+    /// </summary>
+    private static EventVariables VariablesOf(EventContext context, object actor)
+    {
+        if (context == null || actor == null)
+            return null;
+        if (!(actor is GameObject))
+            return context.Runtime != null ? context.Runtime.Variables : null;
+        GameObject go = actor as GameObject;
+        SheetInstance sheet = !ReferenceEquals(go, null) && context.Runtime != null
+            ? context.Runtime.SheetForActor(go)
+            : null;
+        return sheet != null ? sheet.Variables : null;
     }
 
     private static bool Compare(ConditionNode node, EventContext context, int mode)

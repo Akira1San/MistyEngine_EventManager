@@ -1,0 +1,32 @@
+# Crosshair.events — crosshair look on the range check (task 66a, step 3).
+#
+# Put this sheet on the world-space Crosshair actor (a small mesh with a Renderer and NO
+# Collider; Crosshair.cs pins it to the screen centre). The sheet does the look only:
+#
+#   * "in range" means: the Player's own `my AttackRange` covers the enemy the Player last
+#     picked with `aim` (`my aim target`). Set `set my AttackRange to 2.5` on the Player's
+#     sheet to tune the reach; with none set the Player's attack-type default applies
+#     (0.5 m melee, 3 m ranged).
+#   * colour and scale change at once (`in 0`), only on the change, so the tweens do not
+#     restart every poll.
+#
+# Needs a Renderer with a material on the Crosshair actor: `tween ... color` writes its
+# material colour. The scale values fit a 1 m mesh (a Sphere) 0.5 m in front of the camera:
+# 0.025 is a small dot, 0.035 is the larger in-range dot.
+
+when scene starts
+  set my InRange to 0
+  tween me color to "1 1 1" in 0
+  tween me scale to 0.025 in 0
+
+when every 0.1 seconds
+  if Player is in range of my aim target
+    if my InRange is 0
+      set my InRange to 1
+      tween me color to "1 0.25 0.2" in 0
+      tween me scale to 0.035 in 0
+  otherwise
+    if my InRange is 1
+      set my InRange to 0
+      tween me color to "1 1 1" in 0
+      tween me scale to 0.025 in 0

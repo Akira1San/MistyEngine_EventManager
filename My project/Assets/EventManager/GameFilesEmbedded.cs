@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "TechTest", "Test", "TimeScaleTest", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -762,6 +762,21 @@ when R is pressed
 when Q is pressed
   print ""ButtonsTest: Q -> quit game""
   quit game" },
+        { "CameraRig", @"# CameraRig.events — locked-follow camera (task 66a, step 1).
+#
+# Put this sheet on the scene camera (EventSheet -> Event File: CameraRig) only in a scene
+# whose camera has NO ThirdPersonCamera.cs script. The script writes the camera every
+# LateUpdate, so a scene with the script overrides this sheet; do not use both.
+#
+# `camera follows` moves the camera's position only. Author the camera's rotation in the
+# scene so it looks at the Player at the start, and tune the follow with the
+# CameraFollowDamping global (default 6, per second; 0 snaps).
+#
+# The offset is metres: 0 right, 1.8 up, 3.5 behind the Player.
+
+when me appears
+  camera follows Player by 0 1.8 -3.5
+" },
         { "CameraTest", @"when scene starts
   print ""CameraTest ready""
 
@@ -998,6 +1013,39 @@ when ""stim"" is ready
 
 when my ""Fireball"" is ready
   print ""spell ready""
+" },
+        { "Crosshair", @"# Crosshair.events — crosshair look on the range check (task 66a, step 3).
+#
+# Put this sheet on the world-space Crosshair actor (a small mesh with a Renderer and NO
+# Collider; Crosshair.cs pins it to the screen centre). The sheet does the look only:
+#
+#   * ""in range"" means: the Player's own `my AttackRange` covers the enemy the Player last
+#     picked with `aim` (`my aim target`). Set `set my AttackRange to 2.5` on the Player's
+#     sheet to tune the reach; with none set the Player's attack-type default applies
+#     (0.5 m melee, 3 m ranged).
+#   * colour and scale change at once (`in 0`), only on the change, so the tweens do not
+#     restart every poll.
+#
+# Needs a Renderer with a material on the Crosshair actor: `tween ... color` writes its
+# material colour. The scale values fit a 1 m mesh (a Sphere) 0.5 m in front of the camera:
+# 0.025 is a small dot, 0.035 is the larger in-range dot.
+
+when scene starts
+  set my InRange to 0
+  tween me color to ""1 1 1"" in 0
+  tween me scale to 0.025 in 0
+
+when every 0.1 seconds
+  if Player is in range of my aim target
+    if my InRange is 0
+      set my InRange to 1
+      tween me color to ""1 0.25 0.2"" in 0
+      tween me scale to 0.035 in 0
+  otherwise
+    if my InRange is 1
+      set my InRange to 0
+      tween me color to ""1 1 1"" in 0
+      tween me scale to 0.025 in 0
 " },
         { "CursorTest", @"when scene starts
   set cursor ""default""
@@ -4406,6 +4454,45 @@ when Y is pressed
 when every 1 seconds
   add 1 to my ts
   print ""TimeScaleTest: 1s tick""" },
+        { "TPSPlayer", @"# TPSPlayer.events — the Player sheet for TPS_Demo_test.scene (task 66a).
+#
+# Movement is the same as Player.events (WASD). Added for the third-person range test:
+#
+#   * F arms `aim ""attack"" at a unit`: the next left click on an enemy that has a sheet
+#     (the scene's Enemy) records it as the Player's `my aim target`. A right click or
+#     Escape cancels the aim, and the aim lapses after 8 s.
+#   * my AttackRange is the reach the crosshair sheet checks: the aimed enemy must be
+#     within this many metres of the Player for Crosshair.events to turn the crosshair
+#     red and larger.
+#
+# The camera (ThirdPersonCamera.cs on playerCamera) orbits this actor; the mouse looks
+# around and the wheel zooms the view.
+# Keys: WASD = walk, F then Left Click = aim and pick an enemy, Tab = lock or free the pointer.
+# With the pointer locked the click is at the screen centre, where the crosshair sits.
+
+when scene starts
+  set my AttackRange to 4
+  print ""TPS demo: WASD walks, mouse orbits the camera, wheel zooms. F then Left Click an enemy aims. Crosshair turns red when the aimed enemy is in range.""
+  lock cursor
+
+when F is pressed
+  aim ""attack"" at a unit
+
+when Tab is pressed
+  toggle cursor lock
+
+when W is held
+  move forward speed 5
+
+when S is held
+  move back speed 5
+
+when A is held
+  move left speed 5
+
+when D is held
+  move right speed 5
+" },
         { "TriggerTest", @"when scene starts
   set my hits to 0
 
