@@ -1,6 +1,10 @@
-# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. Stats come from
-# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
-# re-types itself, teleports back to SpawnPoint and chases again. Score is the kill count.
+# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
+# idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
+# -> attack (stop, face Tank1 and shoot faster). Stats come from EnemyTypes.events
+# (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet re-types itself,
+# teleports back to SpawnPoint and starts again in idle. Score is the kill count.
+# Enemy bullets spawn at Tank2 (the root), whose forward points along the hull.
+# Do not use m551_turret as the spawn spot: its local axis points down.
 
 bind Enemy_T2 to my Health format "HP: {0}"
 bind Enemy_T2_name to my Type
@@ -11,22 +15,60 @@ when me appears
   set state idle
 
 when message "start" arrives
-  set state chase
+  set state patrol
 
-when state is chase
-  face Tank1
+# ---- idle: stand still and watch for Tank1 ----
+when state is idle
+  still
 
+when every 1 seconds state idle
+  if me sees Tank1 by my SightDistance
+    set state chase
+
+when every 3 seconds state idle
+  set state patrol
+
+# ---- patrol: drive around until Tank1 is seen ----
+when state is patrol
+  wander speed my Speed
+
+when every 0.5 seconds state patrol
+  if me sees Tank1 by my SightDistance
+    set state chase
+
+# ---- chase: drive toward Tank1 and fire from range ----
 when every 0.2 seconds state chase
   me is not near Tank1 by 4
   goto Tank1 speed my Speed facing forward
 
 when every 1.5 seconds state chase
   if me sees Tank1 by my SightDistance
-    face Tank1
-    spawn Tanks_EnemyBullet at m551_turret offset 1.2
+    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    play sound "tank_turret_fires"
+
+when me is near Tank1 by 5 state chase
+  set state attack
+
+when me stops seeing Tank1 by my SightDistance state chase
+  set state patrol
+
+# ---- attack: stop, face Tank1 and fire faster ----
+when state is attack
+  still
+  face Tank1
+
+when every 0.8 seconds state attack
+  if me sees Tank1 by my SightDistance
+    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    play sound "tank_turret_fires"
+
+when every 0.5 seconds state attack
+  me is not near Tank1 by 6
+  set state chase
 
 when my Health becomes 0
   spawn DestroyExplosion at me
+  play sound "tank_explosion"
   add 1 to Score
   if my Type is "TankLight"
     enemy type "TankMedium"
@@ -36,4 +78,4 @@ when my Health becomes 0
     otherwise
       enemy type "TankLight"
   teleport me to SpawnPoint
-  set state chase
+  set state idle

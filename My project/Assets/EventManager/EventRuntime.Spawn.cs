@@ -68,6 +68,10 @@ public partial class EventRuntime
             if (clone == null)
                 break;
             MarkSpawnedRoot(clone, templateName, SaveSpawned.KindClone);
+            // A particle template is parked with Play On Awake off so it stays in the
+            // scene; the clone starts its own burst here, and Stop Action Destroy
+            // removes the clone when the burst ends.
+            PlaySpawnedParticles(clone);
             // Every clone is marked so a template sheet can keep the parked template inert
             // (guard with `my IsClone is true`): the template runs its own sheet too.
             SetCloneVariable(context, clone, "IsClone", ValueBox.OfBoolean(true));
@@ -87,6 +91,19 @@ public partial class EventRuntime
         // sheet remembering a `play sound` line. One sound per shot, not one per pellet.
         if (weapon != null && !string.IsNullOrEmpty(weapon.Sound))
             EmitShotSound(weapon.Sound, spawnAt);
+    }
+
+    /// <summary>Starts every Particle System on a spawned clone (its own and its children).</summary>
+    private static void PlaySpawnedParticles(GameObject root)
+    {
+        if (root == null)
+            return;
+        ParticleSystem own = root.GetComponent<ParticleSystem>();
+        if (own != null)
+            own.Play();
+        Transform t = root.transform;
+        for (int i = 0; i < t.childCount; i++)
+            PlaySpawnedParticles(t.GetChild(i).gameObject);
     }
 
     /// <summary>

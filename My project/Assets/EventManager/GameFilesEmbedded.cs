@@ -514,8 +514,11 @@ when me arrives at Waypoint
 # cells and after the first crate (`crate` tag or a ""Crate…"" name), damaging bomber,
 # enemies and crates alike (1 per flame cell), and removes the bomb itself. The plain
 # `explode radius <n>` stays the spherical projectile blast.
+# The parked template also has this sheet, so the block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template alive.
 
 when me appears
+  my IsClone is true
   print ""Bomb lit — run!""
   wait 2 seconds
   add -1 to BombsPlaced
@@ -1762,11 +1765,15 @@ when me collides with Ground
 #
 # The pair crawls left on a tick (`move left` is world -X here) and removes itself
 # after a lifetime longer than its crossing; tune both numbers together.
+# The parked template also has this sheet, so every block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template still and alive.
 
 when every 0.05 seconds
+  my IsClone is true
   move left speed 3
 
 when me appears
+  my IsClone is true
   wait 9 seconds
   destroy me
 " },
@@ -4445,28 +4452,39 @@ when M is pressed
 
 when message ""taken"" arrives
   hide me
-  wait 8 seconds
+  wait 1 seconds
   show me
 " },
         { "Tanks_Bullet", @"# Tanks_Bullet.events — the Bullet template actor (spawned clones run this): flies
 # forward, dies on a wall or after 2 seconds, and deals 1 damage to Tank2.
+# The parked template also has this sheet, so every block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template still and alive.
 
 when every 0.02 seconds
+  my IsClone is true
   move forward speed 14
 
 when every 2 seconds
+  my IsClone is true
   destroy me
 
 when me touches wall
+  my IsClone is true
   destroy me
 
 when me touches Tank2
+  my IsClone is true
+  spawn HitExplosion at me
   damage other by 1
   destroy me
 " },
-        { "Tanks_Enemy", @"# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. Stats come from
-# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
-# re-types itself, teleports back to SpawnPoint and chases again. Score is the kill count.
+        { "Tanks_Enemy", @"# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
+# idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
+# -> attack (stop, face Tank1 and shoot faster). Stats come from EnemyTypes.events
+# (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet re-types itself,
+# teleports back to SpawnPoint and starts again in idle. Score is the kill count.
+# Enemy bullets spawn at Tank2 (the root), whose forward points along the hull.
+# Do not use m551_turret as the spawn spot: its local axis points down.
 
 bind Enemy_T2 to my Health format ""HP: {0}""
 bind Enemy_T2_name to my Type
@@ -4477,21 +4495,60 @@ when me appears
   set state idle
 
 when message ""start"" arrives
-  set state chase
+  set state patrol
 
-when state is chase
-  face Tank1
+# ---- idle: stand still and watch for Tank1 ----
+when state is idle
+  still
 
+when every 1 seconds state idle
+  if me sees Tank1 by my SightDistance
+    set state chase
+
+when every 3 seconds state idle
+  set state patrol
+
+# ---- patrol: drive around until Tank1 is seen ----
+when state is patrol
+  wander speed my Speed
+
+when every 0.5 seconds state patrol
+  if me sees Tank1 by my SightDistance
+    set state chase
+
+# ---- chase: drive toward Tank1 and fire from range ----
 when every 0.2 seconds state chase
   me is not near Tank1 by 4
   goto Tank1 speed my Speed facing forward
 
 when every 1.5 seconds state chase
   if me sees Tank1 by my SightDistance
-    face Tank1
-    spawn Tanks_EnemyBullet at m551_turret offset 1.2
+    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    play sound ""tank_turret_fires""
+
+when me is near Tank1 by 5 state chase
+  set state attack
+
+when me stops seeing Tank1 by my SightDistance state chase
+  set state patrol
+
+# ---- attack: stop, face Tank1 and fire faster ----
+when state is attack
+  still
+  face Tank1
+
+when every 0.8 seconds state attack
+  if me sees Tank1 by my SightDistance
+    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    play sound ""tank_turret_fires""
+
+when every 0.5 seconds state attack
+  me is not near Tank1 by 6
+  set state chase
 
 when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
   add 1 to Score
   if my Type is ""TankLight""
     enemy type ""TankMedium""
@@ -4501,21 +4558,28 @@ when my Health becomes 0
     otherwise
       enemy type ""TankLight""
   teleport me to SpawnPoint
-  set state chase
+  set state idle
 " },
         { "Tanks_EnemyBullet", @"# Tanks_EnemyBullet.events — the EnemyBullet template actor: flies forward, dies on a
 # wall or after 2 seconds, and deals 1 damage to Tank1 (the player's 3 lives are Health).
+# The parked template also has this sheet, so every block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template still and alive.
 
 when every 0.02 seconds
+  my IsClone is true
   move forward speed 14
 
 when every 2 seconds
+  my IsClone is true
   destroy me
 
 when me touches wall
+  my IsClone is true
   destroy me
 
 when me touches Tank1
+  my IsClone is true
+  spawn HitExplosion at me
   damage other by 1
   destroy me
 " },
@@ -4583,7 +4647,8 @@ when Score becomes 6
 " },
         { "Tanks_Player", @"# Tanks_Player.events — Tank1 (player hull): W/S drive, A/D rotate the hull, LMB fire
 # through the turret, ammo pickups, 3-hit health. The turret aims itself (Tanks_Turret);
-# bullets spawn at the turret actor so they inherit its facing.
+# bullets spawn at the spawnbullet empty (a child of the turret) so they start
+# outside the hull collider and inherit the turret's facing.
 
 bind P1 to my Health format ""Lives: {0}""
 bind p1_ammo to my Bullets format ""Bullets: {0}""
@@ -4607,7 +4672,9 @@ when D is held
 
 when Mouse 0 is pressed
   my Bullets is higher than 0
-  spawn Tanks_Bullet at chieftain_turret offset 1.2
+  spawn Tanks_Bullet at spawnbullet
+  play particle ""muzzle_flash""
+  play sound ""tank_turret_fires""
   add -1 to my Bullets
 
 when me touches Ammo_box
@@ -4616,13 +4683,18 @@ when me touches Ammo_box
   hide Ammo_box
 
 when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
   show text ""Game Over""
   wait 3 seconds
   restart scene
 " },
-        { "Tanks_Turret", @"# Tanks_Turret.events — chieftain_turret (child of Tank1): aim at the mouse.
+        { "Tanks_Turret", @"# Tanks_Turret.events — chieftain_turret_aim (child of Tank1): aim at the mouse.
 # `look at there` reads the live mouse ground point each time it runs, so this poll
-# keeps the turret pointed at the cursor. Spawned bullets inherit this facing.
+# keeps the aim pivot's +Z pointed at the cursor. Spawned bullets inherit this facing.
+# The turret model (chieftain_turret) is a child of this pivot, turned 90° Y in the
+# scene so its barrel points along the pivot's local +Z. The spawnbullet empty is a
+# child of this pivot on local +Z with no rotation, so its forward is the barrel.
 
 when every 0.02 seconds
   look at there

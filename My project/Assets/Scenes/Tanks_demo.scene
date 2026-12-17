@@ -203,7 +203,7 @@
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": "Assets/Tanks/models/new ground.mat",
+          "material": "Assets/Tanks/materials/rocky-rugged-terrain.mat",
           "receive_shadows": true
         },
         "NavMesh Surface": {
@@ -298,11 +298,25 @@
     },
     {
       "components": {
+        "Character Controller": {
+          "center": [
+            0.0,
+            22.5,
+            0.0
+          ],
+          "height": 70.0,
+          "min_move_distance": 0.001,
+          "radius": 27.5,
+          "skin_width": 0.08,
+          "slope_limit": 45.0,
+          "step_offset": 0.3
+        },
         "GameObject": {
           "active": true,
           "component_order": [
             "Transform",
-            "Scripts"
+            "Scripts",
+            "Character Controller"
           ],
           "is_static": false,
           "layer": 0,
@@ -334,6 +348,11 @@
               "kind": "property",
               "object": 5458911553022464,
               "property": "rotation"
+            },
+            {
+              "component": "Character Controller",
+              "kind": "added_component",
+              "object": 0
             },
             {
               "component": "Scripts",
@@ -404,7 +423,7 @@
             0.0
           ],
           "enabled": true,
-          "is_trigger": false,
+          "is_trigger": true,
           "size": [
             1.0,
             1.0,
@@ -432,7 +451,7 @@
         "Mesh Collider": {
           "convex": false,
           "enabled": true,
-          "is_trigger": false,
+          "is_trigger": true,
           "surface": {
             "bounciness": 0.0,
             "friction": 0.6
@@ -489,6 +508,9 @@
           "name": "chieftain_turret_aim",
           "tag": "Untagged"
         },
+        "Prefab Source": {
+          "id": 8624400480514826
+        },
         "Scripts": {
           "list": [
             {
@@ -531,220 +553,15 @@
         "GameObject": {
           "active": true,
           "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "chieftain_turret",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#0"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.036.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 5458911553022464
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            90.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.7071068,
-            0.0,
-            0.7071068
-          ],
-          "scale": [
-            7.3117495,
-            7.3117495,
-            7.3117495
-          ]
-        }
-      },
-      "parent": 7
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Plane.008",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#1"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.035.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 2180013814182149
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 8
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Plane.008 (1)",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#2"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.034.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 7321072210719290
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 8
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Plane.008 (2)",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#3"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.033.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 5793512678563883
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 8
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
             "Transform"
           ],
           "is_static": false,
           "layer": 0,
           "name": "spawnbullet",
           "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5919481089131531
         },
         "Transform": {
           "euler_hint": [
@@ -929,6 +746,9 @@
             "start": 0.0
           }
         },
+        "Prefab Source": {
+          "id": 6871412267319384
+        },
         "Transform": {
           "euler_hint": [
             -14.999991,
@@ -1110,6 +930,214 @@
         }
       },
       "parent": 6
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "chieftain_turret",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.036.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5458911553022464
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.7071068,
+            0.0,
+            0.7071068
+          ],
+          "scale": [
+            7.3117495,
+            7.3117495,
+            7.3117495
+          ]
+        }
+      },
+      "parent": 7
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.035.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2180013814182149
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 13
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.034.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7321072210719290
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 13
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.033.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5793512678563883
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 13
     },
     {
       "components": {
@@ -4201,7 +4229,7 @@
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": null,
+          "material": "Assets/Tanks/materials/brick.mat",
           "receive_shadows": true
         },
         "Nav Mesh Obstacle": {
@@ -4288,7 +4316,7 @@
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": null,
+          "material": "Assets/Tanks/materials/brick.mat",
           "receive_shadows": true
         },
         "Nav Mesh Obstacle": {
@@ -4375,7 +4403,7 @@
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": null,
+          "material": "Assets/Tanks/materials/brick.mat",
           "receive_shadows": true
         },
         "Nav Mesh Obstacle": {
@@ -4499,7 +4527,7 @@
             "gravity_modifier": 0.5,
             "looping": false,
             "max_particles": 200,
-            "play_on_awake": true,
+            "play_on_awake": false,
             "prewarm": false,
             "simulation_space": "World",
             "start_color": {
@@ -4699,7 +4727,7 @@
             "gravity_modifier": 0.8,
             "looping": false,
             "max_particles": 400,
-            "play_on_awake": true,
+            "play_on_awake": false,
             "prewarm": false,
             "simulation_space": "World",
             "start_color": {
@@ -4841,6 +4869,112 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/Tanks/sounds/tank_explosion.wav",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tank_explosion",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -6.0,
+            -28.0,
+            -29.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/Tanks/sounds/tank_turret_fires.wav",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "tank_turret_fires",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -9.0,
+            -28.0,
+            -29.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
   "version": 1,
@@ -4848,6 +4982,8 @@
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
     "Assets/Scenes/Tanks_demo/NavMesh-Plane.navmesh": "c9ed25988f69db57767ab4bb21e37b34",
+    "Assets/Tanks/materials/brick.mat": "bf1416e9ea37e9d1f87e1aee4bb57aa2",
+    "Assets/Tanks/materials/rocky-rugged-terrain.mat": "5e1c5b8292daa92a1685f375a2d43d98",
     "Assets/Tanks/models/Tank1.glb": "3fab55171e176e0b41bacd7a8d645874",
     "Assets/Tanks/models/Tank1_Material.033.mat": "346677b310290ea1ee64a68a64f10d96",
     "Assets/Tanks/models/Tank1_Material.034.mat": "f690956dcce155fe391710ff652ef83d",
@@ -4859,7 +4995,8 @@
     "Assets/Tanks/models/Tank2_Material.025.mat": "7d89effd2683617a51fba10a41f074d8",
     "Assets/Tanks/models/Tank2_Material.026.mat": "a5e51e212c44bfa84a672880565a992d",
     "Assets/Tanks/models/Tank2_Material.027.mat": "26bf78335ad627ab4a9e7bc1e17b9d9a",
-    "Assets/Tanks/models/new ground.mat": "e720db9f24da689d813bfd8dfdf3a1ef",
-    "Assets/Tanks/sounds/Gregoire Lourme - Commando Team (Action) [loop cut].ogg": "9d7f32dd1f62d48830f71187bd648b3a"
+    "Assets/Tanks/sounds/Gregoire Lourme - Commando Team (Action) [loop cut].ogg": "9d7f32dd1f62d48830f71187bd648b3a",
+    "Assets/Tanks/sounds/tank_explosion.wav": "36e5272369c80b0feff6f0607ccccf53",
+    "Assets/Tanks/sounds/tank_turret_fires.wav": "9c0d1103c15dede0a7ce41710216d217"
   }
 }
