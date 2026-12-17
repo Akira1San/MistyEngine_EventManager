@@ -1,0 +1,21 @@
+# Tanks_EnemyBullet.events — the EnemyBullet template actor: flies forward, dies on a
+# wall or after 2 seconds, and deals 1 damage to Tank1 (the player's 3 lives are Health).
+# The parked template also has this sheet, so every block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template still and alive.
+
+when every 0.02 seconds
+  my IsClone is true
+  move forward speed 14
+
+when every 2 seconds
+  my IsClone is true
+  destroy me
+
+when me touches wall
+  my IsClone is true
+  destroy me
+
+when me touches Tank1
+  my IsClone is true
+  damage other by 1
+  destroy me

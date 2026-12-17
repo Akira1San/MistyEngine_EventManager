@@ -1,0 +1,61 @@
+# Tanks_Game.events — the Tanks_demo global sheet (on the Game actor, next to EventManager).
+# Menu, options, camera, score and win state. Run the Tanks_demo scene with this sheet
+# attached to Game (EventSheet -> Event File: Tanks_Game).
+
+bind Score to Score format "Score: {0}"
+bind MusicLabel to MusicVolume format "Music: {0}"
+bind SoundLabel to SoundVolume format "Sound: {0}"
+
+when game starts
+  set game file to "Tanks_Game"
+  set Score to 0
+  set MusicVolume to 1
+  set SoundVolume to 1
+  set time scale to 0
+  camera follows Tank1
+  show Menu_toggle
+  hide OptionsPanel
+  hide P1
+  hide p1_ammo
+  hide Enemy_T2
+  hide Enemy_T2_name
+  hide Score
+
+when StartButton is clicked
+  hide Menu_toggle
+  hide OptionsPanel
+  show P1
+  show p1_ammo
+  show Score
+  show Enemy_T2
+  show Enemy_T2_name
+  set time scale to 1
+  send message "start"
+
+when OptionsButton is clicked
+  hide Menu_toggle
+  show OptionsPanel
+
+when BackButton is clicked
+  hide OptionsPanel
+  show Menu_toggle
+
+when MusicButton is clicked
+  if MusicVolume is 1
+    set MusicVolume to 0
+  otherwise
+    set MusicVolume to 1
+
+when SoundButton is clicked
+  if SoundVolume is 1
+    set SoundVolume to 0
+  otherwise
+    set SoundVolume to 1
+
+when ExitButton is clicked
+  quit game
+
+when Score becomes 6
+  show text "You win!"
+  wait 3 seconds
+  restart scene

@@ -1,0 +1,38 @@
+# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. Stats come from
+# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
+# re-types itself, teleports back to SpawnPoint and chases again. Score is the kill count.
+
+bind Enemy_T2 to my Health format "HP: {0}"
+bind Enemy_T2_name to my Type
+
+when me appears
+  enemy type "TankMedium"
+  set my Type to "TankMedium"
+  set state idle
+
+when message "start" arrives
+  set state chase
+
+when state is chase
+  face Tank1
+
+when every 0.2 seconds state chase
+  me is not near Tank1 by 4
+  goto Tank1 speed my Speed facing forward
+
+when every 1.5 seconds state chase
+  if me sees Tank1 by my SightDistance
+    face Tank1
+    spawn Tanks_EnemyBullet at m551_turret offset 1.2
+
+when my Health becomes 0
+  add 1 to Score
+  if my Type is "TankLight"
+    enemy type "TankMedium"
+  otherwise
+    if my Type is "TankMedium"
+      enemy type "TankHeavy"
+    otherwise
+      enemy type "TankLight"
+  teleport me to SpawnPoint
+  set state chase

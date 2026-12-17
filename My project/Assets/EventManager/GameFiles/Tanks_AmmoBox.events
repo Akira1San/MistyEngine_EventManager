@@ -1,0 +1,7 @@
+# Tanks_AmmoBox.events — Ammo_box pickup: the player sheet hides it and posts "taken"
+# on the touch; the box counts the respawn here and shows itself again.
+
+when message "taken" arrives
+  hide me
+  wait 1 seconds
+  show me
