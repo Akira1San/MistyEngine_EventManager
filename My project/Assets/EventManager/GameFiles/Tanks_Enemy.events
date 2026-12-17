@@ -7,11 +7,12 @@
 # Do not use m551_turret as the spawn spot: its local axis points down.
 
 bind Enemy_T2 to my Health format "HP: {0}"
-bind Enemy_T2_name to my Type
 
 when me appears
   enemy type "TankMedium"
   set my Type to "TankMedium"
+  set text of Enemy_T2_name to my Type
+  print "Enemy appears: " + my Type
   set state idle
 
 when message "start" arrives
@@ -19,6 +20,7 @@ when message "start" arrives
 
 # ---- idle: stand still and watch for Tank1 ----
 when state is idle
+  print "Enemy state: idle"
   still
 
 when every 1 seconds state idle
@@ -30,6 +32,7 @@ when every 3 seconds state idle
 
 # ---- patrol: drive around until Tank1 is seen ----
 when state is patrol
+  print "Enemy state: patrol"
   wander speed my Speed
 
 when every 0.5 seconds state patrol
@@ -37,13 +40,16 @@ when every 0.5 seconds state patrol
     set state chase
 
 # ---- chase: drive toward Tank1 and fire from range ----
+when state is chase
+  print "Enemy state: chase"
+
 when every 0.2 seconds state chase
   me is not near Tank1 by 4
   goto Tank1 speed my Speed facing forward
 
 when every 1.5 seconds state chase
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    spawn Tanks_EnemyBullet at me offset 1.2
     play sound "tank_turret_fires"
 
 when me is near Tank1 by 5 state chase
@@ -54,12 +60,13 @@ when me stops seeing Tank1 by my SightDistance state chase
 
 # ---- attack: stop, face Tank1 and fire faster ----
 when state is attack
+  print "Enemy state: attack"
   still
   face Tank1
 
 when every 0.8 seconds state attack
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    spawn Tanks_EnemyBullet at me offset 1.2
     play sound "tank_turret_fires"
 
 when every 0.5 seconds state attack
@@ -67,6 +74,7 @@ when every 0.5 seconds state attack
   set state chase
 
 when my Health becomes 0
+  print "Enemy state: dead"
   spawn DestroyExplosion at me
   play sound "tank_explosion"
   add 1 to Score
@@ -77,5 +85,6 @@ when my Health becomes 0
       enemy type "TankHeavy"
     otherwise
       enemy type "TankLight"
+  set text of Enemy_T2_name to my Type
   teleport me to SpawnPoint
   set state idle

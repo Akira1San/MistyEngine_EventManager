@@ -1352,6 +1352,10 @@ public static class Actions
                 {
                     spec.Verb = ActionVerb.LookAt;
                     spec.Thing = words[2].Text;
+                    // `look at there from camera` / `from AimOrigin`: measure the heading from a
+                    // stable point instead of the actor itself, so walking does not swing the aim.
+                    if (words.Count >= 5 && IsWord(words, 3, "from"))
+                        spec.To = words[4].Text;
                 }
                 break;
 

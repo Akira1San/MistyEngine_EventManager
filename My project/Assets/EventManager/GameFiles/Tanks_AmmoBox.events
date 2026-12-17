@@ -3,5 +3,5 @@
 
 when message "taken" arrives
   hide me
-  wait 1 seconds
+  wait 8 seconds
   show me

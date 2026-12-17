@@ -1,9 +1,10 @@
 # Tanks_Turret.events — chieftain_turret_aim (child of Tank1): aim at the mouse.
-# `look at there` reads the live mouse ground point each time it runs, so this poll
-# keeps the aim pivot's +Z pointed at the cursor. Spawned bullets inherit this facing.
+# `look at there from camera` measures the heading from the ground point under the middle
+# of the view (a fixed point) to the live mouse ground point, so the aim follows only the
+# mouse and does not swing when Tank1 drives. Spawned bullets inherit this facing.
 # The turret model (chieftain_turret) is a child of this pivot, turned 90° Y in the
 # scene so its barrel points along the pivot's local +Z. The spawnbullet empty is a
 # child of this pivot on local +Z with no rotation, so its forward is the barrel.
 
 when every 0.02 seconds
-  look at there
+  look at there from camera

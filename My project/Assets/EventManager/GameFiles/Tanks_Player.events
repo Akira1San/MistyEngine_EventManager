@@ -1,7 +1,7 @@
 # Tanks_Player.events — Tank1 (player hull): W/S drive, A/D rotate the hull, LMB fire
 # through the turret, ammo pickups, 3-hit health. The turret aims itself (Tanks_Turret);
-# bullets spawn at the spawnbullet empty (a child of the turret) so they start
-# outside the hull collider and inherit the turret's facing.
+# bullets spawn at the spawnbullet empty (a child of the turret) pushed 1.2 m along its
+# forward, so they start at the barrel tip and inherit the turret's facing.
 
 bind P1 to my Health format "Lives: {0}"
 bind p1_ammo to my Bullets format "Bullets: {0}"
@@ -25,7 +25,7 @@ when D is held
 
 when Mouse 0 is pressed
   my Bullets is higher than 0
-  spawn Tanks_Bullet at spawnbullet
+  spawn Tanks_Bullet at spawnbullet offset 1.2
   play particle "muzzle_flash"
   play sound "tank_turret_fires"
   add -1 to my Bullets
@@ -33,11 +33,11 @@ when Mouse 0 is pressed
 when me touches Ammo_box
   add 5 to my Bullets
   send message "taken" to Ammo_box
-  hide Ammo_box
+  #hide Ammo_box
 
 when my Health becomes 0
   spawn DestroyExplosion at me
   play sound "tank_explosion"
-  show text "Game Over"
+  set text of P1 to "Game Over"
   wait 3 seconds
   restart scene

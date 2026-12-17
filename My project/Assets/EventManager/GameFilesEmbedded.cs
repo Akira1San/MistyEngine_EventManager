@@ -4452,7 +4452,7 @@ when M is pressed
 
 when message ""taken"" arrives
   hide me
-  wait 1 seconds
+  wait 8 seconds
   show me
 " },
         { "Tanks_Bullet", @"# Tanks_Bullet.events — the Bullet template actor (spawned clones run this): flies
@@ -4472,7 +4472,7 @@ when me touches wall
   my IsClone is true
   destroy me
 
-when me touches Tank2
+when me touches any Enemy
   my IsClone is true
   spawn HitExplosion at me
   damage other by 1
@@ -4487,11 +4487,12 @@ when me touches Tank2
 # Do not use m551_turret as the spawn spot: its local axis points down.
 
 bind Enemy_T2 to my Health format ""HP: {0}""
-bind Enemy_T2_name to my Type
 
 when me appears
   enemy type ""TankMedium""
   set my Type to ""TankMedium""
+  set text of Enemy_T2_name to my Type
+  print ""Enemy appears: "" + my Type
   set state idle
 
 when message ""start"" arrives
@@ -4499,6 +4500,7 @@ when message ""start"" arrives
 
 # ---- idle: stand still and watch for Tank1 ----
 when state is idle
+  print ""Enemy state: idle""
   still
 
 when every 1 seconds state idle
@@ -4510,6 +4512,7 @@ when every 3 seconds state idle
 
 # ---- patrol: drive around until Tank1 is seen ----
 when state is patrol
+  print ""Enemy state: patrol""
   wander speed my Speed
 
 when every 0.5 seconds state patrol
@@ -4517,13 +4520,16 @@ when every 0.5 seconds state patrol
     set state chase
 
 # ---- chase: drive toward Tank1 and fire from range ----
+when state is chase
+  print ""Enemy state: chase""
+
 when every 0.2 seconds state chase
   me is not near Tank1 by 4
   goto Tank1 speed my Speed facing forward
 
 when every 1.5 seconds state chase
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    spawn Tanks_EnemyBullet at me offset 1.2
     play sound ""tank_turret_fires""
 
 when me is near Tank1 by 5 state chase
@@ -4534,12 +4540,13 @@ when me stops seeing Tank1 by my SightDistance state chase
 
 # ---- attack: stop, face Tank1 and fire faster ----
 when state is attack
+  print ""Enemy state: attack""
   still
   face Tank1
 
 when every 0.8 seconds state attack
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at Tank2 offset 1.2
+    spawn Tanks_EnemyBullet at me offset 1.2
     play sound ""tank_turret_fires""
 
 when every 0.5 seconds state attack
@@ -4547,6 +4554,7 @@ when every 0.5 seconds state attack
   set state chase
 
 when my Health becomes 0
+  print ""Enemy state: dead""
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
   add 1 to Score
@@ -4557,6 +4565,7 @@ when my Health becomes 0
       enemy type ""TankHeavy""
     otherwise
       enemy type ""TankLight""
+  set text of Enemy_T2_name to my Type
   teleport me to SpawnPoint
   set state idle
 " },
@@ -4640,6 +4649,11 @@ when SoundButton is clicked
 when ExitButton is clicked
   quit game
 
+when Score becomes 3
+  print ""Spawn 2 enemy tanks""
+  spawn Tank2 at SpawnPoint
+  spawn Tank2 at SpawnPoint offset 3
+
 when Score becomes 6
   show text ""You win!""
   wait 3 seconds
@@ -4647,8 +4661,8 @@ when Score becomes 6
 " },
         { "Tanks_Player", @"# Tanks_Player.events — Tank1 (player hull): W/S drive, A/D rotate the hull, LMB fire
 # through the turret, ammo pickups, 3-hit health. The turret aims itself (Tanks_Turret);
-# bullets spawn at the spawnbullet empty (a child of the turret) so they start
-# outside the hull collider and inherit the turret's facing.
+# bullets spawn at the spawnbullet empty (a child of the turret) pushed 1.2 m along its
+# forward, so they start at the barrel tip and inherit the turret's facing.
 
 bind P1 to my Health format ""Lives: {0}""
 bind p1_ammo to my Bullets format ""Bullets: {0}""
@@ -4672,7 +4686,7 @@ when D is held
 
 when Mouse 0 is pressed
   my Bullets is higher than 0
-  spawn Tanks_Bullet at spawnbullet
+  spawn Tanks_Bullet at spawnbullet offset 1.2
   play particle ""muzzle_flash""
   play sound ""tank_turret_fires""
   add -1 to my Bullets
@@ -4680,24 +4694,25 @@ when Mouse 0 is pressed
 when me touches Ammo_box
   add 5 to my Bullets
   send message ""taken"" to Ammo_box
-  hide Ammo_box
+  #hide Ammo_box
 
 when my Health becomes 0
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
-  show text ""Game Over""
+  set text of P1 to ""Game Over""
   wait 3 seconds
   restart scene
 " },
         { "Tanks_Turret", @"# Tanks_Turret.events — chieftain_turret_aim (child of Tank1): aim at the mouse.
-# `look at there` reads the live mouse ground point each time it runs, so this poll
-# keeps the aim pivot's +Z pointed at the cursor. Spawned bullets inherit this facing.
+# `look at there from camera` measures the heading from the ground point under the middle
+# of the view (a fixed point) to the live mouse ground point, so the aim follows only the
+# mouse and does not swing when Tank1 drives. Spawned bullets inherit this facing.
 # The turret model (chieftain_turret) is a child of this pivot, turned 90° Y in the
 # scene so its barrel points along the pivot's local +Z. The spawnbullet empty is a
 # child of this pivot on local +Z with no rotation, so its forward is the barrel.
 
 when every 0.02 seconds
-  look at there
+  look at there from camera
 " },
         { "TechTest", @"when scene starts
   print ""TechTest: 1 +5 player 2 pistol damage / 2 x2 player 2 / 3 fire / 4 fire as player 2""

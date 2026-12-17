@@ -55,6 +55,11 @@ when SoundButton is clicked
 when ExitButton is clicked
   quit game
 
+when Score becomes 3
+  print "Spawn 2 enemy tanks"
+  spawn Tank2 at SpawnPoint
+  spawn Tank2 at SpawnPoint offset 3
+
 when Score becomes 6
   show text "You win!"
   wait 3 seconds

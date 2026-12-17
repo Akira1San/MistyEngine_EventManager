@@ -191,8 +191,10 @@ public partial class EventRuntime
                 if (string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase))
                 {
                     // A clicked point is not something to keep turning toward, so `face there` is a
-                    // single snap too.
-                    target = World.GroundPoint();
+                    // single snap too. A pointer over nothing keeps the current facing instead of
+                    // turning toward the world origin.
+                    if (!World.TryGroundPoint(out target))
+                        break;
                 }
                 else
                 {
@@ -210,7 +212,26 @@ public partial class EventRuntime
                 // the next tick.
                 if (context.Sheet != null)
                     context.Sheet.FaceTarget = track && lookTarget != null ? lookTarget : null;
-                Vector3 heading = target - me.transform.position;
+                // `look at there from camera` / `from <actor>` measures the heading from that stable
+                // point, not from the actor, so moving the actor does not swing the aim.
+                Vector3 origin = me.transform.position;
+                if (!string.IsNullOrEmpty(spec.To))
+                {
+                    if (string.Equals(spec.To, "camera", System.StringComparison.OrdinalIgnoreCase))
+                        origin = CameraGroundPoint();
+                    else
+                    {
+                        GameObject fromActor = ResolveActor(context, spec.To);
+                        if (fromActor == null)
+                        {
+                            if (warnedActions.Add("lookat-from:" + spec.To))
+                                Debug.Log("EventRuntime: look at from target not found: \"" + spec.To + "\"");
+                            break;
+                        }
+                        origin = fromActor.transform.position;
+                    }
+                }
+                Vector3 heading = target - origin;
                 heading.y = 0f;
                 if (heading.sqrMagnitude > 1e-6f)
                     FaceHeading(me, heading);

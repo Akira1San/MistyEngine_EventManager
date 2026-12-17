@@ -134,7 +134,9 @@
           "list": [
             {
               "enabled": true,
-              "fields": {},
+              "fields": {
+                "SceneName": "Tanks_demo"
+              },
               "path": "Assets/EventManager/EventManager.cs"
             },
             {
@@ -1151,7 +1153,7 @@
           "is_static": false,
           "layer": 0,
           "name": "Tank2",
-          "tag": "Untagged"
+          "tag": "Enemy"
         },
         "Nav Mesh Agent": {
           "acceleration": 8.0,

@@ -488,6 +488,21 @@ public partial class EventRuntime
         actor.transform.rotation = Quaternion.LookRotation(flat.normalized);
     }
 
+    /// <summary>The ground point under the middle of the view (plane y = 0), the stable origin
+    /// `look at there from camera` measures its heading from. Zero when the scene has no camera.</summary>
+    private static Vector3 CameraGroundPoint()
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return Vector3.zero;
+        Vector3 p = cam.transform.position;
+        Vector3 f = cam.transform.forward;
+        float t = Math.Abs(f.y) > 0.0001f ? -p.y / f.y : 0f;
+        if (t < 0f)
+            t = 0f;
+        return new Vector3(p.x + f.x * t, 0f, p.z + f.z * t);
+    }
+
     /// <summary>
     /// True when something solid that is not this actor sits within <paramref name="distance"/> along
     /// the heading. A transform move ignores colliders, so a wanderer would otherwise walk into a
