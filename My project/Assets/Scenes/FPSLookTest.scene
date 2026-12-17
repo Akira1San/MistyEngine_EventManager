@@ -355,9 +355,9 @@
             0.0
           ],
           "position": [
-            0.0,
-            1.0,
-            0.0
+            1.6185535,
+            3.7637994,
+            0.37145418
           ],
           "rotation": [
             0.0,
@@ -1155,94 +1155,45 @@
     },
     {
       "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
         "GameObject": {
           "active": true,
           "component_order": [
             "Transform",
-            "Post-process Volume"
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider"
           ],
           "is_static": false,
           "layer": 0,
-          "name": "GameObject",
+          "name": "Test_cube",
           "tag": "Untagged"
         },
-        "Post-process Volume": {
-          "bloom": {
-            "active": true,
-            "intensity": 0.6,
-            "scatter": 0.7,
-            "threshold": 0.62,
-            "tint": [
-              1.0,
-              1.0,
-              1.0
-            ]
-          },
-          "color_adjustments": {
-            "active": false,
-            "color_filter": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "contrast": 0.0,
-            "post_exposure": 0.0,
-            "saturation": 0.0
-          },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
           "enabled": true,
-          "fog": {
-            "active": true,
-            "albedo": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "ambient_dimmer": 1.0,
-            "anisotropy": 0.4,
-            "attenuation_distance": 150.0,
-            "base_height": 0.0,
-            "denoising": true,
-            "enabled": true,
-            "max_fog_distance": 400.0,
-            "maximum_height": 50.0,
-            "noise_intensity": 0.0,
-            "noise_scale": 8.0,
-            "noise_scroll": [
-              0.6,
-              0.0,
-              0.3
-            ],
-            "quality": "Medium",
-            "volumetric": true,
-            "volumetric_distance": 64.0
-          },
-          "priority": 0.0,
-          "sun_shafts": {
-            "active": true,
-            "intensity": 1.0,
-            "length": 0.8,
-            "radius": 0.5,
-            "threshold": 0.6,
-            "tint": [
-              1.0,
-              0.92,
-              0.8
-            ]
-          },
-          "tonemapping": {
-            "active": false,
-            "mode": "AgX"
-          },
-          "vignette": {
-            "active": false,
-            "color": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "intensity": 0.25,
-            "smoothness": 0.2
-          }
+          "material": null,
+          "receive_shadows": true
         },
         "Transform": {
           "euler_hint": [
@@ -1251,9 +1202,9 @@
             0.0
           ],
           "position": [
-            12.0,
-            -6.0,
-            0.0
+            1.4843102,
+            2.1888103,
+            0.3954401
           ],
           "rotation": [
             0.0,
@@ -1300,7 +1251,7 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Cube (8)",
+          "name": "Test_cube (1)",
           "tag": "Untagged"
         },
         "Mesh Filter": {
@@ -1319,9 +1270,9 @@
             0.0
           ],
           "position": [
-            1.4843102,
-            2.1888103,
-            5.0
+            1.0811291,
+            1.8492861,
+            -1.8304274
           ],
           "rotation": [
             0.0,
@@ -1330,9 +1281,9 @@
             1.0
           ],
           "scale": [
-            1.0,
-            1.0,
-            1.0
+            5.912822,
+            0.31066912,
+            5.3518367
           ]
         }
       },
@@ -1609,6 +1560,59 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/walk-on-grass.mp3",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "GrassStepSound",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
   "version": 1,
@@ -1619,6 +1623,7 @@
     "Assets/Materials/New Physics Material.physicmat": "e1f3e1f0b5bbe85d9fefe863741886bd",
     "Assets/Materials/box.mat": "0c980b7ece4aa9ac7e35a2d05691a0b3",
     "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101",
-    "Assets/Scripts/EnterRotateTest.cs": "f0c4c8e91a484d3f81fa57c899ce99c4"
+    "Assets/Scripts/EnterRotateTest.cs": "f0c4c8e91a484d3f81fa57c899ce99c4",
+    "Assets/sounds/walk-on-grass.mp3": "ef8c4f0d05ad1cefbc1637be4c7ce2ec"
   }
 }

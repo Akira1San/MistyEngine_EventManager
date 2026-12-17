@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -1480,6 +1480,31 @@ when game starts
   set BossHostile to true
   set BossExplosionDeath to false
   set BossLevel to 15
+
+  # ---- tanks tutorial types (Tanks_demo): lives are Health hits on the shared Tanks_Enemy sheet ----
+  set TankLightSpeed to 2.2
+  set TankLightSightDistance to 6
+  set TankLightHealth to 1
+  set TankLightWeapon to ""Cannon""
+  set TankLightHostile to true
+  set TankLightExplosionDeath to false
+  set TankLightLevel to 1
+
+  set TankMediumSpeed to 1.8
+  set TankMediumSightDistance to 8
+  set TankMediumHealth to 2
+  set TankMediumWeapon to ""Cannon""
+  set TankMediumHostile to true
+  set TankMediumExplosionDeath to false
+  set TankMediumLevel to 2
+
+  set TankHeavySpeed to 1.4
+  set TankHeavySightDistance to 10
+  set TankHeavyHealth to 3
+  set TankHeavyWeapon to ""Cannon""
+  set TankHeavyHostile to true
+  set TankHeavyExplosionDeath to false
+  set TankHeavyLevel to 3
 " },
         { "EquipTest", @"# EquipTest.events (Task 59d Part F Play acceptance) — equip slots against ItemData.events.
 #
@@ -4415,6 +4440,193 @@ when N is pressed
 
 when M is pressed
   play anim ""Idle""" },
+        { "Tanks_AmmoBox", @"# Tanks_AmmoBox.events — Ammo_box pickup: the player sheet hides it and posts ""taken""
+# on the touch; the box counts the respawn here and shows itself again.
+
+when message ""taken"" arrives
+  hide me
+  wait 8 seconds
+  show me
+" },
+        { "Tanks_Bullet", @"# Tanks_Bullet.events — the Bullet template actor (spawned clones run this): flies
+# forward, dies on a wall or after 2 seconds, and deals 1 damage to Tank2.
+
+when every 0.02 seconds
+  move forward speed 14
+
+when every 2 seconds
+  destroy me
+
+when me touches wall
+  destroy me
+
+when me touches Tank2
+  damage other by 1
+  destroy me
+" },
+        { "Tanks_Enemy", @"# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. Stats come from
+# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
+# re-types itself, teleports back to SpawnPoint and chases again. Score is the kill count.
+
+bind Enemy_T2 to my Health format ""HP: {0}""
+bind Enemy_T2_name to my Type
+
+when me appears
+  enemy type ""TankMedium""
+  set my Type to ""TankMedium""
+  set state idle
+
+when message ""start"" arrives
+  set state chase
+
+when state is chase
+  face Tank1
+
+when every 0.2 seconds state chase
+  me is not near Tank1 by 4
+  goto Tank1 speed my Speed facing forward
+
+when every 1.5 seconds state chase
+  if me sees Tank1 by my SightDistance
+    face Tank1
+    spawn Tanks_EnemyBullet at m551_turret offset 1.2
+
+when my Health becomes 0
+  add 1 to Score
+  if my Type is ""TankLight""
+    enemy type ""TankMedium""
+  otherwise
+    if my Type is ""TankMedium""
+      enemy type ""TankHeavy""
+    otherwise
+      enemy type ""TankLight""
+  teleport me to SpawnPoint
+  set state chase
+" },
+        { "Tanks_EnemyBullet", @"# Tanks_EnemyBullet.events — the EnemyBullet template actor: flies forward, dies on a
+# wall or after 2 seconds, and deals 1 damage to Tank1 (the player's 3 lives are Health).
+
+when every 0.02 seconds
+  move forward speed 14
+
+when every 2 seconds
+  destroy me
+
+when me touches wall
+  destroy me
+
+when me touches Tank1
+  damage other by 1
+  destroy me
+" },
+        { "Tanks_Game", @"# Tanks_Game.events — the Tanks_demo global sheet (on the Game actor, next to EventManager).
+# Menu, options, camera, score and win state. Run the Tanks_demo scene with this sheet
+# attached to Game (EventSheet -> Event File: Tanks_Game).
+
+bind Score to Score format ""Score: {0}""
+bind MusicLabel to MusicVolume format ""Music: {0}""
+bind SoundLabel to SoundVolume format ""Sound: {0}""
+
+when game starts
+  set game file to ""Tanks_Game""
+  set Score to 0
+  set MusicVolume to 1
+  set SoundVolume to 1
+  set time scale to 0
+  camera follows Tank1
+  show Menu_toggle
+  hide OptionsPanel
+  hide P1
+  hide p1_ammo
+  hide Enemy_T2
+  hide Enemy_T2_name
+  hide Score
+
+when StartButton is clicked
+  hide Menu_toggle
+  hide OptionsPanel
+  show P1
+  show p1_ammo
+  show Score
+  show Enemy_T2
+  show Enemy_T2_name
+  set time scale to 1
+  send message ""start""
+
+when OptionsButton is clicked
+  hide Menu_toggle
+  show OptionsPanel
+
+when BackButton is clicked
+  hide OptionsPanel
+  show Menu_toggle
+
+when MusicButton is clicked
+  if MusicVolume is 1
+    set MusicVolume to 0
+  otherwise
+    set MusicVolume to 1
+
+when SoundButton is clicked
+  if SoundVolume is 1
+    set SoundVolume to 0
+  otherwise
+    set SoundVolume to 1
+
+when ExitButton is clicked
+  quit game
+
+when Score becomes 6
+  show text ""You win!""
+  wait 3 seconds
+  restart scene
+" },
+        { "Tanks_Player", @"# Tanks_Player.events — Tank1 (player hull): W/S drive, A/D rotate the hull, LMB fire
+# through the turret, ammo pickups, 3-hit health. The turret aims itself (Tanks_Turret);
+# bullets spawn at the turret actor so they inherit its facing.
+
+bind P1 to my Health format ""Lives: {0}""
+bind p1_ammo to my Bullets format ""Bullets: {0}""
+
+when me appears
+  set my Health to 3
+  set my Bullets to 12
+  set my Speed to 3
+
+when W is held
+  move forward speed my Speed
+
+when S is held
+  move back speed my Speed
+
+when A is held
+  turn left degrees 2
+
+when D is held
+  turn right degrees 2
+
+when Mouse 0 is pressed
+  my Bullets is higher than 0
+  spawn Tanks_Bullet at chieftain_turret offset 1.2
+  add -1 to my Bullets
+
+when me touches Ammo_box
+  add 5 to my Bullets
+  send message ""taken"" to Ammo_box
+  hide Ammo_box
+
+when my Health becomes 0
+  show text ""Game Over""
+  wait 3 seconds
+  restart scene
+" },
+        { "Tanks_Turret", @"# Tanks_Turret.events — chieftain_turret (child of Tank1): aim at the mouse.
+# `look at there` reads the live mouse ground point each time it runs, so this poll
+# keeps the turret pointed at the cursor. Spawned bullets inherit this facing.
+
+when every 0.02 seconds
+  look at there
+" },
         { "TechTest", @"when scene starts
   print ""TechTest: 1 +5 player 2 pistol damage / 2 x2 player 2 / 3 fire / 4 fire as player 2""
 

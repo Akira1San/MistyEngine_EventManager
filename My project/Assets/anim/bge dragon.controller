@@ -21,12 +21,26 @@
       "blend_tree": null,
       "speed": 1.0,
       "speed_parameter": "",
-      "loop": false,
+      "loop": true,
       "tag": "",
       "machine": "",
       "position": [
         36.999557,
         80.340775
+      ]
+    },
+    {
+      "name": "New State",
+      "motion": null,
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        -159.83331,
+        178.32294
       ]
     }
   ],

@@ -1032,11 +1032,34 @@ public partial class EventRuntime
         return null;
     }
 
+    /// <summary>`move forward/back/left/right` read in the actor's own frame: forward is the
+    /// flattened transform forward, so a body turned by `turn` or in the editor walks where its
+    /// nose points. Up/down and other words keep the world axis of <see cref="DirVector"/>.</summary>
+    private static Vector3 ActorDir(GameObject go, string dir)
+    {
+        Vector3 facing = go != null ? go.transform.forward : Vector3.forward;
+        facing.y = 0f;
+        if (facing.sqrMagnitude < 1e-8f)
+            return DirVector(dir);
+        facing = facing.normalized;
+        Vector3 right = new Vector3(facing.z, 0f, -facing.x);
+        switch (dir)
+        {
+            case "forward": return facing;
+            case "back":
+            case "backward": return -facing;
+            case "left": return -right;
+            case "right": return right;
+            default: return DirVector(dir);
+        }
+    }
+
     private static Vector3 DirVector(string dir)
     {
         switch (dir)
         {
-            case "back": return new Vector3(0, 0, -1);
+            case "back":
+            case "backward": return new Vector3(0, 0, -1);
             case "left": return new Vector3(-1, 0, 0);
             case "right": return new Vector3(1, 0, 0);
             default: return new Vector3(0, 0, 1);

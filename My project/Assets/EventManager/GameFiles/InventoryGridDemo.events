@@ -23,6 +23,7 @@ when scene starts
   set InventoryHeight to 2
   set my Credits to 300
   set my BagOpen to 0
+  set my CombineSel to 1
   set text of BagList to my bag items
   set text of ItemName to "Bag"
   set text of ItemDesc to "Press I, then click a slot to inspect it."
@@ -135,15 +136,33 @@ when AddButton is pressed
   if my ClickedBase is ""
     print "InventoryGridDemo: click an item in the bag grid first"
   otherwise
-    if my CombineFirst is ""
-      set my CombineFirst to my ClickedBase
-    otherwise
+    if my CombineSel is 2
       if my CombineSecond is ""
         set my CombineSecond to my ClickedBase
+        set my CombineSel to 1
+        set my ClickedBase to ""
       otherwise
-        print "InventoryGridDemo: both combine cells are full — Remove one first"
-    set text of CombineSlot1 to my CombineFirst
-    set text of CombineSlot2 to my CombineSecond
+        if my CombineFirst is ""
+          set my CombineFirst to my ClickedBase
+          set my CombineSel to 2
+          set my ClickedBase to ""
+        otherwise
+          print "InventoryGridDemo: both combine cells are full — Remove one first"
+    otherwise
+      if my CombineFirst is ""
+        set my CombineFirst to my ClickedBase
+        set my CombineSel to 2
+        set my ClickedBase to ""
+      otherwise
+        if my CombineSecond is ""
+          set my CombineSecond to my ClickedBase
+          set my CombineSel to 1
+          set my ClickedBase to ""
+        otherwise
+          print "InventoryGridDemo: both combine cells are full — Remove one first"
+    set text of CombineGridSlot1 to my CombineFirst
+    set text of CombineGridSlot2 to my CombineSecond
+    fill grid InventoryGrid from my bag
 
 when RemoveButton is pressed
   print "InventoryGridDemo: RemoveButton pressed"
@@ -151,14 +170,24 @@ when RemoveButton is pressed
     set my CombineFirst to ""
   otherwise
     set my CombineSecond to ""
-  set text of CombineSlot1 to my CombineFirst
-  set text of CombineSlot2 to my CombineSecond
+  set text of CombineGridSlot1 to my CombineFirst
+  set text of CombineGridSlot2 to my CombineSecond
+  fill grid InventoryGrid from my bag
+
+when ReturnButton is pressed
+  print "InventoryGridDemo: ReturnButton pressed — both combine items moved back"
+  set my CombineFirst to ""
+  set my CombineSecond to ""
+  set text of CombineGridSlot1 to my CombineFirst
+  set text of CombineGridSlot2 to my CombineSecond
+  fill grid InventoryGrid from my bag
 
 when CombineButton is pressed
   print "InventoryGridDemo: CombineButton pressed"
   combine my CombineFirst with my CombineSecond
   set my CombineFirst to ""
   set my CombineSecond to ""
-  set text of CombineSlot1 to my CombineFirst
-  set text of CombineSlot2 to my CombineSecond
+  set text of CombineGridSlot1 to my CombineFirst
+  set text of CombineGridSlot2 to my CombineSecond
   set text of BagList to my bag items
+  fill grid InventoryGrid from my bag

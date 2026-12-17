@@ -5,8 +5,11 @@
 # cells and after the first crate (`crate` tag or a "Crate…" name), damaging bomber,
 # enemies and crates alike (1 per flame cell), and removes the bomb itself. The plain
 # `explode radius <n>` stays the spherical projectile blast.
+# The parked template also has this sheet, so the block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template alive.
 
 when me appears
+  my IsClone is true
   print "Bomb lit — run!"
   wait 2 seconds
   add -1 to BombsPlaced

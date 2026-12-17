@@ -394,7 +394,9 @@
   },
   "tags_and_layers": {
     "tags": [
-      "enemy"
+      "Grass",
+      "bag",
+      "Wall"
     ],
     "layers": [
       "Default",
@@ -446,7 +448,7 @@
         0.0
       ]
     },
-    "screen_mode": "FullscreenWindow",
+    "screen_mode": "Windowed",
     "width": 1280,
     "height": 720,
     "resizable": true,

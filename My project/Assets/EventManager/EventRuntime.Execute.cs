@@ -24,10 +24,10 @@ public partial class EventRuntime
                 // carry (AirMotion.Carry) does the forward part.
                 if (walker != null && walker.Airborne)
                     break;
-                Vector3 dir = DirVector(spec.Dir);
+                Vector3 dir = ActorDir(go, spec.Dir);
                 // `Move Relative To Camera` (60d): the four planar words follow the view's heading
                 // instead of the body's facing, so A/D strafe. Up/down and other words keep the
-                // actor-relative answer.
+                // actor-relative answer from ActorDir.
                 Camera view = Camera.main;
                 if (view != null && MoveRelative(context, go))
                 {

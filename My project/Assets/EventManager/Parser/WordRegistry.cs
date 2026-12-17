@@ -328,7 +328,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "fade", Example = "fade music to 0.3 in 2", AltShape = "fade the music volume to <n> over <s> seconds" },
             new WordEntry { Kind = "action", Word = "duck", Example = "duck music by 0.5 for 3", AltShape = "lower the music by <n> for <s> seconds, then restore" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Coin at SpawnPoint" },
-            new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Bullet at me offset 30" },
+            new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Bullet at me offset 30", AltShape = "every spawn clone gets its own `my IsClone` set to `true` (a true/false flag, read with `my IsClone is true`), and the parked template does not · the template actor runs its own sheet too, so a template sheet that moves or destroys itself guards every block with `my IsClone is true` to keep the template still and alive (Tanks_Bullet, Tanks_EnemyBullet, FlappyPipe, BomberBomb do this)" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn prefab \"Hero\" at SpawnPoint" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn scene \"HeroScene\" at SpawnPoint" },
             new WordEntry { Kind = "action", Word = "spawn", Example = "spawn Ring at me rarity \"Rare\" level 12", AltShape = "rolls the item's base stats plus the rarity's affixes (Common none, Magic 1-2, Rare 1-3) from AffixData.events, writes them as the item's own `my` variables and applies them to the wearer on `equip`" },

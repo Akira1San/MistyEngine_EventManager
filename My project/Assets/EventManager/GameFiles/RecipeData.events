@@ -25,3 +25,10 @@ when game starts
   set SwordWith to "Ring"
   set SwordCount to 2
   set SwordOutput to "Amulet"
+
+  # Test recipe (IconAkira): a potion and a shield become the Akira test item. Stage
+  # Potion first, Shield second — pairs are one-directional. Akira has no ItemData row
+  # on purpose: 1x1 by default, icon from its parked template, and it stays out of the
+  # random-icon pool (which enumerates ItemData bases).
+  set PotionWith to "Shield"
+  set PotionOutput to "Akira"

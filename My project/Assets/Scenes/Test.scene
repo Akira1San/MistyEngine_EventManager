@@ -2,71 +2,6 @@
   "objects": [
     {
       "components": {
-        "Audio Listener": {
-          "enabled": true
-        },
-        "Camera": {
-          "background": [
-            0.19215687,
-            0.3019608,
-            0.4745098,
-            0.0
-          ],
-          "clear_flags": "Skybox",
-          "depth": 0.0,
-          "enabled": true,
-          "far": 1000.0,
-          "fov": 60.0,
-          "near": 0.3,
-          "ortho_size": 5.0,
-          "orthographic": false,
-          "viewport": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Camera",
-            "Audio Listener"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Main Camera",
-          "tag": "MainCamera"
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            1.0,
-            -10.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": null
-    },
-    {
-      "components": {
         "GameObject": {
           "active": true,
           "component_order": [
@@ -183,7 +118,7 @@
           "scale_factor": 1.0
         },
         "GameObject": {
-          "active": true,
+          "active": false,
           "component_order": [
             "Transform",
             "Rect Transform",
@@ -366,7 +301,7 @@
           ]
         }
       },
-      "parent": 3
+      "parent": 2
     },
     {
       "components": {
@@ -491,7 +426,7 @@
           ]
         }
       },
-      "parent": 3
+      "parent": 2
     },
     {
       "components": {
@@ -531,8 +466,8 @@
         },
         "Slider": {
           "direction": "LeftToRight",
-          "fill_rect": 9,
-          "handle_rect": 11,
+          "fill_rect": 8,
+          "handle_rect": 10,
           "max_value": 1.0,
           "min_value": 0.0,
           "on_value_changed": [],
@@ -571,7 +506,7 @@
               ]
             },
             "interactable": true,
-            "target_graphic": 11
+            "target_graphic": 10
           },
           "value": 0.0,
           "whole_numbers": false
@@ -600,7 +535,7 @@
           ]
         }
       },
-      "parent": 3
+      "parent": 2
     },
     {
       "components": {
@@ -673,7 +608,7 @@
           ]
         }
       },
-      "parent": 6
+      "parent": 5
     },
     {
       "components": {
@@ -734,7 +669,7 @@
           ]
         }
       },
-      "parent": 6
+      "parent": 5
     },
     {
       "components": {
@@ -807,7 +742,7 @@
           ]
         }
       },
-      "parent": 8
+      "parent": 7
     },
     {
       "components": {
@@ -868,7 +803,7 @@
           ]
         }
       },
-      "parent": 6
+      "parent": 5
     },
     {
       "components": {
@@ -941,16 +876,35 @@
           ]
         }
       },
-      "parent": 10
+      "parent": 9
     },
     {
       "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
         "GameObject": {
           "active": true,
           "component_order": [
             "Transform",
             "Rect Transform",
-            "Image"
+            "Image",
+            "Box Collider"
           ],
           "is_static": false,
           "layer": 4,
@@ -1014,7 +968,560 @@
           ]
         }
       },
-      "parent": 3
+      "parent": 2
+    },
+    {
+      "components": {
+        "Button": {
+          "color_multiplier": 1.0,
+          "disabled_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            0.5
+          ],
+          "highlighted_color": [
+            0.9607843,
+            0.9607843,
+            0.9607843,
+            1.0
+          ],
+          "interactable": true,
+          "normal_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "on_click": [],
+          "pressed_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            1.0
+          ]
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image",
+            "Button",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Button",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            0.0,
+            -106.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "ButtonsTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 2
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Load",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            0.0,
+            0.0
+          ]
+        },
+        "Text": {
+          "alignment": "MiddleCenter",
+          "color": [
+            0.19607843,
+            0.19607843,
+            0.19607843,
+            1.0
+          ],
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "load",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 12
+    },
+    {
+      "components": {
+        "Button": {
+          "color_multiplier": 1.0,
+          "disabled_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            0.5
+          ],
+          "highlighted_color": [
+            0.9607843,
+            0.9607843,
+            0.9607843,
+            1.0
+          ],
+          "interactable": true,
+          "normal_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "on_click": [],
+          "pressed_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            1.0
+          ]
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image",
+            "Button"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Restart",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            0.0,
+            -33.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 12
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Text",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            0.0,
+            0.0
+          ]
+        },
+        "Text": {
+          "alignment": "MiddleCenter",
+          "color": [
+            0.19607843,
+            0.19607843,
+            0.19607843,
+            1.0
+          ],
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "Restart",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 14
+    },
+    {
+      "components": {
+        "Button": {
+          "color_multiplier": 1.0,
+          "disabled_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            0.5
+          ],
+          "highlighted_color": [
+            0.9607843,
+            0.9607843,
+            0.9607843,
+            1.0
+          ],
+          "interactable": true,
+          "normal_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "on_click": [],
+          "pressed_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            1.0
+          ]
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image",
+            "Button"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "quit",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            0.0,
+            -67.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 12
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Text",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            0.0,
+            0.0
+          ]
+        },
+        "Text": {
+          "alignment": "MiddleCenter",
+          "auto_size": true,
+          "color": [
+            0.9529412,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "enabled": true,
+          "font_size": 15.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "quit",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 16
     },
     {
       "components": {
@@ -1202,7 +1709,7 @@
     {
       "components": {
         "GameObject": {
-          "active": true,
+          "active": false,
           "component_order": [
             "Transform",
             "Light",
@@ -1266,7 +1773,7 @@
     {
       "components": {
         "GameObject": {
-          "active": true,
+          "active": false,
           "component_order": [
             "Transform",
             "Particle System"
@@ -1411,7 +1918,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 22
     },
     {
       "components": {
@@ -1464,9 +1971,9 @@
             1.0
           ],
           "scale": [
-            1.0,
-            1.0,
-            1.0
+            2.0,
+            2.0,
+            2.0
           ]
         }
       },
@@ -1475,7 +1982,7 @@
     {
       "components": {
         "GameObject": {
-          "active": true,
+          "active": false,
           "component_order": [
             "Transform",
             "Scripts"
@@ -1604,12 +2111,700 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/EventManager/EventSheet.cs"
+            },
+            {
+              "enabled": true,
+              "fields": {},
+              "path": "Assets/Scripts/Rotator.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -13.569281,
+            0.5,
+            1.9337803
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            0.3555557,
+            0.3555557,
+            0.3555557
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": false,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plat1",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "PlatformTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.5570195,
+            0.46800852,
+            -2.7356367
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            0.2,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Sliding Door Frame",
+          "tag": "Untagged"
+        },
+        "Prefab": {
+          "overrides": [
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 0,
+              "property": "scale"
+            },
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            }
+          ],
+          "path": "Assets/obj/Sliding Door Frame.glb"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Door"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            -180.0,
+            0.0
+          ],
+          "position": [
+            -13.358696,
+            0.5,
+            1.25
+          ],
+          "rotation": [
+            -0.0,
+            -1.0,
+            0.0,
+            -4.371139e-8
+          ],
+          "scale": [
+            0.32592607,
+            0.32592607,
+            0.32592607
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Sliding Door Frame",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/obj/Sliding Door Frame.glb#5"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7091360398360835
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -34.298515,
+            5.5112343,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 29
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Left Door",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/obj/Sliding Door Frame.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/obj/Sliding Door Frame_Glass.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2244483541183464
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            3.8146973e-6,
+            -1.0112338,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 30
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.012",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/obj/Sliding Door Frame.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/obj/Sliding Door Frame_Base.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2600896318579256
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 31
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Right Door",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/obj/Sliding Door Frame.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/obj/Sliding Door Frame_Glass.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2335754434076642
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            3.8146973e-6,
+            -1.0112338,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 30
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.011",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/obj/Sliding Door Frame.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/obj/Sliding Door Frame_Base.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2327585376468120
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 33
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Text.003",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/obj/Sliding Door Frame.glb#4"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 6484806346208404
+        },
+        "Transform": {
+          "euler_hint": [
+            89.99999,
+            0.0,
+            0.0
+          ],
+          "position": [
+            3.9276676,
+            4.2929363,
+            0.24287884
+          ],
+          "rotation": [
+            0.7071068,
+            -0.0,
+            -0.0,
+            0.7071068
+          ],
+          "scale": [
+            0.4856461,
+            0.4856461,
+            0.4856461
+          ]
+        }
+      },
+      "parent": 30
+    },
+    {
+      "components": {
+        "Capsule Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "direction": 1,
+          "enabled": true,
+          "height": 2.0,
+          "is_trigger": false,
+          "radius": 0.5,
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Capsule Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Player",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Capsule"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Player"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            2.3323736,
+            0.75,
+            -4.256324
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Listener": {
+          "enabled": true
+        },
+        "Camera": {
+          "background": [
+            0.19215687,
+            0.3019608,
+            0.4745098,
+            0.0
+          ],
+          "clear_flags": "Skybox",
+          "depth": 0.0,
+          "enabled": true,
+          "far": 1000.0,
+          "fov": 60.0,
+          "near": 0.3,
+          "ortho_size": 5.0,
+          "orthographic": false,
+          "viewport": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Camera",
+            "Audio Listener"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Main Camera",
+          "tag": "MainCamera"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -2.3323736,
+            0.25,
+            -10.596198
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 36
     }
   ],
   "version": 1,
   "asset_guids": {
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
-    "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101"
+    "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101",
+    "Assets/Scripts/Rotator.cs": "a652ad7fd763bc8b0726f89cf9d68163",
+    "Assets/obj/Sliding Door Frame.glb": "a990c891992b3e85291606760444de35",
+    "Assets/obj/Sliding Door Frame_Base.mat": "cd1eb878b7d2fe7e91ba7786d8af1373",
+    "Assets/obj/Sliding Door Frame_Glass.mat": "efbf3ca43b7231fd91360abc0eb2fb0c"
   }
 }

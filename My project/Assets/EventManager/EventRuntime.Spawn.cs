@@ -68,6 +68,9 @@ public partial class EventRuntime
             if (clone == null)
                 break;
             MarkSpawnedRoot(clone, templateName, SaveSpawned.KindClone);
+            // Every clone is marked so a template sheet can keep the parked template inert
+            // (guard with `my IsClone is true`): the template runs its own sheet too.
+            SetCloneVariable(context, clone, "IsClone", ValueBox.OfBoolean(true));
             if (Math.Abs(yaws[i]) > 0.0001)
                 clone.transform.rotation = Quaternion.Euler(baseEuler + new Vector3(0f, (float)yaws[i], 0f));
             if (isBullet && weapon != null)

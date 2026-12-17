@@ -905,7 +905,8 @@
           "component_order": [
             "Transform",
             "Rect Transform",
-            "Button"
+            "Button",
+            "Scripts"
           ],
           "is_static": false,
           "layer": 4,
@@ -932,6 +933,17 @@
           "size_delta": [
             160.0,
             30.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "BagTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
           ]
         },
         "Transform": {
@@ -1073,7 +1085,8 @@
           "component_order": [
             "Transform",
             "Rect Transform",
-            "Button"
+            "Button",
+            "Scripts"
           ],
           "is_static": false,
           "layer": 4,
@@ -1100,6 +1113,17 @@
           "size_delta": [
             160.0,
             30.0
+          ]
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "BagTest"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
           ]
         },
         "Transform": {

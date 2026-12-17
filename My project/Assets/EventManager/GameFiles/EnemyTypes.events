@@ -161,3 +161,28 @@ when game starts
   set BossHostile to true
   set BossExplosionDeath to false
   set BossLevel to 15
+
+  # ---- tanks tutorial types (Tanks_demo): lives are Health hits on the shared Tanks_Enemy sheet ----
+  set TankLightSpeed to 2.2
+  set TankLightSightDistance to 6
+  set TankLightHealth to 1
+  set TankLightWeapon to "Cannon"
+  set TankLightHostile to true
+  set TankLightExplosionDeath to false
+  set TankLightLevel to 1
+
+  set TankMediumSpeed to 1.8
+  set TankMediumSightDistance to 8
+  set TankMediumHealth to 2
+  set TankMediumWeapon to "Cannon"
+  set TankMediumHostile to true
+  set TankMediumExplosionDeath to false
+  set TankMediumLevel to 2
+
+  set TankHeavySpeed to 1.4
+  set TankHeavySightDistance to 10
+  set TankHeavyHealth to 3
+  set TankHeavyWeapon to "Cannon"
+  set TankHeavyHostile to true
+  set TankHeavyExplosionDeath to false
+  set TankHeavyLevel to 3

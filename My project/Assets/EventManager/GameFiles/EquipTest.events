@@ -6,7 +6,8 @@
 #
 # Keys: 1 buy+equip Sword (WeaponSlot), 2 buy+equip Ring (RingSlot, WeaponSlot unchanged),
 #       3 buy+equip Ring again (same-name re-equip), 4 drop Ring (RingSlot clears),
-#       5 equip Sword (not carried, refused).
+#       5 equip Sword (not carried, refused), 6 spawn Rare Ring and equip it (affix apply:
+#       RingGear prints, GridItemDesc shows my Damage afterwards).
 # Expected: 1 -> WeaponSlot "Sword"; 2 -> RingSlot "Ring", WeaponSlot still "Sword";
 # 3 -> RingSlot "Ring", bag items no Ring; 4 -> RingSlot empty; 5 -> refusal warning.
 
@@ -46,3 +47,11 @@ when 4 is pressed
 when 5 is pressed
   print "EquipTest: equip Sword (not carried)"
   equip Sword
+
+when 6 is pressed
+  print "EquipTest: spawn Rare Ring, bag it and equip"
+  spawn Ring at me rarity "Rare" level 5
+  add Ring to my bag
+  equip Ring
+  set text of GridItemName to my RingSlot
+  set text of GridItemDesc to my Damage

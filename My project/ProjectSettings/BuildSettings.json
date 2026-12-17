@@ -2,19 +2,19 @@
   "scenes": [
     {
       "path": "Assets/Scenes/Main.scene",
-      "enabled": true
+      "enabled": false
     },
     {
       "path": "Assets/Scenes/AnimParamTest.scene",
-      "enabled": true
+      "enabled": false
     },
     {
       "path": "Assets/Scenes/FocusTest.scene",
-      "enabled": true
+      "enabled": false
     },
     {
       "path": "Assets/Scenes/EnemyStatesTest.scene",
-      "enabled": true
+      "enabled": false
     },
     {
       "path": "Assets/Scenes/FPSLookTest.scene",
@@ -24,5 +24,12 @@
   "product_name": "My project",
   "width": 1280,
   "height": 720,
-  "fullscreen": false
+  "fullscreen": false,
+  "asset_guids": {
+    "Assets/Scenes/AnimParamTest.scene": "58badfdb397046b98118322c2c82abc1",
+    "Assets/Scenes/EnemyStatesTest.scene": "3c7e1d94b2a54f0e8d6c5a1b9f2e7d30",
+    "Assets/Scenes/FPSLookTest.scene": "07e998c824ed4f408ecd95f7b2900636",
+    "Assets/Scenes/FocusTest.scene": "0f6c2a9b7d1e4c5f8a3b2d6e9c1f4a70",
+    "Assets/Scenes/Main.scene": "beda7dbea50aaa75ced0e501928e1ad0"
+  }
 }
