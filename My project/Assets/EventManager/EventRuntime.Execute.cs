@@ -214,8 +214,10 @@ public partial class EventRuntime
                     context.Sheet.FaceTarget = track && lookTarget != null ? lookTarget : null;
                 // `look at there from camera` / `from <actor>` measures the heading from that stable
                 // point, not from the actor, so moving the actor does not swing the aim.
-                Vector3 origin = me.transform.position;
-                if (!string.IsNullOrEmpty(spec.To))
+                Vector3 actorPosition = me.transform.position;
+                Vector3 origin = actorPosition;
+                bool fromGiven = !string.IsNullOrEmpty(spec.To);
+                if (fromGiven)
                 {
                     if (string.Equals(spec.To, "camera", System.StringComparison.OrdinalIgnoreCase))
                         origin = CameraGroundPoint();
@@ -231,8 +233,7 @@ public partial class EventRuntime
                         origin = fromActor.transform.position;
                     }
                 }
-                Vector3 heading = target - origin;
-                heading.y = 0f;
+                Vector3 heading = LookAtHeading(target, actorPosition, fromGiven, origin);
                 if (heading.sqrMagnitude > 1e-6f)
                     FaceHeading(me, heading);
                 break;

@@ -495,12 +495,28 @@ public partial class EventRuntime
         Camera cam = Camera.main;
         if (cam == null)
             return Vector3.zero;
-        Vector3 p = cam.transform.position;
-        Vector3 f = cam.transform.forward;
-        float t = Math.Abs(f.y) > 0.0001f ? -p.y / f.y : 0f;
+        return CameraGroundPoint(cam.transform.position, cam.transform.forward);
+    }
+
+    /// <summary>Where a view ray from <paramref name="position"/> along <paramref name="forward"/>
+    /// meets the plane y = 0. Pure, so the `from camera` origin can be checked without a scene.</summary>
+    public static Vector3 CameraGroundPoint(Vector3 position, Vector3 forward)
+    {
+        float t = Math.Abs(forward.y) > 0.0001f ? -position.y / forward.y : 0f;
         if (t < 0f)
             t = 0f;
-        return new Vector3(p.x + f.x * t, 0f, p.z + f.z * t);
+        return new Vector3(position.x + forward.x * t, 0f, position.z + forward.z * t);
+    }
+
+    /// <summary>The flat heading `look at <target>` turns the body along: from <paramref name="fromPoint"/>
+    /// when `from` was given (the camera ground point for `from camera`), else from the body itself.
+    /// Pure, so the `from` origin can be checked without a scene.</summary>
+    public static Vector3 LookAtHeading(Vector3 target, Vector3 actorPosition, bool fromGiven, Vector3 fromPoint)
+    {
+        Vector3 origin = fromGiven ? fromPoint : actorPosition;
+        Vector3 heading = target - origin;
+        heading.y = 0f;
+        return heading;
     }
 
     /// <summary>

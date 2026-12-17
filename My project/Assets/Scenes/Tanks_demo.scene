@@ -606,15 +606,15 @@
         },
         "Particle System": {
           "color_over_lifetime": {
-            "enabled": false,
+            "enabled": true,
             "gradient": {
               "alpha_keys": [
                 {
-                  "alpha": 0.0,
-                  "time": 1.0
+                  "alpha": 1.0,
+                  "time": 0.0
                 },
                 {
-                  "alpha": 1.0,
+                  "alpha": 0.0,
                   "time": 1.0
                 }
               ],
@@ -674,8 +674,8 @@
             "start_color": {
               "a": [
                 1.0,
-                0.9529412,
-                0.7372549,
+                1.0,
+                1.0,
                 1.0
               ],
               "b": [
@@ -4467,15 +4467,15 @@
         },
         "Particle System": {
           "color_over_lifetime": {
-            "enabled": false,
+            "enabled": true,
             "gradient": {
               "alpha_keys": [
                 {
-                  "alpha": 0.0,
-                  "time": 1.0
+                  "alpha": 1.0,
+                  "time": 0.0
                 },
                 {
-                  "alpha": 1.0,
+                  "alpha": 0.0,
                   "time": 1.0
                 }
               ],
@@ -4651,15 +4651,15 @@
         },
         "Particle System": {
           "color_over_lifetime": {
-            "enabled": false,
+            "enabled": true,
             "gradient": {
               "alpha_keys": [
                 {
-                  "alpha": 0.0,
-                  "time": 1.0
+                  "alpha": 1.0,
+                  "time": 0.0
                 },
                 {
-                  "alpha": 1.0,
+                  "alpha": 0.0,
                   "time": 1.0
                 }
               ],

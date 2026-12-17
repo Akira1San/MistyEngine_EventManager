@@ -804,6 +804,43 @@ public static class Program
             rallySpot.x == 0 && rallySpot.y == 0 && rallySpot.z == 0 &&
             !EventRuntime.TryTherePoint(null, out Misty.Vector3 noWorld));
 
+        // ---- `look at there from camera`: the parser reads the `from` origin, and the heading
+        // comes from the camera ground point instead of the actor's own position ----
+        ActionSpec lookThere = Actions.Parse(Raw("look at there"));
+        Check("look at there has no from origin",
+            lookThere.Verb == ActionVerb.LookAt && lookThere.Thing == "there" &&
+            string.IsNullOrEmpty(lookThere.To));
+        ActionSpec lookFromCamera = Actions.Parse(Raw("look at there from camera"));
+        Check("look at there from camera parses the from origin",
+            lookFromCamera.Verb == ActionVerb.LookAt && lookFromCamera.Thing == "there" &&
+            lookFromCamera.To == "camera");
+        ActionSpec lookFromActor = Actions.Parse(Raw("look at Player from AimOrigin"));
+        Check("look at <thing> from <actor> parses the from origin",
+            lookFromActor.Verb == ActionVerb.LookAt && lookFromActor.Thing == "Player" &&
+            lookFromActor.To == "AimOrigin");
+        Misty.Vector3 camSpot = EventRuntime.CameraGroundPoint(
+            new Misty.Vector3(5f, 10f, 0f), new Misty.Vector3(0f, -1f, 0f));
+        Check("a straight-down camera lands on the ground under it",
+            Math.Abs(camSpot.x - 5f) < 0.0001f && Math.Abs(camSpot.y) < 0.0001f &&
+            Math.Abs(camSpot.z) < 0.0001f);
+        Misty.Vector3 tiltedSpot = EventRuntime.CameraGroundPoint(
+            new Misty.Vector3(0f, 10f, -5f), new Misty.Vector3(0f, -1f, 1f));
+        Check("a tilted camera lands where its view ray meets the ground",
+            Math.Abs(tiltedSpot.x) < 0.0001f && Math.Abs(tiltedSpot.y) < 0.0001f &&
+            Math.Abs(tiltedSpot.z - 5f) < 0.0001f);
+        Misty.Vector3 lookTarget = new Misty.Vector3(5f, 0f, 3f);
+        Misty.Vector3 actorSpot = new Misty.Vector3(0f, 0f, 0f);
+        Misty.Vector3 cameraHeading = EventRuntime.LookAtHeading(
+            lookTarget, actorSpot, true, camSpot);
+        Check("the from camera heading comes from the camera ground point, not the actor",
+            Math.Abs(cameraHeading.x) < 0.0001f && Math.Abs(cameraHeading.y) < 0.0001f &&
+            Math.Abs(cameraHeading.z - 3f) < 0.0001f);
+        Misty.Vector3 actorHeading = EventRuntime.LookAtHeading(
+            lookTarget, actorSpot, false, camSpot);
+        Check("without a from origin the heading still comes from the actor",
+            Math.Abs(actorHeading.x - 5f) < 0.0001f && Math.Abs(actorHeading.y) < 0.0001f &&
+            Math.Abs(actorHeading.z - 3f) < 0.0001f);
+
         // ---- 13.7d: the three build statements parse and act ----
         Check("the three build statements keep their nodes",
             Body("when scene starts\n  set build progress to 10")[0].Statement is SetBuildProgressNode &&
