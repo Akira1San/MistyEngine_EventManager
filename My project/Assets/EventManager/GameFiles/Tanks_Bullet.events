@@ -17,5 +17,6 @@ when me touches wall
 
 when me touches Tank2
   my IsClone is true
+  spawn HitExplosion at me
   damage other by 1
   destroy me

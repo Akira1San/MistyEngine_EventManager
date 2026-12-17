@@ -26,6 +26,7 @@ when every 1.5 seconds state chase
     spawn Tanks_EnemyBullet at m551_turret offset 1.2
 
 when my Health becomes 0
+  spawn DestroyExplosion at me
   add 1 to Score
   if my Type is "TankLight"
     enemy type "TankMedium"

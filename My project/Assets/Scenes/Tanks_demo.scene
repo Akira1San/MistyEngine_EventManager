@@ -1,20 +1,4 @@
 {
-  "asset_guids": {
-    "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
-    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
-    "Assets/Tanks/models/Tank1.glb": "3fab55171e176e0b41bacd7a8d645874",
-    "Assets/Tanks/models/Tank1_Material.033.mat": "346677b310290ea1ee64a68a64f10d96",
-    "Assets/Tanks/models/Tank1_Material.034.mat": "f690956dcce155fe391710ff652ef83d",
-    "Assets/Tanks/models/Tank1_Material.035.mat": "7e81d21d444b7db54e53a0267a6c81f7",
-    "Assets/Tanks/models/Tank1_Material.036.mat": "3e7913eab7487b6c3392dd65b1fb2fc2",
-    "Assets/Tanks/models/Tank2.glb": "96bcf88ac343df26eed2193881f67a75",
-    "Assets/Tanks/models/Tank2_Material.023.mat": "f5324025e981129e6765ed110953c726",
-    "Assets/Tanks/models/Tank2_Material.024.mat": "13545777c903d0fe93c4ad37ac709223",
-    "Assets/Tanks/models/Tank2_Material.025.mat": "7d89effd2683617a51fba10a41f074d8",
-    "Assets/Tanks/models/Tank2_Material.026.mat": "a5e51e212c44bfa84a672880565a992d",
-    "Assets/Tanks/models/Tank2_Material.027.mat": "26bf78335ad627ab4a9e7bc1e17b9d9a",
-    "Assets/Tanks/models/new ground.mat": "e720db9f24da689d813bfd8dfdf3a1ef"
-  },
   "objects": [
     {
       "components": {
@@ -196,9 +180,10 @@
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
-            "Mesh Collider"
+            "Mesh Collider",
+            "NavMesh Surface"
           ],
-          "is_static": false,
+          "is_static": true,
           "layer": 0,
           "name": "Plane",
           "tag": "Untagged"
@@ -220,6 +205,29 @@
           "enabled": true,
           "material": "Assets/Tanks/models/new ground.mat",
           "receive_shadows": true
+        },
+        "NavMesh Surface": {
+          "agent_type": 0,
+          "center": [
+            0.0,
+            2.0,
+            0.0
+          ],
+          "collect": "All",
+          "default_area": 0,
+          "enabled": true,
+          "layer_mask": 4294967295,
+          "min_region_area": 2.0,
+          "nav_mesh_data": "Assets/Scenes/Tanks_demo/NavMesh-Plane.navmesh",
+          "override_tile_size": false,
+          "override_voxel_size": false,
+          "size": [
+            10.0,
+            4.0,
+            10.0
+          ],
+          "tile_size": 64,
+          "voxel_size": 0.1667
         },
         "Transform": {
           "euler_hint": [
@@ -302,6 +310,52 @@
           "tag": "Untagged"
         },
         "Prefab": {
+          "overrides": [
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 0,
+              "property": "scale"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 2416905617210499,
+              "property": "rotation"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 5458911553022464,
+              "property": "position"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 5458911553022464,
+              "property": "rotation"
+            },
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Box Collider",
+              "kind": "added_component",
+              "object": 2416905617210499
+            },
+            {
+              "component": "Mesh Collider",
+              "kind": "added_component",
+              "object": 2416905617210499
+            },
+            {
+              "kind": "added_object",
+              "name": "chieftain_turret_aim",
+              "parent": 2416905617210499
+            }
+          ],
           "path": "Assets/Tanks/models/Tank1.glb"
         },
         "Scripts": {
@@ -483,6 +537,435 @@
           ],
           "is_static": false,
           "layer": 0,
+          "name": "chieftain_turret",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.036.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5458911553022464
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.7071068,
+            0.0,
+            0.7071068
+          ],
+          "scale": [
+            7.3117495,
+            7.3117495,
+            7.3117495
+          ]
+        }
+      },
+      "parent": 7
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.035.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2180013814182149
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.034.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7321072210719290
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.033.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5793512678563883
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 8
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "spawnbullet",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.000030517578,
+            5.0804195,
+            69.30619
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 7
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Particle System"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "muzzle flash",
+          "tag": "Untagged"
+        },
+        "Particle System": {
+          "color_over_lifetime": {
+            "enabled": false,
+            "gradient": {
+              "alpha_keys": [
+                {
+                  "alpha": 0.0,
+                  "time": 1.0
+                },
+                {
+                  "alpha": 1.0,
+                  "time": 1.0
+                }
+              ],
+              "color_keys": [
+                {
+                  "color": [
+                    1.0,
+                    0.73333335,
+                    0.0
+                  ],
+                  "time": 0.0
+                },
+                {
+                  "color": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "time": 0.5
+                },
+                {
+                  "color": [
+                    0.627451,
+                    0.3137255,
+                    0.15294118
+                  ],
+                  "time": 1.0
+                }
+              ]
+            }
+          },
+          "emission": {
+            "bursts": [
+              {
+                "count": 18,
+                "cycles": 1,
+                "interval": 0.01,
+                "probability": 1.0,
+                "time": 0.0
+              }
+            ],
+            "enabled": true,
+            "rate_over_time": {
+              "a": 0.0,
+              "b": 10.0,
+              "random": false
+            }
+          },
+          "main": {
+            "duration": 0.12,
+            "gravity_modifier": 0.0,
+            "looping": false,
+            "max_particles": 1000,
+            "play_on_awake": false,
+            "prewarm": false,
+            "simulation_space": "World",
+            "start_color": {
+              "a": [
+                1.0,
+                0.9529412,
+                0.7372549,
+                1.0
+              ],
+              "b": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "random": false
+            },
+            "start_delay": {
+              "a": 0.0,
+              "b": 0.0,
+              "random": false
+            },
+            "start_lifetime": {
+              "a": 0.06,
+              "b": 0.18,
+              "random": true
+            },
+            "start_size": {
+              "a": 0.12,
+              "b": 0.3,
+              "random": true
+            },
+            "start_speed": {
+              "a": 4.0,
+              "b": 9.0,
+              "random": true
+            }
+          },
+          "renderer": {
+            "blend": "Additive",
+            "enabled": true,
+            "intensity": 2.5,
+            "texture": null
+          },
+          "seed": 0,
+          "shape": {
+            "angle": 18.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "enabled": true,
+            "radius": 0.04,
+            "shape": "Cone"
+          },
+          "size_over_lifetime": {
+            "enabled": false,
+            "end": 1.0,
+            "size": {
+              "a": 1.0,
+              "b": 0.0,
+              "curve_max": {
+                "keys": [
+                  [
+                    0.0,
+                    0.0
+                  ],
+                  [
+                    1.0,
+                    1.0
+                  ]
+                ]
+              },
+              "random": false
+            },
+            "start": 0.0
+          }
+        },
+        "Transform": {
+          "euler_hint": [
+            -14.999991,
+            0.0,
+            -90.0
+          ],
+          "position": [
+            4.056671,
+            27.161423,
+            514.8436
+          ],
+          "rotation": [
+            -0.09229603,
+            -0.09229579,
+            -0.7010574,
+            0.7010575
+          ],
+          "scale": [
+            365.58746,
+            365.5875,
+            365.58746
+          ]
+        }
+      },
+      "parent": 7
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
           "name": "Cube.015",
           "tag": "Untagged"
         },
@@ -634,258 +1117,26 @@
           "active": true,
           "component_order": [
             "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "chieftain_turret",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#0"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.036.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 5458911553022464
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            90.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.7071068,
-            0.0,
-            0.7071068
-          ],
-          "scale": [
-            7.3117495,
-            7.3117495,
-            7.3117495
-          ]
-        }
-      },
-      "parent": 7
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Plane.008",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#1"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.035.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 2180013814182149
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 11
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Plane.008 (1)",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#2"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.034.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 7321072210719290
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 11
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Plane.008 (2)",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/Tank1.glb#3"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/models/Tank1_Material.033.mat",
-          "receive_shadows": true
-        },
-        "Prefab Source": {
-          "id": 5793512678563883
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 11
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "spawnbullet",
-          "tag": "Untagged"
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            3.0517578e-05,
-            5.0804195,
-            69.30619
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0000001,
-            1.0
-          ]
-        }
-      },
-      "parent": 7
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Scripts"
+            "Scripts",
+            "Nav Mesh Agent"
           ],
           "is_static": false,
           "layer": 0,
           "name": "Tank2",
           "tag": "Untagged"
+        },
+        "Nav Mesh Agent": {
+          "acceleration": 8.0,
+          "angular_speed": 120.0,
+          "auto_braking": true,
+          "base_offset": 0.0,
+          "enabled": true,
+          "height": 2.0,
+          "obstacle_avoidance": "HighQuality",
+          "priority": 50,
+          "radius": 0.5,
+          "speed": 3.5,
+          "stopping_distance": 0.0
         },
         "Prefab": {
           "overrides": [
@@ -899,7 +1150,18 @@
               "component": "Transform",
               "kind": "property",
               "object": 3568036495596313,
+              "property": "position"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 3568036495596313,
               "property": "rotation"
+            },
+            {
+              "component": "Nav Mesh Agent",
+              "kind": "added_component",
+              "object": 0
             },
             {
               "component": "Scripts",
@@ -933,14 +1195,14 @@
           ],
           "position": [
             9.576805,
-            -10.565584,
+            -10.934969,
             0.0
           ],
           "rotation": [
             0.0,
             1.0,
             0.0,
-            -4.371139e-08
+            -4.371139e-8
           ],
           "scale": [
             0.030000001,
@@ -994,8 +1256,8 @@
             89.9992
           ],
           "position": [
-            -0.0,
-            0.0,
+            0.000061035156,
+            8.333332,
             0.0
           ],
           "rotation": [
@@ -1011,7 +1273,7 @@
           ]
         }
       },
-      "parent": 16
+      "parent": 17
     },
     {
       "components": {
@@ -1063,7 +1325,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 18
     },
     {
       "components": {
@@ -1115,7 +1377,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 18
     },
     {
       "components": {
@@ -1167,7 +1429,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 18
     },
     {
       "components": {
@@ -1219,7 +1481,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 18
     },
     {
       "components": {
@@ -1271,7 +1533,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 18
     },
     {
       "components": {
@@ -1323,7 +1585,7 @@
           ]
         }
       },
-      "parent": 22
+      "parent": 23
     },
     {
       "components": {
@@ -1375,7 +1637,7 @@
           ]
         }
       },
-      "parent": 22
+      "parent": 23
     },
     {
       "components": {
@@ -1427,7 +1689,7 @@
           ]
         }
       },
-      "parent": 22
+      "parent": 23
     },
     {
       "components": {
@@ -1543,7 +1805,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -1646,7 +1908,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 28
     },
     {
       "components": {
@@ -1723,7 +1985,7 @@
           ]
         }
       },
-      "parent": 28
+      "parent": 29
     },
     {
       "components": {
@@ -1826,7 +2088,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 28
     },
     {
       "components": {
@@ -1903,7 +2165,7 @@
           ]
         }
       },
-      "parent": 30
+      "parent": 31
     },
     {
       "components": {
@@ -2006,7 +2268,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 28
     },
     {
       "components": {
@@ -2083,7 +2345,7 @@
           ]
         }
       },
-      "parent": 32
+      "parent": 33
     },
     {
       "components": {
@@ -2208,7 +2470,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -2333,7 +2595,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -2458,7 +2720,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -2583,7 +2845,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -2708,7 +2970,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -2781,7 +3043,7 @@
           ]
         }
       },
-      "parent": 26
+      "parent": 27
     },
     {
       "components": {
@@ -2884,7 +3146,7 @@
           ]
         }
       },
-      "parent": 39
+      "parent": 40
     },
     {
       "components": {
@@ -2961,7 +3223,7 @@
           ]
         }
       },
-      "parent": 40
+      "parent": 41
     },
     {
       "components": {
@@ -3064,7 +3326,7 @@
           ]
         }
       },
-      "parent": 39
+      "parent": 40
     },
     {
       "components": {
@@ -3141,7 +3403,7 @@
           ]
         }
       },
-      "parent": 42
+      "parent": 43
     },
     {
       "components": {
@@ -3244,7 +3506,7 @@
           ]
         }
       },
-      "parent": 39
+      "parent": 40
     },
     {
       "components": {
@@ -3321,7 +3583,7 @@
           ]
         }
       },
-      "parent": 44
+      "parent": 45
     },
     {
       "components": {
@@ -3446,7 +3708,7 @@
           ]
         }
       },
-      "parent": 39
+      "parent": 40
     },
     {
       "components": {
@@ -3571,7 +3833,7 @@
           ]
         }
       },
-      "parent": 39
+      "parent": 40
     },
     {
       "components": {
@@ -3693,210 +3955,6 @@
             0.3,
             0.3,
             0.3
-          ]
-        }
-      },
-      "parent": null
-    },
-    {
-      "components": {
-        "Box Collider": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "is_trigger": false,
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "surface": {
-            "bounciness": 0.0,
-            "friction": 0.6
-          }
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer",
-            "Box Collider"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Wall",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Cube"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": null,
-          "receive_shadows": true
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            15.121432,
-            0.20694733,
-            -4.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            4.6950874
-          ]
-        }
-      },
-      "parent": null
-    },
-    {
-      "components": {
-        "Box Collider": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "is_trigger": false,
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "surface": {
-            "bounciness": 0.0,
-            "friction": 0.6
-          }
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer",
-            "Box Collider"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Wall (1)",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Cube"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": null,
-          "receive_shadows": true
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            90.00001,
-            0.0
-          ],
-          "position": [
-            13.297155,
-            0.20694733,
-            -1.1427374
-          ],
-          "rotation": [
-            0.0,
-            0.7071068,
-            0.0,
-            0.7071068
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            4.6950874
-          ]
-        }
-      },
-      "parent": null
-    },
-    {
-      "components": {
-        "Box Collider": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "is_trigger": false,
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "surface": {
-            "bounciness": 0.0,
-            "friction": 0.6
-          }
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer",
-            "Box Collider"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Wall (2)",
-          "tag": "Untagged"
-        },
-        "Mesh Filter": {
-          "mesh": "Cube"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": null,
-          "receive_shadows": true
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            90.00001,
-            0.0
-          ],
-          "position": [
-            23.497288,
-            0.20694733,
-            9.427152
-          ],
-          "rotation": [
-            0.0,
-            0.7071068,
-            0.0,
-            0.7071068
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            4.6950874
           ]
         }
       },
@@ -4061,7 +4119,747 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Walls",
+          "tag": "Untagged"
+        },
+        "Hierarchy Folder": {
+          "color": null
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -3.0,
+            -29.0,
+            -29.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Nav Mesh Obstacle"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Wall",
+          "tag": "Wall"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Nav Mesh Obstacle": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "height": 2.0,
+          "move_threshold": 0.1,
+          "radius": 0.5,
+          "shape": "Box",
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "time_to_stationary": 0.5
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            18.121433,
+            29.456947,
+            25.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            2.1000001,
+            4.6950874
+          ]
+        }
+      },
+      "parent": 54
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Nav Mesh Obstacle"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Wall (1)",
+          "tag": "Wall"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Nav Mesh Obstacle": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "height": 2.0,
+          "move_threshold": 0.1,
+          "radius": 0.5,
+          "shape": "Box",
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "time_to_stationary": 0.5
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            90.00001,
+            0.0
+          ],
+          "position": [
+            16.297155,
+            29.456947,
+            27.857262
+          ],
+          "rotation": [
+            0.0,
+            0.7071068,
+            0.0,
+            0.70710677
+          ],
+          "scale": [
+            1.0000001,
+            2.1000001,
+            4.695088
+          ]
+        }
+      },
+      "parent": 54
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Nav Mesh Obstacle"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Wall (2)",
+          "tag": "Wall"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Nav Mesh Obstacle": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "height": 2.0,
+          "move_threshold": 0.1,
+          "radius": 0.5,
+          "shape": "Box",
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "time_to_stationary": 0.5
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            90.00001,
+            0.0
+          ],
+          "position": [
+            26.497288,
+            29.206947,
+            38.42715
+          ],
+          "rotation": [
+            0.0,
+            0.7071068,
+            0.0,
+            0.70710677
+          ],
+          "scale": [
+            1.0000001,
+            2.3,
+            4.695088
+          ]
+        }
+      },
+      "parent": 54
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Particle System"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "HitExplosion",
+          "tag": "Untagged"
+        },
+        "Particle System": {
+          "color_over_lifetime": {
+            "enabled": false,
+            "gradient": {
+              "alpha_keys": [
+                {
+                  "alpha": 0.0,
+                  "time": 1.0
+                },
+                {
+                  "alpha": 1.0,
+                  "time": 1.0
+                }
+              ],
+              "color_keys": [
+                {
+                  "color": [
+                    1.0,
+                    0.9882353,
+                    0.54901963
+                  ],
+                  "time": 0.0
+                },
+                {
+                  "color": [
+                    0.99215686,
+                    0.7058824,
+                    0.0
+                  ],
+                  "time": 0.5
+                },
+                {
+                  "color": [
+                    0.5568628,
+                    0.0,
+                    0.0
+                  ],
+                  "time": 1.0
+                }
+              ]
+            }
+          },
+          "emission": {
+            "bursts": [
+              {
+                "count": 30,
+                "cycles": 1,
+                "interval": 0.01,
+                "probability": 1.0,
+                "time": 0.0
+              }
+            ],
+            "enabled": true,
+            "rate_over_time": {
+              "a": 0.0,
+              "b": 10.0,
+              "random": false
+            }
+          },
+          "main": {
+            "duration": 0.35,
+            "gravity_modifier": 0.5,
+            "looping": false,
+            "max_particles": 200,
+            "play_on_awake": true,
+            "prewarm": false,
+            "simulation_space": "World",
+            "start_color": {
+              "a": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "b": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "random": false
+            },
+            "start_delay": {
+              "a": 0.0,
+              "b": 0.0,
+              "random": false
+            },
+            "start_lifetime": {
+              "a": 0.2,
+              "b": 0.5,
+              "random": true
+            },
+            "start_size": {
+              "a": 0.2,
+              "b": 0.45,
+              "random": true
+            },
+            "start_speed": {
+              "a": 2.0,
+              "b": 7.0,
+              "random": true
+            },
+            "stop_action": "Destroy"
+          },
+          "renderer": {
+            "blend": "Additive",
+            "enabled": true,
+            "intensity": 2.0,
+            "texture": null
+          },
+          "seed": 0,
+          "shape": {
+            "angle": 25.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "enabled": true,
+            "radius": 0.12,
+            "shape": "Sphere"
+          },
+          "size_over_lifetime": {
+            "enabled": false,
+            "end": 1.0,
+            "size": {
+              "a": 0.5,
+              "b": 1.3,
+              "curve_max": {
+                "keys": [
+                  [
+                    0.0,
+                    0.0
+                  ],
+                  [
+                    1.0,
+                    1.0
+                  ]
+                ]
+              },
+              "random": true
+            },
+            "start": 0.0
+          }
+        },
+        "Transform": {
+          "euler_hint": [
+            -90.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -3.0,
+            -29.0,
+            -29.0
+          ],
+          "rotation": [
+            -0.70710677,
+            0.0,
+            0.0,
+            0.70710677
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Particle System"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "DestroyExplosion",
+          "tag": "Untagged"
+        },
+        "Particle System": {
+          "color_over_lifetime": {
+            "enabled": false,
+            "gradient": {
+              "alpha_keys": [
+                {
+                  "alpha": 0.0,
+                  "time": 1.0
+                },
+                {
+                  "alpha": 1.0,
+                  "time": 1.0
+                }
+              ],
+              "color_keys": [
+                {
+                  "color": [
+                    1.0,
+                    1.0,
+                    1.0
+                  ],
+                  "time": 0.0
+                },
+                {
+                  "color": [
+                    1.0,
+                    0.96862745,
+                    0.6627451
+                  ],
+                  "time": 0.5
+                },
+                {
+                  "color": [
+                    1.0,
+                    0.6117647,
+                    0.0
+                  ],
+                  "time": 0.75
+                },
+                {
+                  "color": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "time": 0.875
+                },
+                {
+                  "color": [
+                    0.02745098,
+                    0.02745098,
+                    0.02745098
+                  ],
+                  "time": 1.0
+                }
+              ]
+            }
+          },
+          "emission": {
+            "bursts": [
+              {
+                "count": 70,
+                "cycles": 1,
+                "interval": 0.01,
+                "probability": 1.0,
+                "time": 0.0
+              }
+            ],
+            "enabled": true,
+            "rate_over_time": {
+              "a": 10.0,
+              "b": 10.0,
+              "random": false
+            }
+          },
+          "main": {
+            "duration": 0.6,
+            "gravity_modifier": 0.8,
+            "looping": false,
+            "max_particles": 400,
+            "play_on_awake": true,
+            "prewarm": false,
+            "simulation_space": "World",
+            "start_color": {
+              "a": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "b": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "random": false
+            },
+            "start_delay": {
+              "a": 0.0,
+              "b": 0.0,
+              "random": false
+            },
+            "start_lifetime": {
+              "a": 0.4,
+              "b": 1.0,
+              "random": true
+            },
+            "start_size": {
+              "a": 0.35,
+              "b": 0.8,
+              "random": true
+            },
+            "start_speed": {
+              "a": 3.0,
+              "b": 11.0,
+              "random": true
+            },
+            "stop_action": "Destroy"
+          },
+          "renderer": {
+            "blend": "Additive",
+            "enabled": true,
+            "intensity": 2.0,
+            "texture": null
+          },
+          "seed": 0,
+          "shape": {
+            "angle": 25.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "enabled": true,
+            "radius": 0.25,
+            "shape": "Sphere"
+          },
+          "size_over_lifetime": {
+            "enabled": false,
+            "end": 1.0,
+            "start": 0.0
+          }
+        },
+        "Transform": {
+          "euler_hint": [
+            -90.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            12.0,
+            -26.0,
+            -28.0
+          ],
+          "rotation": [
+            -0.70710677,
+            0.0,
+            0.0,
+            0.70710677
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/Tanks/sounds/Gregoire Lourme - Commando Team (Action) [loop cut].ogg",
+          "enabled": true,
+          "loop": true,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": true,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Music",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            16.0,
+            -26.0,
+            -26.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
-  "version": 1
+  "version": 1,
+  "asset_guids": {
+    "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
+    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/Scenes/Tanks_demo/NavMesh-Plane.navmesh": "c9ed25988f69db57767ab4bb21e37b34",
+    "Assets/Tanks/models/Tank1.glb": "3fab55171e176e0b41bacd7a8d645874",
+    "Assets/Tanks/models/Tank1_Material.033.mat": "346677b310290ea1ee64a68a64f10d96",
+    "Assets/Tanks/models/Tank1_Material.034.mat": "f690956dcce155fe391710ff652ef83d",
+    "Assets/Tanks/models/Tank1_Material.035.mat": "7e81d21d444b7db54e53a0267a6c81f7",
+    "Assets/Tanks/models/Tank1_Material.036.mat": "3e7913eab7487b6c3392dd65b1fb2fc2",
+    "Assets/Tanks/models/Tank2.glb": "96bcf88ac343df26eed2193881f67a75",
+    "Assets/Tanks/models/Tank2_Material.023.mat": "f5324025e981129e6765ed110953c726",
+    "Assets/Tanks/models/Tank2_Material.024.mat": "13545777c903d0fe93c4ad37ac709223",
+    "Assets/Tanks/models/Tank2_Material.025.mat": "7d89effd2683617a51fba10a41f074d8",
+    "Assets/Tanks/models/Tank2_Material.026.mat": "a5e51e212c44bfa84a672880565a992d",
+    "Assets/Tanks/models/Tank2_Material.027.mat": "26bf78335ad627ab4a9e7bc1e17b9d9a",
+    "Assets/Tanks/models/new ground.mat": "e720db9f24da689d813bfd8dfdf3a1ef",
+    "Assets/Tanks/sounds/Gregoire Lourme - Commando Team (Action) [loop cut].ogg": "9d7f32dd1f62d48830f71187bd648b3a"
+  }
 }

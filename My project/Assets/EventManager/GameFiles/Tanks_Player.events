@@ -26,6 +26,7 @@ when D is held
 when Mouse 0 is pressed
   my Bullets is higher than 0
   spawn Tanks_Bullet at spawnbullet
+  play particle "muzzle_flash"
   add -1 to my Bullets
 
 when me touches Ammo_box
@@ -34,6 +35,7 @@ when me touches Ammo_box
   hide Ammo_box
 
 when my Health becomes 0
+  spawn DestroyExplosion at me
   show text "Game Over"
   wait 3 seconds
   restart scene
