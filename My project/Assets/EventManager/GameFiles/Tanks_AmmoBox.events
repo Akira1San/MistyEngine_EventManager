@@ -2,6 +2,7 @@
 # on the touch; the box counts the respawn here and shows itself again.
 
 when message "taken" arrives
+  play sound "KLIK"
   hide me
   wait 8 seconds
   show me

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tank Tutorial — Top-Down Tank Arena (Misty)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; padding: 0; background: #0f172a; color: #e2e8f0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header {
+    background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px;
+    margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  h3 { margin: 20px 0 8px; font-size: 16px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  .syntax-box {
+    background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin: 16px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #cbd5e1;
+  }
+  .syntax-box .kw { color: #818cf8; }
+  .syntax-box .example { color: #2dd4bf; }
+  .syntax-box .alt { color: #94a3b8; font-size: 12px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .card p { color: #cbd5e1; margin-bottom: 16px; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; white-space: nowrap; }
+  nav {
+    background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px;
+  }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 13px; }
+  th { text-align: left; color: #94a3b8; border-bottom: 1px solid #334155; padding: 6px 8px; }
+  td { color: #cbd5e1; border-bottom: 1px solid #1e293b; padding: 6px 8px; vertical-align: top; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #2dd4bf; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="examples.html">Examples</a>
+  <a href="#scene">1 Scene</a>
+  <a href="#drive">2 Drive</a>
+  <a href="#turret">3 Turret</a>
+  <a href="#shoot">4 Shoot</a>
+  <a href="#pickups">5 Pickups &amp; HUD</a>
+  <a href="#enemy">6 Enemy</a>
+  <a href="#game">7 Game &amp; menu</a>
+  <a href="#play">8 Play</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Tank Tutorial — a top-down tank arena</h1>
+    <div class="subtitle">Built on the <code>Tanks_demo</code> scene and the <code>Tanks_*</code> sheets in <code>GameFiles/</code> · Misty port, written from scratch (not adapted from the Flax sheets)</div>
+  </header>
+
+  <p>You will build a complete little game: drive <b>Tank1</b> with WASD, aim its turret with the mouse, fire from the barrel tip with the left mouse button, pick up ammo boxes, and destroy <b>Tank2</b> (and later its clones) through three tank types (1, 2 and 3 hits) while the HUD tracks lives, bullets and score. At Score 3 two more enemy tanks join, and six kills ends the round. A menu (Start / Options / Exit) fronts the game. Every sheet below already exists in <code>My project/Assets/EventManager/GameFiles/</code> with a <code>Tanks_</code> prefix, and the demo scene already has the sheets attached — open <code>Assets/Scenes/Tanks_demo.scene</code>, press Play, and it runs. This page explains each piece in build order so you can rebuild it in your own scene.</p>
+
+  <table>
+    <tr><th>Input</th><th>Does</th></tr>
+    <tr><td><code>W</code> / <code>S</code> (held)</td><td>Drive forward / back</td></tr>
+    <tr><td><code>A</code> / <code>D</code> (held)</td><td>Rotate the hull left / right</td></tr>
+    <tr><td>Mouse move</td><td>Aim pivot (<code>chieftain_turret_aim</code>) turns the turret to the ground point under the cursor</td></tr>
+    <tr><td>Left mouse button</td><td>Fire one bullet from the barrel tip (1 ammo)</td></tr>
+    <tr><td>Drive over <code>Ammo_box</code></td><td>+5 bullets; the box respawns after 8 s</td></tr>
+  </table>
+
+  <section id="scene">
+    <h2>1 — The demo scene</h2>
+    <div class="card">
+      <h3>What is already in <code>Tanks_demo.scene</code></h3>
+      <p>Open the scene and read the hierarchy — every name below matters, because sheets find actors by exact name (case- and space-sensitive):</p>
+      <table>
+        <tr><th>Actor</th><th>Role</th><th>Sheet</th></tr>
+        <tr><td><code>Game</code> (with <code>EventManager</code>)</td><td>Global sheet host: menu, camera, score, win</td><td><code>Tanks_Game</code></td></tr>
+        <tr><td><code>models/Tank1</code></td><td>Player root: <code>Character Controller</code>; hull <code>chieftain_hull</code> (Chieftain model) with Box + Mesh colliders</td><td><code>Tanks_Player</code> on <code>Tank1</code></td></tr>
+        <tr><td><code>Tank1/chieftain_hull/chieftain_turret_aim</code></td><td>Aim pivot — turns to the mouse; holds <code>chieftain_turret</code> (model, turned 90° Y), <code>spawnbullet</code> (empty) and <code>muzzle flash</code> (particles)</td><td><code>Tanks_Turret</code> on <code>chieftain_turret_aim</code></td></tr>
+        <tr><td><code>models/Tank2</code> (<code>Enemy</code> tag)</td><td>Enemy root: tag <code>Enemy</code>, Box Collider sized to the hull; children <code>m551_hull</code> (Mesh Collider) and <code>m551_turret</code> (Sheridan model); re-types itself each round</td><td><code>Tanks_Enemy</code> on <code>Tank2</code></td></tr>
+        <tr><td><code>Tanks_Bullet</code>, <code>Tanks_EnemyBullet</code></td><td>Spawn templates, parked at the scene root; their clones do the flying</td><td><code>Tanks_Bullet</code> / <code>Tanks_EnemyBullet</code></td></tr>
+        <tr><td><code>SpawnPoint</code></td><td>Where an enemy resets after a kill, and where the extra tanks appear at Score 3</td><td>—</td></tr>
+        <tr><td><code>Ammo_box</code></td><td>Ammo pickup cube (Box Collider)</td><td><code>Tanks_AmmoBox</code></td></tr>
+        <tr><td><code>Walls/Wall</code>, <code>Wall (1)</code>, <code>Wall (2)</code> (<code>Wall</code> tag)</td><td>Arena cover — Tank1 stops at them and bullets die on them</td><td>—</td></tr>
+        <tr><td><code>HitExplosion</code>, <code>DestroyExplosion</code></td><td>Explosion particle actors, played by <code>spawn HitExplosion</code> / <code>spawn DestroyExplosion</code></td><td>—</td></tr>
+        <tr><td><code>tank_explosion</code>, <code>tank_turret_fires</code>, <code>Music</code></td><td>Sound-bank actors played by <code>play sound "tank_explosion"</code> and similar</td><td>—</td></tr>
+        <tr><td><code>Canvas/Menu_toggle</code> + <code>StartButton</code>, <code>OptionsButton</code>, <code>ExitButton</code></td><td>Main menu (buttons with Text children)</td><td>driven by <code>Tanks_Game</code></td></tr>
+        <tr><td><code>Canvas/P1</code>, <code>Canvas/p1_ammo</code>, <code>Canvas/Score</code></td><td>HUD labels: lives, bullets, score; hidden until Start</td><td>bound/set in <code>Tanks_Player</code> / <code>Tanks_Game</code></td></tr>
+        <tr><td><code>Canvas/Enemy_T2</code>, <code>Canvas/Enemy_T2_name</code></td><td>Enemy HP and type labels; hidden until Start</td><td>bound/set in <code>Tanks_Enemy</code></td></tr>
+        <tr><td><code>Canvas/OptionsPanel</code> (+ Music/Sound/Back buttons and labels)</td><td>Options screen, hidden until requested</td><td>driven by <code>Tanks_Game</code></td></tr>
+        <tr><td><code>Main Camera</code>, <code>Directional Light</code>, <code>Plane</code>, <code>EventSystem</code></td><td>Top-down camera (authored rotation), light, ground, UI input</td><td>camera follow set by <code>Tanks_Game</code></td></tr>
+      </table>
+      <p class="alt">Wiring notes from the shipped scene: <code>Tank2</code> must carry the <code>Enemy</code> tag — the player bullet asks for <code>any Enemy</code>, and without the tag it never matches and the bullet flies through. The tag must also exist in Project Settings (<code>tags_and_layers.tags</code> contains <code>Enemy</code>, next to <code>Grass</code>, <code>bag</code> and <code>Wall</code>). Enemy clones inherit the tag and the Box Collider, so <code>spawn Tank2</code> gives hit-able tanks. The ammo label actor is <code>p1_ammo</code> with no trailing space (a trailing space is invisible and unbindable). Templates must sit away from the action; <code>Tanks_Bullet</code> and <code>Tanks_EnemyBullet</code> are parked at the scene root, and every clone flies with <code>my IsClone is true</code>. The <code>Tanks_</code> names matter: an actor just named <code>Bullet</code> would resolve the shipped weapon-driven <code>Bullet.events</code> instead of this tutorial’s sheet. To rebuild the scene yourself: import the tank models, name the roots exactly <code>Tank1</code>/<code>Tank2</code>, add an <code>EventSheet</code> per row above with the given Event File, then add tags, colliders, labels, walls, box, particles, sound actors and templates as listed. The rest is sheet text.</p>
+    </div>
+  </section>
+
+  <section id="drive">
+    <h2>2 — Drive: WASD on the hull</h2>
+    <div class="card">
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Player.events (on Tank1) — movement excerpt</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Bullets to 12</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Speed to 3</span><br>
+        <br>
+        <span class="kw">when W is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed my Speed</span><br>
+        <br>
+        <span class="kw">when S is held</span><br>
+        &nbsp;&nbsp;<span class="kw">move back speed my Speed</span><br>
+        <br>
+        <span class="kw">when A is held</span><br>
+        &nbsp;&nbsp;<span class="kw">turn left degrees 2</span><br>
+        <br>
+        <span class="kw">when D is held</span><br>
+        &nbsp;&nbsp;<span class="kw">turn right degrees 2</span>
+      </div>
+      <p class="alt">Classic tank drive: <code>W</code>/<code>S</code> move along the hull’s facing, <code>A</code>/<code>D</code> rotate it in place — <code>turn … degrees 2</code> runs once per tick while held, so the number is degrees-per-tick (≈120°/s at 60 fps; tune it to taste, and swap left/right in the two lines if your model’s nose disagrees). Health is the lives pool: enemy hits deal <code>damage other by 1</code> to Tank1’s <code>my Health</code>, so 3 Health = 3 lives. If <code>W</code> is not screen-up in your scene, rotate Tank1 (Y) in the editor until it is — the sheet never changes. Tank1 has a <code>CharacterController</code>, so <code>move</code> steps through it and the walls’ Box Colliders stop the drive; <code>turn</code> only rotates in place. Without a controller, <code>move</code> is a plain transform write and the tank drives through walls — see the <a href="physics.html">Physics guide</a>.</p>
+    </div>
+  </section>
+
+  <section id="turret">
+    <h2>3 — Aim: the turret tracks the mouse</h2>
+    <div class="card">
+      <p>The aim pivot <code>chieftain_turret_aim</code> is a child of <code>chieftain_hull</code> and has its own sheet — that is the whole trick. <code>look at there from camera</code> measures the heading from the ground point under the middle of the view (a fixed point) to the live ground point under the mouse, so the aim follows only the mouse and does not swing when Tank1 drives. This poll re-aims it ~50 times a second:</p>
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Turret.events (on chieftain_turret_aim) — the entire sheet</span><br>
+        <span class="kw">when every 0.02 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">look at there from camera</span>
+      </div>
+      <p class="alt">The model <code>chieftain_turret</code> and the empty <code>spawnbullet</code> are children of the pivot. The model is turned 90° Y in the scene, so its barrel points along the pivot’s local +Z; <code>spawnbullet</code> sits on local +Z with no rotation. Firing stays on the hull sheet: <code>spawn Tanks_Bullet at spawnbullet offset 1.2</code> spawns at the barrel tip <b>with the pivot’s facing</b> — so bullets leave along the barrel while ammo, health and HUD all live on Tank1. One turret sheet, no messages between hull and turret. Two limits to know: <code>look at there</code> needs the mouse ray to hit ground (the top-down camera keeps it there), and only the pivot rotates — the hull keeps the direction WASD uses.</p>
+    </div>
+  </section>
+
+  <section id="shoot">
+    <h2>4 — Shoot: bullets that die on walls</h2>
+    <div class="card">
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Player.events — firing excerpt</span><br>
+        <span class="kw">when Mouse 0 is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">my Bullets is higher than 0</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Tanks_Bullet at spawnbullet offset 1.2</span><br>
+        &nbsp;&nbsp;<span class="kw">play particle "muzzle_flash"</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "tank_turret_fires"</span><br>
+        &nbsp;&nbsp;<span class="kw">add -1 to my Bullets</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Bullet.events (template actor "Tanks_Bullet") — the whole sheet; Tanks_EnemyBullet is its mirror</span><br>
+        <span class="kw">when every 0.02 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my IsClone is true</span><br>
+        &nbsp;&nbsp;<span class="kw">move forward speed 14</span><br>
+        <br>
+        <span class="kw">when every 2 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">my IsClone is true</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span><br>
+        <br>
+        <span class="kw">when me touches wall</span><br>
+        &nbsp;&nbsp;<span class="kw">my IsClone is true</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span><br>
+        <br>
+        <span class="kw">when me touches any Enemy</span><br>
+        &nbsp;&nbsp;<span class="kw">my IsClone is true</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn HitExplosion at me</span><br>
+        &nbsp;&nbsp;<span class="kw">damage other by 1</span><br>
+        &nbsp;&nbsp;<span class="kw">destroy me</span>
+      </div>
+      <p class="alt"><code>Mouse 0</code> is the left mouse button. The bullet is deliberately dumb: fly forward, expire after 2 s (14 m/s × 2 s covers the arena), die on a wall, and deal 1 damage on contact. Every block starts with <code>my IsClone is true</code> because the parked template actor also runs this sheet — only spawned clones move, expire and hit. <code>touches wall</code> (lowercase) is the wall-probe form — it answers for any actor with the <code>Wall</code> tag instead of one named <code>Wall</code>, which matters because the scene’s cover is <code>Wall</code>, <code>Wall (1)</code>, <code>Wall (2)</code>. <code>when me touches any Enemy</code> checks every actor with the <code>Enemy</code> tag, using the 0.5 m surface test; the touched tank rides along as <code>other</code>, so <code>damage other by 1</code> lands on its <code>my Health</code>, <code>spawn HitExplosion at me</code> shows the hit, and <code>destroy me</code> removes the bullet. That works on Tank2 and on every clone because they all carry the tag and the Box Collider. The enemy bullet is the same sheet aimed the other way: <code>when me touches Tank1 → spawn HitExplosion at me → damage other by 1 → destroy me</code>. Two templates, two names — no shooter bookkeeping in the bullet itself.</p>
+    </div>
+  </section>
+
+  <section id="pickups">
+    <h2>5 — Pickups &amp; HUD: ammo boxes and bound labels</h2>
+    <div class="card">
+      <p>HUD labels are <code>bind</code> directives at the top of the owning sheet — the label repaints itself whenever the variable changes, no per-frame code:</p>
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Player.events — binds and the pickup</span><br>
+        <span class="kw">bind P1 to my Health format "Lives: {0}"</span><br>
+        <span class="kw">bind p1_ammo to my Bullets format "Bullets: {0}"</span><br>
+        <br>
+        <span class="kw">when me touches Ammo_box</span><br>
+        &nbsp;&nbsp;<span class="kw">add 5 to my Bullets</span><br>
+        &nbsp;&nbsp;<span class="kw">send message "taken" to Ammo_box</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Tanks_AmmoBox.events (on Ammo_box) — the whole sheet</span><br>
+        <span class="kw">when message "taken" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">hide me</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 8 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">show me</span>
+      </div>
+      <p class="alt">Ownership rule (from the <a href="examples.html#variables">Variables</a> card): only the player sheet writes the player’s <code>my Bullets</code>, so the pickup logic lives there; the player sheet does not hide the box (the <code>#hide Ammo_box</code> line is a comment). <code>Tanks_AmmoBox</code> hides itself when <code>"taken"</code> arrives and shows itself again 8 s later. <code>touches</code> is a distance poll — no colliders needed for the pickup to register. The enemy labels work from the other side: <code>Tanks_Enemy</code> binds <code>Enemy_T2</code> to <code>my Health</code> (<code>HP: {0}</code>) and writes <code>Enemy_T2_name</code> with <code>set text of Enemy_T2_name to my Type</code> when the enemy appears and after each re-type (step 6).</p>
+    </div>
+  </section>
+
+  <section id="enemy">
+    <h2>6 — Enemy: three tank types, one sheet</h2>
+    <div class="card">
+      <p>Types are data rows in <code>EnemyTypes.events</code> (the file the engine loads by name before any sheet runs). Health is lives: Light dies in 1 hit, Medium in 2, Heavy in 3.</p>
+      <div class="syntax-box">
+        <span class="alt"># EnemyTypes.events — appended tank rows (7 per type: speed, sight, health, weapon, hostile, explosion, level)</span><br>
+        <span class="kw">set TankLightSpeed to 2.2</span> &nbsp;<span class="alt"># sight 6, health 1, level 1</span><br>
+        <span class="kw">set TankMediumSpeed to 1.8</span> &nbsp;<span class="alt"># sight 8, health 2, level 2</span><br>
+        <span class="kw">set TankHeavySpeed to 1.4</span> &nbsp;<span class="alt"># sight 10, health 3, level 3</span>
+      </div>
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Enemy.events (on Tank2) — condensed; the file in GameFiles is the full version</span><br>
+        <span class="kw">bind Enemy_T2 to my Health format "HP: {0}"</span><br>
+        <br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">enemy type "TankMedium"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Type to "TankMedium"</span><br>
+        &nbsp;&nbsp;<span class="kw">set text of Enemy_T2_name to my Type</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Enemy appears: " + my Type</span><br>
+        &nbsp;&nbsp;<span class="kw">set state idle</span><br>
+        <br>
+        <span class="kw">when message "start" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">set state patrol</span><br>
+        <br>
+        <span class="kw">when state is idle</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Enemy state: idle"</span><br>
+        &nbsp;&nbsp;<span class="kw">still</span><br>
+        <br>
+        <span class="kw">when state is patrol</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Enemy state: patrol"</span><br>
+        &nbsp;&nbsp;<span class="kw">wander speed my Speed</span><br>
+        <br>
+        <span class="kw">when every 0.2 seconds state chase</span><br>
+        &nbsp;&nbsp;<span class="kw">me is not near Tank1 by 4</span><br>
+        &nbsp;&nbsp;<span class="kw">goto Tank1 speed my Speed facing forward</span><br>
+        <br>
+        <span class="kw">when every 1.5 seconds state chase</span><br>
+        &nbsp;&nbsp;<span class="kw">if me sees Tank1 by my SightDistance</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">spawn Tanks_EnemyBullet at me offset 1.2</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">play sound "tank_turret_fires"</span><br>
+        <br>
+        <span class="kw">when me is near Tank1 by 5 state chase</span><br>
+        &nbsp;&nbsp;<span class="kw">set state attack</span><br>
+        <br>
+        <span class="kw">when state is attack</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Enemy state: attack"</span><br>
+        &nbsp;&nbsp;<span class="kw">still</span><br>
+        &nbsp;&nbsp;<span class="kw">face Tank1</span><br>
+        <br>
+        <span class="kw">when every 0.8 seconds state attack</span><br>
+        &nbsp;&nbsp;<span class="kw">if me sees Tank1 by my SightDistance</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">spawn Tanks_EnemyBullet at me offset 1.2</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">play sound "tank_turret_fires"</span><br>
+        <br>
+        <span class="kw">when my Health becomes 0</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Enemy state: dead"</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn DestroyExplosion at me</span><br>
+        &nbsp;&nbsp;<span class="kw">play sound "tank_explosion"</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to Score</span><br>
+        &nbsp;&nbsp;<span class="kw">if my Type is "TankLight"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">enemy type "TankMedium"</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if my Type is "TankMedium"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">enemy type "TankHeavy"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">enemy type "TankLight"</span><br>
+        &nbsp;&nbsp;<span class="kw">set text of Enemy_T2_name to my Type</span><br>
+        &nbsp;&nbsp;<span class="kw">teleport me to SpawnPoint</span><br>
+        &nbsp;&nbsp;<span class="kw">set state idle</span>
+      </div>
+      <p class="alt">The sheet is a small state machine: <b>idle</b> stands still (<code>still</code>), checks every 1 s whether it sees Tank1 (then <b>chase</b>) and drops to <b>patrol</b> after 3 s; <b>patrol</b> wanders at <code>my Speed</code> and switches to <b>chase</b> when it sees Tank1; <b>chase</b> drives toward Tank1 until 4 m out, fires every 1.5 s while <code>me sees Tank1</code> (distance + line of sight, so walls matter), goes to <b>attack</b> within 5 m, and falls back to <b>patrol</b> when it stops seeing Tank1; <b>attack</b> stands still, faces Tank1, fires every 0.8 s, and returns to <b>chase</b> when Tank1 is more than 6 m away. The <code>print</code> lines log each state change (<code>Enemy state: idle</code>, <code>patrol</code>, <code>chase</code>, <code>attack</code>, <code>dead</code>) — watch the console when an enemy seems stuck. <code>enemy type "…"</code> copies that type’s speed, sight, health and the canonical <code>my Type</code> onto the actor — so the death block is just a type cycle: Light → Medium → Heavy → Light, update the name label, teleport home, idle again. The nested <code>if</code>/<code>otherwise</code> matters: flat sequential <code>if</code> lines would re-read the <i>new</i> type and skip a round. Enemy bullets spawn at the Tank2 root (<code>at me offset 1.2</code>), not at <code>m551_turret</code> — the turret model’s local axis points down, so bullets from it would fly into the ground. At Score 3 the game spawns two more Tank2 clones (step 7); all share the one <code>Enemy_T2</code>/<code>Enemy_T2_name</code> label pair and the one <code>SpawnPoint</code>, so the labels show whichever tank last wrote them and dead tanks return to the same spot.</p>
+    </div>
+  </section>
+
+  <section id="game">
+    <h2>7 — Game sheet: menu, options, score</h2>
+    <div class="card">
+      <p><code>Tanks_Game</code> runs on the <code>Game</code> actor beside <code>EventManager</code> and names itself the scene-wide global sheet (<code>set game file</code>, the Flax pattern — there was no <code>Game.events</code> in this project yet, so the Tanks sheet is it). The menu is one scene, not a separate level: timescale 0 freezes the tanks while buttons stay clickable, Start unfreezes and posts <code>"start"</code> to the enemy.</p>
+      <div class="syntax-box">
+        <span class="alt"># Tanks_Game.events — condensed; the file in GameFiles is the full version</span><br>
+        <span class="kw">bind Score to Score format "Score: {0}"</span><br>
+        <span class="kw">bind MusicLabel to MusicVolume format "Music: {0}"</span><br>
+        <span class="kw">bind SoundLabel to SoundVolume format "Sound: {0}"</span><br>
+        <br>
+        <span class="kw">when game starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set game file to "Tanks_Game"</span><br>
+        &nbsp;&nbsp;<span class="kw">set Score to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">set MusicVolume to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">set SoundVolume to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">set time scale to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">camera follows Tank1</span><br>
+        &nbsp;&nbsp;<span class="kw">show Menu_toggle</span><br>
+        &nbsp;&nbsp;<span class="kw">hide OptionsPanel</span><br>
+        &nbsp;&nbsp;<span class="kw">hide P1</span> &nbsp;<span class="alt"># …and p1_ammo, Enemy_T2, Enemy_T2_name, Score</span><br>
+        <br>
+        <span class="kw">when StartButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Menu_toggle</span><br>
+        &nbsp;&nbsp;<span class="kw">hide OptionsPanel</span><br>
+        &nbsp;&nbsp;<span class="kw">show P1</span> &nbsp;<span class="alt"># …and p1_ammo, Enemy_T2, Enemy_T2_name, Score</span><br>
+        &nbsp;&nbsp;<span class="kw">set time scale to 1</span><br>
+        &nbsp;&nbsp;<span class="kw">send message "start"</span><br>
+        <br>
+        <span class="kw">when OptionsButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">hide Menu_toggle</span><br>
+        &nbsp;&nbsp;<span class="kw">show OptionsPanel</span><br>
+        <br>
+        <span class="kw">when BackButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">hide OptionsPanel</span><br>
+        &nbsp;&nbsp;<span class="kw">show Menu_toggle</span><br>
+        <br>
+        <span class="kw">when MusicButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">if MusicVolume is 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set MusicVolume to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set MusicVolume to 1</span><br>
+        <br>
+        <span class="kw">when SoundButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">if SoundVolume is 1</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set SoundVolume to 0</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set SoundVolume to 1</span><br>
+        <br>
+        <span class="kw">when ExitButton is clicked</span><br>
+        &nbsp;&nbsp;<span class="kw">quit game</span><br>
+        <br>
+        <span class="kw">when Score becomes 3</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Spawn 2 enemy tanks"</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Tank2 at SpawnPoint</span><br>
+        &nbsp;&nbsp;<span class="kw">spawn Tank2 at SpawnPoint offset 3</span><br>
+        <br>
+        <span class="kw">when Score becomes 6</span><br>
+        &nbsp;&nbsp;<span class="kw">show text "You win!"</span><br>
+        &nbsp;&nbsp;<span class="kw">wait 3 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">restart scene</span>
+      </div>
+      <p class="alt">Options are toggles, not sliders: a slider’s numeric value can be compared (<code>slider X is …</code>) but not read into a variable, so <code>MusicButton</code>/<code>SoundButton</code> flip the <code>MusicVolume</code>/<code>SoundVolume</code> globals (0–1) and the panel labels bound to them repaint themselves. <code>BackButton</code> returns to the main menu. At Score 3 two more Tank2 tanks spawn at <code>SpawnPoint</code> and 3 m along its offset, so three enemies can be alive; every clone carries the <code>Enemy</code> tag, the Box Collider and the <code>Tanks_Enemy</code> sheet. Six total kills ends the round: <code>show text "You win!"</code>, wait 3 s, restart the scene. Note that <code>show text</code> needs a label actor named <code>GameText</code> (or a Text on the sheet’s actor); the demo scene has neither, so add a <code>GameText</code> label to see the win text. Losing is symmetric: <code>Tanks_Player</code> watches <code>my Health becomes 0</code> → <code>spawn DestroyExplosion at me</code> → <code>play sound "tank_explosion"</code> → <code>set text of P1 to "Game Over"</code> → wait 3 s → <code>restart scene</code>, which reloads into the timescale-0 menu.</p>
+    </div>
+  </section>
+
+  <section id="play">
+    <h2>8 — Play it, then extend it</h2>
+    <div class="card">
+      <p><b>Checklist:</b> open <code>Tanks_demo</code> → Play → menu shows (tanks frozen) → Options toggles flip their labels, Back returns → Start hides the menu, HUD appears, Tank2 leaves idle and drives at you → WASD drives relative to the hull and stops at walls, mouse steers the turret, LMB fires from the barrel tip with a flash and sound (watch <code>Bullets</code> count down), walls eat bullets, bullets hit the enemy tank with a hit effect, the ammo box refills and respawns, <code>Enemy_T2_name</code>/<code>Enemy_T2</code> track the type and HP, <code>Score</code> climbs per kill, at Score 3 two more tanks appear, six kills restarts the round, three hits sets <code>P1</code> to “Game Over” and restarts.</p>
+      <p class="alt"><b>Exercises:</b> (1) Give each enemy clone its own labels: spawned tanks share <code>Enemy_T2</code>/<code>Enemy_T2_name</code> and <code>SpawnPoint</code>, so their HP and type labels overwrite each other. Add one bound label per clone (or bind from clone data). (2) Add a label actor named <code>GameText</code> to the Canvas so <code>show text "You win!"</code> has something to draw. (3) Duplicate <code>Ammo_box</code> in the editor and confirm pickups still register by name. (4) Spread the extra tanks out: change or add <code>spawn Tank2 at SpawnPoint offset …</code> lines so clones do not stack.</p>
+    </div>
+  </section>
+
+  <div class="footnote">
+    Sheets: <code>Tanks_Game</code>, <code>Tanks_Player</code>, <code>Tanks_Turret</code>, <code>Tanks_Enemy</code>, <code>Tanks_Bullet</code>, <code>Tanks_EnemyBullet</code>, <code>Tanks_AmmoBox</code> in <code>My project/Assets/EventManager/GameFiles/</code>, plus the three tank types (7 rows each) in <code>EnemyTypes.events</code>. Word reference: <a href="index.html">doc/index.html</a> · more worked sheets: <a href="examples.html">examples.html</a>.
+  </div>
+</div>
+
+</body>
+</html>
