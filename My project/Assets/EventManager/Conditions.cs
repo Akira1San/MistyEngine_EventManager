@@ -1271,7 +1271,9 @@ public static class Conditions
             case ConditionKind.Near:
             {
                 object subject = ResolveSubject(node.Subject, context);
-                object target = context.Runtime.World.FindActor(node.Thing);
+                // `nearest <thing>` / `random <thing>` (66d) pick like `in range of` does, so
+                // `me is near nearest Enemy by 1.6` tests the same enemy the grab takes hold of.
+                object target = ResolveRangeTarget(context, node.Thing);
                 double dist = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 2.0;
                 bool near = context.Runtime.World.Distance2D(subject, target) <= dist;
                 return node.Negated ? !near : near;

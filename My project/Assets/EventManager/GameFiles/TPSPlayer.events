@@ -22,17 +22,25 @@
 #     back to idle. Every move, jump and aim line is gated on `my state is "idle"`, so a
 #     combo locks them and a dead player (state dead) never acts.
 #
+#   * Grab and throw (66d) come from `include "PlayerGrab"`: E grabs the nearest enemy in
+#     reach, E release or taking damage drops it, Q throws it (throw damage is my ThrowDamage).
+#
 # Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
-# F then Left Click = aim and shoot an enemy, Tab = lock or free the pointer.
+# F then Left Click = aim and shoot an enemy, E = grab (hold) or drop, Q = throw the held
+# enemy, Tab = lock or free the pointer.
 # Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
-# AudioSource). The Player needs an Animation component with the clips Shoot, Die and
-# Punch1..3 (Assets/anim/tps/; legacy clips, so each play writes `length`).
+# AudioSource). The Player needs an Animation component with the clips Shoot, Die,
+# Punch1..3, Grab, Throw and Idle (Assets/anim/tps/; legacy clips, so each play writes
+# `length`). The Enemy needs an Animation component (Grabbed, Thrown, Idle) and a dynamic
+# Rigidbody, and its sheet includes "EnemyReaction".
 
 include "PlayerCombat"
+include "PlayerGrab"
 
 when scene starts
   set my AttackRange to 4
   set my AttackDamage to 2
+  set my ThrowDamage to 1
   set my Speed to 5
   set my JumpStrength to 5
   set my MoveRelative to 1
@@ -44,7 +52,7 @@ when scene starts
   set my Combo to 0
   set state idle
   save checkpoint
-  print "TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. Crosshair turns red when the aimed enemy is in range."
+  print "TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. E grabs the nearest enemy, release E to drop, Q throws. Crosshair turns red when the aimed enemy is in range."
   lock cursor
 
 # ---- aiming and shooting (66a + 66b) ----

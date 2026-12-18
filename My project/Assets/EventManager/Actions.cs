@@ -77,6 +77,9 @@ public enum ActionVerb
     Animate,
     Parent,
     Unparent,
+    /// <summary>`throw &lt;dir&gt; &lt;force&gt; on &lt;thing&gt;` (66d) — push a non-kinematic
+    /// Rigidbody along the thrower's facing with an impulse.</summary>
+    Throw,
     Rebind,
     Bind,
     SaveBindings,
@@ -1616,7 +1619,7 @@ public static class Actions
                         else if (IsWord(words, 4, "all"))
                             spec.To = "all";
                         else if (IsWord(words, 4, "nearest"))
-                            spec.To = "nearest";
+                            spec.To = IsWord(words, 5, "player") ? "nearest" : Join(words, 4, words.Count);
                         else
                             spec.To = Join(words, 4, words.Count);
                     }
@@ -2377,28 +2380,73 @@ public static class Actions
             }
 
             case "parent":
+            {
+                // `parent <thing> to <parent>` (66d): both sides may be several words
+                // (`parent nearest Enemy to me`), so the thing is everything before `to` and
+                // the parent everything after it. `parent X to itself` stays the unparent
+                // spelling it was.
                 spec.Verb = ActionVerb.Parent;
-                if (words.Count >= 2)
-                    spec.Thing = words[1].Text;
-                if (IsWord(words, 2, "to") && words.Count >= 4)
+                int toIndex = FindWord(words, "to");
+                if (toIndex > 1 && toIndex < words.Count - 1)
                 {
-                    string target = words[3].Text.ToLowerInvariant();
-                    if (target == "itself" || (target == "its" && words.Count >= 5 && IsWord(words, 4, "self")))
-                    {
+                    spec.Thing = Join(words, 1, toIndex);
+                    string target = Join(words, toIndex + 1, words.Count);
+                    string lowered = target.ToLowerInvariant();
+                    if (lowered == "itself" || lowered == "its self")
                         spec.Verb = ActionVerb.Unparent;
-                    }
                     else
-                    {
-                        spec.To = words[3].Text;
-                    }
+                        spec.To = target;
+                }
+                else if (words.Count >= 2)
+                {
+                    spec.Thing = Join(words, 1, words.Count);
+                }
+                break;
+            }
+
+            case "unparent":
+                // `unparent <thing>` (66d): the whole tail is the target, so
+                // `unparent nearest Enemy` keeps both words. `unparent <thing> from <parent>`
+                // stops at `from`.
+                spec.Verb = ActionVerb.Unparent;
+                if (words.Count >= 2)
+                {
+                    int fromIndex = FindWord(words, "from");
+                    spec.Thing = fromIndex > 1 ? Join(words, 1, fromIndex) : Join(words, 1, words.Count);
                 }
                 break;
 
-            case "unparent":
-                spec.Verb = ActionVerb.Unparent;
-                if (words.Count >= 2)
-                    spec.Thing = words[1].Text;
+            case "throw":
+            {
+                // `throw <dir> <force> on <thing>` (66d): push a non-kinematic Rigidbody along
+                // the thrower's own facing. The direction is in the thrower's frame
+                // (forward/back/left/right/up/down); the force is a number or a variable
+                // (`my ThrowForce`). `on <thing>` names the body, and nearest/random qualifiers
+                // work like every other target.
+                if (words.Count >= 4 && IsDirection(words[1].Text))
+                {
+                    int throwIndex = 2;
+                    int forceUsed = ReadAmount(words, throwIndex, spec);
+                    throwIndex += forceUsed;
+                    if (forceUsed > 0 && IsWord(words, throwIndex, "on"))
+                    {
+                        string target = ReadQualifiedThing(words, throwIndex + 1, out int throwTargetUsed);
+                        if (!string.IsNullOrEmpty(target))
+                        {
+                            spec.Verb = ActionVerb.Throw;
+                            spec.Dir = words[1].Text;
+                            spec.Thing = target;
+                            spec.Leftover = throwIndex + 1 + throwTargetUsed < words.Count
+                                ? Join(words, throwIndex + 1 + throwTargetUsed, words.Count)
+                                : "";
+                            break;
+                        }
+                    }
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
                 break;
+            }
 
             case "camera":
                 if ((IsWord(words, 1, "follows") || IsWord(words, 1, "follow")) && words.Count >= 3)

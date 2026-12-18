@@ -3984,15 +3984,18 @@ public static class Program
                 nearestDamage.AmountNode != null && nearestDamage.Leftover == "");
             // The combo sheet is pulled into the player's one sheet by `include "PlayerCombat"`:
             // the splice replaces the include line with the combo blocks.
-            string tpsText, combatText;
+            string tpsText, combatText, grabText;
             GameFilesEmbedded.TryGetEvent("TPSPlayer", out tpsText);
             GameFilesEmbedded.TryGetEvent("PlayerCombat", out combatText);
+            GameFilesEmbedded.TryGetEvent("PlayerGrab", out grabText);
             ProgramFile tpsProgram = tpsText != null ? new EventParser().Parse(tpsText) : null;
             ProgramFile combatProgram = combatText != null ? new EventParser().Parse(combatText) : null;
+            ProgramFile grabProgram = grabText != null ? new EventParser().Parse(grabText) : null;
             string includeError = "";
-            bool spliced = tpsProgram != null && combatProgram != null &&
+            bool spliced = tpsProgram != null && combatProgram != null && grabProgram != null &&
                 ProgramIncludes.Expand(tpsProgram,
-                    name => string.Equals(name, "PlayerCombat", StringComparison.OrdinalIgnoreCase) ? combatProgram : null,
+                    name => string.Equals(name, "PlayerCombat", StringComparison.OrdinalIgnoreCase) ? combatProgram :
+                        string.Equals(name, "PlayerGrab", StringComparison.OrdinalIgnoreCase) ? grabProgram : null,
                     out includeError);
             bool includeLeft = false;
             if (tpsProgram != null)
@@ -4001,6 +4004,56 @@ public static class Program
                         includeLeft = true;
             Check("TPSPlayer includes the PlayerCombat combo sheet",
                 spliced && includeError == "" && !includeLeft && tpsProgram.Events.Count >= 22);
+
+            // ---- 66d: parent/unparent multiword parse, throw verb, grab and reaction sheets ----
+            ActionSpec parentNearest = Actions.Parse(Raw("parent nearest Enemy to me"));
+            Check("parent nearest Enemy to me keeps the multiword thing and parent",
+                parentNearest.Verb == ActionVerb.Parent && parentNearest.Thing == "nearest Enemy" &&
+                parentNearest.To == "me");
+            ActionSpec unparentNearest = Actions.Parse(Raw("unparent nearest Enemy"));
+            Check("unparent nearest Enemy keeps the multiword thing",
+                unparentNearest.Verb == ActionVerb.Unparent && unparentNearest.Thing == "nearest Enemy");
+            ActionSpec parentItself = Actions.Parse(Raw("parent Box to itself"));
+            Check("parent Box to itself stays the unparent spelling",
+                parentItself.Verb == ActionVerb.Unparent && parentItself.Thing == "Box");
+            ActionSpec throwLine = Actions.Parse(Raw("throw forward 18 on nearest Enemy"));
+            Check("throw forward 18 on nearest Enemy parses direction, force and target",
+                throwLine.Verb == ActionVerb.Throw && throwLine.Dir == "forward" &&
+                throwLine.HasNumber && throwLine.Number == 18 &&
+                throwLine.Thing == "nearest Enemy" && throwLine.Leftover == "");
+            ActionSpec throwVariable = Actions.Parse(Raw("throw up my ThrowForce on Enemy"));
+            Check("throw up my ThrowForce on Enemy reads a variable force",
+                throwVariable.Verb == ActionVerb.Throw && throwVariable.Dir == "up" &&
+                throwVariable.AmountNode != null && throwVariable.Thing == "Enemy" &&
+                throwVariable.Leftover == "");
+            ActionSpec throwBad = Actions.Parse(Raw("throw sideways 18 on Enemy"));
+            Check("throw with an unknown direction is unknown", throwBad.Verb == ActionVerb.Unknown);
+            ConditionNode nearNearest = Conditions.Parse(Cond("me is near nearest Enemy by 1.6"));
+            Check("me is near nearest Enemy by 1.6 parses target and reach",
+                nearNearest.Kind == ConditionKind.Near && nearNearest.Thing == "nearest Enemy" &&
+                nearNearest.HasDistance);
+            ActionSpec messageThrown = Actions.Parse(Raw("send message \"thrown\" to nearest Enemy"));
+            Check("send message \"thrown\" to nearest Enemy keeps the nearest target",
+                messageThrown.Verb == ActionVerb.SendMessage && messageThrown.Thing == "thrown" &&
+                messageThrown.To == "nearest Enemy");
+            // PlayerGrab is spliced into TPSPlayer by `include "PlayerGrab"` (the same Expand
+            // above), and EnemyReaction into Enemy by `include "EnemyReaction"`.
+            string reactionText, enemyText;
+            GameFilesEmbedded.TryGetEvent("EnemyReaction", out reactionText);
+            GameFilesEmbedded.TryGetEvent("Enemy", out enemyText);
+            ProgramFile reactionProgram = reactionText != null ? new EventParser().Parse(reactionText) : null;
+            ProgramFile enemyProgram = enemyText != null ? new EventParser().Parse(enemyText) : null;
+            Check("TPSPlayer includes the PlayerGrab grab and throw sheet",
+                spliced && includeError == "" && grabProgram != null && grabProgram.Events.Count == 8 &&
+                tpsProgram.Events.Count >= 30);
+            string enemyError = "";
+            bool enemySpliced = enemyProgram != null && reactionProgram != null &&
+                ProgramIncludes.Expand(enemyProgram,
+                    name => string.Equals(name, "EnemyReaction", StringComparison.OrdinalIgnoreCase) ? reactionProgram : null,
+                    out enemyError);
+            Check("Enemy includes the EnemyReaction sheet",
+                enemySpliced && enemyError == "" && reactionProgram.Events.Count == 3 &&
+                enemyProgram.Events.Count >= 7);
 
             // Enemy.events takes damage on the message (`add -other's damage to my hp`), and `hp`
             // is a tracked spelling of Health. The verb's message is stamped as already spent, so

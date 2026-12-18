@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerCombat", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -1146,10 +1146,13 @@ when C is pressed
 when M is pressed
   animate Door rotate y 90 over 1
   print ""DoorTest: M -> animate Door rotate y 90 over 1 (fallback, holds last frame)""" },
-        { "Enemy", @"when scene starts
+        { "Enemy", @"include ""EnemyReaction""
+
+when scene starts
   set my hp to 2
 
 when every 0.5 seconds
+  my state is not ""grabbed""
   face Player
   move forward speed 2
 
@@ -1160,6 +1163,33 @@ when message ""damage"" arrives
 
 when message ""die"" arrives
   destroy me
+" },
+        { "EnemyReaction", @"# EnemyReaction.events — enemy-side grab and throw reactions (task 66d).
+#
+# Include this file into an enemy sheet with `include ""EnemyReaction""` (see Enemy.events).
+#
+#   * Grabbed: the grabber's sheet starts ""Grabbed"" on this enemy when the grab begins and
+#     sends message ""grabbed"" to it, so the enemy records the grabbed state while parented.
+#     Enemy.events stops its chase step while the state is grabbed.
+#   * Thrown: on the throw clip's release marker the grabber unparents this enemy, throws it,
+#     sends message ""thrown"", and then damages it. The thrown message plays ""Thrown"".
+#   * Landing hurt: throw damage rides the damage message. The single `damage` line is on
+#     the thrower's release block (`damage nearest Enemy by my ThrowDamage`); Enemy.events'
+#     existing damage handler subtracts it and destroys the enemy at 0 health. This fragment
+#     never subtracts health itself, so a thrown enemy is hurt in one place.
+#
+# Needs clips Grabbed and Thrown on the enemy's Animation component.
+
+when message ""grabbed"" arrives
+  set my state to ""grabbed""
+
+when message ""thrown"" arrives
+  set my state to ""thrown""
+  play anim ""Thrown"" length 0.5
+
+when message ""damage"" arrives
+  my state is ""thrown""
+  set my state to ""idle""
 " },
         { "EnemyStatesPlayer", @"# ---- EnemyStatesPlayer.events (the target of the Task 57 enemy state machine) ----
 # The Player in Assets/Scenes/EnemyStatesTest.scene. Space fires a gunshot, which
@@ -3258,6 +3288,90 @@ when anim ""Punch3"" ends
   set my Combo to 0
   set state idle
 " },
+        { "PlayerGrab", @"# PlayerGrab.events — grab and throw for the TPS player (task 66d).
+#
+# Include this file into the player's own sheet with `include ""PlayerGrab""` (see
+# TPSPlayer.events): the blocks share the player's variables and state.
+#
+#   * E in idle, with an enemy within 1.6 m (`me is near nearest Enemy by 1.6`), starts the
+#     grab: play ""Grab"" with the marker `connect` at 50%, play ""Grabbed"" on the nearest Enemy
+#     in the same tick, and send `grabbed` to it so its reaction sheet sets its state.
+#   * `when anim ""Grab"" hits ""connect""` parents the enemy to the player. The engine-progress
+#     marker times the grab, not a guessed wait. The parented body becomes kinematic while
+#     held, so it does not fall out of the hand.
+#   * E released, or the grabber taking damage, drops the held enemy: unparent, play ""Idle""
+#     on both, back to state idle. Damage drops the enemy before the hurt handling in
+#     TPSPlayer.events.
+#   * Q while holding plays ""Throw"" with the marker `release` at 50%. At that marker the
+#     enemy is unparented, thrown (`throw forward 18 on nearest Enemy`, direction = the
+#     player's own facing), sent `thrown` for its reaction, and hit with
+#     `damage nearest Enemy by my ThrowDamage`. Throw damage rides the damage message, so
+#     Enemy.events' damage handler is the one place health is subtracted.
+#
+# The target is the closest actor named `Enemy`. Needs clips Grab, Throw and Idle on the
+# player's Animation component, and Grabbed, Thrown and Idle on the enemy's.
+
+# ---- grab start: E in idle with an enemy in reach ----
+
+when E is pressed
+  my state is ""idle""
+  if me is near nearest Enemy by 1.6
+    set state grabbing
+    play anim ""Grab"" length 0.5 hits ""connect"" at 50%
+    play anim ""Grabbed"" on nearest Enemy
+    send message ""grabbed"" to nearest Enemy
+
+# ---- hand closes at the grab clip's connect marker ----
+
+when anim ""Grab"" hits ""connect""
+  my state is ""grabbing""
+  parent nearest Enemy to me
+  set state holding
+
+# ---- let go (E released) or drop when hurt ----
+
+when E is released
+  my state is ""holding""
+  unparent nearest Enemy
+  play anim ""Idle"" length 1 on nearest Enemy
+  play anim ""Idle"" length 1
+  set state idle
+
+when E is released
+  my state is ""grabbing""
+  play anim ""Idle"" length 1 on nearest Enemy
+  play anim ""Idle"" length 1
+  set state idle
+
+when message ""damage"" arrives
+  my state is ""holding""
+  unparent nearest Enemy
+  play anim ""Idle"" length 1 on nearest Enemy
+  play anim ""Idle"" length 1
+  set state idle
+
+when message ""damage"" arrives
+  my state is ""grabbing""
+  play anim ""Idle"" length 1 on nearest Enemy
+  play anim ""Idle"" length 1
+  set state idle
+
+# ---- throw: Q while holding, release at the throw clip's marker ----
+
+when Q is pressed
+  my state is ""holding""
+  set state throwing
+  play anim ""Throw"" length 0.5 hits ""release"" at 50%
+
+when anim ""Throw"" hits ""release""
+  my state is ""throwing""
+  unparent nearest Enemy
+  throw forward 18 on nearest Enemy
+  send message ""thrown"" to nearest Enemy
+  damage nearest Enemy by my ThrowDamage
+  play anim ""Idle"" length 1
+  set state idle
+" },
         { "PlayerInputTest", @"when scene starts
   bind player 1 jump to Space
   bind player 2 jump to Return
@@ -4850,17 +4964,25 @@ when every 1 seconds
 #     back to idle. Every move, jump and aim line is gated on `my state is ""idle""`, so a
 #     combo locks them and a dead player (state dead) never acts.
 #
+#   * Grab and throw (66d) come from `include ""PlayerGrab""`: E grabs the nearest enemy in
+#     reach, E release or taking damage drops it, Q throws it (throw damage is my ThrowDamage).
+#
 # Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
-# F then Left Click = aim and shoot an enemy, Tab = lock or free the pointer.
+# F then Left Click = aim and shoot an enemy, E = grab (hold) or drop, Q = throw the held
+# enemy, Tab = lock or free the pointer.
 # Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
-# AudioSource). The Player needs an Animation component with the clips Shoot, Die and
-# Punch1..3 (Assets/anim/tps/; legacy clips, so each play writes `length`).
+# AudioSource). The Player needs an Animation component with the clips Shoot, Die,
+# Punch1..3, Grab, Throw and Idle (Assets/anim/tps/; legacy clips, so each play writes
+# `length`). The Enemy needs an Animation component (Grabbed, Thrown, Idle) and a dynamic
+# Rigidbody, and its sheet includes ""EnemyReaction"".
 
 include ""PlayerCombat""
+include ""PlayerGrab""
 
 when scene starts
   set my AttackRange to 4
   set my AttackDamage to 2
+  set my ThrowDamage to 1
   set my Speed to 5
   set my JumpStrength to 5
   set my MoveRelative to 1
@@ -4872,7 +4994,7 @@ when scene starts
   set my Combo to 0
   set state idle
   save checkpoint
-  print ""TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. Crosshair turns red when the aimed enemy is in range.""
+  print ""TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. E grabs the nearest enemy, release E to drop, Q throws. Crosshair turns red when the aimed enemy is in range.""
   lock cursor
 
 # ---- aiming and shooting (66a + 66b) ----

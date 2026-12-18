@@ -1,0 +1,26 @@
+# EnemyReaction.events — enemy-side grab and throw reactions (task 66d).
+#
+# Include this file into an enemy sheet with `include "EnemyReaction"` (see Enemy.events).
+#
+#   * Grabbed: the grabber's sheet starts "Grabbed" on this enemy when the grab begins and
+#     sends message "grabbed" to it, so the enemy records the grabbed state while parented.
+#     Enemy.events stops its chase step while the state is grabbed.
+#   * Thrown: on the throw clip's release marker the grabber unparents this enemy, throws it,
+#     sends message "thrown", and then damages it. The thrown message plays "Thrown".
+#   * Landing hurt: throw damage rides the damage message. The single `damage` line is on
+#     the thrower's release block (`damage nearest Enemy by my ThrowDamage`); Enemy.events'
+#     existing damage handler subtracts it and destroys the enemy at 0 health. This fragment
+#     never subtracts health itself, so a thrown enemy is hurt in one place.
+#
+# Needs clips Grabbed and Thrown on the enemy's Animation component.
+
+when message "grabbed" arrives
+  set my state to "grabbed"
+
+when message "thrown" arrives
+  set my state to "thrown"
+  play anim "Thrown" length 0.5
+
+when message "damage" arrives
+  my state is "thrown"
+  set my state to "idle"

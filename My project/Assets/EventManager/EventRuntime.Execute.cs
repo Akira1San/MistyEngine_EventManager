@@ -417,6 +417,11 @@ public partial class EventRuntime
                         Debug.Log("EventRuntime: parent target not found: \"" + spec.Thing + "\" to \"" + spec.To + "\"");
                     break;
                 }
+                // A held physics body is kinematic while parented, so gravity does not pull it
+                // out of the hand (66d); unparent turns the body back into a dynamic one.
+                Rigidbody heldBody = child.GetComponent<Rigidbody>();
+                if (heldBody != null)
+                    heldBody.isKinematic = true;
                 child.transform.parent = parent.transform;
                 break;
             }
@@ -430,6 +435,59 @@ public partial class EventRuntime
                     break;
                 }
                 child.transform.parent = null;
+                Rigidbody freedBody = child.GetComponent<Rigidbody>();
+                if (freedBody != null)
+                    freedBody.isKinematic = false;
+                break;
+            }
+            case ActionVerb.Throw:
+            {
+                // `throw <dir> <force> on <thing>` (66d): the direction is read in the thrower's
+                // own frame, so `forward` is where the thrower faces. The target needs a
+                // non-kinematic Rigidbody; a missing body or a kinematic one warns once.
+                GameObject thrown = ResolveActor(context, spec.Thing);
+                if (thrown == null)
+                {
+                    if (warnedActions.Add("throw:" + spec.Thing))
+                        Debug.Log("EventRuntime: throw target not found: \"" + spec.Thing + "\"");
+                    break;
+                }
+                Rigidbody body = thrown.GetComponent<Rigidbody>();
+                if (body == null || body.isKinematic)
+                {
+                    if (warnedActions.Add("throw-body:" + thrown.name))
+                        Debug.Log("EventRuntime: \"" + thrown.name + "\" needs a non-kinematic Rigidbody to be thrown.");
+                    break;
+                }
+                double force = spec.AmountNode != null
+                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    : spec.Number;
+                Transform frame = context.Me != null ? context.Me.transform : null;
+                Vector3 dir;
+                switch (spec.Dir)
+                {
+                    case "back":
+                    case "backward":
+                        dir = frame != null ? frame.forward * -1f : Vector3.back;
+                        break;
+                    case "left":
+                        dir = frame != null ? frame.right * -1f : Vector3.left;
+                        break;
+                    case "right":
+                        dir = frame != null ? frame.right : Vector3.right;
+                        break;
+                    case "up":
+                        dir = Vector3.up;
+                        break;
+                    case "down":
+                        dir = Vector3.down;
+                        break;
+                    default:
+                        dir = frame != null ? frame.forward : Vector3.forward;
+                        break;
+                }
+                body.WakeUp();
+                body.AddForce(dir * (float)force, ForceMode.Impulse);
                 break;
             }
             case ActionVerb.SetLookSensitivity:

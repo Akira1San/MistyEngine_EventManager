@@ -388,6 +388,21 @@ public partial class EventRuntime
                 return true;
             }
             default:
+                // `send message "grabbed" to nearest Enemy` (66d): nearest/random picks resolve
+                // to the chosen actor's name, the same rule targets and damage use.
+                if (to != null && (to.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase) ||
+                                   to.StartsWith("random ", StringComparison.OrdinalIgnoreCase)))
+                {
+                    GameObject picked = EventRuntime.ResolveThing(context, to);
+                    if (picked == null)
+                    {
+                        if (warnedActions.Add("message:" + to))
+                            Debug.Log("EventRuntime: `send message … to " + to + "` found no actor, so nothing was sent.");
+                        return false;
+                    }
+                    toName = World.NameOf(picked);
+                    return true;
+                }
                 toName = to;
                 return true;
         }

@@ -1,7 +1,10 @@
+include "EnemyReaction"
+
 when scene starts
   set my hp to 2
 
 when every 0.5 seconds
+  my state is not "grabbed"
   face Player
   move forward speed 2
 

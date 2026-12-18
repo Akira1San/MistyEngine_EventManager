@@ -1,0 +1,83 @@
+# PlayerGrab.events — grab and throw for the TPS player (task 66d).
+#
+# Include this file into the player's own sheet with `include "PlayerGrab"` (see
+# TPSPlayer.events): the blocks share the player's variables and state.
+#
+#   * E in idle, with an enemy within 1.6 m (`me is near nearest Enemy by 1.6`), starts the
+#     grab: play "Grab" with the marker `connect` at 50%, play "Grabbed" on the nearest Enemy
+#     in the same tick, and send `grabbed` to it so its reaction sheet sets its state.
+#   * `when anim "Grab" hits "connect"` parents the enemy to the player. The engine-progress
+#     marker times the grab, not a guessed wait. The parented body becomes kinematic while
+#     held, so it does not fall out of the hand.
+#   * E released, or the grabber taking damage, drops the held enemy: unparent, play "Idle"
+#     on both, back to state idle. Damage drops the enemy before the hurt handling in
+#     TPSPlayer.events.
+#   * Q while holding plays "Throw" with the marker `release` at 50%. At that marker the
+#     enemy is unparented, thrown (`throw forward 18 on nearest Enemy`, direction = the
+#     player's own facing), sent `thrown` for its reaction, and hit with
+#     `damage nearest Enemy by my ThrowDamage`. Throw damage rides the damage message, so
+#     Enemy.events' damage handler is the one place health is subtracted.
+#
+# The target is the closest actor named `Enemy`. Needs clips Grab, Throw and Idle on the
+# player's Animation component, and Grabbed, Thrown and Idle on the enemy's.
+
+# ---- grab start: E in idle with an enemy in reach ----
+
+when E is pressed
+  my state is "idle"
+  if me is near nearest Enemy by 1.6
+    set state grabbing
+    play anim "Grab" length 0.5 hits "connect" at 50%
+    play anim "Grabbed" on nearest Enemy
+    send message "grabbed" to nearest Enemy
+
+# ---- hand closes at the grab clip's connect marker ----
+
+when anim "Grab" hits "connect"
+  my state is "grabbing"
+  parent nearest Enemy to me
+  set state holding
+
+# ---- let go (E released) or drop when hurt ----
+
+when E is released
+  my state is "holding"
+  unparent nearest Enemy
+  play anim "Idle" length 1 on nearest Enemy
+  play anim "Idle" length 1
+  set state idle
+
+when E is released
+  my state is "grabbing"
+  play anim "Idle" length 1 on nearest Enemy
+  play anim "Idle" length 1
+  set state idle
+
+when message "damage" arrives
+  my state is "holding"
+  unparent nearest Enemy
+  play anim "Idle" length 1 on nearest Enemy
+  play anim "Idle" length 1
+  set state idle
+
+when message "damage" arrives
+  my state is "grabbing"
+  play anim "Idle" length 1 on nearest Enemy
+  play anim "Idle" length 1
+  set state idle
+
+# ---- throw: Q while holding, release at the throw clip's marker ----
+
+when Q is pressed
+  my state is "holding"
+  set state throwing
+  play anim "Throw" length 0.5 hits "release" at 50%
+
+when anim "Throw" hits "release"
+  my state is "throwing"
+  unparent nearest Enemy
+  throw forward 18 on nearest Enemy
+  send message "thrown" to nearest Enemy
+  damage nearest Enemy by my ThrowDamage
+  play anim "Idle" length 1
+  set state idle

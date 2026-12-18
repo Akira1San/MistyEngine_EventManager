@@ -111,7 +111,10 @@
             "Assets/anim/tps/Die.anim",
             "Assets/anim/tps/Punch1.anim",
             "Assets/anim/tps/Punch2.anim",
-            "Assets/anim/tps/Punch3.anim"
+            "Assets/anim/tps/Punch3.anim",
+            "Assets/anim/tps/Grab.anim",
+            "Assets/anim/tps/Throw.anim",
+            "Assets/anim/tps/Idle.anim"
           ],
           "enabled": true,
           "play_automatically": false,
@@ -478,6 +481,17 @@
     },
     {
       "components": {
+        "Animation": {
+          "clip": "Assets/anim/tps/Idle.anim",
+          "clips": [
+            "Assets/anim/tps/Idle.anim",
+            "Assets/anim/tps/Grabbed.anim",
+            "Assets/anim/tps/Thrown.anim"
+          ],
+          "enabled": true,
+          "play_automatically": false,
+          "wrap_mode": "Default"
+        },
         "Box Collider": {
           "center": [
             0.0,
@@ -502,7 +516,9 @@
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
+            "Animation",
             "Box Collider",
+            "Rigidbody",
             "Scripts"
           ],
           "is_static": false,
@@ -518,6 +534,25 @@
           "enabled": true,
           "material": "Assets/Materials/box.mat",
           "receive_shadows": true
+        },
+        "Rigidbody": {
+          "angular_drag": 0.05,
+          "continuous": false,
+          "drag": 0.0,
+          "freeze_position": [
+            false,
+            false,
+            false
+          ],
+          "freeze_rotation": [
+            true,
+            true,
+            true
+          ],
+          "interpolation": "None",
+          "is_kinematic": false,
+          "mass": 1.0,
+          "use_gravity": true
         },
         "Scripts": {
           "list": [
@@ -651,10 +686,15 @@
   "version": 1,
   "asset_guids": {
     "Assets/anim/tps/Die.anim": "9b2e5d4a6c0f4e83b1d7a9c3e5f70284",
+    "Assets/anim/tps/Grab.anim": "a1c4e7f2b9d64315a8e2f0c6b4d91735",
+    "Assets/anim/tps/Grabbed.anim": "f7a1d4b8e5c26429d2c7f4a0b8e35179",
+    "Assets/anim/tps/Idle.anim": "e5f8c2a7d4b95318c1b6e3f9a7d24068",
     "Assets/anim/tps/Punch1.anim": "3e8a1c5f7b2d4a90c6e1f3a5b7d90246",
     "Assets/anim/tps/Punch2.anim": "7d4b2e9f1a6c4c38a5f0d2e4b6c81357",
     "Assets/anim/tps/Punch3.anim": "b6f9c3a1e8d54b27a0c4e6d8f1b35790",
     "Assets/anim/tps/Shoot.anim": "5c1f0a7b8e2d4f61a9c3b7e0d2f4a6c1",
+    "Assets/anim/tps/Throw.anim": "c3e6a9d4f1b84726b0a4d2e8c6f13957",
+    "Assets/anim/tps/Thrown.anim": "b9c3e6f1a8d47530e3d8a5b1c9f46280",
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
     "Assets/sounds/WAVS/PISTOL.WAV": "cc49c672161e2cb0a5dd93fa623a20c3",
