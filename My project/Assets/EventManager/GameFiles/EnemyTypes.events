@@ -150,6 +150,26 @@ when game starts
   set GrenadeGayExplosionDeath to true
   set GrenadeGayLevel to 5
 
+  # ---- Oni-style TPS enemies (task 66f, Oni AI2 shape) ---------------------------------------
+  # Enforcer: the standard ranged trooper. Bruiser: slow, heavy, melee only (no weapon).
+  # Flamer reuses the row above (short sight, volatile death); OniEnemy.events tunes its
+  # ranges on the sheet and overrides only tuning, never these stats.
+  set EnforcerSpeed to 2.2
+  set EnforcerSightDistance to 12
+  set EnforcerHealth to 10
+  set EnforcerWeapon to "Pistol"
+  set EnforcerHostile to true
+  set EnforcerExplosionDeath to false
+  set EnforcerLevel to 1
+
+  set BruiserSpeed to 1.4
+  set BruiserSightDistance to 10
+  set BruiserHealth to 20
+  set BruiserWeapon to ""
+  set BruiserHostile to true
+  set BruiserExplosionDeath to false
+  set BruiserLevel to 2
+
   # ---- the boss (Flax Task 21 Part D) --------------------------------------------------------
   # Boss — heavy, far-sighted and slow, with 300 hit points so the two phase gates in Boss.events
   # (200 and 100) sit a third apart. ExplosionDeath is false on purpose: the boss's sheet always

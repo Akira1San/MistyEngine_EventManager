@@ -4129,6 +4129,43 @@ public static class Program
             Check("other's damage reads the carried hit for a victim with no health",
                 fallbackContext.Read(otherDamage).AsNumber() == 15);
 
+            // ---- 66f: Oni AI2 enemy state machine, range table and data rows ----
+            string oniText;
+            GameFilesEmbedded.TryGetEvent("OniEnemy", out oniText);
+            ProgramFile oniProgram = oniText != null ? new EventParser().Parse(oniText) : null;
+            string oniError = "";
+            bool oniSpliced = oniProgram != null && reactionProgram != null &&
+                ProgramIncludes.Expand(oniProgram,
+                    name => string.Equals(name, "EnemyReaction", StringComparison.OrdinalIgnoreCase) ? reactionProgram : null,
+                    out oniError);
+            Check("OniEnemy includes EnemyReaction and carries the full AI state machine",
+                oniSpliced && oniError == "" && oniProgram.Events.Count >= 30);
+            ConditionNode oniMeleeRange = Conditions.Parse(Cond("me is in range of Player by my MeleeRange"));
+            Check("OniEnemy hit-frame range reads the enemy's MeleeRange",
+                oniMeleeRange.Kind == ConditionKind.InRange && oniMeleeRange.Subject == "me" &&
+                oniMeleeRange.Thing == "Player" && oniMeleeRange.HasDistance && oniMeleeRange.Right != null);
+            ConditionNode oniNear = Conditions.Parse(Cond("me is near Player by my GunRange"));
+            Check("OniEnemy range table reads GunRange with near",
+                oniNear.Kind == ConditionKind.Near && oniNear.Thing == "Player" && oniNear.HasDistance);
+            Check("OniEnemy hearing trigger classifies",
+                TriggerClassifier.Classify(Triggers("me hears \"gunshot\" by 12")).Kind == TriggerKind.MeHears);
+            Check("OniEnemy lost-contact trigger classifies",
+                TriggerClassifier.Classify(Triggers("me stops seeing Player by my SightDistance")).Kind == TriggerKind.StopsSeeing);
+            Check("OniEnemy waypoint arrival trigger classifies",
+                TriggerClassifier.Classify(Triggers("me arrives at Waypoint")).Kind == TriggerKind.ArrivesAt);
+            ActionSpec oniPatrol = Actions.Parse(Raw("goto random Waypoint speed my Speed facing forward"));
+            Check("OniEnemy patrol walks to a random Waypoint",
+                oniPatrol.Verb == ActionVerb.Goto && oniPatrol.Thing == "random Waypoint" && oniPatrol.Facing);
+            ActionSpec oniHitDamage = Actions.Parse(Raw("damage Player by my MeleeDamage"));
+            Check("OniEnemy hit frame damages Player by MeleeDamage",
+                oniHitDamage.Verb == ActionVerb.Damage && oniHitDamage.Thing == "Player" &&
+                oniHitDamage.AmountNode != null);
+            string typesText;
+            GameFilesEmbedded.TryGetEvent("EnemyTypes", out typesText);
+            Check("EnemyTypes defines the Oni rows Enforcer, Bruiser and Flamer",
+                typesText != null && typesText.Contains("set EnforcerHealth to") &&
+                typesText.Contains("set BruiserHealth to") && typesText.Contains("set FlamerExplosionDeath to"));
+
             // ---- 38a remainder: death credit and floating damage numbers ----
             var creditRuntime = new CaptureRuntime();
             var creditVictim = new object();

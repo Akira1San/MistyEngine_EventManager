@@ -489,7 +489,8 @@
             "Assets/anim/tps/Idle.anim",
             "Assets/anim/tps/Grabbed.anim",
             "Assets/anim/tps/Thrown.anim",
-            "Assets/anim/tps/Attack.anim"
+            "Assets/anim/tps/Attack.anim",
+            "Assets/anim/tps/Hurt.anim"
           ],
           "enabled": true,
           "play_automatically": false,
@@ -562,7 +563,7 @@
             {
               "enabled": true,
               "fields": {
-                "EventFile": "Enemy"
+                "EventFile": "OniEnemy"
               },
               "path": "Assets/EventManager/EventSheet.cs"
             }
@@ -694,6 +695,7 @@
     "Assets/anim/tps/Die.anim": "9b2e5d4a6c0f4e83b1d7a9c3e5f70284",
     "Assets/anim/tps/Grab.anim": "a1c4e7f2b9d64315a8e2f0c6b4d91735",
     "Assets/anim/tps/Grabbed.anim": "f7a1d4b8e5c26429d2c7f4a0b8e35179",
+    "Assets/anim/tps/Hurt.anim": "e1a7c3f5b9d24860a4c6e8f0b2d4c602",
     "Assets/anim/tps/Idle.anim": "e5f8c2a7d4b95318c1b6e3f9a7d24068",
     "Assets/anim/tps/Punch1.anim": "3e8a1c5f7b2d4a90c6e1f3a5b7d90246",
     "Assets/anim/tps/Punch2.anim": "7d4b2e9f1a6c4c38a5f0d2e4b6c81357",

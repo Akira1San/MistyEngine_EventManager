@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -1521,6 +1521,26 @@ when game starts
   set GrenadeGayHostile to true
   set GrenadeGayExplosionDeath to true
   set GrenadeGayLevel to 5
+
+  # ---- Oni-style TPS enemies (task 66f, Oni AI2 shape) ---------------------------------------
+  # Enforcer: the standard ranged trooper. Bruiser: slow, heavy, melee only (no weapon).
+  # Flamer reuses the row above (short sight, volatile death); OniEnemy.events tunes its
+  # ranges on the sheet and overrides only tuning, never these stats.
+  set EnforcerSpeed to 2.2
+  set EnforcerSightDistance to 12
+  set EnforcerHealth to 10
+  set EnforcerWeapon to ""Pistol""
+  set EnforcerHostile to true
+  set EnforcerExplosionDeath to false
+  set EnforcerLevel to 1
+
+  set BruiserSpeed to 1.4
+  set BruiserSightDistance to 10
+  set BruiserHealth to 20
+  set BruiserWeapon to """"
+  set BruiserHostile to true
+  set BruiserExplosionDeath to false
+  set BruiserLevel to 2
 
   # ---- the boss (Flax Task 21 Part D) --------------------------------------------------------
   # Boss — heavy, far-sighted and slow, with 300 hit points so the two phase gates in Boss.events
@@ -3037,6 +3057,243 @@ when my objective ""find_key"" is failed
 
 when all objectives are completed
   print ""ObjectivesTest: all objectives are completed""
+" },
+        { "OniEnemy", @"# OniEnemy.events — range-based enemy AI, Oni AI2 shape (task 66f).
+#
+# The state machine:
+#   idle      look every 1.5 s (`me sees Player by my SightDistance`), else patrol.
+#   patrol    walk Waypoints (`goto random Waypoint speed my Speed facing forward`),
+#             pause on `when me arrives at Waypoint`, and keep looking.
+#   suspicious   a shot heard within 12 m (`when me hears ""Pistol"" by 12`, the Player's
+#             shot sound; `""gunshot""` is accepted too). Face the noise, look, then alert
+#             or back to patrol.
+#   alert     face Player, play the alert sound, wait 0.6 s, then commit to chase.
+#   chase     walk to Player; the range table every 0.2 s picks the behaviour:
+#             inside my MeleeRange -> attack, inside my GunRange -> shoot.
+#   attack    melee: hold, face, play ""Attack"" (0.5 s, marker impact at 60%).
+#   shoot     medium/long: hold-and-fire, face, play ""Attack"" every 0.8 s and play the
+#             Pistol sound. Damage lands only in the impact hit-frame block.
+#   hurt      a damage message: hold, play ""Hurt"" 0.4 s, wait my StaggerTime, then
+#             dead (health below 1), flee (health below my FleeHealth) or chase.
+#   flee      run to the nearest Waypoint, then patrol.
+#   dead      hold, spawn the Explosion blast when my ExplosionDeath is true, destroy me.
+#   Losing sight (`when me stops seeing Player by my SightDistance`) in chase, attack or
+#   shoot drops back to patrol. Grabbed and thrown reactions come from EnemyReaction.
+#
+# Stats come from EnemyTypes.events through `enemy type ""Enforcer""` (Speed,
+# SightDistance, Health, Weapon, Hostile, ExplosionDeath, Level). The sheet overrides
+# only the range tuning. Change the one type line to ""Bruiser"" or ""Flamer"" for another
+# row. `damage` moves Health directly (the enemy has a Health stat), so no hp subtract
+# block is needed.
+#
+# The parry window is still the Attack play: `when anim ""Attack"" starts` raises my
+# Attacking and `when anim ""Attack"" ends` clears it.
+#
+# Needs scene actors: Player, Waypoint (one or more for patrol), the Enemy Animation
+# clips Idle, Grabbed, Thrown, Attack, Hurt, the Pistol sound bank, and an `alert`
+# sound bank for the alert call (optional; a missing bank warns once). Needs an
+# explosion template actor named Explosion for ExplosionDeath types.
+
+include ""EnemyReaction""
+
+when me appears
+  enemy type ""Enforcer""
+  set my MeleeRange to 2
+  set my GunRange to 8
+  set my FleeHealth to 3
+  set my StaggerTime to 0.4
+  set my MeleeDamage to 10
+  set my GunDamage to 4
+  set my Attacking to false
+  set state idle
+  still
+
+# ---- idle: look every 1.5 s, then patrol ----
+
+when every 1.5 seconds state idle
+  if me sees Player by my SightDistance
+    set state alert
+  otherwise
+    set state patrol
+
+# ---- patrol: walk the waypoints and pause on arrival ----
+
+when state is patrol
+  still
+  if Waypoint exists
+    goto random Waypoint speed my Speed facing forward
+
+when me arrives at Waypoint state patrol
+  still
+  wait random 0.5 to 2 seconds
+  my state is ""patrol""
+  goto random Waypoint speed my Speed facing forward
+
+when every 1.5 seconds state patrol
+  if me sees Player by my SightDistance
+    set state alert
+
+# ---- hearing: a shot within 12 m makes the enemy suspicious ----
+
+when me hears ""gunshot"" by 12 state idle
+  set state suspicious
+
+when me hears ""gunshot"" by 12 state patrol
+  set state suspicious
+
+when me hears ""Pistol"" by 12 state idle
+  set state suspicious
+
+when me hears ""Pistol"" by 12 state patrol
+  set state suspicious
+
+when state is suspicious
+  still
+  face Player
+  wait 1.5 seconds
+  my state is ""suspicious""
+  if me sees Player by my SightDistance
+    set state alert
+  otherwise
+    set state patrol
+
+# ---- alert: face the target, call out, then commit ----
+
+when state is alert
+  still
+  face Player
+  play sound ""alert""
+  wait 0.6 seconds
+  my state is ""alert""
+  set state chase
+
+# ---- chase: close in; the 0.2 s range table picks melee or hold-and-fire ----
+
+when state is chase
+  goto Player speed my Speed facing forward
+
+when every 0.2 seconds state chase
+  face Player
+  if me is near Player by my MeleeRange
+    set state attack
+  otherwise
+    if me is near Player by my GunRange
+      set state shoot
+
+when me stops seeing Player by my SightDistance state chase
+  set state patrol
+
+# ---- attack: melee, hit frame only ----
+
+when state is attack
+  still
+  face Player
+  play anim ""Attack"" length 0.5 hits ""impact"" at 60%
+
+when every 0.2 seconds state attack
+  face Player
+  if me is not near Player by my MeleeRange
+    set state chase
+
+when me stops seeing Player by my SightDistance state attack
+  set state patrol
+
+# ---- shoot: hold and fire at medium or long range ----
+
+when state is shoot
+  still
+  face Player
+
+when every 0.2 seconds state shoot
+  face Player
+  if me is not near Player by my GunRange
+    set state chase
+
+when every 0.8 seconds state shoot
+  face Player
+  me is near Player by my GunRange
+  play sound ""Pistol""
+  play anim ""Attack"" length 0.5 hits ""impact"" at 60%
+
+when me stops seeing Player by my SightDistance state shoot
+  set state patrol
+
+# ---- hit frames: damage only at the Attack impact marker ----
+
+when anim ""Attack"" starts
+  set my Attacking to true
+
+when anim ""Attack"" hits ""impact""
+  my state is ""attack""
+  if me is in range of Player by my MeleeRange
+    damage Player by my MeleeDamage
+
+when anim ""Attack"" hits ""impact""
+  my state is ""shoot""
+  if me is in range of Player by my GunRange
+    damage Player by my GunDamage
+
+when anim ""Attack"" ends
+  my state is ""attack""
+  set my Attacking to false
+  if my Health is lower than my FleeHealth
+    set state flee
+  otherwise
+    set state chase
+
+when anim ""Attack"" ends
+  my state is ""shoot""
+  set my Attacking to false
+  if my Health is lower than my FleeHealth
+    set state flee
+  otherwise
+    set state chase
+
+# ---- hurt: a hit staggers, then recover, flee or die ----
+
+when message ""damage"" arrives
+  my state is not ""dead""
+  my state is not ""grabbed""
+  my state is not ""thrown""
+  set state hurt
+
+when state is hurt
+  still
+  set my Attacking to false
+  play anim ""Hurt"" length 0.4
+
+when every my StaggerTime seconds state hurt
+  if my Health is lower than 1
+    set state dead
+  otherwise
+    if my Health is lower than my FleeHealth
+      set state flee
+    otherwise
+      set state chase
+
+# ---- flee: run to the nearest waypoint, then patrol ----
+
+when state is flee
+  if Waypoint exists
+    goto nearest Waypoint speed my Speed facing forward
+  otherwise
+    set state patrol
+
+when me arrives at Waypoint state flee
+  set state patrol
+
+# ---- dead: hold, blast if the type explodes, destroy ----
+
+when my Health becomes 0
+  my state is not ""dead""
+  set state dead
+
+when state is dead
+  still
+  set my Attacking to false
+  if my ExplosionDeath is true
+    spawn Explosion at me
+  destroy me
 " },
         { "OrderTest", @"# OrderTest.events — 13.7c-2 acceptance sheet for the RTS order verbs.
 # Put it on a unit (a Marine) with an Enemy, a Tank and a MineralField in the scene. The unit
