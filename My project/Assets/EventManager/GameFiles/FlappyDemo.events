@@ -1,0 +1,36 @@
+# FlappyDemo.events (Task 65.8 smoke sheet) — attach to the BIRD actor, named "Bird".
+#
+# Scene contract:
+# - Bird: Rigidbody (gravity ON — the fall is the scene's, `jump again` only buys it
+#   back) + a collider. `my Jumps` is set huge below because plain `jump` refuses
+#   mid-air; `jump again` is Flappy's flap.
+# - Pipes: a "PipePair" template (FlappyPipe.events) whose two children are both named
+#   "Pipe" with colliders, plus a trigger-collider child named "ScoreGate" centred in
+#   the gap. "Ground": a collider actor under the play field.
+# - A "Spawner" actor with FlappySpawner.events feeds pairs in from the right.
+#
+# Exercises (65.8): gravity fall + `jump`, `when me collides with` death (pipe and
+# ground), and scoring through `Player1 Score` + its changes edge. Death ends the run;
+# reload the scene to retry (author your own restart flow if you want an in-sheet one).
+
+when scene starts
+  set my Jumps to 999
+  set Player1 Score to 0
+  print "Flappy: Space flaps. Thread every gap."
+
+when Space is pressed
+  jump again strength 4
+
+when me collides with ScoreGate
+  add 1 to Player1 Score
+
+when player 1 score changes
+  print "Score " + Player1 Score
+
+when me collides with Pipe
+  print "Flappy down (pipe) at score " + Player1 Score
+  destroy me
+
+when me collides with Ground
+  print "Flappy down (ground) at score " + Player1 Score
+  destroy me

@@ -1,0 +1,7 @@
+{
+  "dynamic_friction": 0.6,
+  "static_friction": 0.6,
+  "bounciness": 0.0,
+  "friction_combine": "Average",
+  "bounce_combine": "Average"
+}

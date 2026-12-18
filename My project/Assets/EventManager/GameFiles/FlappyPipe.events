@@ -1,0 +1,19 @@
+# FlappyPipe.events (Task 65.8 smoke sheet) — attach to the "PipePair" TEMPLATE root
+# (parked off-screen; FlappySpawner's `spawn` clones it, sheet included). Children:
+# two actors both named "Pipe" with colliders (top and bottom of the gap) and a
+# "ScoreGate" trigger collider centred in the gap — the bird's collides edges name
+# those children, so the names are the contract.
+#
+# The pair crawls left on a tick (`move left` is world -X here) and removes itself
+# after a lifetime longer than its crossing; tune both numbers together.
+# The parked template also has this sheet, so every block asks `my IsClone is true`
+# (stamped on each spawn clone) to keep the template still and alive.
+
+when every 0.05 seconds
+  my IsClone is true
+  move left speed 3
+
+when me appears
+  my IsClone is true
+  wait 9 seconds
+  destroy me

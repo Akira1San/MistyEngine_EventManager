@@ -1,0 +1,42 @@
+{
+  "shader": "Standard",
+  "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "metallic": 0.6,
+  "smoothness": 0.5,
+  "emission_enabled": false,
+  "emission": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emission_intensity": 1.0,
+  "albedo_map": "Assets/textures/storage-container2-unity/storage-container2-albedo.png",
+  "normal_map": "Assets/textures/storage-container2-unity/storage-container2-normal-ogl.png",
+  "normal_scale": 1.0,
+  "tiling": [
+    1.0,
+    1.0
+  ],
+  "offset": [
+    0.0,
+    0.0
+  ],
+  "occlusion_map": "Assets/textures/storage-container2-unity/storage-container2-ao.png",
+  "parallax": {
+    "enabled": true,
+    "height_map": "Assets/textures/storage-container2-unity/storage-container2-height.png",
+    "scale": 0.04,
+    "steps": 24
+  },
+  "asset_guids": {
+    "Assets/textures/storage-container2-unity/storage-container2-albedo.png": "b407c6ddff3e101ea704485116cea56b",
+    "Assets/textures/storage-container2-unity/storage-container2-ao.png": "d54e9fdb2eb805bd7cd254cc36e82b71",
+    "Assets/textures/storage-container2-unity/storage-container2-height.png": "b6786ad640f14306a6a00733ea4c505d",
+    "Assets/textures/storage-container2-unity/storage-container2-normal-ogl.png": "2ee60151327a80fed7020f536f0cbc84"
+  }
+}

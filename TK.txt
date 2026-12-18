@@ -1,0 +1,210 @@
+TK TEST DEMO — port plan for MistyEngine_EventManager
+=====================================================
+Source game : Ultimate Tapan Kaikki (TK321), C:\Users\plame\Downloads\ultimate-tk-master
+              SDL2 C++ port of the 1994 DOS top-down arena shooter (Error Free Productions).
+              Weapons/enemies tables: SRC/GLOBVAR.CPP. Gametypes: 1P, 2P split-screen,
+              network deathmatch/co-op (8P). Episodes are LEVEL*.LEV packs (LEVS/DEFAULT has 10).
+
+Demo scope ("a little port")
+----------------------------
+Single-player arena shooter in Misty, built from Flax's existing TK adaptation
+(GameFiles/TK_Player.events, TK_Enemy.events, TK_Gunner.events, TK_Bullet.events — Task 16):
+menu -> arena waves -> death/game-over -> restart. Faithful TK tank controls
+(turn + forward/back + strafe + fire), pistol/shotgun/uzi(+rocket/flamer phase 2),
+patrol/chase/shoot enemy AI with hearing, gibs/blood, pickups, HUD, cash per kill.
+OUT of demo scope: split-screen/network/chat, .LEV level import (author the arena in the
+Misty editor instead), darkness/shadow options, full shop (phase 4 stub only),
+C4 activator / mine dropper weapons (phase 4), minimap (optional).
+
+Units: all Flax TK numbers are cm — divide by 100 for Misty (speeds, spawn offsets,
+distances). E.g. walk 60 -> 0.6 m/s, sprint 200 -> 2, spawn offset 30 -> 0.3,
+CameraHeight 600 -> 6. (EnemyTypes/WeaponData rows already in metres in Misty.)
+
+Do we have the functions? — mostly yes
+-------------------------------------
+Original TK feature                      Misty mechanism                              Status
+---------------------------------------  -------------------------------------------  ------------------
+Tank controls: turn L/R, fwd/back,      turn left/right degrees; move                 HAVE
+strafe (alt/,/.), shoot, weapon switch  forward|backward|left|right speed …;
+(number keys solo)                      key held/pressed; set weapon to; 1/2/3 keys
+Sprint                                   Flax TK_Player addition (not TK original):   HAVE (optional)
+                                         Shift + stamina vars — keep or drop freely
+Camera: top-down, follows player        CameraHeight/CameraDepth/CameraPitch=90     HAVE (S60)
+                                         globals + camera follows me
+Weapons (12, see table)                  Weapons.cs built-ins/debug data rows,       HAVE + SHEET-PORT
+                                         spawn Bullet stamps (speed/damage/          (data rows)
+                                         knockback/bounce/explosive/pierce/spread/
+                                         multiplier), reload/reloading, my Ammo
+Bullet types normal/explosive/          damage types + Resist (38a landed);         HAVE
+incendiary (flame)                      blast radius via damage area on explode
+Enemies (8 types, stats+reward)         EnemyTypes.events already has all 8         HAVE (data)
+                                         (Pistolboy..Flamer) + Zombie/Turret extras
+Enemy AI: patrol waypoints, chase       goto random/nearest, arrives at, sees/      HAVE words;
+on sight, chase nearest, shoot in       stops seeing, hears, state gates;           SHEET-PORT
+range, hear gunshots (noise radius)     GuardTest/CivilianTest just landed as
+                                         the pattern; hearing wired (shots emit
+                                         sound memory, EventRuntime.Audio.cs)
+Civilian flees when shot                CivilianTest.events (face other +           HAVE
+                                         wander at FleeSpeed)
+Damage/health/armor(shield), death      damage verb (38a), knockback push,          HAVE
+                                         when health becomes 0, spawn gibs;
+                                         gib/explosion template sheets missing
+Effects: blood, gibs, explosion,        spawn <template> + particle sheets            SHEET-PORT
+muzzle flash, footprints, smoke/steam   (Flax Blood/Gib/Explosion/MuzzleFlash/
+                                         Footprint.events exist; none in Misty yet)
+Pickups: weapons, ammo boxes,           pickup message pattern (Flax TK_Player     SHEET-PORT
+medkit, armor, crates                   blocks); touches trigger; spawn item;
+                                         inventory/ammo setters
+Cash rewards per kill, shop             kills <Type> scoring; buy/sell verbs;       HAVE words;
+                                         VendorData rows needed for TK prices        SHEET-PORT (phase 4)
+HUD: HP/ammo/weapon/cash/messages       bind <Label> to … format … (labels are     HAVE + approx.
+                                         scene actors); multi-line message feed
+                                         has no widget — bind one LastMessage label
+Walls collide bullets (bounce/explode)  touches wall; bounce; explode               HAVE
+Menus: keyboard nav (arrows+Return),    button actors + clicked triggers;           HAVE + approx.
+title/options/episode select            load scene; tween slide-in (anchors).
+                                         Keyboard `navigate` (32a-3) NOT ported —
+                                         demo menus are mouse/touch buttons
+Sounds/music                            play sound/music by bank name; weapons      HAVE + approx.
+                                         emit hearing noise automatically. No
+                                         runtime clip loading: clips must sit on
+                                         scene bank actors (TK WAVS/ can be
+                                         imported as clips in the editor)
+Waves / kill-all level end              spawn at SpawnPoints + kills arithmetic   NEW sheet
+                                         (ArenaDirector, below)
+2P split-screen / network / chat        Misty has local 2P players (13.7g) but      OUT of scope
+                                         no split cameras/network/chat
+C4 activator, mine dropper              place-detonate loop composable from        Phase 4
+                                         spawn + touches + damage area; no word yet
+Enemy separation / pathfinding          goto uses NavMeshAgent when a navmesh     GAP (Task 62f)
+around cover                            is authored, else straight-line (may clip
+                                         cover); no Separation/Steering — packs
+                                         of enemies can stack (demo-tolerable)
+
+Original inventory (for the data rows)
+--------------------------------------
+Weapons (SRC/GLOBVAR.CPP weapon[] — name, shop price): Fist 0, Pistola 400,
+Shotgun 1000 (6 pellets), Uzi 2000, Auto rifle 4000, Grenade launcher 4000,
+Auto grenadier 6000, Heavy launcher 6000, Auto shotgun 6000, C4-Activator 1000,
+Flame thrower 3000, Mine dropper 1000. Shield (armor) 160.
+Misty mapping: Pistol/Shotgun/Uzi built-in; Grenade launcher/Heavy launcher -> Rocket;
+Flame thrower -> Flamer; Auto rifle/Auto shotgun -> Uzi/Shotgun rows with faster
+FireRate; Fist -> melee (no bullet, bite pattern) or skip in demo.
+Enemies (enemy_info[] — name, speed, weapon, energy, cash reward): pistol boy
+(18hp/200), shotgun maniac (28/350), uzi rebel (40/400), commando (50/600),
+grenade gay (40/700), civilian (10/50, unarmed), punisher (150/650),
+flamer (100/600, explodes on death). Misty EnemyTypes.events already carries
+these (Pistolboy..Flamer + GrenadeGay) in Misty metres.
+
+Scenes needed
+-------------
+1. TK_Menu.scene
+   - EventsManager (root) + global data sheets WeaponData/EnemyTypes loaded
+   - Title label, subtitle
+   - PlayButton / HowToButton / QuitButton (button actors) + hidden anchors
+     (PlayAnchor, OptionsAnchor, QuitAnchor) parked off-left start positions
+     for the slide-in tweens; HowTo shows a help label (or print text)
+   - Menu.events on the manager: scene-start stagger tweens, clicked -> load scene
+2. TK_Arena.scene (the game)
+   - Floor, perimeter walls (named/typed "wall" for bullet touches), interior
+     cover walls + crates (destructible crates = phase 2, skip at first)
+   - Player actor (+ EventSheet TKPlayer) at a PlayerSpawn
+   - Enemy spawn templates: actors named Pistolboy, ShotgunManiac, UziRebel,
+     Commando, GrenadeGay, Civilian, Punisher, Flamer (hidden/inactive templates;
+     demo phase 1 only needs Pistolboy, ShotgunManiac, Civilian, Punisher)
+   - SpawnPoints (4-8 empty actors, wave director picks random ones)
+   - Waypoints (patrol graph, named Waypoint), HidePoints (optional, retreat)
+   - Bullet templates (hidden): Bullet, ShotgunPellet, UziBullet, Rocket,
+     Grenade, Flame — `spawn Bullet at me` swaps in by weapon row
+   - Particle templates (hidden): Blood, Gib, Explosion, MuzzleFlash, Footprint
+   - Pickups: Medkit, ArmorShard, PistolAmmoBox, ShotgunAmmoBox, UziAmmoBox,
+     ShotgunPickup, UziPickup props
+   - HUD labels (text actors): HPLabel, WeaponLabel, CashLabel, WaveLabel,
+     KillsLabel, MessageLabel, (StaminaLabel only if sprint kept)
+   - Sound bank actors holding the shot/hurt/pickup clips (import TK WAVS/)
+   - Music bank actor (TK MUSIC_OGG/ clip, phase 1 optional)
+3. TK_Shop.scene (phase 4, optional) — vendor actor + TK weapon rows in
+   VendorData.events at TK prices; buy buttons; back to arena.
+
+Characters / templates needed
+-----------------------------
+- Player: TK tank controller (turn/move/fire), health 100, stamina optional,
+  weapons Pistol(+25) start; Shotgun/Uzi via pickups; death -> gibs + game over.
+- Enemies (actors named after EnemyTypes): Pistolboy, ShotgunManiac, UziRebel,
+  Commando, GrenadeGay, Civilian (flee), Punisher (slow tank), Flamer
+  (explosion on death). Phase 1: Pistolboy, ShotgunManiac, Civilian, Punisher.
+- Projectiles: per-weapon bullet templates above (one shared Bullet.events sheet).
+- FX templates: Blood, Gib, Explosion, MuzzleFlash, Footprint.
+- Props: walls/crates (cover), pickups, SpawnPoint/Waypoint markers, HUD labels.
+
+.events sheets needed
+---------------------
+Reuse as-is:        GameFiles/WeaponData.events (extend rows), EnemyTypes.events,
+                    Bullet.events (exists in Misty but is a PARTIAL TK_Bullet:
+                    no knockback push, no pierce, no player touch — extend it
+                    or replace with the TK_Bullet adaptation below)
+                    CivilianTest.events (already the flee pattern)
+Port from Flax      TKPlayer.events   <- Flax TK_Player.events (tank controls,
+(GameFiles/)           stamina optional, weapon/ammo/reload, pickup messages,
+                       hurt/damage + invulnerability blink, HUD binds, gibs;
+                       cm->m everywhere)
+                    TKEnemy.events    <- Flax TK_Gunner.events (one sheet, all
+                                         armed types via `enemy type my name`;
+                                         melee types bite; explosion-death gibs)
+                                         (Flax TK_Enemy is the 2P variant — demo
+                                         is 1P, use Gunner)
+                    Bullet.events     <- extend with Flax TK_Bullet.events
+                                         (knockback `push other back … for 0.2`,
+                                         pierce `stop this event`, touches player)
+                    Blood.events, Gib.events, Explosion.events,
+                    MuzzleFlash.events, Footprint.events
+                                         <- Flax same-named sheets (play particle
+                                         then destroy; none in Misty yet)
+                    WeaponData rows   <- Flax WeaponData.events rows for
+                                         Pistol/Shotgun/Uzi/Rocket/Grenade/Flamer
+                                         (speeds cm->m; Flamer rows already in
+                                         Misty; built-ins cover the rest)
+New                 Menu.events       title buttons: stagger slide-in tweens to
+                                         anchors, clicked -> load scene/quit, help text
+                    ArenaDirector.events  wave spawner: every N sec spawn next
+                                         wave at random SpawnPoint (type by wave),
+                                         count kills (kills my Type sums / cash),
+                                         wave clear -> heal/ammo bonus or shop,
+                                         player death -> game-over label + restart
+                    Pickup prop sheets: one tiny sheet per prop sending
+                                         pickup_<x> on touches (or one shared
+                                         Pickup.events keyed by actor name)
+                    Shop.events (phase 4) buy rows from VendorData (TK prices)
+
+Engine gaps to know about (none block phase 1)
+----------------------------------------------
+- No runtime audio clip loading: sounds live on scene bank actors.
+- No HUD message feed widget: one bound label for the last message.
+- No Separation/Steering (Task 62f): enemies may overlap; spawn at spread points.
+  (Flank/strafe/orbit/cover enemy states are NOT a gap: composed in
+  GameFiles/FlankTest.events from face + relative moves + near-band conditions,
+  cover entry on the health-low edge — sweep-clean 2026-12-12.)
+- Straight-line goto without a NavMesh: keep the arena open / waypoint-patrolled.
+- No keyboard menu navigation (32a-3): buttons are clickable actors.
+- Tween destinations are actors, not coordinates: menu slide-ins use anchors
+  (coordinate form discussed, not built — only needed for shake/jitter FX).
+
+Build order
+-----------
+P0  TK_Arena skeleton: floor+walls, Player with TKPlayer (move/turn/fire pistol,
+    suicide-proof HUD binds), Bullet template -> playable shooting gallery.
+P1  TKEnemy (Pistolboy) patrol/chase/shoot/hear + damage/death/blood/gibs,
+    particle sheets; walk the arena and kill one.
+P2  TK_Menu + slide-in tweens; ArenaDirector waves (Pistolboy, ShotgunManiac,
+    Civilian flee, Punisher); game over -> restart (restore scene).
+P3  Pickups (shotgun/uzi/ammo/medkit/armor), Shotgun/Uzi weapons, sounds,
+    footprint/muzzle FX, cash HUD.
+P4  Optional: shop scene, Rocket/Grenade/Flamer, remaining enemy types,
+    mines/C4, minimap (Space), 2P local split (existing Players machinery).
+
+Controls (demo scheme, TK-faithful)
+-----------------------------------
+Arrows: turn/move (tank), ,/. strafe, Space fire (hold = auto per weapon rate),
+Shift sprint (optional Flax stamina), 1/2/3 + Tab weapon switch, R reload.
+(TK original P1: arrows + Right-Ctrl fire + Right-Shift switch + Right-Alt/`,`/`.` strafe,
+grave/1-9 weapon select solo — demo uses Space/Tab for laptop keyboards.)

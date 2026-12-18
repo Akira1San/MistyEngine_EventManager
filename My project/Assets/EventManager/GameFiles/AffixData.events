@@ -1,0 +1,195 @@
+# ---------------- AffixData.events (Task 9 E7: rarity + affixes) ----------------
+# Two tables in one data file: how many affixes each rarity rolls, and the affix pool itself.
+#
+# HOW IT LOADS: read by name — AffixData.events — when events load and on hot reload, before any
+# actor's `me appears`, exactly like WeaponData.events.
+#
+# RARITY ROWS  (built-in counts: Common 0, Magic 1-2, Rare 1-3, Unique 3-4 — these rows win)
+#   <Rarity>MinAffixes / <Rarity>MaxAffixes
+#
+# AFFIX ROWS
+#   <Affix>Stat        which `my` variable it grants — must be one of the names in ItemStats
+#                      (damage, armor, FireResist, ColdResist, PoisonResist, Strength, Dexterity,
+#                      Vitality, Energy, MaxHealth, MaxMana, AllResist, FirePierce, CritChance,
+#                      LifeLeech), or a skill's level variable `<Skill>Level` for a node in
+#                      SkillTree.events (Task 56: a runeword). A typo is skipped with a warning
+#                      rather than creating a variable nothing ever reads.
+#   <Affix>Min / Max   the roll range at the affix's own item level
+#   <Affix>ItemLevel   the lowest item level this affix can appear on
+#   <Affix>Word        the adjective used in the name ("Fiery Ring"), defaults to the affix name
+#   <Affix>Suffix      true renders it after the base name ("Ring of the Fox") instead
+#   <Affix>Bases       optional: the bases it may roll on, a comma list of base names (Sword) or a
+#                      base's slot (weapon, ring, amulet). Leave it out for "any item".
+#
+# Two affixes may grant the same stat at different item levels — that is the tier ladder, and one
+# item still grants each stat only once (its strongest drawn tier wins).
+#
+# Values grow 5% per item level above <Affix>ItemLevel, so a level-20 ring beats a level-1 one.
+
+when game starts
+  # ---- rarities ---------------------------------------------------------------------------
+  set CommonMinAffixes to 0
+  set CommonMaxAffixes to 0
+  set MagicMinAffixes to 1
+  set MagicMaxAffixes to 2
+  set RareMinAffixes to 1
+  set RareMaxAffixes to 3
+  set UniqueMinAffixes to 3
+  set UniqueMaxAffixes to 4
+
+  # ---- affixes: one stat each, flavour word for the item's name ---------------------------
+  set FieryStat to "FireResist"
+  set FieryMin to 5
+  set FieryMax to 15
+  set FieryItemLevel to 1
+  set FieryWord to "Fiery"
+  set FierySuffix to false
+
+  set ChillingStat to "ColdResist"
+  set ChillingMin to 5
+  set ChillingMax to 15
+  set ChillingItemLevel to 1
+  set ChillingWord to "Chilling"
+  set ChillingSuffix to false
+
+  set VenomousStat to "PoisonResist"
+  set VenomousMin to 4
+  set VenomousMax to 12
+  set VenomousItemLevel to 3
+  set VenomousWord to "Venomous"
+  set VenomousSuffix to false
+
+  set StrongStat to "Strength"
+  set StrongMin to 2
+  set StrongMax to 6
+  set StrongItemLevel to 1
+  set StrongWord to "Strong"
+  set StrongSuffix to false
+
+  set NimbleStat to "Dexterity"
+  set NimbleMin to 2
+  set NimbleMax to 6
+  set NimbleItemLevel to 1
+  set NimbleWord to "Nimble"
+  set NimbleSuffix to false
+
+  set VitalStat to "Vitality"
+  set VitalMin to 2
+  set VitalMax to 8
+  set VitalItemLevel to 1
+  set VitalWord to "Vital"
+  set VitalSuffix to false
+
+  set WiseStat to "Energy"
+  set WiseMin to 2
+  set WiseMax to 8
+  set WiseItemLevel to 1
+  set WiseWord to "Wise"
+  set WiseSuffix to false
+
+  set ToughStat to "armor"
+  set ToughMin to 3
+  set ToughMax to 10
+  set ToughItemLevel to 1
+  set ToughWord to "Tough"
+  set ToughSuffix to false
+
+  set CruelStat to "damage"
+  set CruelMin to 2
+  set CruelMax to 8
+  set CruelItemLevel to 1
+  set CruelWord to "Cruel"
+  set CruelSuffix to false
+  set CruelBases to "weapon"   # a ring must not roll weapon damage
+
+  set HealthyStat to "MaxHealth"
+  set HealthyMin to 10
+  set HealthyMax to 25
+  set HealthyItemLevel to 1
+  set HealthyWord to "Sound"
+  set HealthySuffix to false
+
+  # A late-game suffix: only rolls on item level 10 and up, and it reads as "... of the Fox".
+  set FoxyStat to "Dexterity"
+  set FoxyMin to 6
+  set FoxyMax to 14
+  set FoxyItemLevel to 10
+  set FoxyWord to "Fox"
+  set FoxySuffix to true
+
+  # ---- a tier ladder: the same stat again, stronger, at a higher item level ------------------
+  set BlazingStat to "FireResist"
+  set BlazingMin to 15
+  set BlazingMax to 28
+  set BlazingItemLevel to 6
+  set BlazingWord to "Blazing"
+  set BlazingSuffix to false
+
+  set FreezingStat to "ColdResist"
+  set FreezingMin to 15
+  set FreezingMax to 28
+  set FreezingItemLevel to 6
+  set FreezingWord to "Freezing"
+  set FreezingSuffix to false
+
+  set RobustStat to "MaxHealth"
+  set RobustMin to 26
+  set RobustMax to 45
+  set RobustItemLevel to 8
+  set RobustWord to "Robust"
+  set RobustSuffix to false
+
+  set InfernalStat to "FireResist"
+  set InfernalMin to 26
+  set InfernalMax to 42
+  set InfernalItemLevel to 12
+  set InfernalWord to "Inferno"
+  set InfernalSuffix to true
+
+  # ---- the F12 depth stats ----------------------------------------------------------------
+  # General resist: belongs on jewellery, adds to every typed hit's own resist.
+  set WardedStat to "AllResist"
+  set WardedMin to 2
+  set WardedMax to 5
+  set WardedItemLevel to 4
+  set WardedWord to "Warded"
+  set WardedSuffix to false
+  set WardedBases to "ring,amulet"
+
+  # Piercing, crit chance and leech are weapon stats; the damage path that spends them is F2.
+  set PiercingStat to "FirePierce"
+  set PiercingMin to 2
+  set PiercingMax to 6
+  set PiercingItemLevel to 8
+  set PiercingWord to "Piercing"
+  set PiercingSuffix to false
+  set PiercingBases to "weapon"
+
+  set KeenStat to "CritChance"
+  set KeenMin to 3
+  set KeenMax to 8
+  set KeenItemLevel to 6
+  set KeenWord to "Keen"
+  set KeenSuffix to false
+  set KeenBases to "weapon"
+
+  set LeechingStat to "LifeLeech"
+  set LeechingMin to 1
+  set LeechingMax to 3
+  set LeechingItemLevel to 12
+  set LeechingWord to "Leech"
+  set LeechingSuffix to true
+  set LeechingBases to "weapon"
+
+  # ---- a runeword (Task 56): an affix that grants a skill level ------------------------------
+  # `FireballLevel` is the variable `spend skill point` raises and `my "Fireball" level` reads, so
+  # the existing equip/unequip affix path applies it and takes it back — no new word. Min equals
+  # Max, so the +1 never grows with item level (a fixed affix stays fixed).
+  # (Port note: inert until SkillData lands — the pool guard has no skill-level channel yet.)
+  set RuneOfFireStat to "FireballLevel"
+  set RuneOfFireMin to 1
+  set RuneOfFireMax to 1
+  set RuneOfFireItemLevel to 1
+  set RuneOfFireWord to "+1 Fireball"
+  set RuneOfFireSuffix to false
+  set RuneOfFireBases to "weapon,ring,amulet"

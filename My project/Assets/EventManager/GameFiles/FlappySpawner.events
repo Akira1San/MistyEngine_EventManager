@@ -1,0 +1,24 @@
+# FlappySpawner.events (Task 65.8 smoke sheet) — attach to a "Spawner" actor.
+#
+# Scene contract: a "RightEdge" marker just off-screen right, and three height markers
+# ("HighPoint", "MidPoint", "LowPoint") at that edge — the spawn point teleports
+# between them so gaps cycle low/mid/high instead of needing a random-height verb.
+# A "PipePair" template (FlappyPipe.events) waits in the scene for `spawn` to clone.
+# The pair's gap is centred on the template's origin, so the marker's height IS the
+# gap height.
+
+when scene starts
+  set my Step to 0
+  print "Spawner: a PipePair every 2.2 seconds."
+
+when every 2.2 seconds
+  if my Step is 0
+    teleport RightEdge to MidPoint
+  if my Step is 1
+    teleport RightEdge to HighPoint
+  if my Step is 2
+    teleport RightEdge to LowPoint
+  spawn PipePair at RightEdge
+  add 1 to my Step
+  if my Step is higher than 2
+    set my Step to 0

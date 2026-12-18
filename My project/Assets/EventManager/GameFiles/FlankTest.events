@@ -1,0 +1,152 @@
+# ---- FlankTest.events (57 flank gap closed by composition, 2026-12-12) ----
+# A ranged enemy that fights at its own range instead of charging in:
+#   patrol  wander between Waypoints (the TK_Gunner pattern)
+#   chase   close on the player until inside MaxRange, then drop to flank
+#   flank   hold the MinRange..MaxRange band and strafe around the player,
+#           flipping strafe direction every 1.5 s; back off when too close
+#   orbit   like flank, but the direction never flips, so it circles the
+#           player (key O forces orbit, key F returns to flank)
+#   cover   hurt below 30 health: fall back to the nearest CoverPoint and
+#           shoot from there (key C forces it; losing sight drops to patrol)
+# No strafe/orbit/cover verbs exist in Flax or Misty (tasks 57, 62f) — this is
+# the 57 state vocabulary composed from existing words: `face nearest player`
+# turns the actor, then relative `move left/right/backward` slides it along
+# the facing. The band reads are the Near condition with a live `by my …`
+# distance. Entry to cover is the 38a health-low edge; the `my state is …`
+# gates read the live state (enemy-actions fix). Armed types only — a melee
+# type wearing this sheet would spawn its (empty) bullet; melee keeps the
+# TK_Gunner bite.
+# Needs scene actors: this enemy (named after its EnemyTypes type, e.g.
+# Pistolboy), Player, Waypoint(s), CoverPoint(s), and a Bullet spawn template.
+
+when me appears
+  enemy type my name
+  set state patrol
+  set my MinRange to 2
+  set my MaxRange to 4
+  set my StrafeDir to 1
+  goto random Waypoint speed my Speed facing forward
+
+when me arrives at Waypoint state patrol
+  wait random 0.5 to 2 seconds
+  my state is "patrol"
+  goto random Waypoint speed my Speed facing forward
+
+when me sees player by my SightDistance
+  set state chase
+
+when me hears "gunshot" by my SightDistance
+  set state chase
+  goto other speed my Speed facing forward
+
+when me stops seeing player
+  set state patrol
+  goto random Waypoint speed my Speed facing forward
+
+# ---- cover: hurt bad -> fall back and shoot from cover (38a health-low edge) ----
+when my Health is lower than 30
+  my state is not "cover"
+  set state cover
+  goto nearest CoverPoint speed my Speed facing forward
+
+when C is pressed
+  set state cover
+  goto nearest CoverPoint speed my Speed facing forward
+
+# ---- chase: close in; inside the band, switch to flank ----
+when every 0.2 seconds state chase
+  face nearest player
+  if me is near player by my MaxRange
+  set state flank
+  otherwise
+  goto nearest player speed my Speed facing forward
+
+# ---- flank: hold the band, strafe around the player ----
+when every 0.2 seconds state flank
+  face nearest player
+  me is near player by my MinRange
+  move backward speed my Speed
+
+when every 0.2 seconds state flank
+  face nearest player
+  me is not near player by my MinRange
+  me is near player by my MaxRange
+  my StrafeDir is 1
+  move left speed my Speed
+
+when every 0.2 seconds state flank
+  face nearest player
+  me is not near player by my MinRange
+  me is near player by my MaxRange
+  my StrafeDir is -1
+  move right speed my Speed
+
+when every 0.2 seconds state flank
+  me is not near player by my MaxRange
+  goto nearest player speed my Speed facing forward
+
+when every 1.5 seconds state flank
+  if my StrafeDir is 1
+  set my StrafeDir to -1
+  otherwise
+  set my StrafeDir to 1
+
+# ---- orbit: flank with the direction locked, so it circles the player ----
+when O is pressed
+  set my StrafeDir to 1
+  set state orbit
+
+when F is pressed
+  set state flank
+
+when every 0.2 seconds state orbit
+  face nearest player
+  me is near player by my MinRange
+  move backward speed my Speed
+
+when every 0.2 seconds state orbit
+  face nearest player
+  me is not near player by my MinRange
+  me is near player by my MaxRange
+  move left speed my Speed
+
+when every 0.2 seconds state orbit
+  me is not near player by my MaxRange
+  goto nearest player speed my Speed facing forward
+
+# ---- shooting cadence in chase / flank / orbit / cover ----
+when every 0.75 seconds
+  my state is "chase"
+  face nearest player
+  spawn Bullet at me offset 0.3
+
+when every 0.75 seconds
+  my state is "flank"
+  face nearest player
+  spawn Bullet at me offset 0.3
+
+when every 0.75 seconds
+  my state is "orbit"
+  face nearest player
+  spawn Bullet at me offset 0.3
+
+when every 0.75 seconds state cover
+  face nearest player
+  spawn Bullet at me offset 0.3
+
+# ---- damage and death (the TK_Gunner tail) ----
+when message "damage" arrives
+  spawn Blood at me
+  set my LastDmg to other's damage
+  set my Health to my Health - my LastDmg
+
+when my Health becomes 0
+  add 1 to kills my Type
+  if my ExplosionDeath is true
+  spawn Explosion at me
+  destroy me
+  otherwise
+  spawn Gib at me offset 0
+  spawn Gib at me offset 0.12
+  spawn Gib at me offset -0.12
+  destroy me

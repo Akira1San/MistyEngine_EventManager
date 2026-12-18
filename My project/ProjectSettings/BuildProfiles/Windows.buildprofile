@@ -1,0 +1,14 @@
+{
+  "platform": "Windows",
+  "target": "WindowsX64",
+  "override_scenes": false,
+  "scenes": [],
+  "defines": [],
+  "texture_compression": null,
+  "max_texture_size": null,
+  "quality_level": null,
+  "development": false,
+  "compression": true,
+  "create_zip": false,
+  "output_folder": "C:\\Users\\plame\\Documents\\akira\\MistyEngine_EventManager\\build"
+}

@@ -1,4 +1,5 @@
 Library/
+*.meta
 Builds/
 Logs/
 Temp/
