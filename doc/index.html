@@ -55,6 +55,7 @@
   <a href="physics.html">Physics</a>
   <a href="dialogue.html">Dialogue</a>
   <a href="globals.html">Globals</a>
+  <a href="keys.html">Keys</a>
   <a href="triggers.html">Triggers</a>
   <a href="conditions.html">Conditions</a>
   <a href="actions.html">Actions</a>
@@ -106,9 +107,9 @@ when me arrives at Door
     </tbody>
   </table>
   <h2>Worked examples</h2>
-  <p>Complete <code>.events</code> files for common setups — movement, combat, weapons, UI, animation (Animator states and legacy clips), enemies, states, and a full mini-game — live in <a href="examples.html">examples.html</a>. Numbers there are metres and seconds, like the shipped sheets under <code>GameFiles/</code>. Three hand-written guides cover what the word tables cannot: <a href="physics.html">physics.html</a> (how movement words meet bodies), <a href="dialogue.html">dialogue.html</a> (the <code>.dialog</code> file format), and <a href="globals.html">globals.html</a> (variable scopes, built-in reads, and the data-file conventions).</p>
+  <p>Complete <code>.events</code> files for common setups — movement, combat, weapons, UI, animation (Animator states and legacy clips), enemies, states, and a full mini-game — live in <a href="examples.html">examples.html</a>. Numbers there are metres and seconds, like the shipped sheets under <code>GameFiles/</code>. Four hand-written guides cover what the word tables cannot: <a href="physics.html">physics.html</a> (how movement words meet bodies), <a href="dialogue.html">dialogue.html</a> (the <code>.dialog</code> file format), <a href="globals.html">globals.html</a> (variable scopes, built-in reads, and the data-file conventions), and <a href="keys.html">keys.html</a> (keyboard and mouse key names, mouse forms, and player bindings).</p>
   <h2>Regenerating these pages</h2>
-  <p>The category pages under <code>doc/</code> are generated from <code>Parser/WordRegistry.cs</code> — the one row per word, with its caveats in the notes column. Do not edit those pages by hand: fix the registry row, then run <code>dotnet run --project "My project/Tools/KeywordsGenerator"</code> from the repo root. (<code>examples.html</code> and the <code>physics.html</code> / <code>dialogue.html</code> / <code>globals.html</code> guides are hand-written and kept as-is.)</p>
+  <p>The category pages under <code>doc/</code> are generated from <code>Parser/WordRegistry.cs</code> — the one row per word, with its caveats in the notes column. Do not edit those pages by hand: fix the registry row, then run <code>dotnet run --project "My project/Tools/KeywordsGenerator"</code> from the repo root. (<code>examples.html</code> and the <code>physics.html</code> / <code>dialogue.html</code> / <code>globals.html</code> / <code>keys.html</code> guides are hand-written and kept as-is.)</p>
   <div class="footnote">Project docs: <a href="../README.md">README</a> · <a href="../misty-eventmanager-porting.md">Porting notes</a> · <a href="../tasks.md">Task list</a></div>
 </div>
 </body>

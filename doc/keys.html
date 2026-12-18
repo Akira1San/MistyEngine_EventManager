@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager — Keyboard &amp; mouse keys (Misty port)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #0f172a; color: #e2e8f0; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header { background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px; margin-bottom: 24px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  th { background: #334155; color: #f8fafc; font-size: 13px; text-align: left; padding: 10px 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #243447; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
+  .example { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #2dd4bf; font-size: 13px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #0f172a; border-radius: 4px; padding: 1px 5px; color: #a5b4fc; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { color: #f8fafc; text-transform: none; font-size: 16px; margin-top: 0; }
+  .card p { color: #cbd5e1; margin-bottom: 16px; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .footnote a { color: #818cf8; }
+  nav { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px; }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  nav a.here { color: #f8fafc; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="examples.html">Examples</a>
+  <a href="physics.html">Physics</a>
+  <a href="dialogue.html">Dialogue</a>
+  <a href="globals.html">Globals</a>
+  <a href="keys.html" class="here">Keys</a>
+  <a href="triggers.html">Triggers</a>
+  <a href="conditions.html">Conditions</a>
+  <a href="actions.html">Actions</a>
+  <a href="values.html">Value forms</a>
+  <a href="structural.html">Structural words</a>
+  <a href="directives.html">Directives</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Event Manager — Keyboard &amp; mouse keys</h1>
+    <div class="subtitle">Key names, mouse input and player bindings | <a href="index.html">Index</a></div>
+  </header>
+
+  <p>A key is written as its name in the sheet: <code>when W is pressed</code>, <code>when Space is held</code>, <code>when Mouse 0 is pressed</code>, <code>when Left Shift is held</code>. Key names go through <code>KeyNames</code> in <code>MistyWorld.cs</code> and ignore case (<code>w</code> and <code>W</code> are the same key). An unknown key name warns once and reads as never pressed. This page lists the accepted names, the mouse forms and the player action bindings. The word tables themselves are in <a href="triggers.html">triggers.html</a>, <a href="conditions.html">conditions.html</a> and <a href="actions.html">actions.html</a>.</p>
+
+  <h2>Key triggers and conditions</h2>
+  <table>
+    <thead><tr><th style="width:40%">Written as</th><th style="width:22%">Example</th><th style="width:38%">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><span class="kw">when &lt;key&gt; is pressed</span></td><td><span class="example">when W is pressed</span></td><td>Fires once on the frame the key goes down.</td></tr>
+      <tr><td><span class="kw">when &lt;key&gt; is released</span></td><td><span class="example">when Space is released</span></td><td>Fires once on the frame the key comes up.</td></tr>
+      <tr><td><span class="kw">when &lt;key&gt; is held</span></td><td><span class="example">when Left Shift is held</span></td><td>Fires every frame while the key stays down (<code>when W is held</code> + <code>move forward speed 5</code>).</td></tr>
+      <tr><td><span class="kw">if &lt;key&gt; is pressed</span></td><td><span class="example">if E is pressed</span></td><td>Press-edge test for an <code>if</code> / <code>unless</code> line.</td></tr>
+      <tr><td><span class="kw">if &lt;key&gt; is held</span></td><td><span class="example">if Shift is held</span></td><td>Held test for an <code>if</code> / <code>unless</code> line.</td></tr>
+      <tr><td><span class="kw">when &lt;key&gt; is pressed state &lt;name&gt;</span></td><td><span class="example">when W is held state drive</span></td><td>Any key line takes the <code>state &lt;name&gt;</code> gate.</td></tr>
+    </tbody>
+  </table>
+  <p>When the subject is a key name, <code>when &lt;thing&gt; is pressed</code> is a key press. When it is not a key name, it is a UI button (<code>when RestartButton is pressed</code>). A word that names a player action (<code>when shoot is pressed</code>) reads the player binding, not a single key — see <a href="#bindings">Player actions and bindings</a>.</p>
+
+  <h2>Accepted key names</h2>
+  <table>
+    <thead><tr><th style="width:26%">Group</th><th style="width:44%">Names</th><th style="width:30%">Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Letters</td><td><code>A</code> … <code>Z</code></td><td>One letter. Case does not matter.</td></tr>
+      <tr><td>Number row</td><td><code>0</code> … <code>9</code>, or <code>D0</code> … <code>D9</code></td><td><code>when 1 is pressed</code> and <code>when D1 is pressed</code> are the same key. Control groups read the number row.</td></tr>
+      <tr><td>Arrow keys</td><td><code>Up</code>, <code>Up Arrow</code>, <code>Down</code>, <code>Down Arrow</code>, <code>Left</code>, <code>Left Arrow</code>, <code>Right</code>, <code>Right Arrow</code></td><td>Short and long forms are the same key.</td></tr>
+      <tr><td>Shift</td><td><code>Shift</code>, <code>Left Shift</code>, <code>Right Shift</code></td><td>Bare <code>Shift</code> means Left Shift.</td></tr>
+      <tr><td>Ctrl</td><td><code>Ctrl</code>, <code>Left Ctrl</code>, <code>Left Control</code>, <code>Right Ctrl</code>, <code>Right Control</code></td><td>Bare <code>Ctrl</code> means Left Ctrl.</td></tr>
+      <tr><td>Alt</td><td><code>Alt</code>, <code>Left Alt</code>, <code>Right Alt</code></td><td>Bare <code>Alt</code> means Left Alt.</td></tr>
+      <tr><td>Named keys</td><td><code>Space</code> / <code>Space Bar</code>, <code>Enter</code> / <code>Return</code>, <code>Escape</code> / <code>Esc</code>, <code>Tab</code>, <code>Backspace</code></td><td></td></tr>
+      <tr><td>Mouse buttons</td><td><code>Mouse 0</code> (left), <code>Mouse 1</code> (right), <code>Mouse 2</code> (middle)</td><td>Used like a key: <code>when Mouse 0 is pressed</code>.</td></tr>
+    </tbody>
+  </table>
+  <p>There is no <code>CapsLock</code> name. Any other key name is not in the table: it warns once and never fires. <code>bind</code>, <code>rebind</code> and <code>Keyboard.events</code> use the same key names.</p>
+
+  <h2>Numpad and extra mouse buttons</h2>
+  <p>The prebuilt engine has no key names for the numpad or for <code>Mouse 3</code> / <code>Mouse 4</code>. Do not write them in a sheet.</p>
+  <table>
+    <thead><tr><th style="width:30%">Key</th><th style="width:70%">What the engine does</th></tr></thead>
+    <tbody>
+      <tr><td>Numpad digits 0–9</td><td>No name. In the editor the engine gives them the same names as the number row, so <code>when 1 is pressed</code> also fires from Numpad 1. A built game (standalone player) ignores the numpad digits.</td></tr>
+      <tr><td>Numpad Enter</td><td>No name of its own. It fires <code>Enter</code> / <code>Return</code> in the editor and in a built game.</td></tr>
+      <tr><td>Numpad + − × / . =</td><td>No name. They do not fire.</td></tr>
+      <tr><td><code>Mouse 3</code> (back), <code>Mouse 4</code> (forward)</td><td>No name. The engine reads only <code>Mouse 0</code>, <code>Mouse 1</code> and <code>Mouse 2</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Mouse in the sheet</h2>
+  <table>
+    <thead><tr><th style="width:36%">Written as</th><th style="width:28%">Example</th><th style="width:36%">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><span class="kw">when Mouse 0 is pressed</span></td><td><span class="example">when Mouse 0 is pressed</span></td><td>Left mouse button goes down. The Tanks demo shoots on this line.</td></tr>
+      <tr><td><span class="kw">when &lt;thing&gt; is clicked</span></td><td><span class="example">when PlayButton is clicked</span></td><td>Left click on an actor or its UI button. <code>is double-clicked</code>, <code>is right-clicked</code> and <code>is middle-clicked</code> take Mouse 0, Mouse 1 and Mouse 2.</td></tr>
+      <tr><td><span class="kw">when ground is clicked</span></td><td><span class="example">when ground is clicked</span></td><td>Left click on any collider. <code>there</code> is the ground point under the pointer; pair it with <code>goto there</code>.</td></tr>
+      <tr><td><span class="kw">when wheel scrolls up</span> / <span class="kw">down</span></td><td><span class="example">when wheel scrolls up</span></td><td>Mouse wheel step.</td></tr>
+      <tr><td><span class="kw">at Mouse</span></td><td><span class="example">place Barracks at Mouse on grid</span></td><td>The pointer's ground point as a target: <code>place … at Mouse on grid</code>, <code>mark water at Mouse</code>, <code>mark water around Mouse by 3</code>.</td></tr>
+      <tr><td><span class="kw">when me is hovered</span></td><td><span class="example">when me is hovered</span></td><td>The pointer is over this actor.</td></tr>
+      <tr><td><span class="kw">lock cursor</span> / <span class="kw">unlock cursor</span></td><td><span class="example">lock cursor</span></td><td>Pointer capture for first-person look. <code>set look sensitivity to 0.2</code> sets degrees per pixel.</td></tr>
+      <tr><td><span class="kw">right click</span></td><td><span class="example">right click</span></td><td>RTS order with a unit selected: ground moves, an enemy attacks, a resource gathers, a damaged friendly repairs. Shift + right click adds the order behind the running one. The row is a note in <a href="actions.html">actions.html</a> — the click is read by the runtime, not written in a sheet.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="bindings">Player actions and bindings</h2>
+  <p>Ten actions are bindable per player (up to 2 players). A sheet writes the action name instead of a key: <code>when shoot is pressed</code>, <code>when turn left is held</code>, <code>when player 2 jump is pressed</code>. Bind an action to a key with <code>bind</code>:</p>
+  <div class="card">
+    <p><code>bind player 1 Shoot to Space</code> — binds Shoot for player 1 to Space.<br>
+    <code>rebind player 1 Turn Left</code> — the next key or gamepad button the player presses becomes that action, and <code>when binding changes</code> fires.<br>
+    <code>save bindings</code> / <code>load bindings</code> — write and read the bindings. They live in the <code>eventmanager.bindings</code> store in the Flax <code>keyboard.ini</code> shape (<code>[player1]</code>, then <code>action = key</code> lines), and as globals such as <code>Player1 ShootKey</code> that a UI label can bind to.</p>
+  </div>
+  <table>
+    <thead><tr><th style="width:22%">Action</th><th style="width:28%">Short forms</th><th style="width:22%">Gamepad default</th><th style="width:28%">Setting global (player 1)</th></tr></thead>
+    <tbody>
+      <tr><td><code>Turn Left</code></td><td><code>turn left</code></td><td><code>LeftStickLeft</code></td><td><code>Player1 TurnLeftKey</code></td></tr>
+      <tr><td><code>Turn Right</code></td><td><code>turn right</code></td><td><code>LeftStickRight</code></td><td><code>Player1 TurnRightKey</code></td></tr>
+      <tr><td><code>Move Forward</code></td><td><code>move forward</code>, <code>forward</code></td><td><code>LeftStickUp</code></td><td><code>Player1 ForwardKey</code></td></tr>
+      <tr><td><code>Move Backward</code></td><td><code>move backward</code>, <code>move back</code>, <code>backward</code></td><td><code>LeftStickDown</code></td><td><code>Player1 BackKey</code></td></tr>
+      <tr><td><code>Shoot</code></td><td><code>shoot</code>, <code>fire</code></td><td><code>A</code></td><td><code>Player1 ShootKey</code></td></tr>
+      <tr><td><code>Sprint</code></td><td><code>sprint</code>, <code>run</code></td><td><code>B</code></td><td><code>Player1 SprintKey</code></td></tr>
+      <tr><td><code>Reload</code></td><td><code>reload</code></td><td><code>X</code></td><td><code>Player1 ReloadKey</code></td></tr>
+      <tr><td><code>Weapon 1</code></td><td><code>weapon 1</code></td><td><code>DPadLeft</code></td><td><code>Player1 Weapon1Key</code></td></tr>
+      <tr><td><code>Weapon 2</code></td><td><code>weapon 2</code></td><td><code>DPadUp</code></td><td><code>Player1 Weapon2Key</code></td></tr>
+      <tr><td><code>Weapon 3</code></td><td><code>weapon 3</code></td><td><code>DPadRight</code></td><td><code>Player1 Weapon3Key</code></td></tr>
+    </tbody>
+  </table>
+  <p>The starting keys are data, not code: the factory table is <code>GameFiles/Keyboard.events</code>, whose <code>when game starts</code> block sets the <code>PlayerN &lt;Action&gt;Key</code> globals. This project ships no <code>Keyboard.events</code>, so player actions start unbound until a sheet or an options menu writes them with <code>bind player &lt;n&gt; &lt;action&gt; to &lt;key&gt;</code> or <code>rebind</code>. A saved binding wins over the factory value. A key bound to an action is read as the action: <code>when shoot is pressed</code> fires from the key bound for that player or from the gamepad button. A stick direction has no press edge of its own, so <code>is pressed</code> is the first tick the stick goes past half way; <code>is held</code> reads the raw state. See <a href="examples.html">examples.html</a> for a rebind menu sheet.</p>
+
+  <h2>Keys used in the shipped sheets</h2>
+  <table>
+    <thead><tr><th style="width:18%">Key</th><th style="width:82%">Where it is used</th></tr></thead>
+    <tbody>
+      <tr><td><code>W</code> <code>A</code> <code>S</code> <code>D</code></td><td>Movement: <code>Tanks_Player.events</code> (drive and turn), <code>FPSLookTest.events</code>, <code>TPSPlayer.events</code>, <code>Player.events</code>.</td></tr>
+      <tr><td><code>Mouse 0</code></td><td>Fire: <code>Tanks_Player.events</code> (<code>when Mouse 0 is pressed</code>).</td></tr>
+      <tr><td><code>Space</code></td><td>Jump or flap: <code>JumpTest.events</code>, <code>FlappyDemo.events</code>, <code>ActionTest.events</code>.</td></tr>
+      <tr><td>Arrow keys</td><td>Menus and simple games: <code>PacmanDemo.events</code> (Up / Down / Left / Right), <code>FocusTest.events</code>, <code>PongPaddleL.events</code> / <code>PongPaddleR.events</code> (W / S and Up / Down).</td></tr>
+      <tr><td><code>1</code> <code>2</code> <code>3</code></td><td>Pick an option or weapon: <code>WeaponTest.events</code>, <code>BuffTest.events</code>, <code>InventoryDemo.events</code>.</td></tr>
+      <tr><td><code>Escape</code></td><td>Close a panel: <code>BagPanel.events</code>, <code>InventoryDemo.events</code>, <code>FocusTest.events</code>.</td></tr>
+      <tr><td><code>Tab</code></td><td>Switch view or focus: <code>FocusTest.events</code>, <code>TPSPlayer.events</code>, <code>FPSLookTest.events</code>.</td></tr>
+      <tr><td><code>E</code></td><td>Interact: <code>Door.events</code>, <code>UseTest.events</code>, <code>PlatformTest.events</code>.</td></tr>
+      <tr><td><code>F</code></td><td>Action or weapon: <code>TPSPlayer.events</code>, <code>ObjectivesTest.events</code>, <code>ClipAnimTest.events</code>.</td></tr>
+      <tr><td><code>R</code></td><td>Restart or reset: <code>ButtonsTest.events</code>, <code>SceneTest.events</code>, <code>ObjectivesTest.events</code>.</td></tr>
+      <tr><td><code>Shift</code></td><td>Sprint: <code>FPSLookTest.events</code> (<code>when Shift is held</code>).</td></tr>
+    </tbody>
+  </table>
+
+  <div class="footnote">Hand-written guide. Word tables: <a href="triggers.html">Triggers</a> · <a href="conditions.html">Conditions</a> · <a href="actions.html">Actions</a>. Source of key names: <code>KeyNames</code> in <code>Assets/EventManager/MistyWorld.cs</code>; bindings: <code>PlayerInput.cs</code>, <code>KeyboardDefaults.cs</code>, <code>KeyboardFile.cs</code>. Back to the <a href="index.html">index</a>.</div>
+</div>
+</body>
+</html>
