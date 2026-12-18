@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -1150,11 +1150,31 @@ when M is pressed
 
 when scene starts
   set my hp to 2
+  set my state to ""idle""
+  set my Attacking to false
 
 when every 0.5 seconds
   my state is not ""grabbed""
   face Player
   move forward speed 2
+
+# ---- a simple strike so block and parry have an attack play to answer (66e) ----
+
+when every 1.5 seconds
+  my state is ""idle""
+  me is near Player by 2.5
+  face Player
+  play anim ""Attack"" length 0.5 hits ""impact"" at 60%
+
+when anim ""Attack"" starts
+  set my Attacking to true
+
+when anim ""Attack"" ends
+  set my Attacking to false
+
+when anim ""Attack"" hits ""impact""
+  if me is in range of Player by 2.5
+    damage Player by 1
 
 when message ""damage"" arrives
   add -other's damage to my hp
@@ -3216,6 +3236,63 @@ when A is held
 
 when D is held
   move right speed 5" },
+        { "PlayerBlock", @"# PlayerBlock.events — block and parry for the TPS player (task 66e).
+#
+# Include this file into the player's own sheet with `include ""PlayerBlock""` (see
+# TPSPlayer.events): the blocks share the player's variables and state.
+#
+#   * Hold B in idle: `my Block` becomes true, state becomes ""blocking"", and ""Block"" plays
+#     (0.4 s legacy clip). Release B: `my Block` is false, state returns to idle and ""Idle""
+#     plays. Movement and attacks are already gated on `my state is ""idle""`, so blocking
+#     locks them.
+#   * The damage-message block checks `my Block` first. A strike is only blockable while the
+#     attacker's attack play is running: the enemy sheet sets `my Attacking` true in
+#     `when anim ""Attack"" starts` and false in `when anim ""Attack"" ends`, and this block
+#     reads it as `other's Attacking is true`. A blocked hit plays blockstun (""BlockStun"",
+#     0.3 s) and does not subtract health, because the runtime skips the hit before health
+#     moves when both flags are true (EventRuntime.Combat.cs, IsBlockingHit). No timer
+#     window: the parry window is the enemy's Attack animation itself.
+#   * A hit outside that play is not blocked and reaches TPSPlayer.events as usual.
+#
+# Gate is in sheet form for now; upgrade to an Animator parameter read
+# (`<actor> anim ""<name>"" is <value>`, 58b) once the enemy has a controller.
+# Needs clips Block, BlockStun and Idle on the player's Animation component.
+
+# ---- block flag: B held ----
+
+when B is pressed
+  my state is ""idle""
+  set my Block to true
+  set state blocking
+  play anim ""Block"" length 0.4
+
+when B is released
+  my state is ""blocking""
+  set my Block to false
+  set state idle
+  play anim ""Idle"" length 1
+
+when B is released
+  my state is ""blockstun""
+  set my Block to false
+
+# ---- blockstun: the damage message checks the block flag first ----
+
+when message ""damage"" arrives
+  my Block is true
+  other's Attacking is true
+  set state blockstun
+  play anim ""BlockStun"" length 0.3
+
+when anim ""BlockStun"" ends
+  my state is ""blockstun""
+  if my Block is true
+    set state blocking
+    play anim ""Block"" length 0.4
+  otherwise
+    set state idle
+    play anim ""Idle"" length 1
+" },
         { "PlayerCombat", @"# PlayerCombat.events — animation-driven melee combos (task 66c).
 #
 # Include this file into the player's own sheet with `include ""PlayerCombat""` (see
@@ -4967,9 +5044,13 @@ when every 1 seconds
 #   * Grab and throw (66d) come from `include ""PlayerGrab""`: E grabs the nearest enemy in
 #     reach, E release or taking damage drops it, Q throws it (throw damage is my ThrowDamage).
 #
+#   * Block and parry (66e) come from `include ""PlayerBlock""`: hold B to block, the damage
+#     message checks `my Block` and `other's Attacking` first, and a blocked strike plays
+#     blockstun. The parry window is the enemy's Attack play (no timer).
+#
 # Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
 # F then Left Click = aim and shoot an enemy, E = grab (hold) or drop, Q = throw the held
-# enemy, Tab = lock or free the pointer.
+# enemy, B = block (hold), Tab = lock or free the pointer.
 # Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
 # AudioSource). The Player needs an Animation component with the clips Shoot, Die,
 # Punch1..3, Grab, Throw and Idle (Assets/anim/tps/; legacy clips, so each play writes
@@ -4978,6 +5059,7 @@ when every 1 seconds
 
 include ""PlayerCombat""
 include ""PlayerGrab""
+include ""PlayerBlock""
 
 when scene starts
   set my AttackRange to 4
@@ -4991,10 +5073,11 @@ when scene starts
   set my MaxStamina to 100
   set my Stamina to 100
   set my SprintSpeed to 1.6
+  set my Block to false
   set my Combo to 0
   set state idle
   save checkpoint
-  print ""TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. E grabs the nearest enemy, release E to drop, Q throws. Crosshair turns red when the aimed enemy is in range.""
+  print ""TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. E grabs the nearest enemy, release E to drop, Q throws. Hold B to block. Crosshair turns red when the aimed enemy is in range.""
   lock cursor
 
 # ---- aiming and shooting (66a + 66b) ----

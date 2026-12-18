@@ -114,7 +114,9 @@
             "Assets/anim/tps/Punch3.anim",
             "Assets/anim/tps/Grab.anim",
             "Assets/anim/tps/Throw.anim",
-            "Assets/anim/tps/Idle.anim"
+            "Assets/anim/tps/Idle.anim",
+            "Assets/anim/tps/Block.anim",
+            "Assets/anim/tps/BlockStun.anim"
           ],
           "enabled": true,
           "play_automatically": false,
@@ -486,7 +488,8 @@
           "clips": [
             "Assets/anim/tps/Idle.anim",
             "Assets/anim/tps/Grabbed.anim",
-            "Assets/anim/tps/Thrown.anim"
+            "Assets/anim/tps/Thrown.anim",
+            "Assets/anim/tps/Attack.anim"
           ],
           "enabled": true,
           "play_automatically": false,
@@ -685,6 +688,9 @@
   ],
   "version": 1,
   "asset_guids": {
+    "Assets/anim/tps/Attack.anim": "d1e5a8b2c6f34971f2a4c6d8e0b13579",
+    "Assets/anim/tps/Block.anim": "f3b7c9d1e5a24682a3d5f7b9c1e24680",
+    "Assets/anim/tps/BlockStun.anim": "a5d9f2b4c8e16493b4e6a8c0d2f35791",
     "Assets/anim/tps/Die.anim": "9b2e5d4a6c0f4e83b1d7a9c3e5f70284",
     "Assets/anim/tps/Grab.anim": "a1c4e7f2b9d64315a8e2f0c6b4d91735",
     "Assets/anim/tps/Grabbed.anim": "f7a1d4b8e5c26429d2c7f4a0b8e35179",

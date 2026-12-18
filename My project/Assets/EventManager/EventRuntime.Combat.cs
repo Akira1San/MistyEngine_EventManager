@@ -288,6 +288,25 @@ public partial class EventRuntime
             return;
         if (requireHealth && amount <= 0)
             return;
+        // Block (66e): a victim whose own sheet holds `my Block` true stops the hit before
+        // health moves, but only against an attacker whose sheet holds `my Attacking` true.
+        // The enemy sheet sets `my Attacking` in `when anim "Attack" starts` and clears it
+        // in `when anim "Attack" ends`, so a strike is only blockable while its attack play
+        // runs. The `"damage"` message still arrives, marked Blocked with no carried damage,
+        // and the victim's damage-message block plays blockstun instead of taking the hit.
+        if (IsBlockingHit(victim, context.Me))
+        {
+            RaisePush(victim, new PushSignal
+            {
+                Kind = TriggerKind.MessageArrives,
+                Name = "damage",
+                Other = context.Me,
+                DamageApplied = true,
+                CarriedDamage = 0,
+                Blocked = true,
+            });
+            return;
+        }
         CombatHit hit = default(CombatHit);
         if (amount > 0)
         {
@@ -318,6 +337,41 @@ public partial class EventRuntime
             DamageApplied = true,
             CarriedDamage = carried,
         });
+    }
+
+    /// <summary>`my Block` and `my Attacking` (66e): a hit is blocked when the victim's sheet
+    /// holds `my Block` true and the attacker's sheet holds `my Attacking` true. A sheet that
+    /// never writes those variables reads false, so no existing sheet changes behaviour.</summary>
+    internal bool IsBlockingHit(object victim, object attacker)
+    {
+        return BlockStopsHit(SheetFlag(victim, "Block"), SheetFlag(attacker, "Attacking"));
+    }
+
+    /// <summary>The pure rule behind <see cref="IsBlockingHit"/>: the victim holds the block
+    /// flag and the attacker is inside an attack play.</summary>
+    internal static bool BlockStopsHit(bool victimBlocking, bool attackerAttacking)
+    {
+        return victimBlocking && attackerAttacking;
+    }
+
+    private bool SheetFlag(object actor, string name)
+    {
+        // ReferenceEquals keeps the lookup off the native GameObject operators, so a
+        // headless runtime can answer the same rule with plain actors.
+        if (ReferenceEquals(actor, null))
+            return false;
+        SheetInstance sheet = null;
+        for (int i = 0; i < Sheets.Count; i++)
+        {
+            if (ReferenceEquals(Sheets[i].Actor, actor))
+            {
+                sheet = Sheets[i];
+                break;
+            }
+        }
+        if (sheet == null || sheet.Variables == null || !sheet.Variables.HasLocal(actor, name))
+            return false;
+        return ClickSelect.ReadFlag(sheet.Variables.GetLocal(actor, name));
     }
 
     /// <summary>Resolves a `damage` target: an actor name, `other`, `me`, `nearest player`, or the

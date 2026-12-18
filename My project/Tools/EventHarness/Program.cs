@@ -3984,18 +3984,22 @@ public static class Program
                 nearestDamage.AmountNode != null && nearestDamage.Leftover == "");
             // The combo sheet is pulled into the player's one sheet by `include "PlayerCombat"`:
             // the splice replaces the include line with the combo blocks.
-            string tpsText, combatText, grabText;
+            string tpsText, combatText, grabText, blockText;
             GameFilesEmbedded.TryGetEvent("TPSPlayer", out tpsText);
             GameFilesEmbedded.TryGetEvent("PlayerCombat", out combatText);
             GameFilesEmbedded.TryGetEvent("PlayerGrab", out grabText);
+            GameFilesEmbedded.TryGetEvent("PlayerBlock", out blockText);
             ProgramFile tpsProgram = tpsText != null ? new EventParser().Parse(tpsText) : null;
             ProgramFile combatProgram = combatText != null ? new EventParser().Parse(combatText) : null;
             ProgramFile grabProgram = grabText != null ? new EventParser().Parse(grabText) : null;
+            ProgramFile blockProgram = blockText != null ? new EventParser().Parse(blockText) : null;
             string includeError = "";
             bool spliced = tpsProgram != null && combatProgram != null && grabProgram != null &&
+                blockProgram != null &&
                 ProgramIncludes.Expand(tpsProgram,
                     name => string.Equals(name, "PlayerCombat", StringComparison.OrdinalIgnoreCase) ? combatProgram :
-                        string.Equals(name, "PlayerGrab", StringComparison.OrdinalIgnoreCase) ? grabProgram : null,
+                        string.Equals(name, "PlayerGrab", StringComparison.OrdinalIgnoreCase) ? grabProgram :
+                        string.Equals(name, "PlayerBlock", StringComparison.OrdinalIgnoreCase) ? blockProgram : null,
                     out includeError);
             bool includeLeft = false;
             if (tpsProgram != null)
@@ -4053,7 +4057,23 @@ public static class Program
                     out enemyError);
             Check("Enemy includes the EnemyReaction sheet",
                 enemySpliced && enemyError == "" && reactionProgram.Events.Count == 3 &&
-                enemyProgram.Events.Count >= 7);
+                enemyProgram.Events.Count >= 11);
+
+            // ---- 66e: block flag, parry window and blockstun ----
+            ConditionNode parryRead = Conditions.Parse(Cond("other's Attacking is true"));
+            VariableValue parryTarget = EventContext.Normalize(parryRead.Target);
+            Check("other's Attacking is true parses as the other actor's flag compared to true",
+                parryRead.Kind == ConditionKind.Equal && parryTarget.Owner == "other" &&
+                parryTarget.Name == "Attacking");
+            Check("a hit is blocked only while the attacker's attack play runs",
+                EventRuntime.BlockStopsHit(true, true) && !EventRuntime.BlockStopsHit(true, false) &&
+                !EventRuntime.BlockStopsHit(false, true) && !EventRuntime.BlockStopsHit(false, false));
+            Check("TPSPlayer includes the PlayerBlock block sheet",
+                spliced && includeError == "" && blockProgram != null && blockProgram.Events.Count == 5);
+            // The blocked-hit path itself (EventRuntime.IsBlockingHit) reads sheet variables
+            // keyed by a real GameObject, so the headless harness cannot run it: fabricated
+            // GameObjects crash in the engine's native Equals. The pure rule above and the
+            // sheet parse checks cover the seam; Play mode covers the runtime path.
 
             // Enemy.events takes damage on the message (`add -other's damage to my hp`), and `hp`
             // is a tracked spelling of Health. The verb's message is stamped as already spent, so

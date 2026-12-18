@@ -342,6 +342,10 @@ public class PushSignal
     /// leaves this false, so that convention keeps working unchanged.
     /// </summary>
     public bool DamageApplied;
+    /// <summary>For a `"damage"` message (66e): true when the hit was blocked before health
+    /// moved (`my Block` on the victim, `my Attacking` on the attacker), so the victim's sheet
+    /// can play blockstun instead of treating it as a hurt hit.</summary>
+    public bool Blocked;
 
     /// <summary>
     /// The number a verb-sent <c>"damage"</c> message carries, read as <c>other's damage</c>.

@@ -25,9 +25,13 @@
 #   * Grab and throw (66d) come from `include "PlayerGrab"`: E grabs the nearest enemy in
 #     reach, E release or taking damage drops it, Q throws it (throw damage is my ThrowDamage).
 #
+#   * Block and parry (66e) come from `include "PlayerBlock"`: hold B to block, the damage
+#     message checks `my Block` and `other's Attacking` first, and a blocked strike plays
+#     blockstun. The parry window is the enemy's Attack play (no timer).
+#
 # Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
 # F then Left Click = aim and shoot an enemy, E = grab (hold) or drop, Q = throw the held
-# enemy, Tab = lock or free the pointer.
+# enemy, B = block (hold), Tab = lock or free the pointer.
 # Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
 # AudioSource). The Player needs an Animation component with the clips Shoot, Die,
 # Punch1..3, Grab, Throw and Idle (Assets/anim/tps/; legacy clips, so each play writes
@@ -36,6 +40,7 @@
 
 include "PlayerCombat"
 include "PlayerGrab"
+include "PlayerBlock"
 
 when scene starts
   set my AttackRange to 4
@@ -49,10 +54,11 @@ when scene starts
   set my MaxStamina to 100
   set my Stamina to 100
   set my SprintSpeed to 1.6
+  set my Block to false
   set my Combo to 0
   set state idle
   save checkpoint
-  print "TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. E grabs the nearest enemy, release E to drop, Q throws. Crosshair turns red when the aimed enemy is in range."
+  print "TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. E grabs the nearest enemy, release E to drop, Q throws. Hold B to block. Crosshair turns red when the aimed enemy is in range."
   lock cursor
 
 # ---- aiming and shooting (66a + 66b) ----

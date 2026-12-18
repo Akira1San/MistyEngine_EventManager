@@ -2,11 +2,31 @@ include "EnemyReaction"
 
 when scene starts
   set my hp to 2
+  set my state to "idle"
+  set my Attacking to false
 
 when every 0.5 seconds
   my state is not "grabbed"
   face Player
   move forward speed 2
+
+# ---- a simple strike so block and parry have an attack play to answer (66e) ----
+
+when every 1.5 seconds
+  my state is "idle"
+  me is near Player by 2.5
+  face Player
+  play anim "Attack" length 0.5 hits "impact" at 60%
+
+when anim "Attack" starts
+  set my Attacking to true
+
+when anim "Attack" ends
+  set my Attacking to false
+
+when anim "Attack" hits "impact"
+  if me is in range of Player by 2.5
+    damage Player by 1
 
 when message "damage" arrives
   add -other's damage to my hp

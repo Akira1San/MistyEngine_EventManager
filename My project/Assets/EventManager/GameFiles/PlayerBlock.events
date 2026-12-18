@@ -1,0 +1,56 @@
+# PlayerBlock.events — block and parry for the TPS player (task 66e).
+#
+# Include this file into the player's own sheet with `include "PlayerBlock"` (see
+# TPSPlayer.events): the blocks share the player's variables and state.
+#
+#   * Hold B in idle: `my Block` becomes true, state becomes "blocking", and "Block" plays
+#     (0.4 s legacy clip). Release B: `my Block` is false, state returns to idle and "Idle"
+#     plays. Movement and attacks are already gated on `my state is "idle"`, so blocking
+#     locks them.
+#   * The damage-message block checks `my Block` first. A strike is only blockable while the
+#     attacker's attack play is running: the enemy sheet sets `my Attacking` true in
+#     `when anim "Attack" starts` and false in `when anim "Attack" ends`, and this block
+#     reads it as `other's Attacking is true`. A blocked hit plays blockstun ("BlockStun",
+#     0.3 s) and does not subtract health, because the runtime skips the hit before health
+#     moves when both flags are true (EventRuntime.Combat.cs, IsBlockingHit). No timer
+#     window: the parry window is the enemy's Attack animation itself.
+#   * A hit outside that play is not blocked and reaches TPSPlayer.events as usual.
+#
+# Gate is in sheet form for now; upgrade to an Animator parameter read
+# (`<actor> anim "<name>" is <value>`, 58b) once the enemy has a controller.
+# Needs clips Block, BlockStun and Idle on the player's Animation component.
+
+# ---- block flag: B held ----
+
+when B is pressed
+  my state is "idle"
+  set my Block to true
+  set state blocking
+  play anim "Block" length 0.4
+
+when B is released
+  my state is "blocking"
+  set my Block to false
+  set state idle
+  play anim "Idle" length 1
+
+when B is released
+  my state is "blockstun"
+  set my Block to false
+
+# ---- blockstun: the damage message checks the block flag first ----
+
+when message "damage" arrives
+  my Block is true
+  other's Attacking is true
+  set state blockstun
+  play anim "BlockStun" length 0.3
+
+when anim "BlockStun" ends
+  my state is "blockstun"
+  if my Block is true
+    set state blocking
+    play anim "Block" length 0.4
+  otherwise
+    set state idle
+    play anim "Idle" length 1
