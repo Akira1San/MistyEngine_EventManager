@@ -1,0 +1,43 @@
+{
+  "shader": "Standard",
+  "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "metallic": 0.0,
+  "smoothness": 0.205,
+  "emission_enabled": false,
+  "emission": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emission_intensity": 1.0,
+  "albedo_map": "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_albedo.png",
+  "normal_map": "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_normal-ogl.png",
+  "normal_scale": 1.0,
+  "tiling": [
+    20.0,
+    20.0
+  ],
+  "offset": [
+    5.0,
+    5.0
+  ],
+  "occlusion_map": "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_ao.png",
+  "uv_rotation": 50.0,
+  "parallax": {
+    "enabled": true,
+    "height_map": "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_height.png",
+    "scale": 0.01,
+    "steps": 24
+  },
+  "asset_guids": {
+    "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_albedo.png": "3b8bcb0fcff5425b1457a73e160ab23a",
+    "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_ao.png": "a61764e478a38646453a6c4b15d7861a",
+    "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_height.png": "4c196ef75163e355fceba72ea55918a7",
+    "Assets/Tanks/textures/rocky-rugged-terrain-unity/rocky-rugged-terrain_1_normal-ogl.png": "005fce4e42c1698a5cc1e7afbaac4e4e"
+  }
+}

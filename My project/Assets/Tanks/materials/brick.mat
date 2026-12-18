@@ -1,0 +1,41 @@
+{
+  "shader": "Standard",
+  "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "metallic": 0.0,
+  "smoothness": 0.5,
+  "emission_enabled": false,
+  "emission": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emission_intensity": 1.0,
+  "albedo_map": "Assets/Tanks/textures/brick/bricks-mortar-albedo.jpg",
+  "normal_map": "Assets/Tanks/textures/brick/bricks-mortar-normal-ogl.png",
+  "normal_scale": 1.0,
+  "tiling": [
+    1.0,
+    1.0
+  ],
+  "offset": [
+    0.0,
+    0.0
+  ],
+  "metallic_map": "Assets/Tanks/textures/brick/bricks-mortar-height.png",
+  "parallax": {
+    "enabled": true,
+    "height_map": "Assets/Tanks/textures/brick/bricks-mortar-height.png",
+    "scale": 0.04,
+    "steps": 24
+  },
+  "asset_guids": {
+    "Assets/Tanks/textures/brick/bricks-mortar-albedo.jpg": "55572d5f8d88188d86b6e2bcb6e68416",
+    "Assets/Tanks/textures/brick/bricks-mortar-height.png": "64f8f2461acad5f596f51780c8ac17d1",
+    "Assets/Tanks/textures/brick/bricks-mortar-normal-ogl.png": "7a3ad14e6c099ed9237273728eb37db2"
+  }
+}
