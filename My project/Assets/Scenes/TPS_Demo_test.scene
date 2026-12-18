@@ -104,6 +104,16 @@
     },
     {
       "components": {
+        "Animation": {
+          "clip": "Assets/anim/tps/Shoot.anim",
+          "clips": [
+            "Assets/anim/tps/Shoot.anim",
+            "Assets/anim/tps/Die.anim"
+          ],
+          "enabled": true,
+          "play_automatically": false,
+          "wrap_mode": "Default"
+        },
         "Capsule Collider": {
           "center": [
             0.0,
@@ -112,9 +122,9 @@
           ],
           "direction": 1,
           "enabled": true,
-          "height": 2.0,
+          "height": 1.8,
           "is_trigger": false,
-          "radius": 0.5,
+          "radius": 0.4,
           "surface": {
             "bounciness": 0.0,
             "friction": 0.6
@@ -126,9 +136,9 @@
             0.0,
             0.0
           ],
-          "height": 2.0,
+          "height": 1.8,
           "min_move_distance": 0.001,
-          "radius": 0.5,
+          "radius": 0.4,
           "skin_width": 0.08,
           "slope_limit": 45.0,
           "step_offset": 0.3
@@ -139,6 +149,7 @@
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
+            "Animation",
             "Capsule Collider",
             "Character Controller",
             "Scripts"
@@ -541,12 +552,106 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Checkpoint",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.98177147,
+            1.0,
+            3.7369583
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/PISTOL.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Pistol",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
   "version": 1,
   "asset_guids": {
+    "Assets/anim/tps/Die.anim": "9b2e5d4a6c0f4e83b1d7a9c3e5f70284",
+    "Assets/anim/tps/Shoot.anim": "5c1f0a7b8e2d4f61a9c3b7e0d2f4a6c1",
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/sounds/WAVS/PISTOL.WAV": "cc49c672161e2cb0a5dd93fa623a20c3",
     "Assets/Materials/Accent.mat": "903af1aa0f3e307b9e15d4abf993e570",
     "Assets/Materials/box.mat": "0c980b7ece4aa9ac7e35a2d05691a0b3",
     "Assets/Materials/brown.mat": "90582ca43da0216282fec4dc74f46be7",

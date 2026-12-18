@@ -1,38 +1,114 @@
-# TPSPlayer.events — the Player sheet for TPS_Demo_test.scene (task 66a).
+# TPSPlayer.events — the Player sheet for TPS_Demo_test.scene (tasks 66a and 66b).
 #
-# Movement is the same as Player.events (WASD). Added for the third-person range test:
+# Movement and combat for the third-person demo. The camera is ThirdPersonCamera.cs on
+# playerCamera and Crosshair.cs pins the Crosshair actor to the screen centre.
 #
-#   * F arms `aim "attack" at a unit`: the next left click on an enemy that has a sheet
-#     (the scene's Enemy) records it as the Player's `my aim target`. A right click or
-#     Escape cancels the aim, and the aim lapses after 8 s.
-#   * my AttackRange is the reach the crosshair sheet checks: the aimed enemy must be
-#     within this many metres of the Player for Crosshair.events to turn the crosshair
-#     red and larger.
+#   * WASD walks where the camera looks (`set my MoveRelative to 1` makes the four move
+#     words follow the view, so A/D strafe and the body never turns). Speed is my Speed.
+#   * Space jumps from the ground with my JumpStrength. The CharacterController on the
+#     Player owns the vertical move (gravity and landing), so the sheet never moves Y.
+#   * Shift sprints while my Stamina lasts (the pace word spends 50 a second while the
+#     body moves and walking refills it). Ctrl toggles crouch.
+#   * F arms `aim "attack" at a unit`. The next left click on an enemy picks it; the
+#     pick fires the shot: play anim "Shoot" (impact marker at 50%), play sound "Pistol"
+#     (the Pistol bank actor), and at the impact marker `damage my aim target by my
+#     AttackDamage` when the aimed enemy is inside my AttackRange.
+#   * Health runs through HealthManager: my Health / my MaxHealth (armor, then shield,
+#     then health). A damage message records other's damage in my DamageTaken. At 0
+#     health the Player dies, plays "Die", then respawns at the Checkpoint actor and its
+#     health is restored.
+#   * Every move and action is gated on `my state is not "dead"`.
 #
-# The camera (ThirdPersonCamera.cs on playerCamera) orbits this actor; the mouse looks
-# around and the wheel zooms the view.
-# Keys: WASD = walk, F then Left Click = aim and pick an enemy, Tab = lock or free the pointer.
-# With the pointer locked the click is at the screen centre, where the crosshair sits.
+# Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, F then Left Click =
+# aim and shoot an enemy, Tab = lock or free the pointer.
+# Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
+# AudioSource). The Player needs an Animation component with the clips Shoot and Die
+# (Assets/anim/tps/Shoot.anim, Die.anim; legacy clips, so the play writes `length`).
 
 when scene starts
   set my AttackRange to 4
-  print "TPS demo: WASD walks, mouse orbits the camera, wheel zooms. F then Left Click an enemy aims. Crosshair turns red when the aimed enemy is in range."
+  set my AttackDamage to 2
+  set my Speed to 5
+  set my JumpStrength to 5
+  set my MoveRelative to 1
+  set my MaxHealth to 100
+  set my Health to 100
+  set my MaxStamina to 100
+  set my Stamina to 100
+  set my SprintSpeed to 1.6
+  set state alive
+  save checkpoint
+  print "TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches. F then Left Click an enemy aims and shoots. Crosshair turns red when the aimed enemy is in range."
   lock cursor
 
+# ---- aiming and shooting (66a + 66b) ----
+
 when F is pressed
+  my state is not "dead"
   aim "attack" at a unit
+
+# The pick is a top-level trigger: it fires when the left click lands on an enemy.
+when my aim picks a target
+  my state is not "dead"
+  play anim "Shoot" length 0.4 hits "impact" at 50%
+  play sound "Pistol"
+
+# Damage lands at the impact marker of the shot, and only inside my AttackRange.
+when anim "Shoot" hits "impact"
+  my state is not "dead"
+  if me is in range of my aim target
+    damage my aim target by my AttackDamage
 
 when Tab is pressed
   toggle cursor lock
 
+# ---- movement: camera-relative, gated on being alive ----
+
 when W is held
-  move forward speed 5
+  my state is not "dead"
+  move forward speed my Speed
 
 when S is held
-  move back speed 5
+  my state is not "dead"
+  move back speed my Speed
 
 when A is held
-  move left speed 5
+  my state is not "dead"
+  move left speed my Speed
 
 when D is held
-  move right speed 5
+  my state is not "dead"
+  move right speed my Speed
+
+when Space is pressed
+  my state is not "dead"
+  me is on ground
+  jump strength my JumpStrength
+
+# ---- sprint and crouch (27b): the pace words drain and refill my Stamina ----
+
+when Shift is held
+  my state is not "dead"
+  sprint
+
+when Shift is released
+  walk
+
+when ctrl is pressed
+  my state is not "dead"
+  toggle crouch
+
+# ---- health, death and respawn (HealthManager) ----
+
+when message "damage" arrives
+  set my DamageTaken to other's damage
+
+when my Health becomes 0
+  set state dead
+  still
+  play anim "Die" length 1
+  wait 1 seconds
+  respawn at Checkpoint
+  set Health to my MaxHealth
+  set Stamina to my MaxStamina
+  set state alive
