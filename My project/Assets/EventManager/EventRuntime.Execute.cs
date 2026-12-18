@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Game;
 using Misty;
 
@@ -8,6 +9,17 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
+    /// <summary>`parent` makes a held Rigidbody kinematic so it does not fall out of the hand
+    /// (66d). The body's own `isKinematic` before the grab is kept here, so `unparent` can put
+    /// it back instead of forcing every body dynamic.</summary>
+    private sealed class ParentedKinematic
+    {
+        public bool WasKinematic;
+    }
+
+    private static readonly ConditionalWeakTable<GameObject, ParentedKinematic> parentedKinematics =
+        new ConditionalWeakTable<GameObject, ParentedKinematic>();
+
     private void Execute(EventContext context, ActionSpec spec)
     {
         switch (spec.Verb)
@@ -418,10 +430,18 @@ public partial class EventRuntime
                     break;
                 }
                 // A held physics body is kinematic while parented, so gravity does not pull it
-                // out of the hand (66d); unparent turns the body back into a dynamic one.
+                // out of the hand (66d). Remember whether it was already kinematic before this
+                // parent, so unparent restores that state instead of forcing it dynamic.
                 Rigidbody heldBody = child.GetComponent<Rigidbody>();
                 if (heldBody != null)
+                {
+                    if (!parentedKinematics.TryGetValue(child, out ParentedKinematic memory))
+                    {
+                        memory = new ParentedKinematic { WasKinematic = heldBody.isKinematic };
+                        parentedKinematics.Add(child, memory);
+                    }
                     heldBody.isKinematic = true;
+                }
                 child.transform.parent = parent.transform;
                 break;
             }
@@ -436,8 +456,11 @@ public partial class EventRuntime
                 }
                 child.transform.parent = null;
                 Rigidbody freedBody = child.GetComponent<Rigidbody>();
-                if (freedBody != null)
-                    freedBody.isKinematic = false;
+                if (freedBody != null && parentedKinematics.TryGetValue(child, out ParentedKinematic memory))
+                {
+                    freedBody.isKinematic = memory.WasKinematic;
+                    parentedKinematics.Remove(child);
+                }
                 break;
             }
             case ActionVerb.Throw:
