@@ -68,7 +68,7 @@ public partial class EventRuntime
     /// `Waypoint`s), and `nearest player` is the closest actor tagged Player. Anything else is an
     /// ordinary actor name.
     /// </summary>
-    private static GameObject ResolveThing(EventContext context, string name)
+    internal static GameObject ResolveThing(EventContext context, string name)
     {
         if (string.IsNullOrEmpty(name))
             return null;
@@ -148,6 +148,11 @@ public partial class EventRuntime
             if (player != null)
                 return player;
         }
+        // `damage nearest Enemy by 2` / `face nearest Enemy` / `nearest Waypoint` (66c): the
+        // same `nearest` / `random` pick `goto` and `play anim ... on` already use.
+        if (name.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase) ||
+            name.StartsWith("random ", StringComparison.OrdinalIgnoreCase))
+            return ResolveThing(context, name);
         return context.Runtime.World.FindActor(name) as GameObject;
     }
 

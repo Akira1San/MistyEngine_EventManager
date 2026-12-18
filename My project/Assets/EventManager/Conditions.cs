@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game;
 using Misty;
@@ -1122,7 +1123,24 @@ public static class Conditions
         {
             node.Subject = Join(words, first, isIndex);
             node.Negated = neg;
-            node.Thing = Join(words, opIndex + 3, toExclusive);
+            // `me is in range of Enemy by my AttackRange` (66c): the optional `by <n>` overrides
+            // the reach the subject's own sheet supplies, for a strike with its own reach.
+            int thingIndex = opIndex + 3;
+            int byIndex = -1;
+            for (int i = thingIndex; i < toExclusive; i++)
+            {
+                if (words[i].Text == "by")
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            node.Thing = Join(words, thingIndex, byIndex >= 0 ? byIndex : toExclusive);
+            if (byIndex >= 0 && byIndex + 1 < toExclusive)
+            {
+                node.HasDistance = true;
+                node.Right = ReadValue(words, byIndex + 1, toExclusive);
+            }
             node.Kind = ConditionKind.InRange;
             return node;
         }
@@ -1279,9 +1297,11 @@ public static class Conditions
                 // When the subject names another actor (`Player is in range of my aim target`),
                 // the reach is that actor's own sheet, not the asking sheet's: the crosshair
                 // asks about the Player's attack range, so the Player's `my AttackRange` decides.
-                double range = ReferenceEquals(subject, context.Me)
-                    ? OrderManager.AttackRangeOf(context)
-                    : OrderManager.AttackRangeOf(VariablesOf(context, subject), subject);
+                double range = node.HasDistance
+                    ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber()
+                    : ReferenceEquals(subject, context.Me)
+                        ? OrderManager.AttackRangeOf(context)
+                        : OrderManager.AttackRangeOf(VariablesOf(context, subject), subject);
                 bool inRange = subject != null && target != null &&
                                context.Runtime.World.Distance2D(subject, target) <= range;
                 return node.Negated ? !inRange : inRange;
@@ -1701,6 +1721,11 @@ public static class Conditions
             TargetingSession session = context.Runtime != null ? context.Runtime.AimSessionOf(context.Me) : null;
             return session != null && session.HasPick ? session.PickActor : null;
         }
+        // `nearest <thing>` / `random <thing>` (66c) picks among the actors carrying that name,
+        // the same rule `damage` and `goto` use; anything else is a plain actor name.
+        if (thing != null && (thing.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase) ||
+                              thing.StartsWith("random ", StringComparison.OrdinalIgnoreCase)))
+            return EventRuntime.ResolveThing(context, thing);
         return context.Runtime.World.FindActor(thing);
     }
 

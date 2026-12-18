@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerCombat", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -3186,6 +3186,78 @@ when A is held
 
 when D is held
   move right speed 5" },
+        { "PlayerCombat", @"# PlayerCombat.events — animation-driven melee combos (task 66c).
+#
+# Include this file into the player's own sheet with `include ""PlayerCombat""` (see
+# TPSPlayer.events): the blocks then run on that actor and share its variables, so
+# `my AttackRange`, `my AttackDamage` and the sheet state are the player's own.
+#
+#   * States: idle -> combo1 -> combo2 -> combo3 -> idle. The player's sheet starts in
+#     idle; the combos only start from idle, so a dead player (state dead) never punches.
+#   * J starts Punch1. Each strike plays its Punch clip (legacy, 0.5 s) with the marker
+#     `impact` at 60%.
+#   * Damage lands only at the hit frame: the top-level `when anim ""PunchN"" hits ""impact""`
+#     block checks `me is in range of nearest Enemy by my AttackRange`, then does
+#     `damage nearest Enemy by my AttackDamage`. No `wait` anywhere in the chain.
+#   * The chain follows the real end of the clip: `when anim ""PunchN"" ends` starts the
+#     next strike while J is held, else resets my Combo to 0 and the state to idle.
+#     Punch3 always ends the chain. There is no timer window and no polled decay.
+#
+# The target is the closest actor named `Enemy`. Needs scene clips
+# Assets/anim/tps/Punch1..3.anim on the player's Animation component.
+
+# ---- start: J in idle opens the combo ----
+
+when J is pressed
+  my state is ""idle""
+  set my Combo to 1
+  set state combo1
+  play anim ""Punch1"" length 0.5 hits ""impact"" at 60%
+
+# ---- hit frames: the only place a combo deals damage ----
+
+when anim ""Punch1"" hits ""impact""
+  my state is ""combo1""
+  if me is in range of nearest Enemy by my AttackRange
+    damage nearest Enemy by my AttackDamage
+
+when anim ""Punch2"" hits ""impact""
+  my state is ""combo2""
+  if me is in range of nearest Enemy by my AttackRange
+    damage nearest Enemy by my AttackDamage
+
+when anim ""Punch3"" hits ""impact""
+  my state is ""combo3""
+  if me is in range of nearest Enemy by my AttackRange
+    damage nearest Enemy by my AttackDamage
+
+# ---- chain on the real end of the clip ----
+
+when anim ""Punch1"" ends
+  my state is ""combo1""
+  if J is held
+    set my Combo to 2
+    set state combo2
+    play anim ""Punch2"" length 0.5 hits ""impact"" at 60%
+  otherwise
+    set my Combo to 0
+    set state idle
+
+when anim ""Punch2"" ends
+  my state is ""combo2""
+  if J is held
+    set my Combo to 3
+    set state combo3
+    play anim ""Punch3"" length 0.5 hits ""impact"" at 60%
+  otherwise
+    set my Combo to 0
+    set state idle
+
+when anim ""Punch3"" ends
+  my state is ""combo3""
+  set my Combo to 0
+  set state idle
+" },
         { "PlayerInputTest", @"when scene starts
   bind player 1 jump to Space
   bind player 2 jump to Return
@@ -4773,13 +4845,18 @@ when every 1 seconds
 #     then health). A damage message records other's damage in my DamageTaken. At 0
 #     health the Player dies, plays ""Die"", then respawns at the Checkpoint actor and its
 #     health is restored.
-#   * Every move and action is gated on `my state is not ""dead""`.
+#   * Combos (66c) come from `include ""PlayerCombat""`: J punches, Punch1 -> Punch2 ->
+#     Punch3 while J is held, and the states move idle -> combo1 -> combo2 -> combo3 and
+#     back to idle. Every move, jump and aim line is gated on `my state is ""idle""`, so a
+#     combo locks them and a dead player (state dead) never acts.
 #
-# Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, F then Left Click =
-# aim and shoot an enemy, Tab = lock or free the pointer.
+# Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
+# F then Left Click = aim and shoot an enemy, Tab = lock or free the pointer.
 # Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
-# AudioSource). The Player needs an Animation component with the clips Shoot and Die
-# (Assets/anim/tps/Shoot.anim, Die.anim; legacy clips, so the play writes `length`).
+# AudioSource). The Player needs an Animation component with the clips Shoot, Die and
+# Punch1..3 (Assets/anim/tps/; legacy clips, so each play writes `length`).
+
+include ""PlayerCombat""
 
 when scene starts
   set my AttackRange to 4
@@ -4792,26 +4869,27 @@ when scene starts
   set my MaxStamina to 100
   set my Stamina to 100
   set my SprintSpeed to 1.6
-  set state alive
+  set my Combo to 0
+  set state idle
   save checkpoint
-  print ""TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches. F then Left Click an enemy aims and shoots. Crosshair turns red when the aimed enemy is in range.""
+  print ""TPS demo: WASD walks (camera-relative), Space jumps, Shift sprints, Ctrl crouches, J punches a combo. F then Left Click an enemy aims and shoots. Crosshair turns red when the aimed enemy is in range.""
   lock cursor
 
 # ---- aiming and shooting (66a + 66b) ----
 
 when F is pressed
-  my state is not ""dead""
+  my state is ""idle""
   aim ""attack"" at a unit
 
 # The pick is a top-level trigger: it fires when the left click lands on an enemy.
 when my aim picks a target
-  my state is not ""dead""
+  my state is ""idle""
   play anim ""Shoot"" length 0.4 hits ""impact"" at 50%
   play sound ""Pistol""
 
 # Damage lands at the impact marker of the shot, and only inside my AttackRange.
 when anim ""Shoot"" hits ""impact""
-  my state is not ""dead""
+  my state is ""idle""
   if me is in range of my aim target
     damage my aim target by my AttackDamage
 
@@ -4821,37 +4899,37 @@ when Tab is pressed
 # ---- movement: camera-relative, gated on being alive ----
 
 when W is held
-  my state is not ""dead""
+  my state is ""idle""
   move forward speed my Speed
 
 when S is held
-  my state is not ""dead""
+  my state is ""idle""
   move back speed my Speed
 
 when A is held
-  my state is not ""dead""
+  my state is ""idle""
   move left speed my Speed
 
 when D is held
-  my state is not ""dead""
+  my state is ""idle""
   move right speed my Speed
 
 when Space is pressed
-  my state is not ""dead""
+  my state is ""idle""
   me is on ground
   jump strength my JumpStrength
 
 # ---- sprint and crouch (27b): the pace words drain and refill my Stamina ----
 
 when Shift is held
-  my state is not ""dead""
+  my state is ""idle""
   sprint
 
 when Shift is released
   walk
 
 when ctrl is pressed
-  my state is not ""dead""
+  my state is ""idle""
   toggle crouch
 
 # ---- health, death and respawn (HealthManager) ----
@@ -4867,7 +4945,8 @@ when my Health becomes 0
   respawn at Checkpoint
   set Health to my MaxHealth
   set Stamina to my MaxStamina
-  set state alive
+  set my Combo to 0
+  set state idle
 " },
         { "TriggerTest", @"when scene starts
   set my hits to 0

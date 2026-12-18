@@ -1,0 +1,71 @@
+# PlayerCombat.events — animation-driven melee combos (task 66c).
+#
+# Include this file into the player's own sheet with `include "PlayerCombat"` (see
+# TPSPlayer.events): the blocks then run on that actor and share its variables, so
+# `my AttackRange`, `my AttackDamage` and the sheet state are the player's own.
+#
+#   * States: idle -> combo1 -> combo2 -> combo3 -> idle. The player's sheet starts in
+#     idle; the combos only start from idle, so a dead player (state dead) never punches.
+#   * J starts Punch1. Each strike plays its Punch clip (legacy, 0.5 s) with the marker
+#     `impact` at 60%.
+#   * Damage lands only at the hit frame: the top-level `when anim "PunchN" hits "impact"`
+#     block checks `me is in range of nearest Enemy by my AttackRange`, then does
+#     `damage nearest Enemy by my AttackDamage`. No `wait` anywhere in the chain.
+#   * The chain follows the real end of the clip: `when anim "PunchN" ends` starts the
+#     next strike while J is held, else resets my Combo to 0 and the state to idle.
+#     Punch3 always ends the chain. There is no timer window and no polled decay.
+#
+# The target is the closest actor named `Enemy`. Needs scene clips
+# Assets/anim/tps/Punch1..3.anim on the player's Animation component.
+
+# ---- start: J in idle opens the combo ----
+
+when J is pressed
+  my state is "idle"
+  set my Combo to 1
+  set state combo1
+  play anim "Punch1" length 0.5 hits "impact" at 60%
+
+# ---- hit frames: the only place a combo deals damage ----
+
+when anim "Punch1" hits "impact"
+  my state is "combo1"
+  if me is in range of nearest Enemy by my AttackRange
+    damage nearest Enemy by my AttackDamage
+
+when anim "Punch2" hits "impact"
+  my state is "combo2"
+  if me is in range of nearest Enemy by my AttackRange
+    damage nearest Enemy by my AttackDamage
+
+when anim "Punch3" hits "impact"
+  my state is "combo3"
+  if me is in range of nearest Enemy by my AttackRange
+    damage nearest Enemy by my AttackDamage
+
+# ---- chain on the real end of the clip ----
+
+when anim "Punch1" ends
+  my state is "combo1"
+  if J is held
+    set my Combo to 2
+    set state combo2
+    play anim "Punch2" length 0.5 hits "impact" at 60%
+  otherwise
+    set my Combo to 0
+    set state idle
+
+when anim "Punch2" ends
+  my state is "combo2"
+  if J is held
+    set my Combo to 3
+    set state combo3
+    play anim "Punch3" length 0.5 hits "impact" at 60%
+  otherwise
+    set my Combo to 0
+    set state idle
+
+when anim "Punch3" ends
+  my state is "combo3"
+  set my Combo to 0
+  set state idle

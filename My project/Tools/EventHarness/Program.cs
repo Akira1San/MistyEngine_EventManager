@@ -3965,6 +3965,43 @@ public static class Program
             Check("me is not in range of Enemy negates that",
                 Conditions.Evaluate(Conditions.Parse(Cond("me is not in range of Enemy")), bareMeContext));
 
+            // ---- 66c: combo range with `by <n>` and a `nearest <thing>` target ----
+            ConditionNode comboRange = Conditions.Parse(Cond("me is in range of nearest Enemy by my AttackRange"));
+            Check("me is in range of nearest Enemy by my AttackRange parses target and reach",
+                comboRange.Kind == ConditionKind.InRange && comboRange.Subject == "me" &&
+                comboRange.Thing == "nearest Enemy" && comboRange.HasDistance && comboRange.Right != null);
+            // `by <n>` overrides the sheet's own AttackRange (5 m here). The target is the plain
+            // `Enemy` here: resolving `nearest Enemy` by name needs the engine's GameObject.name.
+            Check("in range of Enemy by my AttackRange evaluates the declared reach",
+                Conditions.Evaluate(Conditions.Parse(Cond("me is in range of Enemy by my AttackRange")), meContext));
+            Check("in range of Enemy by 2 refuses a target 3 m away",
+                !Conditions.Evaluate(Conditions.Parse(Cond("me is in range of Enemy by 2")), meContext));
+            Check("in range of Enemy by 3 reaches a target 3 m away",
+                Conditions.Evaluate(Conditions.Parse(Cond("me is in range of Enemy by 3")), meContext));
+            ActionSpec nearestDamage = Actions.Parse(Raw("damage nearest Enemy by my AttackDamage"));
+            Check("damage nearest Enemy by my AttackDamage parses the nearest target and amount",
+                nearestDamage.Verb == ActionVerb.Damage && nearestDamage.Thing == "nearest Enemy" &&
+                nearestDamage.AmountNode != null && nearestDamage.Leftover == "");
+            // The combo sheet is pulled into the player's one sheet by `include "PlayerCombat"`:
+            // the splice replaces the include line with the combo blocks.
+            string tpsText, combatText;
+            GameFilesEmbedded.TryGetEvent("TPSPlayer", out tpsText);
+            GameFilesEmbedded.TryGetEvent("PlayerCombat", out combatText);
+            ProgramFile tpsProgram = tpsText != null ? new EventParser().Parse(tpsText) : null;
+            ProgramFile combatProgram = combatText != null ? new EventParser().Parse(combatText) : null;
+            string includeError = "";
+            bool spliced = tpsProgram != null && combatProgram != null &&
+                ProgramIncludes.Expand(tpsProgram,
+                    name => string.Equals(name, "PlayerCombat", StringComparison.OrdinalIgnoreCase) ? combatProgram : null,
+                    out includeError);
+            bool includeLeft = false;
+            if (tpsProgram != null)
+                foreach (EventNode ev in tpsProgram.Events)
+                    if (!string.IsNullOrEmpty(ev.IncludeName))
+                        includeLeft = true;
+            Check("TPSPlayer includes the PlayerCombat combo sheet",
+                spliced && includeError == "" && !includeLeft && tpsProgram.Events.Count >= 22);
+
             // Enemy.events takes damage on the message (`add -other's damage to my hp`), and `hp`
             // is a tracked spelling of Health. The verb's message is stamped as already spent, so
             // that handler runs its effects but cannot take the same hit a second time.
