@@ -44,6 +44,8 @@ when me appears
   set my StaggerTime to 0.4
   set my MeleeDamage to 10
   set my GunDamage to 4
+  # Fight spacing (66g): several attackers walk to slots around the Player, not one point.
+  set my Spacing to 1.5
   set my Attacking to false
   set state idle
   still

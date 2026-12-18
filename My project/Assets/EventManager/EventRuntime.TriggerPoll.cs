@@ -297,6 +297,9 @@ public partial class EventRuntime
                     fired = trigger.Kind == TriggerKind.Sees ? sees && !wasSees : !sees && wasSees;
                     state.LastValue = sees ? 1 : 0;
                     state.HasValue = true;
+                    // Contact strength (66g): a seen target is a full contact.
+                    if (sees && subject != null && target != null)
+                        contacts.Report(sheet.Actor, target, ContactTable.SightStrength);
                     break;
                 }
                 case TriggerKind.MeHears:
@@ -305,6 +308,10 @@ public partial class EventRuntime
                         break;
                     float dist = trigger.HasDistance ? (float)trigger.Distance : float.MaxValue;
                     fired = HeardNew(sheet, trigger.RequireName, context.Me.transform.position, dist);
+                    // Contact strength (66g): a heard sound is a weaker contact, named after
+                    // the sound (a sheet without a seen target still knows something is there).
+                    if (fired)
+                        contacts.Report(sheet.Actor, trigger.RequireName, ContactTable.HearStrength);
                     break;
                 }
                 case TriggerKind.ReloadComplete:

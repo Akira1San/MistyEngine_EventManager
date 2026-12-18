@@ -274,6 +274,9 @@ public partial class EventRuntime
                         break;
                     }
                     target = dest.transform.position;
+                    // Fight spacing (66g): a sheet with `my Spacing` walks to its own slot
+                    // around the target, so several attackers fan out instead of stacking.
+                    ApplyFightSlot(context, me, dest, ref target);
                 }
                 double speed = spec.AmountNode != null
                     ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()

@@ -614,6 +614,7 @@ public partial class EventRuntime
             // A destroyed root is not part of the run any more, so a save cannot recreate it.
             spawnedRoots.Forget(sheet.Actor);
         }
+        ForgetFightClaims(sheet);
         Sheets.Remove(sheet);
         // A removed actor must not stay selected or inside a control group, or a group recall
         // would order a body that no longer exists.
@@ -797,6 +798,8 @@ public partial class EventRuntime
 
         for (int s = 0; s < snapshot.Count; s++)
             PollTriggers(snapshot[s]);
+        // Contact strength (66g): decays the table and writes my Contact / my ContactStrength.
+        TickContacts(snapshot, delta);
 
         // Every body has run this tick, so a self-test case that is still Running is either
         // waiting for its own gate (SKIP next round) or stuck past the deadline (47).

@@ -4166,6 +4166,48 @@ public static class Program
                 typesText != null && typesText.Contains("set EnforcerHealth to") &&
                 typesText.Contains("set BruiserHealth to") && typesText.Contains("set FlamerExplosionDeath to"));
 
+            // ---- 66g: fight spacing and the contact strength table ----
+            FightSpacing.SlotOffset(0, FightSpacing.Slots, 2, out double s0x, out double s0z);
+            FightSpacing.SlotOffset(1, FightSpacing.Slots, 2, out double s1x, out double s1z);
+            FightSpacing.SlotOffset(2, FightSpacing.Slots, 2, out double s2x, out double s2z);
+            Check("fight slot 0 walks straight at the target", s0x == 0 && s0z == 0);
+            Check("fight slots 1 and 2 stand on the ring at my Spacing",
+                Math.Abs(Math.Sqrt(s1x * s1x + s1z * s1z) - 2) < 1e-9 &&
+                Math.Abs(Math.Sqrt(s2x * s2x + s2z * s2z) - 2) < 1e-9);
+            Check("two attackers get different points", FightSpacing.Distinct(1, 2, 2));
+            FightSpacing.SlotOffset(1, FightSpacing.Slots, 0, out double slx, out double slz);
+            FightSpacing.SlotOffset(1, 1, 2, out double tx, out double tz);
+            Check("no spacing radius or a single slot gives no offset",
+                slx == 0 && slz == 0 && tx == 0 && tz == 0);
+            string oniSpacing;
+            GameFilesEmbedded.TryGetEvent("OniEnemy", out oniSpacing);
+            Check("OniEnemy opts in to fight spacing", oniSpacing != null && oniSpacing.Contains("set my Spacing to 1.5"));
+
+            var contact = new ContactTable();
+            Check("no contact reads zero and no target",
+                contact.StrengthOf("guard", "Player") == 0 && contact.Strongest("guard") == null);
+            contact.Report("guard", "Player", ContactTable.SightStrength);
+            Check("a seen target reports full contact",
+                contact.StrengthOf("guard", "Player") == 1 && ReferenceEquals(contact.Strongest("guard"), "Player"));
+            contact.Report("guard", "Ally", ContactTable.HearStrength);
+            Check("a weak contact does not switch the current target",
+                ReferenceEquals(contact.Strongest("guard"), "Player"));
+            contact.Tick(3);
+            Check("contact strength decays over the decay window",
+                Math.Abs(contact.StrengthOf("guard", "Player") - 0.5) < 1e-9);
+            contact.Report("guard", "Ally", ContactTable.SightStrength);
+            Check("a stronger contact by more than the margin switches target",
+                ReferenceEquals(contact.Strongest("guard"), "Ally"));
+            contact.Tick(12);
+            Check("a contact that decayed to zero is forgotten",
+                contact.StrengthOf("guard", "Player") == 0 && contact.StrengthOf("guard", "Ally") == 0 &&
+                contact.Strongest("guard") == null);
+            contact.Report("guard", "Player", 1);
+            contact.Report("other", "Ally", 1);
+            contact.Forget("guard");
+            Check("Forget drops only that observer's contacts",
+                contact.StrengthOf("guard", "Player") == 0 && contact.StrengthOf("other", "Ally") == 1);
+
             // ---- 38a remainder: death credit and floating damage numbers ----
             var creditRuntime = new CaptureRuntime();
             var creditVictim = new object();
