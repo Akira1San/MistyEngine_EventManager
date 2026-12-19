@@ -26,12 +26,17 @@
 # row. `damage` moves Health directly (the enemy has a Health stat), so no hp subtract
 # block is needed.
 #
+#   * Animations run on an Animator with Enemy.controller (states Idle, Walk, Run, Grabbed,
+#     Thrown, Attack, Block, Hurt, Die, Alert). The Speed parameter drives Idle/Walk/Run;
+#     Alert, Attack, Hurt and Thrown return to Idle after their clip ends.
+#   * Audio: "alert" call, "attack" swing, "pain" on hurt, "death" on dead, and the
+#     "Pistol" shot in the shoot state.
+#
 # The parry window is still the Attack play: `when anim "Attack" starts` raises my
 # Attacking and `when anim "Attack" ends` clears it.
 #
-# Needs scene actors: Player, Waypoint (one or more for patrol), the Enemy Animation
-# clips Idle, Grabbed, Thrown, Attack, Hurt, the Pistol sound bank, and an `alert`
-# sound bank for the alert call (optional; a missing bank warns once). Needs an
+# Needs scene actors: Player, Waypoint (one or more for patrol), the Enemy Animator with
+# Enemy.controller, the Pistol, alert, attack, pain and death sound banks, and an
 # explosion template actor named Explosion for ExplosionDeath types.
 
 include "EnemyReaction"
@@ -49,6 +54,14 @@ when me appears
   set my Attacking to false
   set state idle
   still
+
+# ---- locomotion (Animator Speed parameter) ----
+
+when every 0.1 seconds
+  if me is moving
+    set anim float "Speed" to my Speed
+  otherwise
+    set anim float "Speed" to 0
 
 # ---- idle: look every 1.5 s, then patrol ----
 
@@ -104,6 +117,7 @@ when state is suspicious
 when state is alert
   still
   face Player
+  play anim "Alert"
   play sound "alert"
   wait 0.6 seconds
   my state is "alert"
@@ -130,6 +144,7 @@ when me stops seeing Player by my SightDistance state chase
 when state is attack
   still
   face Player
+  play sound "attack"
   play anim "Attack" length 0.5 hits "impact" at 60%
 
 when every 0.2 seconds state attack
@@ -202,6 +217,7 @@ when message "damage" arrives
 when state is hurt
   still
   set my Attacking to false
+  play sound "pain"
   play anim "Hurt" length 0.4
 
 when every my StaggerTime seconds state hurt
@@ -233,6 +249,7 @@ when my Health becomes 0
 when state is dead
   still
   set my Attacking to false
+  play sound "death"
   if my ExplosionDeath is true
     spawn Explosion at me
   destroy me

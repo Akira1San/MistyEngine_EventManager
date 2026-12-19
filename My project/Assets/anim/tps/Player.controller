@@ -1,0 +1,426 @@
+{
+  "parameters": [
+    {
+      "name": "Speed",
+      "type": "Float",
+      "default": 0.0
+    }
+  ],
+  "states": [
+    {
+      "name": "Idle",
+      "motion": "Assets/anim/tps/Idle.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Walk",
+      "motion": "Assets/anim/tps/Walk.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        250.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Run",
+      "motion": "Assets/anim/tps/Run.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        500.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Jump",
+      "motion": "Assets/anim/tps/Jump.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        750.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Punch1",
+      "motion": "Assets/anim/tps/Punch1.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        1000.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Punch2",
+      "motion": "Assets/anim/tps/Punch2.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        1250.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Punch3",
+      "motion": "Assets/anim/tps/Punch3.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        1500.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shoot",
+      "motion": "Assets/anim/tps/Shoot.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        1750.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Grab",
+      "motion": "Assets/anim/tps/Grab.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        2000.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Throw",
+      "motion": "Assets/anim/tps/Throw.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        2250.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Block",
+      "motion": "Assets/anim/tps/Block.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": true,
+      "tag": "",
+      "machine": "",
+      "position": [
+        2500.0,
+        0.0
+      ]
+    },
+    {
+      "name": "BlockStun",
+      "motion": "Assets/anim/tps/BlockStun.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        2750.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Hurt",
+      "motion": "Assets/anim/tps/Hurt.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        3000.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Die",
+      "motion": "Assets/anim/tps/Die.anim",
+      "blend_tree": null,
+      "speed": 1.0,
+      "speed_parameter": "",
+      "loop": false,
+      "tag": "",
+      "machine": "",
+      "position": [
+        3250.0,
+        0.0
+      ]
+    }
+  ],
+  "default_state": "Idle",
+  "transitions": [
+    {
+      "from": {
+        "State": "Idle"
+      },
+      "to": {
+        "State": "Walk"
+      },
+      "has_exit_time": false,
+      "exit_time": 1.0,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Speed",
+          "mode": "Greater",
+          "threshold": 0.1
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Walk"
+      },
+      "to": {
+        "State": "Run"
+      },
+      "has_exit_time": false,
+      "exit_time": 1.0,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Speed",
+          "mode": "Greater",
+          "threshold": 4.0
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Walk"
+      },
+      "to": {
+        "State": "Idle"
+      },
+      "has_exit_time": false,
+      "exit_time": 1.0,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Speed",
+          "mode": "Less",
+          "threshold": 0.1
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Run"
+      },
+      "to": {
+        "State": "Walk"
+      },
+      "has_exit_time": false,
+      "exit_time": 1.0,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Speed",
+          "mode": "Less",
+          "threshold": 4.0
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Run"
+      },
+      "to": {
+        "State": "Idle"
+      },
+      "has_exit_time": false,
+      "exit_time": 1.0,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [
+        {
+          "parameter": "Speed",
+          "mode": "Less",
+          "threshold": 0.1
+        }
+      ],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Shoot"
+      },
+      "to": {
+        "State": "Idle"
+      },
+      "has_exit_time": true,
+      "exit_time": 0.95,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Jump"
+      },
+      "to": {
+        "State": "Idle"
+      },
+      "has_exit_time": true,
+      "exit_time": 0.95,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    },
+    {
+      "from": {
+        "State": "Hurt"
+      },
+      "to": {
+        "State": "Idle"
+      },
+      "has_exit_time": true,
+      "exit_time": 0.95,
+      "fixed_duration": true,
+      "duration": 0.1,
+      "offset": 0.0,
+      "conditions": [],
+      "interruption_source": "None",
+      "ordered_interruption": true,
+      "can_transition_to_self": false,
+      "mute": false,
+      "solo": false
+    }
+  ],
+  "nodes": {
+    "entry": [
+      -186.0,
+      -32.666656
+    ],
+    "any_state": [
+      14.853867,
+      -147.97731
+    ],
+    "exit": [
+      350.0,
+      0.0
+    ],
+    "up": [
+      350.0,
+      -80.0
+    ]
+  },
+  "asset_guids": {
+    "Assets/anim/tps/Idle.anim": "e5f8c2a7d4b95318c1b6e3f9a7d24068",
+    "Assets/anim/tps/Walk.anim": "3c4d5e6f708192a3b4c5d6e7f8012233",
+    "Assets/anim/tps/Run.anim": "4d5e6f708192a3b4c5d6e7f801223344",
+    "Assets/anim/tps/Jump.anim": "5e6f708192a3b4c5d6e7f80122334455",
+    "Assets/anim/tps/Punch1.anim": "3e8a1c5f7b2d4a90c6e1f3a5b7d90246",
+    "Assets/anim/tps/Punch2.anim": "7d4b2e9f1a6c4c38a5f0d2e4b6c81357",
+    "Assets/anim/tps/Punch3.anim": "b6f9c3a1e8d54b27a0c4e6d8f1b35790",
+    "Assets/anim/tps/Shoot.anim": "5c1f0a7b8e2d4f61a9c3b7e0d2f4a6c1",
+    "Assets/anim/tps/Grab.anim": "a1c4e7f2b9d64315a8e2f0c6b4d91735",
+    "Assets/anim/tps/Throw.anim": "c3e6a9d4f1b84726b0a4d2e8c6f13957",
+    "Assets/anim/tps/Block.anim": "f3b7c9d1e5a24682a3d5f7b9c1e24680",
+    "Assets/anim/tps/BlockStun.anim": "a5d9f2b4c8e16493b4e6a8c0d2f35791",
+    "Assets/anim/tps/Hurt.anim": "e1a7c3f5b9d24860a4c6e8f0b2d4c602",
+    "Assets/anim/tps/Die.anim": "9b2e5d4a6c0f4e83b1d7a9c3e5f70284"
+  }
+}

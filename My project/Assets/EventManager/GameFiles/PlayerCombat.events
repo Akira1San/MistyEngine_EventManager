@@ -6,8 +6,8 @@
 #
 #   * States: idle -> combo1 -> combo2 -> combo3 -> idle. The player's sheet starts in
 #     idle; the combos only start from idle, so a dead player (state dead) never punches.
-#   * J starts Punch1. Each strike plays its Punch clip (legacy, 0.5 s) with the marker
-#     `impact` at 60%.
+#   * J starts Punch1. Each strike plays its Punch clip (0.5 s, impact at 60%: the
+#     impact marker sits at 0.3 s of the 0.5 s clip) and plays the "attack" sound.
 #   * Damage lands only at the hit frame: the top-level `when anim "PunchN" hits "impact"`
 #     block checks `me is in range of nearest Enemy by my AttackRange`, then does
 #     `damage nearest Enemy by my AttackDamage`. No `wait` anywhere in the chain.
@@ -15,8 +15,8 @@
 #     next strike while J is held, else resets my Combo to 0 and the state to idle.
 #     Punch3 always ends the chain. There is no timer window and no polled decay.
 #
-# The target is the closest actor named `Enemy`. Needs scene clips
-# Assets/anim/tps/Punch1..3.anim on the player's Animation component.
+# The target is the closest actor named `Enemy`. Needs Animator states Punch1..3 and
+# Idle on the player (Player.controller) and the "attack" sound bank.
 
 # ---- start: J in idle opens the combo ----
 
@@ -24,6 +24,7 @@ when J is pressed
   my state is "idle"
   set my Combo to 1
   set state combo1
+  play sound "attack"
   play anim "Punch1" length 0.5 hits "impact" at 60%
 
 # ---- hit frames: the only place a combo deals damage ----
@@ -50,22 +51,27 @@ when anim "Punch1" ends
   if J is held
     set my Combo to 2
     set state combo2
+    play sound "attack"
     play anim "Punch2" length 0.5 hits "impact" at 60%
   otherwise
     set my Combo to 0
     set state idle
+    play anim "Idle" length 1
 
 when anim "Punch2" ends
   my state is "combo2"
   if J is held
     set my Combo to 3
     set state combo3
+    play sound "attack"
     play anim "Punch3" length 0.5 hits "impact" at 60%
   otherwise
     set my Combo to 0
     set state idle
+    play anim "Idle" length 1
 
 when anim "Punch3" ends
   my state is "combo3"
   set my Combo to 0
   set state idle
+  play anim "Idle" length 1

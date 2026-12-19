@@ -104,24 +104,6 @@
     },
     {
       "components": {
-        "Animation": {
-          "clip": "Assets/anim/tps/Shoot.anim",
-          "clips": [
-            "Assets/anim/tps/Shoot.anim",
-            "Assets/anim/tps/Die.anim",
-            "Assets/anim/tps/Punch1.anim",
-            "Assets/anim/tps/Punch2.anim",
-            "Assets/anim/tps/Punch3.anim",
-            "Assets/anim/tps/Grab.anim",
-            "Assets/anim/tps/Throw.anim",
-            "Assets/anim/tps/Idle.anim",
-            "Assets/anim/tps/Block.anim",
-            "Assets/anim/tps/BlockStun.anim"
-          ],
-          "enabled": true,
-          "play_automatically": false,
-          "wrap_mode": "Default"
-        },
         "Capsule Collider": {
           "center": [
             0.0,
@@ -157,7 +139,7 @@
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
-            "Animation",
+            "Animator",
             "Capsule Collider",
             "Character Controller",
             "Scripts"
@@ -209,6 +191,12 @@
             1.0,
             1.0
           ]
+        },
+        "Animator": {
+          "controller": "Assets/anim/tps/Player.controller",
+          "enabled": true,
+          "keep_state_on_disable": false,
+          "speed": 1.0
         }
       },
       "parent": null
@@ -483,19 +471,6 @@
     },
     {
       "components": {
-        "Animation": {
-          "clip": "Assets/anim/tps/Idle.anim",
-          "clips": [
-            "Assets/anim/tps/Idle.anim",
-            "Assets/anim/tps/Grabbed.anim",
-            "Assets/anim/tps/Thrown.anim",
-            "Assets/anim/tps/Attack.anim",
-            "Assets/anim/tps/Hurt.anim"
-          ],
-          "enabled": true,
-          "play_automatically": false,
-          "wrap_mode": "Default"
-        },
         "Box Collider": {
           "center": [
             0.0,
@@ -520,7 +495,7 @@
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
-            "Animation",
+            "Animator",
             "Box Collider",
             "Rigidbody",
             "Scripts"
@@ -591,6 +566,12 @@
             1.0,
             1.0
           ]
+        },
+        "Animator": {
+          "controller": "Assets/anim/tps/Enemy.controller",
+          "enabled": true,
+          "keep_state_on_disable": false,
+          "speed": 1.0
         }
       },
       "parent": null
@@ -685,6 +666,605 @@
         }
       },
       "parent": null
+    },
+    {
+      "components": {
+        "Canvas": {
+          "enabled": true,
+          "render_mode": "ScreenSpaceOverlay",
+          "sort_order": 0
+        },
+        "Canvas Scaler": {
+          "enabled": true,
+          "match_width_or_height": 0.0,
+          "mode": "ScaleWithScreenSize",
+          "reference_resolution": [
+            800.0,
+            600.0
+          ],
+          "scale_factor": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Canvas",
+            "Canvas Scaler"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "HUD",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            0.0,
+            0.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "HealthBar",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            0.85,
+            0.2,
+            0.2,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": false,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -340.0,
+            260.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            220.0,
+            18.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 10
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "ComboLabel",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -340.0,
+            226.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            220.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "MiddleCenter",
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "font_size": 24.0,
+          "line_spacing": 1.0,
+          "raycast_target": false,
+          "text": "Combo: 0",
+          "wrap": false
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 10
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/walk-on-grass.mp3",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 0.6
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "footstep",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/WOOSH.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "attack",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/HIT.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "pain",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/DEATH.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "death",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/KLIK.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "alert",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/RIFLE.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Rifle",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "Audio Source": {
+          "clip": "Assets/sounds/WAVS/MAGNUM.WAV",
+          "enabled": true,
+          "loop": false,
+          "max_distance": 500.0,
+          "min_distance": 1.0,
+          "mute": false,
+          "pitch": 1.0,
+          "play_on_awake": false,
+          "rolloff": "Logarithmic",
+          "spatial_blend": 0.0,
+          "stereo_pan": 0.0,
+          "volume": 1.0
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Audio Source"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Magnum",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.0,
+            -7.0,
+            5.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
     }
   ],
   "version": 1,
@@ -710,6 +1290,19 @@
     "Assets/Materials/box.mat": "0c980b7ece4aa9ac7e35a2d05691a0b3",
     "Assets/Materials/brown.mat": "90582ca43da0216282fec4dc74f46be7",
     "Assets/Scripts/Crosshair.cs": "4d54bdfd23fd0125c580225689bcc028",
-    "Assets/Scripts/ThirdPersonCamera.cs": "ae8bdcb42209c9ce2eee3f1813415b09"
+    "Assets/Scripts/ThirdPersonCamera.cs": "ae8bdcb42209c9ce2eee3f1813415b09",
+    "Assets/anim/tps/Player.controller": "7a8b9c0d1e2f40315a6b7c8d9e0f1122",
+    "Assets/anim/tps/Enemy.controller": "8b9c0d1e2f4031526b7c8d9e0f112233",
+    "Assets/anim/tps/Walk.anim": "3c4d5e6f708192a3b4c5d6e7f8012233",
+    "Assets/anim/tps/Run.anim": "4d5e6f708192a3b4c5d6e7f801223344",
+    "Assets/anim/tps/Jump.anim": "5e6f708192a3b4c5d6e7f80122334455",
+    "Assets/anim/tps/Alert.anim": "6f708192a3b4c5d6e7f8012233445566",
+    "Assets/sounds/walk-on-grass.mp3": "ef8c4f0d05ad1cefbc1637be4c7ce2ec",
+    "Assets/sounds/WAVS/WOOSH.WAV": "760b294adfa0a2cb7fe3775977a0c358",
+    "Assets/sounds/WAVS/HIT.WAV": "2f46952a74b8aedb12548e26f1f6cbf1",
+    "Assets/sounds/WAVS/DEATH.WAV": "25ed3571f4bbeeb370dac0376e935253",
+    "Assets/sounds/WAVS/KLIK.WAV": "e9c01857780dbbcc1816303db4968c02",
+    "Assets/sounds/WAVS/RIFLE.WAV": "f059a3e440028f4a51a8e48cb015f9e6",
+    "Assets/sounds/WAVS/MAGNUM.WAV": "5d15cafbc2d1e9fdbaede99c5652bbc3"
   }
 }

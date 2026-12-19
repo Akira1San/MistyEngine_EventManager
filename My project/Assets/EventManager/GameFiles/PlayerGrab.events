@@ -12,14 +12,16 @@
 #   * E released, or the grabber taking damage, drops the held enemy: unparent, play "Idle"
 #     on both, back to state idle. Damage drops the enemy before the hurt handling in
 #     TPSPlayer.events.
-#   * Q while holding plays "Throw" with the marker `release` at 50%. At that marker the
-#     enemy is unparented, thrown (`throw forward 18 on nearest Enemy`, direction = the
+#   * Q while holding turns root motion on for the throw, plays "Throw" with the marker
+#     `release` at 50% (0.25 s of the 0.5 s clip), then turns root motion off. At that marker
+#     the enemy is unparented, thrown (`throw forward 18 on nearest Enemy`, direction = the
 #     player's own facing), sent `thrown` for its reaction, and hit with
 #     `damage nearest Enemy by my ThrowDamage`. Throw damage rides the damage message, so
-#     Enemy.events' damage handler is the one place health is subtracted.
+#     Enemy.events' damage handler is the one place health is subtracted. Root motion only
+#     moves the body when the Throw clip carries root motion curves.
 #
-# The target is the closest actor named `Enemy`. Needs clips Grab, Throw and Idle on the
-# player's Animation component, and Grabbed, Thrown and Idle on the enemy's.
+# The target is the closest actor named `Enemy`. Needs Animator states Grab, Throw and
+# Idle on the player (Player.controller), and Grabbed, Thrown and Idle on the enemy.
 
 # ---- grab start: E in idle with an enemy in reach ----
 
@@ -71,10 +73,12 @@ when message "damage" arrives
 when Q is pressed
   my state is "holding"
   set state throwing
+  set root motion on
   play anim "Throw" length 0.5 hits "release" at 50%
 
 when anim "Throw" hits "release"
   my state is "throwing"
+  set root motion off
   unparent nearest Enemy
   throw forward 18 on nearest Enemy
   send message "thrown" to nearest Enemy

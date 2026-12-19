@@ -29,18 +29,30 @@
 #     message checks `my Block` and `other's Attacking` first, and a blocked strike plays
 #     blockstun. The parry window is the enemy's Attack play (no timer).
 #
+#   * Animations run on an Animator with Player.controller (states Idle, Walk, Run, Jump,
+#     Punch1..3, Shoot, Grab, Throw, Block, BlockStun, Hurt, Die). The Speed parameter
+#     drives Idle/Walk/Run; the sheet plays the other states by name and the controller
+#     returns Shoot, Jump and Hurt to Idle after their clip ends.
+#   * Audio: every 0.45 s while moving, "footstep"; "pain" and "Hurt" when a hit lands on
+#     an unblocked hit; "death" when health reaches 0; the combo sheet plays "attack".
+#   * HUD (screen-space Canvas "HUD"): HealthBar is an Image, and its fill amount is set
+#     to my Health / my MaxHealth whenever Health changes; ComboLabel is a Text bound to
+#     my Combo. The crosshair stays the world-space actor (Crosshair.events).
+#
 # Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
 # F then Left Click = aim and shoot an enemy, E = grab (hold) or drop, Q = throw the held
 # enemy, B = block (hold), Tab = lock or free the pointer.
-# Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
-# AudioSource). The Player needs an Animation component with the clips Shoot, Die,
-# Punch1..3, Grab, Throw and Idle (Assets/anim/tps/; legacy clips, so each play writes
-# `length`). The Enemy needs an Animation component (Grabbed, Thrown, Idle) and a dynamic
-# Rigidbody, and its sheet includes "EnemyReaction".
+# Needs scene actors: Checkpoint (respawn point); Pistol, footstep, attack, pain, death and
+# alert (sound banks with an AudioSource); HealthBar (Image) and ComboLabel (Text) under the
+# HUD Canvas. The Player needs an Animator with Assets/anim/tps/Player.controller (states
+# named like the clips in Assets/anim/tps/). The Enemy needs an Animator with
+# Enemy.controller and a dynamic Rigidbody; its sheet includes "EnemyReaction".
 
 include "PlayerCombat"
 include "PlayerGrab"
 include "PlayerBlock"
+
+bind ComboLabel to my Combo format "Combo: {0}"
 
 when scene starts
   set my AttackRange to 4
@@ -54,6 +66,7 @@ when scene starts
   set my MaxStamina to 100
   set my Stamina to 100
   set my SprintSpeed to 1.6
+  set progress of HealthBar to 1
   set my Block to false
   set my Combo to 0
   set state idle
@@ -104,6 +117,20 @@ when Space is pressed
   my state is "idle"
   me is on ground
   jump strength my JumpStrength
+  play anim "Jump" length 0.5
+
+# ---- locomotion (Animator Speed parameter) and footsteps ----
+
+when every 0.1 seconds
+  if me is moving
+    set anim float "Speed" to my Speed
+  otherwise
+    set anim float "Speed" to 0
+
+when every 0.45 seconds
+  my state is "idle"
+  me is moving
+  play sound "footstep"
 
 # ---- sprint and crouch (27b): the pace words drain and refill my Stamina ----
 
@@ -118,14 +145,30 @@ when ctrl is pressed
   my state is "idle"
   toggle crouch
 
+# ---- HUD: health bar fill from my Health / my MaxHealth ----
+
+when my Health changes
+  set my HealthPercent to my Health / my MaxHealth
+  set progress of HealthBar to my HealthPercent
+
 # ---- health, death and respawn (HealthManager) ----
 
 when message "damage" arrives
   set my DamageTaken to other's damage
 
+when message "damage" arrives
+  my Block is false
+  play sound "pain"
+
+when message "damage" arrives
+  my state is "idle"
+  my Block is false
+  play anim "Hurt" length 0.4
+
 when my Health becomes 0
   set state dead
   still
+  play sound "death"
   play anim "Die" length 1
   wait 1 seconds
   respawn at Checkpoint
@@ -133,3 +176,4 @@ when my Health becomes 0
   set Stamina to my MaxStamina
   set my Combo to 0
   set state idle
+  play anim "Idle" length 1

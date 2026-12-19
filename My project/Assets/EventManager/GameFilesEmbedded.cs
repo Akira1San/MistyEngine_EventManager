@@ -3086,12 +3086,17 @@ when all objectives are completed
 # row. `damage` moves Health directly (the enemy has a Health stat), so no hp subtract
 # block is needed.
 #
+#   * Animations run on an Animator with Enemy.controller (states Idle, Walk, Run, Grabbed,
+#     Thrown, Attack, Block, Hurt, Die, Alert). The Speed parameter drives Idle/Walk/Run;
+#     Alert, Attack, Hurt and Thrown return to Idle after their clip ends.
+#   * Audio: ""alert"" call, ""attack"" swing, ""pain"" on hurt, ""death"" on dead, and the
+#     ""Pistol"" shot in the shoot state.
+#
 # The parry window is still the Attack play: `when anim ""Attack"" starts` raises my
 # Attacking and `when anim ""Attack"" ends` clears it.
 #
-# Needs scene actors: Player, Waypoint (one or more for patrol), the Enemy Animation
-# clips Idle, Grabbed, Thrown, Attack, Hurt, the Pistol sound bank, and an `alert`
-# sound bank for the alert call (optional; a missing bank warns once). Needs an
+# Needs scene actors: Player, Waypoint (one or more for patrol), the Enemy Animator with
+# Enemy.controller, the Pistol, alert, attack, pain and death sound banks, and an
 # explosion template actor named Explosion for ExplosionDeath types.
 
 include ""EnemyReaction""
@@ -3109,6 +3114,14 @@ when me appears
   set my Attacking to false
   set state idle
   still
+
+# ---- locomotion (Animator Speed parameter) ----
+
+when every 0.1 seconds
+  if me is moving
+    set anim float ""Speed"" to my Speed
+  otherwise
+    set anim float ""Speed"" to 0
 
 # ---- idle: look every 1.5 s, then patrol ----
 
@@ -3164,6 +3177,7 @@ when state is suspicious
 when state is alert
   still
   face Player
+  play anim ""Alert""
   play sound ""alert""
   wait 0.6 seconds
   my state is ""alert""
@@ -3190,6 +3204,7 @@ when me stops seeing Player by my SightDistance state chase
 when state is attack
   still
   face Player
+  play sound ""attack""
   play anim ""Attack"" length 0.5 hits ""impact"" at 60%
 
 when every 0.2 seconds state attack
@@ -3262,6 +3277,7 @@ when message ""damage"" arrives
 when state is hurt
   still
   set my Attacking to false
+  play sound ""pain""
   play anim ""Hurt"" length 0.4
 
 when every my StaggerTime seconds state hurt
@@ -3293,6 +3309,7 @@ when my Health becomes 0
 when state is dead
   still
   set my Attacking to false
+  play sound ""death""
   if my ExplosionDeath is true
     spawn Explosion at me
   destroy me
@@ -3560,8 +3577,8 @@ when anim ""BlockStun"" ends
 #
 #   * States: idle -> combo1 -> combo2 -> combo3 -> idle. The player's sheet starts in
 #     idle; the combos only start from idle, so a dead player (state dead) never punches.
-#   * J starts Punch1. Each strike plays its Punch clip (legacy, 0.5 s) with the marker
-#     `impact` at 60%.
+#   * J starts Punch1. Each strike plays its Punch clip (0.5 s, impact at 60%: the
+#     impact marker sits at 0.3 s of the 0.5 s clip) and plays the ""attack"" sound.
 #   * Damage lands only at the hit frame: the top-level `when anim ""PunchN"" hits ""impact""`
 #     block checks `me is in range of nearest Enemy by my AttackRange`, then does
 #     `damage nearest Enemy by my AttackDamage`. No `wait` anywhere in the chain.
@@ -3569,8 +3586,8 @@ when anim ""BlockStun"" ends
 #     next strike while J is held, else resets my Combo to 0 and the state to idle.
 #     Punch3 always ends the chain. There is no timer window and no polled decay.
 #
-# The target is the closest actor named `Enemy`. Needs scene clips
-# Assets/anim/tps/Punch1..3.anim on the player's Animation component.
+# The target is the closest actor named `Enemy`. Needs Animator states Punch1..3 and
+# Idle on the player (Player.controller) and the ""attack"" sound bank.
 
 # ---- start: J in idle opens the combo ----
 
@@ -3578,6 +3595,7 @@ when J is pressed
   my state is ""idle""
   set my Combo to 1
   set state combo1
+  play sound ""attack""
   play anim ""Punch1"" length 0.5 hits ""impact"" at 60%
 
 # ---- hit frames: the only place a combo deals damage ----
@@ -3604,25 +3622,30 @@ when anim ""Punch1"" ends
   if J is held
     set my Combo to 2
     set state combo2
+    play sound ""attack""
     play anim ""Punch2"" length 0.5 hits ""impact"" at 60%
   otherwise
     set my Combo to 0
     set state idle
+    play anim ""Idle"" length 1
 
 when anim ""Punch2"" ends
   my state is ""combo2""
   if J is held
     set my Combo to 3
     set state combo3
+    play sound ""attack""
     play anim ""Punch3"" length 0.5 hits ""impact"" at 60%
   otherwise
     set my Combo to 0
     set state idle
+    play anim ""Idle"" length 1
 
 when anim ""Punch3"" ends
   my state is ""combo3""
   set my Combo to 0
   set state idle
+  play anim ""Idle"" length 1
 " },
         { "PlayerGrab", @"# PlayerGrab.events — grab and throw for the TPS player (task 66d).
 #
@@ -3638,14 +3661,16 @@ when anim ""Punch3"" ends
 #   * E released, or the grabber taking damage, drops the held enemy: unparent, play ""Idle""
 #     on both, back to state idle. Damage drops the enemy before the hurt handling in
 #     TPSPlayer.events.
-#   * Q while holding plays ""Throw"" with the marker `release` at 50%. At that marker the
-#     enemy is unparented, thrown (`throw forward 18 on nearest Enemy`, direction = the
+#   * Q while holding turns root motion on for the throw, plays ""Throw"" with the marker
+#     `release` at 50% (0.25 s of the 0.5 s clip), then turns root motion off. At that marker
+#     the enemy is unparented, thrown (`throw forward 18 on nearest Enemy`, direction = the
 #     player's own facing), sent `thrown` for its reaction, and hit with
 #     `damage nearest Enemy by my ThrowDamage`. Throw damage rides the damage message, so
-#     Enemy.events' damage handler is the one place health is subtracted.
+#     Enemy.events' damage handler is the one place health is subtracted. Root motion only
+#     moves the body when the Throw clip carries root motion curves.
 #
-# The target is the closest actor named `Enemy`. Needs clips Grab, Throw and Idle on the
-# player's Animation component, and Grabbed, Thrown and Idle on the enemy's.
+# The target is the closest actor named `Enemy`. Needs Animator states Grab, Throw and
+# Idle on the player (Player.controller), and Grabbed, Thrown and Idle on the enemy.
 
 # ---- grab start: E in idle with an enemy in reach ----
 
@@ -3697,10 +3722,12 @@ when message ""damage"" arrives
 when Q is pressed
   my state is ""holding""
   set state throwing
+  set root motion on
   play anim ""Throw"" length 0.5 hits ""release"" at 50%
 
 when anim ""Throw"" hits ""release""
   my state is ""throwing""
+  set root motion off
   unparent nearest Enemy
   throw forward 18 on nearest Enemy
   send message ""thrown"" to nearest Enemy
@@ -5307,18 +5334,30 @@ when every 1 seconds
 #     message checks `my Block` and `other's Attacking` first, and a blocked strike plays
 #     blockstun. The parry window is the enemy's Attack play (no timer).
 #
+#   * Animations run on an Animator with Player.controller (states Idle, Walk, Run, Jump,
+#     Punch1..3, Shoot, Grab, Throw, Block, BlockStun, Hurt, Die). The Speed parameter
+#     drives Idle/Walk/Run; the sheet plays the other states by name and the controller
+#     returns Shoot, Jump and Hurt to Idle after their clip ends.
+#   * Audio: every 0.45 s while moving, ""footstep""; ""pain"" and ""Hurt"" when a hit lands on
+#     an unblocked hit; ""death"" when health reaches 0; the combo sheet plays ""attack"".
+#   * HUD (screen-space Canvas ""HUD""): HealthBar is an Image, and its fill amount is set
+#     to my Health / my MaxHealth whenever Health changes; ComboLabel is a Text bound to
+#     my Combo. The crosshair stays the world-space actor (Crosshair.events).
+#
 # Keys: WASD = walk, Space = jump, Shift = sprint, Ctrl = crouch, J = punch combo,
 # F then Left Click = aim and shoot an enemy, E = grab (hold) or drop, Q = throw the held
 # enemy, B = block (hold), Tab = lock or free the pointer.
-# Needs scene actors: Checkpoint (respawn point) and Pistol (sound bank with an
-# AudioSource). The Player needs an Animation component with the clips Shoot, Die,
-# Punch1..3, Grab, Throw and Idle (Assets/anim/tps/; legacy clips, so each play writes
-# `length`). The Enemy needs an Animation component (Grabbed, Thrown, Idle) and a dynamic
-# Rigidbody, and its sheet includes ""EnemyReaction"".
+# Needs scene actors: Checkpoint (respawn point); Pistol, footstep, attack, pain, death and
+# alert (sound banks with an AudioSource); HealthBar (Image) and ComboLabel (Text) under the
+# HUD Canvas. The Player needs an Animator with Assets/anim/tps/Player.controller (states
+# named like the clips in Assets/anim/tps/). The Enemy needs an Animator with
+# Enemy.controller and a dynamic Rigidbody; its sheet includes ""EnemyReaction"".
 
 include ""PlayerCombat""
 include ""PlayerGrab""
 include ""PlayerBlock""
+
+bind ComboLabel to my Combo format ""Combo: {0}""
 
 when scene starts
   set my AttackRange to 4
@@ -5332,6 +5371,7 @@ when scene starts
   set my MaxStamina to 100
   set my Stamina to 100
   set my SprintSpeed to 1.6
+  set progress of HealthBar to 1
   set my Block to false
   set my Combo to 0
   set state idle
@@ -5382,6 +5422,20 @@ when Space is pressed
   my state is ""idle""
   me is on ground
   jump strength my JumpStrength
+  play anim ""Jump"" length 0.5
+
+# ---- locomotion (Animator Speed parameter) and footsteps ----
+
+when every 0.1 seconds
+  if me is moving
+    set anim float ""Speed"" to my Speed
+  otherwise
+    set anim float ""Speed"" to 0
+
+when every 0.45 seconds
+  my state is ""idle""
+  me is moving
+  play sound ""footstep""
 
 # ---- sprint and crouch (27b): the pace words drain and refill my Stamina ----
 
@@ -5396,14 +5450,30 @@ when ctrl is pressed
   my state is ""idle""
   toggle crouch
 
+# ---- HUD: health bar fill from my Health / my MaxHealth ----
+
+when my Health changes
+  set my HealthPercent to my Health / my MaxHealth
+  set progress of HealthBar to my HealthPercent
+
 # ---- health, death and respawn (HealthManager) ----
 
 when message ""damage"" arrives
   set my DamageTaken to other's damage
 
+when message ""damage"" arrives
+  my Block is false
+  play sound ""pain""
+
+when message ""damage"" arrives
+  my state is ""idle""
+  my Block is false
+  play anim ""Hurt"" length 0.4
+
 when my Health becomes 0
   set state dead
   still
+  play sound ""death""
   play anim ""Die"" length 1
   wait 1 seconds
   respawn at Checkpoint
@@ -5411,6 +5481,7 @@ when my Health becomes 0
   set Stamina to my MaxStamina
   set my Combo to 0
   set state idle
+  play anim ""Idle"" length 1
 " },
         { "TriggerTest", @"when scene starts
   set my hits to 0
