@@ -55,6 +55,18 @@ namespace Game
         /// <summary><c>repeat …</c> (Task 65.2): runs its indented block repeatedly — the third
         /// kind of block-owning line beside condition and otherwise.</summary>
         public bool IsRepeat;
+        /// <summary><c>elif &lt;condition&gt;</c> (GTA2 language upgrade 3): continues the
+        /// <c>if</c>/<c>elif</c> chain above it and is tested only while no branch of that chain
+        /// has run. It is also a condition line (<see cref="IsCondition"/>), so it owns an
+        /// indented block exactly like <c>if</c>.</summary>
+        public bool IsElif;
+        /// <summary><c>switch &lt;value&gt;</c> — parser-only marker. The parser lowers a switch to
+        /// an <c>if</c>/<c>elif</c>/<c>otherwise</c> chain (<see cref="IsElif"/>), so the runtime
+        /// never sees this flag.</summary>
+        public bool IsSwitch;
+        /// <summary><c>case &lt;label&gt;</c> inside a <c>switch</c> — parser-only, lowered like
+        /// <see cref="IsSwitch"/>.</summary>
+        public bool IsCase;
         public StatementNode Statement;
         /// <summary>Nested block indented under an <c>if</c>/<c>unless</c>/<c>otherwise</c> line (null when the line has no block).</summary>
         public List<BodyLineNode> Body;

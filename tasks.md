@@ -2832,3 +2832,14 @@ when any slot of grid InventoryGrid is dropped
 - `WordRegistry.cs` rows updated, `doc/` (KeywordsGenerator) and `GameFilesEmbedded.cs` (146 sheets) regenerated, `SecurityConeTest.events` and `SecurityCone.cs` comments updated.
 - Follow-up (2026-12-20): condition `me is touching any <tag>` (and `<subject> is touching any <tag>`) added as `ConditionKind.TouchingAny` — the condition half of `when me touches any <tag>`: same 0.5 m `IsTouching` reach, optional `by <d>` / `by my X`, quoted or bare tag, self-tag and own child parts skipped, `is not` negation. Registry row added, `doc/` regenerated (523 words); EventHarness `ALL OK` (parse + fake-world evaluation), SheetSweep 146 sheets, 0 unreadable.
 - **Checks:** EventHarness `ALL OK` (new: cone math incl. 180/90/0/negative/>360, zero forward, parse + classification of variable, global and literal reaches on sees/stops seeing/near/hears); SheetSweep 146 sheets, 0 unreadable, exit 0. Not run in Play.
+
+### 69. Language upgrade 3 — `elif` / `switch` (GTA2 porting, language upgrades)
+
+**Status: DONE (code and headless checks) 2026-12-20 — not watched in Play.**
+
+- `Ast.cs`: `BodyLineNode.IsElif`, `IsSwitch`, `IsCase` (switch/case are parser-only markers).
+- `Conditions.cs`: `Conditions.Parse` skips a leading `elif` like `if`/`unless`, so the runtime reads an `elif` line with the ordinary condition grammar.
+- `EventParser.cs`: `elif <condition>` is a condition line that must follow an `if` or `elif` at the same indent (`ValidateElif`); `switch <value>` owns an indented body of `case <label>` / optional `otherwise` lines (`ValidateSwitchOtherwise`, cases after otherwise rejected, trailing empty case rejected); `ExpandSwitch` lowers it in place to `if <value> is <label>` / `elif <value> is <label>` with the case's body, sharing the body of the next non-empty case for stacked empty labels, and keeps `otherwise`. No lexer change.
+- `EventRuntime.Statements.cs`: `RunBody` tracks chain state (`bodyGate`, `chainTaken`, `chainElif`); `elif` runs only while the chain has no winner and never reopens a false enclosing block; a chain's `otherwise` runs only when no branch matched; plain `if`/`otherwise` behaviour is unchanged. `EvaluateConditionLine` shared by `if`/`unless`/`elif`.
+- `WordRegistry.cs`: structural rows for `elif <condition>`, `switch <value>`, `case <label>`; `doc/` regenerated (526 words). Porting doc section updated (conventions, checkbox, design-examples note, already-supported list).
+- **Checks:** EventHarness `ALL OK` (parse, load errors, lowered AST, reflection `RunBody` checks for elif chains, nested false block, text and numeric switch, grouped cases, otherwise); SheetSweep 146 sheets, 0 unreadable, exit 0. Not run in Play.

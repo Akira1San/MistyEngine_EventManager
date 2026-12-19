@@ -99,6 +99,31 @@ public partial class EventRuntime
         }
     }
 
+    /// <summary>
+    /// Parses and evaluates one `if` / `unless` / `elif` line (GTA2 language upgrade 3), with the
+    /// one-time unsupported-condition warning, so the plain condition branch and the `elif`
+    /// branch read and negate their words exactly alike.
+    /// </summary>
+    private bool EvaluateConditionLine(BodyLineNode line, EventContext context)
+    {
+        ConditionNode condition = Conditions.Parse(line.Words);
+        if (condition.Kind == ConditionKind.Unknown && line.Words.Count > 1)
+        {
+            // The whole condition, not just its second word: the word that failed is often
+            // further in (`me is climbing` fails on "climbing"), and "is" says nothing
+            // about what was meant.
+            string text = "";
+            for (int w = 0; w < line.Words.Count; w++)
+                text += (w == 0 ? "" : " ") + line.Words[w].Text;
+            if (warnedConditions.Add(text))
+                Debug.Log("EventRuntime: condition not supported yet: \"" + text + "\"");
+        }
+        bool result = Conditions.Evaluate(condition, context);
+        if (line.Words.Count > 0 && line.Words[0].Text == "unless")
+            result = !result;
+        return result;
+    }
+
     private bool RunBody(SheetInstance sheet, int eventIndex, List<BodyLineNode> body, int startIndex, bool gate, bool conditionGate, EventContext context)
     {
         // The first condition line in this body ANDs with the gate inherited from the
@@ -107,36 +132,45 @@ public partial class EventRuntime
         // keep the flat gate behaviour (each resets the gate for the lines below it,
         // which is what the re-open idiom in shipped sheets relies on).
         bool firstCondition = true;
+        // `if`/`elif`/`otherwise` chain state for this body level (GTA2 language upgrade 3).
+        // `bodyGate` is the gate this body was entered with, so an `elif` or `otherwise` never
+        // reopens an enclosing false block. `chainTaken` records that a branch of the current
+        // chain already ran: `elif` and a chain's `otherwise` stay shut after it. `chainElif`
+        // marks a chain that used `elif`, which is the only case that reads `chainTaken` for
+        // `otherwise`; a plain `if`/`otherwise` keeps its old rule byte for byte.
+        bool bodyGate = gate;
+        bool chainTaken = false;
+        bool chainElif = false;
         for (int i = startIndex; i < body.Count; i++)
         {
             BodyLineNode line = body[i];
+            if (line.IsElif)
+            {
+                bool result = bodyGate && !chainTaken && EvaluateConditionLine(line, context);
+                gate = result;
+                conditionGate = result;
+                chainTaken = chainTaken || result;
+                chainElif = true;
+                firstCondition = false;
+                if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
+                    return true;
+                continue;
+            }
             if (line.IsCondition)
             {
-                ConditionNode condition = Conditions.Parse(line.Words);
-                if (condition.Kind == ConditionKind.Unknown && line.Words.Count > 1)
-                {
-                    // The whole condition, not just its second word: the word that failed is often
-                    // further in (`me is climbing` fails on "climbing"), and "is" says nothing
-                    // about what was meant.
-                    string text = "";
-                    for (int w = 0; w < line.Words.Count; w++)
-                        text += (w == 0 ? "" : " ") + line.Words[w].Text;
-                    if (warnedConditions.Add(text))
-                        Debug.Log("EventRuntime: condition not supported yet: \"" + text + "\"");
-                }
-                bool result = Conditions.Evaluate(condition, context);
-                if (line.Words.Count > 0 && line.Words[0].Text == "unless")
-                    result = !result;
+                bool result = EvaluateConditionLine(line, context);
                 conditionGate = result;
                 gate = firstCondition ? (gate && result) : result;
                 firstCondition = false;
+                chainTaken = gate;
+                chainElif = false;
                 if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
                     return true;
                 continue;
             }
             if (line.IsOtherwise)
             {
-                gate = !conditionGate;
+                gate = chainElif ? (bodyGate && !chainTaken) : !conditionGate;
                 if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
                     return true;
                 continue;

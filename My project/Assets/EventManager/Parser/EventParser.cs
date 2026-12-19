@@ -283,9 +283,11 @@ namespace Game
         }
 
         /// <summary>Parses one body level (2-space indent). A deeper <see cref="TokenType.Indent"/> attaches a
-        /// nested block to the preceding <c>if</c>/<c>unless</c>/<c>otherwise</c> line; a <see cref="TokenType.Dedent"/>
-        /// ends this level.</summary>
-        private void ParseBody(List<BodyLineNode> body)
+        /// nested block to the preceding <c>if</c>/<c>unless</c>/<c>elif</c>/<c>otherwise</c>/<c>repeat</c>/
+        /// <c>case</c> line; a <see cref="TokenType.Dedent"/> ends this level. A <c>switch</c> line is
+        /// expanded in place into an <c>if</c>/<c>elif</c>/<c>otherwise</c> chain, so the runtime
+        /// never sees a switch.</summary>
+        private void ParseBody(List<BodyLineNode> body, bool switchBody = false)
         {
             while (true)
             {
@@ -310,13 +312,29 @@ namespace Game
                     if (body.Count == 0)
                         throw new ParseException("this indented block needs an `if`/`unless`/`otherwise` line right above it", t.Line);
                     BodyLineNode parent = body[body.Count - 1];
-                    if (!parent.IsCondition && !parent.IsOtherwise && !parent.IsRepeat)
+                    if (!parent.IsCondition && !parent.IsOtherwise && !parent.IsRepeat &&
+                        !parent.IsCase && !parent.IsSwitch)
                         throw new ParseException("this indented block needs an `if`/`unless`/`otherwise`/`repeat` line right above it", t.Line);
                     parent.Body = new List<BodyLineNode>();
+                    if (parent.IsSwitch)
+                    {
+                        // The switch body holds only `case` and `otherwise` lines; it is lowered to
+                        // an `if`/`elif`/`otherwise` chain and replaces the switch line in place.
+                        ParseBody(parent.Body, true);
+                        ExpandSwitch(body, parent);
+                        continue;
+                    }
                     ParseBody(parent.Body);
                     continue;
                 }
-                body.Add(ParseBodyLine(body));
+                body.Add(ParseBodyLine(body, switchBody));
+            }
+            if (switchBody)
+                return;
+            for (int i = 0; i < body.Count; i++)
+            {
+                if (body[i].IsSwitch)
+                    throw new ParseException("a `switch` needs its `case` lines indented under it", body[i].Line);
             }
         }
 
@@ -558,12 +576,135 @@ namespace Game
             return line;
         }
 
-        private BodyLineNode ParseBodyLine(List<BodyLineNode> body)
+        private BodyLineNode ParseBodyLine(List<BodyLineNode> body, bool switchBody = false)
         {
             var line = ParseBodyLine();
+            if (switchBody)
+            {
+                // Inside a `switch` only `case` and `otherwise` sit at this level; everything else
+                // belongs inside a case's own indented block.
+                if (line.IsOtherwise)
+                {
+                    ValidateSwitchOtherwise(body, line);
+                    return line;
+                }
+                if (!line.IsCase)
+                    throw new ParseException("a `switch` holds only `case <label>` lines and an optional `otherwise` — indent this line under a `case`", line.Line);
+                for (int i = body.Count - 1; i >= 0; i--)
+                {
+                    if (body[i].IsOtherwise)
+                        throw new ParseException("`otherwise` goes last in a `switch` — move this `case` above it", line.Line);
+                }
+                return line;
+            }
+            if (line.IsCase)
+                throw new ParseException("`case` only sits inside a `switch` block — like `switch RadioStation` with `case \"K-JAH\"` indented under it", line.Line);
+            if (line.IsElif)
+                ValidateElif(body, line);
             if (line.IsOtherwise)
                 ValidateOtherwise(body, line);
             return line;
+        }
+
+        /// <summary><c>elif</c> continues the <c>if</c>/<c>elif</c> chain right above it at the same
+        /// indent: it cannot open a body, follow a statement, or come after <c>otherwise</c>.</summary>
+        private static void ValidateElif(List<BodyLineNode> body, BodyLineNode line)
+        {
+            if (body.Count == 0)
+                throw new ParseException("put an `if` line right above `elif` — `elif` continues the same chain", line.Line);
+            BodyLineNode previous = body[body.Count - 1];
+            bool continuesChain = previous.IsCondition && previous.Words.Count > 0 &&
+                                  (previous.Words[0].Text == "if" || previous.IsElif);
+            if (!continuesChain)
+                throw new ParseException("put an `if` or `elif` line right above `elif` — `elif` continues the same chain", line.Line);
+        }
+
+        /// <summary>Inside a <c>switch</c>: one optional <c>otherwise</c>, and it comes after at least
+        /// one <c>case</c> line.</summary>
+        private static void ValidateSwitchOtherwise(List<BodyLineNode> body, BodyLineNode line)
+        {
+            bool sawCase = false;
+            for (int i = body.Count - 1; i >= 0; i--)
+            {
+                if (body[i].IsOtherwise)
+                    throw new ParseException("a `switch` takes one `otherwise` at the end", line.Line);
+                if (body[i].IsCase)
+                    sawCase = true;
+            }
+            if (!sawCase)
+                throw new ParseException("put at least one `case` line in the `switch` before `otherwise`", line.Line);
+        }
+
+        /// <summary>
+        /// Lowers a parsed <c>switch</c> (its <see cref="BodyLineNode.Body"/> already holds the
+        /// <c>case</c> and <c>otherwise</c> lines) to the <c>if</c> / <c>elif</c> / <c>otherwise</c>
+        /// chain the runtime already runs, replacing the switch line in its parent body. Each
+        /// <c>case &lt;label&gt;</c> becomes <c>if &lt;value&gt; is &lt;label&gt;</c> (first case) or
+        /// <c>elif &lt;value&gt; is &lt;label&gt;</c> (the rest) with the case's own body. Empty stacked
+        /// labels share the next non-empty case's body, so <c>case 1</c> / <c>case 2</c> /
+        /// <c>case 3</c> above one block runs that block for any of the three. Labels compare like
+        /// <c>is</c>; <c>otherwise</c> stays <c>otherwise</c> and runs only when no case matched.
+        /// </summary>
+        private static void ExpandSwitch(List<BodyLineNode> body, BodyLineNode switchLine)
+        {
+            int index = body.Count - 1;
+            body.RemoveAt(index);
+            List<Token> valueTokens = switchLine.Words.GetRange(1, switchLine.Words.Count - 1);
+            var chain = new List<BodyLineNode>();
+            var pendingLabels = new List<BodyLineNode>();
+            foreach (BodyLineNode child in switchLine.Body)
+            {
+                if (child.IsOtherwise)
+                {
+                    pendingLabels.Clear();
+                    chain.Add(new BodyLineNode
+                    {
+                        Line = child.Line,
+                        Words = child.Words,
+                        IsOtherwise = true,
+                        Body = child.Body,
+                    });
+                    continue;
+                }
+                if (!child.IsCase)
+                    continue;
+                if (child.Body == null || child.Body.Count == 0)
+                {
+                    pendingLabels.Add(child);
+                    continue;
+                }
+                var labels = new List<BodyLineNode>(pendingLabels) { child };
+                pendingLabels.Clear();
+                foreach (BodyLineNode label in labels)
+                {
+                    var condition = new BodyLineNode
+                    {
+                        Line = label.Line,
+                        IsCondition = true,
+                        IsElif = chain.Count > 0,
+                        Body = child.Body,
+                    };
+                    condition.Words.Add(new Token
+                    {
+                        Type = TokenType.Word,
+                        Text = chain.Count > 0 ? "elif" : "if",
+                        Line = label.Line,
+                    });
+                    condition.Words.AddRange(valueTokens);
+                    condition.Words.Add(new Token { Type = TokenType.Word, Text = "is", Line = label.Line });
+                    condition.Words.AddRange(label.Words.GetRange(1, label.Words.Count - 1));
+                    chain.Add(condition);
+                }
+            }
+            if (pendingLabels.Count > 0)
+                throw new ParseException("the last `case` in a `switch` needs at least one line indented under it", pendingLabels[0].Line);
+            bool anyCase = false;
+            for (int i = 0; i < chain.Count; i++)
+                if (chain[i].IsCondition)
+                    anyCase = true;
+            if (!anyCase)
+                throw new ParseException("`switch` needs at least one `case <label>` with a block indented under it", switchLine.Line);
+            body.InsertRange(index, chain);
         }
 
         /// <summary><c>otherwise</c> pairs with the nearest condition line above it, and each
@@ -628,6 +769,33 @@ namespace Game
             if (first.Text == "if")
             {
                 line.IsCondition = true;
+                return;
+            }
+            // `elif <condition>` (GTA2 language upgrade 3): continues the `if`/`elif` chain above it.
+            // Marked as a condition line too, so it owns an indented block like `if`; `IsElif` tells
+            // the runtime it must stay shut once an earlier branch of the chain has run.
+            if (first.Text == "elif")
+            {
+                if (line.Words.Count < 2)
+                    throw new ParseException("`elif` needs a condition after it — like `elif WantedLevel is higher than 3`", first.Line);
+                line.IsCondition = true;
+                line.IsElif = true;
+                return;
+            }
+            // `switch <value>` / `case <label>` (GTA2 language upgrade 3): the parser lowers the
+            // whole switch to an `if`/`elif`/`otherwise` chain, so both are parser-only markers.
+            if (first.Text == "switch")
+            {
+                if (line.Words.Count < 2)
+                    throw new ParseException("`switch` needs a value after it — like `switch RadioStation`", first.Line);
+                line.IsSwitch = true;
+                return;
+            }
+            if (first.Text == "case")
+            {
+                if (line.Words.Count < 2)
+                    throw new ParseException("`case` needs a label — like `case 0` or `case \"K-JAH\"`", first.Line);
+                line.IsCase = true;
                 return;
             }
             if (first.Text == "otherwise" || first.Text == "else")

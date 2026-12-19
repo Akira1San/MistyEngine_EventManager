@@ -318,7 +318,8 @@ public static class Conditions
         // dead`) starts at its own first word. Dropping index 0 unconditionally ate the variable
         // name of every bare line, so those conditions compared an empty name and were quietly
         // false — and it would have hidden the `me is <state>` words below.
-        int first = words.Count > 0 && (words[0].Text == "if" || words[0].Text == "unless") ? 1 : 0;
+        int first = words.Count > 0 && (words[0].Text == "if" || words[0].Text == "unless" ||
+                                        words[0].Text == "elif") ? 1 : 0;
         return ParseRange(words, first, words.Count);
     }
 

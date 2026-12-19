@@ -237,6 +237,215 @@ public static class Program
             Conditions.Evaluate(Conditions.Parse(Cond("Player is touching any Metal")), touchContext) &&
             !Conditions.Evaluate(Conditions.Parse(Cond("Player is touching any Metal by 0.05")), touchContext));
 
+        // ---- GTA2 language upgrade 3: `elif` and `switch` ----
+        ProgramFile elifFile = Parse(@"
+when scene starts
+  if WantedLevel is higher than 5
+    set BranchResult to 6
+  elif WantedLevel is higher than 3
+    set BranchResult to 4
+  elif WantedLevel is higher than 0
+    set BranchResult to 2
+  otherwise
+    set BranchResult to 0");
+        List<BodyLineNode> elifBody = elifFile.Events[0].Body;
+        Check("an if/elif/otherwise chain parses as sibling lines",
+            elifBody.Count == 4 && elifBody[0].IsCondition && !elifBody[0].IsElif &&
+            elifBody[1].IsCondition && elifBody[1].IsElif &&
+            elifBody[2].IsCondition && elifBody[2].IsElif && elifBody[3].IsOtherwise &&
+            elifBody[1].Words[0].Text == "elif" && elifBody[1].Body != null &&
+            elifBody[1].Body.Count == 1);
+        Check("an elif line reads its condition like if",
+            Conditions.Parse(elifBody[1].Words).Kind == ConditionKind.Higher &&
+            Conditions.Parse(elifBody[1].Words).Target.Name == "WantedLevel");
+
+        bool elifFirst = false;
+        try { Parse("when scene starts\n  elif WantedLevel is higher than 3\n    print \"x\"\n"); }
+        catch (ParseException) { elifFirst = true; }
+        Check("an elif with no if above it fails at load", elifFirst);
+
+        bool elifAfterOtherwise = false;
+        try
+        {
+            Parse("when scene starts\n  if WantedLevel is higher than 3\n    print \"a\"\n  otherwise\n    print \"b\"\n  elif WantedLevel is higher than 1\n    print \"c\"\n");
+        }
+        catch (ParseException) { elifAfterOtherwise = true; }
+        Check("an elif after otherwise fails at load", elifAfterOtherwise);
+
+        bool elifAfterStatement = false;
+        try
+        {
+            Parse("when scene starts\n  if WantedLevel is higher than 3\n    print \"a\"\n  print \"b\"\n  elif WantedLevel is higher than 1\n    print \"c\"\n");
+        }
+        catch (ParseException) { elifAfterStatement = true; }
+        Check("an elif after a statement fails at load", elifAfterStatement);
+
+        bool elifAlone = false;
+        try { Parse("when scene starts\n  elif\n    print \"x\"\n"); }
+        catch (ParseException) { elifAlone = true; }
+        Check("an elif with no condition fails at load", elifAlone);
+
+        ProgramFile radioFile = Parse(@"
+when scene starts
+  switch RadioStation
+    case ""K-JAH""
+      set RadioStation to ""WCTR""
+      set RadioStep to 1
+    case ""WCTR""
+      set RadioStation to ""V-Rock""
+      set RadioStep to 2
+    otherwise
+      set RadioStation to ""K-JAH""
+      set RadioStep to 3");
+        List<BodyLineNode> radioBody = radioFile.Events[0].Body;
+        Check("a switch lowers to if/elif/otherwise in place",
+            radioBody.Count == 3 && radioBody[0].IsCondition && !radioBody[0].IsElif &&
+            radioBody[1].IsCondition && radioBody[1].IsElif && radioBody[2].IsOtherwise &&
+            radioBody[0].Body != null && radioBody[0].Body.Count == 2);
+        ConditionNode radioFirst = Conditions.Parse(radioBody[0].Words);
+        ConditionNode radioSecond = Conditions.Parse(radioBody[1].Words);
+        Check("the lowered cases compare the switch value to each label",
+            radioFirst.Kind == ConditionKind.Equal && radioFirst.Target.Name == "RadioStation" &&
+            radioFirst.Right is TextValue firstLabel && firstLabel.Text == "K-JAH" &&
+            radioSecond.Kind == ConditionKind.Equal && radioSecond.Right is TextValue secondLabel &&
+            secondLabel.Text == "WCTR");
+
+        ProgramFile tierFile = Parse(@"
+when scene starts
+  switch WantedLevel
+    case 0
+      set WantedState to ""clear""
+    case 1
+    case 2
+    case 3
+      set WantedState to ""police""
+    case 4
+    case 5
+      set WantedState to ""swat""
+    case 6
+      set WantedState to ""army""");
+        List<BodyLineNode> tierBody = tierFile.Events[0].Body;
+        Check("stacked empty case labels share the next case's block",
+            tierBody.Count == 7 && tierBody[0].IsCondition && !tierBody[0].IsElif &&
+            tierBody[1].IsElif && tierBody[2].IsElif && tierBody[3].IsElif &&
+            tierBody[4].IsElif && tierBody[5].IsElif && tierBody[6].IsElif &&
+            ReferenceEquals(tierBody[1].Body, tierBody[2].Body) &&
+            ReferenceEquals(tierBody[2].Body, tierBody[3].Body) &&
+            !ReferenceEquals(tierBody[3].Body, tierBody[4].Body));
+
+        bool caseOutside = false;
+        try { Parse("when scene starts\n  case 1\n    print \"x\"\n"); }
+        catch (ParseException) { caseOutside = true; }
+        Check("a case outside a switch fails at load", caseOutside);
+
+        bool switchNonCase = false;
+        try { Parse("when scene starts\n  switch WantedLevel\n    print \"x\"\n"); }
+        catch (ParseException) { switchNonCase = true; }
+        Check("a switch holding a non-case line fails at load", switchNonCase);
+
+        bool switchNoIndent = false;
+        try { Parse("when scene starts\n  switch WantedLevel\n  print \"x\"\n"); }
+        catch (ParseException) { switchNoIndent = true; }
+        Check("a switch with no indented case block fails at load", switchNoIndent);
+
+        bool switchOnlyOtherwise = false;
+        try { Parse("when scene starts\n  switch WantedLevel\n    otherwise\n      print \"x\"\n"); }
+        catch (ParseException) { switchOnlyOtherwise = true; }
+        Check("a switch with otherwise but no case fails at load", switchOnlyOtherwise);
+
+        bool switchEmptyCase = false;
+        try { Parse("when scene starts\n  switch WantedLevel\n    case 1\n"); }
+        catch (ParseException) { switchEmptyCase = true; }
+        Check("a trailing case with no block fails at load", switchEmptyCase);
+
+        bool switchMissingValue = false;
+        try { Parse("when scene starts\n  switch\n    case 1\n      print \"x\"\n"); }
+        catch (ParseException) { switchMissingValue = true; }
+        Check("a switch with no value fails at load", switchMissingValue);
+
+        // Run the parsed body headlessly through RunBody (reflection): the branch counters
+        // live in globals, so no engine actor is needed.
+        System.Reflection.MethodInfo runBodyMethod = typeof(EventRuntime).GetMethod("RunBody",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var branchSheetVars = new EventVariables();
+        var branchRuntime = new EventRuntime(new NullEventWorld());
+        var branchSheet = new SheetInstance { Variables = branchSheetVars };
+        Action<ProgramFile> runBranch = program =>
+        {
+            branchSheet.Program = program;
+            var branchContext = new EventContext
+            {
+                Runtime = branchRuntime,
+                Sheet = branchSheet,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            runBodyMethod.Invoke(branchRuntime,
+                new object[] { branchSheet, 0, program.Events[0].Body, 0, true, true, branchContext });
+        };
+        Func<double> branchResult = () => branchSheetVars.GetGlobal("BranchResult").AsNumber();
+        Check("RunBody is reachable for the headless branch checks", runBodyMethod != null);
+        foreach (var elifCase in new[] { (6.0, 6.0), (5.0, 4.0), (3.0, 2.0), (0.0, 0.0), (-1.0, 0.0) })
+        {
+            branchSheetVars.SetGlobal("WantedLevel", ValueBox.OfNumber(elifCase.Item1));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(elifFile);
+            Check("elif chain: WantedLevel " + elifCase.Item1 + " runs one branch -> " + elifCase.Item2,
+                branchResult() == elifCase.Item2);
+        }
+
+        ProgramFile nestedElifFile = Parse(@"
+when scene starts
+  if Flag is 1
+    if Inner is 1
+      set BranchResult to 1
+    elif Inner is 2
+      set BranchResult to 2
+    otherwise
+      set BranchResult to 3");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Inner", ValueBox.OfNumber(2));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        runBranch(nestedElifFile);
+        Check("elif inside a false outer branch does not reopen it", branchResult() == -1);
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(1));
+        branchSheetVars.SetGlobal("Inner", ValueBox.OfNumber(2));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        runBranch(nestedElifFile);
+        Check("the same chain inside a true branch picks its elif", branchResult() == 2);
+        branchSheetVars.SetGlobal("Inner", ValueBox.OfNumber(9));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        runBranch(nestedElifFile);
+        Check("the chain's otherwise runs when no elif matched", branchResult() == 3);
+
+        branchSheetVars.SetGlobal("RadioStation", ValueBox.OfText("WCTR"));
+        branchSheetVars.SetGlobal("RadioStep", ValueBox.OfNumber(-1));
+        runBranch(radioFile);
+        Check("switch runs the matching text case only",
+            branchSheetVars.GetGlobal("RadioStep").AsNumber() == 2 &&
+            branchSheetVars.GetGlobal("RadioStation").AsText() == "V-Rock");
+        branchSheetVars.SetGlobal("RadioStation", ValueBox.OfText("Unknown"));
+        branchSheetVars.SetGlobal("RadioStep", ValueBox.OfNumber(-1));
+        runBranch(radioFile);
+        Check("switch runs otherwise when no case matches",
+            branchSheetVars.GetGlobal("RadioStep").AsNumber() == 3 &&
+            branchSheetVars.GetGlobal("RadioStation").AsText() == "K-JAH");
+
+        branchSheetVars.SetGlobal("WantedLevel", ValueBox.OfNumber(2));
+        branchSheetVars.SetGlobal("WantedState", ValueBox.OfText(""));
+        runBranch(tierFile);
+        Check("a grouped numeric case runs the shared block",
+            branchSheetVars.GetGlobal("WantedState").AsText() == "police");
+        branchSheetVars.SetGlobal("WantedLevel", ValueBox.OfNumber(5));
+        branchSheetVars.SetGlobal("WantedState", ValueBox.OfText(""));
+        runBranch(tierFile);
+        Check("a switch numeric case picks the right tier",
+            branchSheetVars.GetGlobal("WantedState").AsText() == "swat");
+        branchSheetVars.SetGlobal("WantedLevel", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("WantedState", ValueBox.OfText(""));
+        runBranch(tierFile);
+        Check("the first numeric case runs for its own value",
+            branchSheetVars.GetGlobal("WantedState").AsText() == "clear");
+
         // ---- 13.7a: the selection set (pure) ----
         var runtime = new EventRuntime(new NullEventWorld());
         global::Selection selection = runtime.Selection;

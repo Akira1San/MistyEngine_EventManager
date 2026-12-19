@@ -20,7 +20,7 @@ This file documents porting GTA 2 features to the **Misty Engine 0.5.3 EventMana
 - Variables are **single-word names**. `my <name>` is per-actor; a capitalized bare name (e.g. `RespectZaibatsu`, `WantedLevel`, `Score`) is a shared global. Globals live in one shared `EventVariables` store that every live sheet reads (`EventRuntime.cs:363,573-576`). There are no arrays or quoted/indexed variables: use one variable per gang/district.
 - Writes are `set <var> to <value>`; `set my <name> to <value>`. `add <plain value> to <var>` takes one plain value — do arithmetic in a `set` line (`set Score to Score + 100 * ScoreMultiplier`); `add` rejects expressions at parse time.
 - Numeric helpers are words, not calls: `clamp <value> to <min> and <max>`, `min <a> and <b>`, `max <a> and <b>`, `round <value>`, `abs <value>`, `10% of <value>`. An operand is one value, so compute first if it needs `+`/`-` (e.g. `add 1 to WantedLevel` then `set WantedLevel to clamp WantedLevel to 0 and 6`).
-- Conditions use words: `is`, `is not`, `is higher than`, `is lower than`, `is greater than`, `is less than`; `>=`, `<=`, `>`, `<` are not syntax. There is no `elif`: use `otherwise` with a nested `if`.
+- Conditions use words: `is`, `is not`, `is higher than`, `is lower than`, `is greater than`, `is less than`; `>=`, `<=`, `>`, `<` are not syntax. `elif <condition>` chains onto the `if` above it, and `switch <value>` with `case <label>` blocks (and optional `otherwise`) is lowered by the parser to the same `if`/`elif`/`otherwise` chain.
 - `when <var> becomes <value>` fires when the value arrives at **that exact value**; it is not a threshold. To watch a threshold, use `when <var> changes` and test with `if <var> is higher than <n>`, guarded by a flag/state if the action must fire once.
 - Triggers validate at load time. `<thing>` in a trigger is an unquoted actor name (one or more words, no quotes). `touches`/`overlaps` take a **single unquoted token** (`TokenGTA2`) or `touches any <tag>`; spawn targets are single actor names. Rename actors with underscores (`Payphone_Green1`, `Church_JesusSaves`, `PaynSpray`) and tag reusable things.
 - Timed events are `when every <n> seconds` (`seconds` is always plural).
@@ -619,10 +619,8 @@ These are proposed EventManager language/runtime upgrades gathered while porting
   - Today conditions are single expressions with `is not`/`unless` negation; `when` triggers accept `and`-joined extra conditions, but there is no `or` and no grouping.
   - Desired: `if WantedLevel is higher than 3 or AlarmRaised is true`, plus optional parentheses/`any of ...`.
   - Needs: condition grammar in `Conditions.cs` and trigger extra-condition splitting in `EventParser.cs`; no new lexer token if `or` stays a word.
-- [ ] **`elif` / `switch`** (medium; parser-only sugar)
-  - `elif <condition>` after an `if`, and `switch <value>` / `case <value>` / `otherwise` for station, district, state or mission-tier chains. Removes nested `otherwise`/`if` (e.g. GTA2 radio and district examples).
-  - No lexer change for the words; parser handles block nesting.
-  - Proposed examples and today's nested workaround: see [Design examples → `elif` / `switch`](#elif--switch).
+- [x] **`elif` / `switch`** (medium; parser-only sugar) — **done 2026-12-20.** `elif <condition>` continues the `if`/`elif` chain (tested only while no branch has run; never reopens an enclosing false block). `switch <value>` with `case <label>` blocks and an optional `otherwise` is lowered by the parser to `if`/`elif`/`otherwise` (`ExpandSwitch` in `EventParser.cs`), so the runtime only gained the `elif` branch (`EventRuntime.Statements.cs`). Labels compare like `is`; empty stacked `case` labels share the next non-empty case's block; no fallthrough. No lexer change. EventHarness `ALL OK` (parse, load errors, lowered AST, headless `RunBody` checks for elif chains, nested false branch, text/numeric switch and grouped cases); SheetSweep clean; docs regenerated. Not watched in Play.
+  - Examples: see [Design examples → `elif` / `switch`](#elif--switch) — the proposed syntax now parses.
 - [ ] **Parameterized messages / events** (medium)
   - Message patterns currently capture **numbers only** (`when message "damage <amount>" arrives` -> `my DamageTaken`); string slots are matched literally.
   - Desired: string/text slots (e.g. `when message "killed <gang> <amount>" arrives` -> `my gang` text and `my amount` number) or a typed event word (`send event "respect" to Player1 with gang "Loonies" and amount 5`), so faction/bounty/mission events carry a name and a number.
@@ -735,7 +733,7 @@ Everything in this subsection is **proposed** syntax and does not parse in the c
 
 #### `elif` / `switch`
 
-`elif` chains onto the preceding `if`; the first true branch runs and the rest are skipped. `switch <value>` compares a value against `case` labels and runs only the first matching case (implicit break, no fallthrough); `otherwise` is the default. Labels can be strings or numbers.
+**Done 2026-12-20:** the syntax in this subsection now parses and runs. `elif` chains onto the preceding `if`; the first true branch runs and the rest are skipped. `switch <value>` compares a value against `case` labels and runs only the first matching case (implicit break, no fallthrough); `otherwise` is the default. Labels can be strings or numbers.
 
 **Proposed `elif` (GTA2 wanted tiers):**
 
@@ -1197,7 +1195,7 @@ Implementation notes for this group:
 ### Already supported — do not re-implement
 
 - Numeric helpers: `clamp`, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `N% of <value>`; health/mana auto-clamp and resistance 0..100 clamp.
-- Math: `set` with up to 3 operators (`+ - * /`); `add`, `deduct`, `increase`; comparisons `is` / `is not` / `is higher than` / `is lower than` / `is greater than` / `is less than`; `if` / `unless` / `otherwise`; trigger `and` extra conditions; `becomes` / `changes` edges.
+- Math: `set` with up to 3 operators (`+ - * /`); `add`, `deduct`, `increase`; comparisons `is` / `is not` / `is higher than` / `is lower than` / `is greater than` / `is less than`; `if` / `unless` / `elif` / `otherwise`; `switch <value>` with `case <label>` blocks (lowered to `if`/`elif`/`otherwise`); trigger `and` extra conditions; `becomes` / `changes` edges.
 - Flow: `wait` (with random ranges), `when every <n|value> seconds`, `put "<name>" on cooldown for <s> seconds` + `when "<name>" is ready`, `repeat <n> times`, `repeat while`, `repeat for each <thing>`, `set local`, top-of-file `var`/`const`, named blocks `run "<name>"`, `include "<file>"`.
 - State/data: sheet states (`set state`, `when state is`, `state <name>` gate), messages with numeric pattern captures, `my` locals + shared globals, `*.events` data tables + `field ... of ... in ...`, enemy types, objectives, inventory/bag/grid/vendor/crafting/skills/research, dialogue trees, save/load/checkpoint/slots, scene loads/additive/unload, local 2-player slots, dialogue/trading/crafting systems.
 - World/feedback: movement/wander/goto/NavMesh/steering, `sees`/`hears`/stealth/security-camera cone, damage/health/armor/shield/resistances, projectiles (`spawn`/`bounce`/`explode`/`damage area`), particles/lights/tweens, audio bank actors + music words, animation/parameters/markers, UI labels/buttons/sliders/progress/image swaps/focus navigation, selection/groups/fog of war/world-space minimap, camera rigs.
