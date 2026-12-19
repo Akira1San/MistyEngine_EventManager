@@ -1,0 +1,31 @@
+# TetrisFallTest.events (Task 65.4 smoke sheet) — attach to the "DropPiece" actor.
+# Scene contract (TetrisFallTest.scene): cell size 1 m; this sheet sets `GridWidth` 8 and
+# `GridDepth` 8. "DropPiece" is a cube at cell (2, 4) with one parented child cube
+# "DropWing" at local offset (1, 0, 0) = cell (3, 4); both carry an EventSheet (the child
+# blank). A "Block" cube with an EventSheet sits at cell (3, 1) as the blocker; the board
+# floor is row z = 0 (the cell below is refused by `GridDepth`). A second actor
+# "SlowPiece" at cell (5, 4) runs TetrisFallPace.events.
+# Expected console lines: "start: piece at 2, 4"; "after fall call"; "landed at 2, 2";
+# "after fall: piece at 2, 2"; "lock: piece locked"; "lock: DropWing on cell 3, 2 is
+# Locked"; "lock: 2 Locked actors". `fall 5 cells` stops at row 2 because DropWing's
+# cell below (3, 1) holds Block; the lock tags DropPiece and DropWing `Locked`.
+# Note: plain lines after an `if` are gated on that condition, so every action or print
+# below sits inside an `if` body that is true at that point.
+
+when scene starts
+  set GridWidth to 8
+  set GridDepth to 8
+  print "start: piece at " + my cell x + ", " + my cell z
+  fall 5 cells
+  print "after fall call"
+  if me fits
+    print "after fall: piece at " + my cell x + ", " + my cell z
+    lock to grid
+    print "lock: piece locked"
+  if cell 3, 2 is occupied by Locked
+    print "lock: DropWing on cell 3, 2 is Locked"
+  if count of Locked is 2
+    print "lock: 2 Locked actors"
+
+when me lands
+  print "landed at " + my cell x + ", " + my cell z

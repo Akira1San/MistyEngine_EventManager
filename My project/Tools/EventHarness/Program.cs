@@ -6842,6 +6842,32 @@ public static class Program
             Check("a malformed me fits stays unknown",
                 Conditions.Parse(Cond("if me fits at cell 2")).Kind == ConditionKind.Unknown &&
                 Conditions.Parse(Cond("if me fits somewhere")).Kind == ConditionKind.Unknown);
+
+            // ---- Task 65.4: falling pieces (Tetris) ----
+            ActionSpec fall2 = Actions.Parse(Raw("fall 2 cells"));
+            Check("fall 2 cells parses as an instant drop",
+                fall2.Verb == ActionVerb.Fall && fall2.FallCells == 2 && fall2.FallSpeedNode == null);
+            ActionSpec fallPace = Actions.Parse(Raw("fall 3 cells speed 4"));
+            Check("fall 3 cells speed 4 keeps the pace",
+                fallPace.Verb == ActionVerb.Fall && fallPace.FallCells == 3 &&
+                fallPace.FallSpeedNode is NumberValue fallSpeed && fallSpeed.Value == 4);
+            ActionSpec fallVar = Actions.Parse(Raw("fall cell speed my FallSpeed"));
+            Check("fall cell speed my FallSpeed reads the variable",
+                fallVar.Verb == ActionVerb.Fall && fallVar.FallCells == 1 &&
+                fallVar.FallSpeedNode is VariableValue fallVarNode && fallVarNode.Owner == "my" &&
+                fallVarNode.Name == "FallSpeed");
+            ActionSpec fallBare = Actions.Parse(Raw("fall"));
+            Check("a bare fall drops one cell", fallBare.Verb == ActionVerb.Fall && fallBare.FallCells == 1);
+            Check("fall with leftover words stays unknown",
+                Actions.Parse(Raw("fall 2 cells fast")).Verb == ActionVerb.Unknown);
+            Check("lock to grid parses", Actions.Parse(Raw("lock to grid")).Verb == ActionVerb.LockToGrid);
+            Check("lock door stays unknown", Actions.Parse(Raw("lock door")).Verb == ActionVerb.Unknown);
+            Check("lock cursor is not the grid lock",
+                Actions.Parse(Raw("lock cursor")).Verb != ActionVerb.LockToGrid);
+            TriggerDescriptor landTrigger = TriggerClassifier.Classify(Triggers("me lands"));
+            Check("when me lands classifies as the Lands push on this actor",
+                landTrigger.Kind == TriggerKind.Lands && landTrigger.RequireName == "me");
+            Check("the locked tag is named Locked", EventRuntime.LockedTag == "Locked");
         }
         {
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----

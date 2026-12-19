@@ -244,6 +244,13 @@ public enum ActionVerb
     SetAnimSpeed,
     /// <summary>`set root motion on|off` — whether this actor's Animator root motion moves it.</summary>
     SetRootMotion,
+    /// <summary>`fall &lt;n&gt; cells [speed &lt;n&gt;]` (Task 65.4) — cell-quantised gravity descent:
+    /// drops the acting piece down whole rows until the cell below refuses (a block or the
+    /// board floor) and raises `when me lands`.</summary>
+    Fall,
+    /// <summary>`lock to grid` (Task 65.4) — freezes the acting piece on its cells, clears its
+    /// fall state, and tags the piece and its parented blocks `Locked`.</summary>
+    LockToGrid,
 }
 
 public class ActionSpec
@@ -352,6 +359,10 @@ public class ActionSpec
     /// literal or variable, read live when the action runs.</summary>
     public ValueNode CellX;
     public ValueNode CellZ;
+    /// <summary>`fall &lt;n&gt; cells [speed &lt;n&gt;]` (Task 65.4) — the cells to drop (1 when the
+    /// line names none) and the optional paced speed, read live as `FallSpeedNode`.</summary>
+    public int FallCells = 1;
+    public ValueNode FallSpeedNode;
     /// <summary>`explode cross &lt;n&gt;` — the Bomberman grid blast (64a follow-up): cross-shaped
     /// flame cells stopped by walls and crates, instead of the radius sphere.</summary>
     public bool CrossBlast;
@@ -725,6 +736,44 @@ public static class Actions
                 // Unknown and warns once, as before.
                 if (IsWord(words, 1, "to") && IsWord(words, 2, "grid"))
                     spec.Verb = ActionVerb.SnapToGrid;
+                break;
+
+            case "fall":
+            {
+                // `fall <n> cells [speed <n>]` (Task 65.4): cell-quantised gravity descent.
+                // `fall cells` / `fall` alone drops one cell; `speed <n>` takes a number, a
+                // variable or arithmetic (`speed my FallSpeed`) and paces one cell at a time.
+                // Leftover words that are not the optional `speed` stay Unknown.
+                int i = 1;
+                int cells = 1;
+                if (i < words.Count && words[i].Type == TokenType.Number)
+                {
+                    cells = (int)Math.Round(words[i].Number);
+                    i++;
+                }
+                if (IsWord(words, i, "cells") || IsWord(words, i, "cell"))
+                    i++;
+                ValueNode speed = null;
+                if (IsWord(words, i, "speed") && i + 1 < words.Count)
+                {
+                    List<Token> tail = words.GetRange(i + 1, words.Count - i - 1);
+                    EventRuntime.TryReadCellSide(tail, out speed);
+                    i = words.Count;
+                }
+                if (i == words.Count && cells >= 1)
+                {
+                    spec.Verb = ActionVerb.Fall;
+                    spec.FallCells = cells;
+                    spec.FallSpeedNode = speed;
+                }
+                break;
+            }
+
+            case "lock":
+                // `lock to grid` (Task 65.4) — the piece's lock verb. `lock cursor` is read
+                // before the word table (CursorNode), so only `to grid` is handled here.
+                if (IsWord(words, 1, "to") && IsWord(words, 2, "grid"))
+                    spec.Verb = ActionVerb.LockToGrid;
                 break;
 
             case "move":

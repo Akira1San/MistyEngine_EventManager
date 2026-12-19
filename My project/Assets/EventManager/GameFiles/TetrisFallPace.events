@@ -1,0 +1,17 @@
+# TetrisFallPace.events (Task 65.4 smoke sheet) — attach to the "SlowPiece" actor.
+# Scene contract (TetrisFallTest.scene): "SlowPiece" is a single cube at cell (5, 4) with
+# an EventSheet (EventFile "TetrisFallPace"). It sets the same shared `GridWidth` 8 /
+# `GridDepth` 8 globals. `fall 10 cells speed 4` descends one cell every 0.25 s from row 4
+# to the floor row 0, then the cell below (row -1) is refused by `GridDepth`, so
+# `when me lands` fires there.
+# Expected console lines: "pace start: at 5, 4"; then, about one second later,
+# "pace landed at 5, 0".
+
+when scene starts
+  set GridWidth to 8
+  set GridDepth to 8
+  print "pace start: at " + my cell x + ", " + my cell z
+  fall 10 cells speed 4
+
+when me lands
+  print "pace landed at " + my cell x + ", " + my cell z

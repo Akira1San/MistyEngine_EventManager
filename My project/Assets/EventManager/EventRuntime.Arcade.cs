@@ -697,4 +697,167 @@ public partial class EventRuntime
         return FitsCore(occupied, footprint, cellX, cellZ,
             GridBound(variables, "GridWidth"), GridBound(variables, "GridDepth"));
     }
+
+    // ---- Task 65.4: falling pieces (Tetris) ----
+
+    /// <summary>The tag `lock to grid` puts on a settled piece and its blocks: registered in
+    /// the project's Tags and Layers, so `cell &lt;x&gt;,&lt;z&gt; is occupied by Locked` and
+    /// `count of Locked` find the settled board cells.</summary>
+    public const string LockedTag = "Locked";
+
+    /// <summary>`fall &lt;n&gt; cells [speed &lt;n&gt;]` (Task 65.4): without a speed, drop whole
+    /// cells at once until the count is spent or the cell below refuses; with a speed above 0,
+    /// store the descent on the sheet and let <see cref="TickFalling"/> step one cell at a time.
+    /// A refused cell raises `when me lands` on this sheet's actor.</summary>
+    private void ExecuteFall(EventContext context, ActionSpec spec)
+    {
+        GameObject go = context.Me;
+        SheetInstance sheet = context.Sheet;
+        if (go == null || sheet == null)
+            return;
+        int cells = spec.FallCells < 1 ? 1 : spec.FallCells;
+        double speed = spec.FallSpeedNode != null
+            ? ValueEvaluator.Evaluate(spec.FallSpeedNode, context.Resolve).AsNumber()
+            : 0.0;
+        if (speed > 0)
+        {
+            sheet.Falling = true;
+            sheet.FallCellsLeft = cells;
+            sheet.FallSpeed = speed;
+            sheet.FallAccum = 0.0;
+            return;
+        }
+        sheet.Falling = false;
+        sheet.FallCellsLeft = 0;
+        sheet.FallAccum = 0.0;
+        double size = ArcadeCellSize(context.Variables, go);
+        for (int step = 0; step < cells; step++)
+        {
+            if (!TryFallOneCell(context.Variables, go, size))
+            {
+                LandPiece(go);
+                return;
+            }
+        }
+    }
+
+    /// <summary>Moves the piece down one cell (row index Z minus 1) when every footprint cell
+    /// fits at the shifted row; keeps the actor's height and its x. False when a block or the
+    /// board floor refuses the cell below.</summary>
+    private bool TryFallOneCell(EventVariables vars, GameObject go, double size)
+    {
+        Vector3 pos = go.transform.position;
+        long cx = CellIndexOf(pos.x, size);
+        long cz = CellIndexOf(pos.z, size);
+        if (!FitsAt(vars, go, cx, cz - 1, size))
+            return false;
+        go.transform.position = new Vector3(
+            (float)CellCenterOf(cx, size), pos.y, (float)CellCenterOf(cz - 1, size));
+        return true;
+    }
+
+    /// <summary>Stops any paced fall on this actor and raises `when me lands` (the same
+    /// `Lands` push the building landing uses, naming the actor in `Other`).</summary>
+    private void LandPiece(GameObject go)
+    {
+        SheetInstance sheet = SheetForActor(go);
+        if (sheet != null)
+        {
+            sheet.Falling = false;
+            sheet.FallCellsLeft = 0;
+            sheet.FallAccum = 0.0;
+        }
+        RaisePush(go, new PushSignal
+        {
+            Kind = TriggerKind.Lands,
+            Name = World != null ? World.NameOf(go) : go.name,
+            Other = go,
+        });
+    }
+
+    /// <summary>Paced falling (Task 65.4): each tick adds `delta * speed` cells to the sheet's
+    /// carry; every whole cell is one `fall` step, stopping on the count or on the first
+    /// refusal (which raises `when me lands`).</summary>
+    private void TickFalling(double delta)
+    {
+        if (delta <= 0 || Sheets.Count == 0)
+            return;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet) || sheet.Actor == null || !sheet.Falling)
+                continue;
+            EventVariables vars = sheet.Variables ?? Variables;
+            double size = ArcadeCellSize(vars, sheet.Actor);
+            sheet.FallAccum += delta * sheet.FallSpeed;
+            while (sheet.Falling && sheet.FallAccum >= 1.0)
+            {
+                sheet.FallAccum -= 1.0;
+                if (sheet.FallCellsLeft <= 0)
+                {
+                    sheet.Falling = false;
+                    sheet.FallAccum = 0.0;
+                    break;
+                }
+                if (!TryFallOneCell(vars, sheet.Actor, size))
+                {
+                    LandPiece(sheet.Actor);
+                    break;
+                }
+                sheet.FallCellsLeft--;
+                if (sheet.FallCellsLeft <= 0)
+                {
+                    sheet.Falling = false;
+                    sheet.FallAccum = 0.0;
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>`lock to grid` (Task 65.4): freezes the acting piece — clears its fall state,
+    /// settles the actor and every parented child onto their cell centres, and tags them all
+    /// `Locked` so occupancy queries and `count of Locked` see them as settled board cells.</summary>
+    private void ExecuteLockToGrid(EventContext context)
+    {
+        GameObject go = context.Me;
+        if (go == null)
+            return;
+        SheetInstance sheet = context.Sheet;
+        if (sheet != null)
+        {
+            sheet.Falling = false;
+            sheet.FallCellsLeft = 0;
+            sheet.FallSpeed = 0.0;
+            sheet.FallAccum = 0.0;
+        }
+        double size = ArcadeCellSize(context.Variables, go);
+        SnapActorToCell(go, size);
+        SetLockedTag(go);
+        var stack = new Stack<Transform>();
+        for (int i = 0; i < go.transform.childCount; i++)
+            stack.Push(go.transform.GetChild(i));
+        while (stack.Count > 0)
+        {
+            Transform child = stack.Pop();
+            SnapActorToCell(child.gameObject, size);
+            SetLockedTag(child.gameObject);
+            for (int i = 0; i < child.childCount; i++)
+                stack.Push(child.GetChild(i));
+        }
+    }
+
+    private void SetLockedTag(GameObject go)
+    {
+        try
+        {
+            go.tag = LockedTag;
+        }
+        catch (ArgumentException)
+        {
+            if (warnedActions.Add("locked-tag"))
+                Debug.LogWarning("EventRuntime: `lock to grid` needs the \"" + LockedTag +
+                                 "\" tag in Project Settings > Tags and Layers; the piece is snapped but not tagged");
+        }
+    }
 }

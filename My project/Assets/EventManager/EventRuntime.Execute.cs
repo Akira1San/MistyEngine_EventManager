@@ -98,6 +98,12 @@ public partial class EventRuntime
             case ActionVerb.MoveToCell:
                 MoveActorToCell(context, spec);
                 break;
+            case ActionVerb.Fall:
+                ExecuteFall(context, spec);
+                break;
+            case ActionVerb.LockToGrid:
+                ExecuteLockToGrid(context);
+                break;
             case ActionVerb.SnapToGrid:
                 SnapToGrid(context);
                 break;

@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -5316,6 +5316,56 @@ when 4 is pressed
 " },
         { "Test", @"when scene starts
   set my health to 100
+" },
+        { "TetrisFallPace", @"# TetrisFallPace.events (Task 65.4 smoke sheet) — attach to the ""SlowPiece"" actor.
+# Scene contract (TetrisFallTest.scene): ""SlowPiece"" is a single cube at cell (5, 4) with
+# an EventSheet (EventFile ""TetrisFallPace""). It sets the same shared `GridWidth` 8 /
+# `GridDepth` 8 globals. `fall 10 cells speed 4` descends one cell every 0.25 s from row 4
+# to the floor row 0, then the cell below (row -1) is refused by `GridDepth`, so
+# `when me lands` fires there.
+# Expected console lines: ""pace start: at 5, 4""; then, about one second later,
+# ""pace landed at 5, 0"".
+
+when scene starts
+  set GridWidth to 8
+  set GridDepth to 8
+  print ""pace start: at "" + my cell x + "", "" + my cell z
+  fall 10 cells speed 4
+
+when me lands
+  print ""pace landed at "" + my cell x + "", "" + my cell z
+" },
+        { "TetrisFallTest", @"# TetrisFallTest.events (Task 65.4 smoke sheet) — attach to the ""DropPiece"" actor.
+# Scene contract (TetrisFallTest.scene): cell size 1 m; this sheet sets `GridWidth` 8 and
+# `GridDepth` 8. ""DropPiece"" is a cube at cell (2, 4) with one parented child cube
+# ""DropWing"" at local offset (1, 0, 0) = cell (3, 4); both carry an EventSheet (the child
+# blank). A ""Block"" cube with an EventSheet sits at cell (3, 1) as the blocker; the board
+# floor is row z = 0 (the cell below is refused by `GridDepth`). A second actor
+# ""SlowPiece"" at cell (5, 4) runs TetrisFallPace.events.
+# Expected console lines: ""start: piece at 2, 4""; ""after fall call""; ""landed at 2, 2"";
+# ""after fall: piece at 2, 2""; ""lock: piece locked""; ""lock: DropWing on cell 3, 2 is
+# Locked""; ""lock: 2 Locked actors"". `fall 5 cells` stops at row 2 because DropWing's
+# cell below (3, 1) holds Block; the lock tags DropPiece and DropWing `Locked`.
+# Note: plain lines after an `if` are gated on that condition, so every action or print
+# below sits inside an `if` body that is true at that point.
+
+when scene starts
+  set GridWidth to 8
+  set GridDepth to 8
+  print ""start: piece at "" + my cell x + "", "" + my cell z
+  fall 5 cells
+  print ""after fall call""
+  if me fits
+    print ""after fall: piece at "" + my cell x + "", "" + my cell z
+    lock to grid
+    print ""lock: piece locked""
+  if cell 3, 2 is occupied by Locked
+    print ""lock: DropWing on cell 3, 2 is Locked""
+  if count of Locked is 2
+    print ""lock: 2 Locked actors""
+
+when me lands
+  print ""landed at "" + my cell x + "", "" + my cell z
 " },
         { "TetrisTest", @"# TetrisTest.events (Task 65.3 smoke sheet) — attach to the ""Piece"" actor.
 # Scene contract (see TetrisTest.scene): cell size 1 m (default). ""Piece"" is a cube at

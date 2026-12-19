@@ -765,6 +765,9 @@ public partial class EventRuntime
             productionManager.Tick(this, time);
         if (researchManager != null)
             researchManager.Tick(this, time);
+        // Paced `fall … speed <n>` pieces (Task 65.4) descend before the pushes are drained, so
+        // `when me lands` answers on the tick the cell-below test first refuses.
+        TickFalling(delta);
         TickPushes(delta);
         TickPlatforms(delta);
         TickAnimations(delta);

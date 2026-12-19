@@ -76,6 +76,13 @@ public class SheetInstance
     public int JumpsSpent;
     public bool Crouched;
     public bool Sprinting;
+    /// <summary>`fall &lt;n&gt; cells [speed &lt;n&gt;]` (Task 65.4): a paced cell-by-cell descent is
+    /// running — cells still to drop, cells per second, and the fractional-cell carry.
+    /// `lock to grid` clears all four.</summary>
+    public bool Falling;
+    public int FallCellsLeft;
+    public double FallSpeed;
+    public double FallAccum;
 
     /// <summary>Set once the sheet has used a pace word (`sprint` / `walk` / `toggle sprint`): only
     /// then does the runtime own its `my Stamina` pool, so a sheet that keeps its own counter is

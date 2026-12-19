@@ -397,7 +397,8 @@
       "Grass",
       "bag",
       "Wall",
-      "Enemy"
+      "Enemy",
+      "Locked"
     ],
     "layers": [
       "Default",

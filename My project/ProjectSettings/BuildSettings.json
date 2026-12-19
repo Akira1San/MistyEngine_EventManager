@@ -6,6 +6,10 @@
     },
     {
       "path": "Assets/Scenes/TetrisTest.scene",
+      "enabled": false
+    },
+    {
+      "path": "Assets/Scenes/TetrisFallTest.scene",
       "enabled": true
     },
     {
@@ -40,6 +44,7 @@
   "asset_guids": {
     "Assets/Scenes/GridQueryTest.scene": "6b1f0e2a9c4d47b3a8e2f10d5c7b9a31",
     "Assets/Scenes/TetrisTest.scene": "9d4c2b7f8e1a4b6c9f0d3e5a7b2c4d61",
+    "Assets/Scenes/TetrisFallTest.scene": "4f8a1c2e6b9d4a7f8c3e5b1d9a2f6c70",
     "Assets/Scenes/AnimParamTest.scene": "58badfdb397046b98118322c2c82abc1",
     "Assets/Scenes/EnemyStatesTest.scene": "3c7e1d94b2a54f0e8d6c5a1b9f2e7d30",
     "Assets/Scenes/FPSLookTest.scene": "07e998c824ed4f408ecd95f7b2900636",
