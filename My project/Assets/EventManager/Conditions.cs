@@ -137,6 +137,9 @@ public enum ConditionKind
     /// Port-added 2026-12-13: Flax had the trigger and `me is visible to enemy` (fog only),
     /// never a "does this actor see that one" condition.</summary>
     Sees,
+    /// <summary>`cell &lt;x&gt;,&lt;z&gt; is occupied [by &lt;thing|any&gt;]` / `cell &lt;x&gt;,&lt;z&gt; is free`
+    /// (Task 65.1) — a grid-cell occupancy query; `is free` is the negated form.
+    CellOccupied,
 }
 
 public class ConditionNode
@@ -157,6 +160,10 @@ public class ConditionNode
     /// <summary>The declared resource `enough Minerals for Barracks` prices (13.7b).</summary>
     public string Resource = "";
     public bool Negated;
+    /// <summary>`cell &lt;x&gt;,&lt;z&gt; is occupied|free` (Task 65.1): the cell's two value
+    /// reads; the optional `by &lt;thing&gt;` filter rides in <see cref="Thing"/> (empty = any).</summary>
+    public ValueNode CellX = new NumberValue();
+    public ValueNode CellZ = new NumberValue();
 }
 
 public static class Conditions
@@ -339,6 +346,57 @@ public static class Conditions
             node.Kind = ConditionKind.SaveSlotExists;
             node.Thing = words[first + 3].Text;
             return node;
+        }
+
+        // `cell <x>,<z> is occupied [by <thing|any>]` / `cell <x>,<z> is free` (Task 65.1):
+        // a grid-cell occupancy query, read before the generic `is` comparison. Each coordinate
+        // is a number or a variable (`cell my X, my Z`), and the comma may carry a space.
+        if (words[first].Text == "cell")
+        {
+            if (EventRuntime.TryReadCellPairUntilIs(words, first + 1, toExclusive,
+                    out ValueNode cellX, out ValueNode cellZ, out int cellIs) &&
+                cellIs + 1 < toExclusive)
+            {
+                int after = cellIs + 1;
+                if (after + 1 == toExclusive && words[after].Text == "free")
+                {
+                    node.Kind = ConditionKind.CellOccupied;
+                    node.CellX = cellX;
+                    node.CellZ = cellZ;
+                    node.Negated = true;
+                    return node;
+                }
+                if (words[after].Text == "occupied")
+                {
+                    if (after + 1 == toExclusive)
+                    {
+                        node.Kind = ConditionKind.CellOccupied;
+                        node.CellX = cellX;
+                        node.CellZ = cellZ;
+                        return node;
+                    }
+                    if (after + 2 < toExclusive && words[after + 1].Text == "by")
+                    {
+                        string by = Join(words, after + 2, toExclusive);
+                        node.Kind = ConditionKind.CellOccupied;
+                        node.CellX = cellX;
+                        node.CellZ = cellZ;
+                        node.Thing = string.Equals(by, "any", System.StringComparison.OrdinalIgnoreCase)
+                            ? ""
+                            : by;
+                        return node;
+                    }
+                }
+                // A cell pair that did read, followed by something else: unknown, so the
+                // loader names the line instead of comparing a variable called `cell 0,3`.
+                return new ConditionNode();
+            }
+            // `cell 0 3 is occupied` (no comma) is a malformed cell cell, not a variable read;
+            // `cell is 3` stays an ordinary variable comparison.
+            if (first + 1 < toExclusive &&
+                (words[first + 1].Type == TokenType.Number || words[first + 1].Text.Contains(",") ||
+                 words[first + 1].Text == "my"))
+                return new ConditionNode();
         }
 
         if (words[first].Text == "capturing")
@@ -1347,6 +1405,17 @@ public static class Conditions
                 float dist = node.HasDistance ? (float)Reach(node, context) : float.MaxValue;
                 bool heard = EventRuntime.Heard(node.Thing, context.Me.transform.position, dist);
                 return node.Negated ? !heard : heard;
+            }
+            case ConditionKind.CellOccupied:
+            {
+                if (context.Runtime == null || context.Runtime.World == null)
+                    return false;
+                EventVariables gridVars = context.Variables ?? context.Runtime.Variables;
+                double size = EventRuntime.ArcadeCellSize(gridVars, context.Me);
+                long cx = EventRuntime.CellCoordinate(node.CellX, context);
+                long cz = EventRuntime.CellCoordinate(node.CellZ, context);
+                bool occupied = context.Runtime.CellOccupiedAt(cx, cz, node.Thing, context.Me, size);
+                return node.Negated ? !occupied : occupied;
             }
             case ConditionKind.Capturing:
                 return EventRuntime.Capturing;

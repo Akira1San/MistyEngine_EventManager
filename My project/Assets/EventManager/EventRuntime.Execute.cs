@@ -95,6 +95,9 @@ public partial class EventRuntime
             case ActionVerb.Step:
                 StepCells(context, spec);
                 break;
+            case ActionVerb.MoveToCell:
+                MoveActorToCell(context, spec);
+                break;
             case ActionVerb.SnapToGrid:
                 SnapToGrid(context);
                 break;

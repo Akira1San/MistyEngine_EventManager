@@ -5999,16 +5999,17 @@ public static class Program
                 quotedPlus.PrintParts == null && quotedPlus.Thing == "a + b");
 
             // Known limits, documented in the Debugging examples (no bare-value print form):
-            // without a `+` even a value-shaped line stays literal, print parts take
-            // single-token names, and the `debug` alias never substitutes.
+            // without a `+` even a value-shaped line stays literal, and the `debug` alias
+            // never substitutes. Print parts keep a multiword value whole (Task 65.1 Play run
+            // fix: `count of Block` and `my cell x` read as one name, like a condition does).
             ActionSpec barePrint = Actions.Parse(Raw("print my Health"));
             Check("a bare `print my Health` stays the literal words (no bare-value form)",
                 barePrint.Verb == ActionVerb.Print && barePrint.Thing == "my Health" && barePrint.PrintParts == null);
             ActionSpec longPart = Actions.Parse(Raw("print \"x \" + Player1 Score"));
             VariableValue longPartVar = longPart.PrintParts != null && longPart.PrintParts.Count == 2
                 ? longPart.PrintParts[1] as VariableValue : null;
-            Check("a multi-word print part truncates to its first token (`Player1 Score` reads `Player1`)",
-                longPartVar != null && longPartVar.Name == "Player1");
+            Check("a multi-word print part stays whole (`Player1 Score` reads `Player1 Score`)",
+                longPartVar != null && longPartVar.Name == "Player1 Score");
             ActionSpec debugPlus = Actions.Parse(Raw("debug \"hp \" + my Health"));
             Check("the `debug` alias does not substitute: `debug \"hp \" + my Health` logs only `hp `",
                 debugPlus.Verb == ActionVerb.Print && debugPlus.Thing == "hp " && debugPlus.PrintParts == null);
@@ -6621,6 +6622,176 @@ public static class Program
                 Actions.Parse(Raw("set Speed to 3")).Verb == ActionVerb.Unknown);
         }
         {
+            // ---- 65.1: grid/board queries — cell reads, occupied/free, counts, move to cell ----
+            ConditionNode cellOcc = Conditions.Parse(Cond("cell 0,3 is occupied"));
+            var occX = cellOcc.CellX as NumberValue;
+            var occZ = cellOcc.CellZ as NumberValue;
+            Check("cell 0,3 is occupied parses with its literal pair",
+                cellOcc.Kind == ConditionKind.CellOccupied && !cellOcc.Negated && cellOcc.Thing == "" &&
+                occX != null && occX.Value == 0 && occZ != null && occZ.Value == 3);
+            ConditionNode cellFree = Conditions.Parse(Cond("cell 0, 3 is free"));
+            var freeX = cellFree.CellX as NumberValue;
+            var freeZ = cellFree.CellZ as NumberValue;
+            Check("cell 0, 3 is free parses with a spaced comma and negates",
+                cellFree.Kind == ConditionKind.CellOccupied && cellFree.Negated &&
+                freeX != null && freeX.Value == 0 && freeZ != null && freeZ.Value == 3);
+            ConditionNode cellAny = Conditions.Parse(Cond("cell 1,2 is occupied by any"));
+            Check("by any drops the filter",
+                cellAny.Kind == ConditionKind.CellOccupied && cellAny.Thing == "");
+            ConditionNode cellBy = Conditions.Parse(Cond("cell 1, 2 is occupied by Block"));
+            Check("by Block keeps the filter",
+                cellBy.Kind == ConditionKind.CellOccupied && cellBy.Thing == "Block");
+            ConditionNode cellMy = Conditions.Parse(Cond("cell my X, my Z is occupied"));
+            var cellMyX = cellMy.CellX as VariableValue;
+            var cellMyZ = cellMy.CellZ as VariableValue;
+            Check("cell my X, my Z parses variables on both sides",
+                cellMy.Kind == ConditionKind.CellOccupied && cellMyX != null && cellMyX.Owner == "my" &&
+                cellMyX.Name == "X" && cellMyZ != null && cellMyZ.Owner == "my" && cellMyZ.Name == "Z");
+            ConditionNode cellTight = Conditions.Parse(Cond("cell my X,my Z is occupied"));
+            var tightZ = cellTight.CellZ as VariableValue;
+            Check("cell my X,my Z keeps both sides with no spaces",
+                cellTight.Kind == ConditionKind.CellOccupied && tightZ != null && tightZ.Name == "Z");
+            ConditionNode cellNeg = Conditions.Parse(Cond("cell -1, 2 is occupied"));
+            var negX = cellNeg.CellX as NumberValue;
+            Check("a negative cell coordinate parses",
+                cellNeg.Kind == ConditionKind.CellOccupied && negX != null && negX.Value == -1);
+            ConditionNode cellExpr = Conditions.Parse(Cond("cell my X + 1, my Z is occupied"));
+            Check("a cell coordinate takes arithmetic", cellExpr.Kind == ConditionKind.CellOccupied &&
+                cellExpr.CellX is ExpressionValue);
+            Check("malformed cell conditions stay unknown",
+                Conditions.Parse(Cond("cell 0 3 is occupied")).Kind == ConditionKind.Unknown &&
+                Conditions.Parse(Cond("cell 0,3 is full")).Kind == ConditionKind.Unknown);
+            Check("a variable called cell still compares",
+                Conditions.Parse(Cond("cell is 3")).Kind == ConditionKind.Equal);
+
+            // Cell values evaluate live (variables and arithmetic).
+            var cellVars = new EventVariables();
+            var cellSheet = new SheetInstance { Variables = cellVars };
+            Misty.GameObject gridGhost = (Misty.GameObject)Activator.CreateInstance(typeof(Misty.GameObject),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new object[] { 0UL }, null);
+            cellVars.SetLocal(gridGhost, "X", ValueBox.OfNumber(2));
+            cellVars.SetLocal(gridGhost, "Z", ValueBox.OfNumber(5));
+            var gridCtx = new EventContext
+            {
+                Runtime = new EventRuntime(new NullEventWorld()),
+                Me = gridGhost,
+                Sheet = cellSheet,
+            };
+            Check("cell my X, my Z evaluate live to 2 and 5",
+                EventRuntime.CellCoordinate(cellMy.CellX, gridCtx) == 2 &&
+                EventRuntime.CellCoordinate(cellMy.CellZ, gridCtx) == 5);
+            Check("cell my X + 1 evaluates to 3",
+                EventRuntime.CellCoordinate(cellExpr.CellX, gridCtx) == 3);
+
+            // `my cell x` / `my cell z` parse as one variable read.
+            SetNode cellXSet = FirstSet("when scene starts\n  set CX to my cell x");
+            SetNode cellZSet = FirstSet("when scene starts\n  set CZ to my cell z");
+            var cellXValue = cellXSet != null ? cellXSet.Value as VariableValue : null;
+            var cellZValue = cellZSet != null ? cellZSet.Value as VariableValue : null;
+            Check("my cell x / my cell z parse as one variable read",
+                cellXValue != null && cellXValue.Owner == "my" && cellXValue.Name == "cell x" &&
+                cellZValue != null && cellZValue.Owner == "my" && cellZValue.Name == "cell z");
+
+            // `count of <thing>` and its row/column forms parse into one variable name.
+            SetNode countSet = FirstSet("when scene starts\n  set N to count of Block");
+            SetNode countRow = FirstSet("when scene starts\n  set N to count of Block in row 0");
+            SetNode countCol = FirstSet("when scene starts\n  set N to count of Block in column my C");
+            SetNode countExpr = FirstSet("when scene starts\n  set N to count of Block in row my R + 1");
+            var countV = countSet != null ? countSet.Value as VariableValue : null;
+            var rowV = countRow != null ? countRow.Value as VariableValue : null;
+            var colV = countCol != null ? countCol.Value as VariableValue : null;
+            var exprV = countExpr != null ? countExpr.Value as VariableValue : null;
+            Check("count of Block parses",
+                countV != null && countV.Owner == "" && countV.Name == "count of Block");
+            Check("count of Block in row 0 parses",
+                rowV != null && rowV.Name == "count of Block in row 0");
+            Check("count of Block in column my C parses",
+                colV != null && colV.Name == "count of Block in column my C");
+            Check("count of Block in row my R + 1 keeps the operator outside",
+                countExpr != null && countExpr.Op == '+' && exprV != null &&
+                exprV.Name == "count of Block in row my R");
+            ConditionNode countCond = Conditions.Parse(Cond("count of Block is higher than 8"));
+            Check("count of Block in a condition is its left side",
+                countCond.Kind == ConditionKind.Higher && countCond.Target.Name == "count of Block");
+
+            // Counts and occupancy over a fake world of plain actors.
+            var boardWorld = new GridWorld();
+            object blockA = boardWorld.Add("Block", 0, 0, "");
+            object blockB = boardWorld.Add("Block 2", 4, 0, "");
+            object wallA = boardWorld.Add("Wall", 0, 1, "wall");
+            var boardRuntime = new EventRuntime(boardWorld);
+            var boardCtx = new EventContext
+            {
+                Runtime = boardRuntime,
+                Me = gridGhost,
+                Sheet = cellSheet,
+            };
+            Check("count of Block counts the numbered clone too",
+                boardRuntime.CountOfValue(boardCtx, "count of Block").AsNumber() == 2);
+            Check("count of wall counts by tag as well",
+                boardRuntime.CountOfValue(boardCtx, "count of wall").AsNumber() == 1);
+            Check("count of Missing reads 0",
+                boardRuntime.CountOfValue(boardCtx, "count of Missing").AsNumber() == 0);
+            var occupants = new List<(long X, long Z, object Actor)>
+            {
+                (0, 0, blockA), (4, 0, blockB), (0, 1, wallA),
+            };
+            Check("row 0 holds both Blocks",
+                EventRuntime.CountThingInLine(occupants, boardWorld, "Block", 0, false) == 2);
+            Check("row 1 holds no Block",
+                EventRuntime.CountThingInLine(occupants, boardWorld, "Block", 1, false) == 0);
+            Check("column 0 holds the Block and the Wall by name or tag",
+                EventRuntime.CountThingInLine(occupants, boardWorld, "Block", 0, true) == 1 &&
+                EventRuntime.CountThingInLine(occupants, boardWorld, "wall", 0, true) == 1);
+            Check("cell 0,0 is occupied",
+                EventRuntime.CellOccupiedCore(occupants, boardWorld, gridGhost, 0, 0, ""));
+            Check("the acting actor in the cell does not occupy it",
+                !EventRuntime.CellOccupiedCore(occupants, boardWorld, blockA, 0, 0, ""));
+            Check("by Block matches a numbered clone",
+                EventRuntime.CellOccupiedCore(occupants, boardWorld, gridGhost, 4, 0, "Block"));
+            Check("by wall tag matches",
+                EventRuntime.CellOccupiedCore(occupants, boardWorld, gridGhost, 0, 1, "wall"));
+            Check("by Wall name misses the Block cell",
+                !EventRuntime.CellOccupiedCore(occupants, boardWorld, gridGhost, 0, 0, "Wall"));
+            Check("empty cell 2,2 is free",
+                !EventRuntime.CellOccupiedCore(occupants, boardWorld, gridGhost, 2, 2, "any"));
+
+            // `move <thing> to cell <x>,<z>` parse shapes.
+            ActionSpec moveCell = Actions.Parse(Raw("move Block to cell 2,0"));
+            var moveCellX = moveCell.CellX as NumberValue;
+            var moveCellZ = moveCell.CellZ as NumberValue;
+            Check("move Block to cell 2,0 parses as a cell placement",
+                moveCell.Verb == ActionVerb.MoveToCell && moveCell.Thing == "Block" &&
+                moveCellX != null && moveCellX.Value == 2 && moveCellZ != null && moveCellZ.Value == 0);
+            ActionSpec moveSpaced = Actions.Parse(Raw("move Blue Block to cell 0, 3"));
+            Check("a spaced comma and a multiword thing work in move to cell",
+                moveSpaced.Verb == ActionVerb.MoveToCell && moveSpaced.Thing == "Blue Block");
+            ActionSpec moveVar = Actions.Parse(Raw("move me to cell my X, my Z + 1"));
+            Check("move me to cell my X, my Z + 1 keeps the values",
+                moveVar.Verb == ActionVerb.MoveToCell && moveVar.Thing == "me" &&
+                moveVar.CellX is VariableValue && moveVar.CellZ is ExpressionValue);
+            Check("a malformed move to cell stays unknown",
+                Actions.Parse(Raw("move Block to cell 2")).Verb == ActionVerb.Unknown);
+            Check("move forward speed 4 still parses as the walk",
+                Actions.Parse(Raw("move forward speed 4")).Verb == ActionVerb.Move);
+            Check("move toward Player still parses as the chase",
+                Actions.Parse(Raw("move toward Player speed 2")).Verb == ActionVerb.MoveToward);
+            // Print parts keep a multiword value whole (found in the 65.1 Play run: the print
+            // read took only the first word, so `print "blocks " + count of Block` was blank).
+            ActionSpec countPrint = Actions.Parse(Raw("print \"blocks \" + count of Block + \" / \" + my cell x"));
+            var printedCount = countPrint.PrintParts != null && countPrint.PrintParts.Count == 4
+                ? countPrint.PrintParts[1] as VariableValue
+                : null;
+            var printedCell = countPrint.PrintParts != null && countPrint.PrintParts.Count == 4
+                ? countPrint.PrintParts[3] as VariableValue
+                : null;
+            Check("print keeps `count of Block` whole",
+                printedCount != null && printedCount.Owner == "" && printedCount.Name == "count of Block");
+            Check("print keeps `my cell x` whole",
+                printedCell != null && printedCell.Owner == "my" && printedCell.Name == "cell x");
+        }
+        {
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
             // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must
             // still come up with the sheets from the embedded copies. Point the manager at a
@@ -6910,6 +7081,41 @@ public static class Program
             double dx = a[0] - b[0];
             double dz = a[1] - b[1];
             return Math.Sqrt(dx * dx + dz * dz);
+        }
+    }
+
+    /// <summary>A world of name/tag actors as plain objects, for the 65.1 grid query checks.
+    /// The interface is re-listed so the interface calls reach the new methods.</summary>
+    private sealed class GridWorld : NullEventWorld, IEventWorld
+    {
+        private readonly List<object> actors = new List<object>();
+        private readonly Dictionary<object, string> names = new Dictionary<object, string>();
+        private readonly Dictionary<object, string> tags = new Dictionary<object, string>();
+
+        public object Add(string name, double x, double z, string tag)
+        {
+            var actor = new object();
+            actors.Add(actor);
+            names[actor] = name;
+            tags[actor] = tag ?? "";
+            return actor;
+        }
+
+        public new string NameOf(object actor)
+        {
+            return actor != null && names.TryGetValue(actor, out string name) ? name : "";
+        }
+
+        public new bool HasTag(object target, string tag)
+        {
+            return target != null && !string.IsNullOrEmpty(tag) &&
+                   tags.TryGetValue(target, out string found) &&
+                   string.Equals(found, tag, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public new IReadOnlyList<object> Actors()
+        {
+            return actors;
         }
     }
 

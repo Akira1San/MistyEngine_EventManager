@@ -39,7 +39,15 @@ public static class TriggerClassifier
             i++;
         }
         if (i < toExclusive)
-            variable.Name = tokens[i].Text;
+        {
+            // Every remaining word is the name: `count of Block`, `my cell x` and
+            // `Player1 Score` are multiword reads, and taking only the first word made
+            // `print "x " + count of Block` read an unset variable called `count`.
+            var parts = new List<string>();
+            for (int k = i; k < toExclusive; k++)
+                parts.Add(tokens[k].Text);
+            variable.Name = string.Join(" ", parts);
+        }
         return variable;
     }
 

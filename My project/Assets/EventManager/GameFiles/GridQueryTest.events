@@ -1,0 +1,30 @@
+# GridQueryTest.events (Task 65.1 smoke sheet) — attach to a "Board" actor on the grid.
+# Scene contract: "Block" actors placed on the shared grid; one clear piece ("Piece") is
+# moved to a free cell. Every block and piece carries an EventSheet (any EventFile, blank
+# works) so the world's actor scan sees it — only actors with a script are visible to
+# `count of` and `cell … is occupied`. Cell size: `my CellSize` on this actor, else the
+# `GridSize` global, else 1 m. Row n = actors whose cell Z is n; column n = cell X is n.
+# Expect the console to print the board counts at start, a row line each half second,
+# one "moved Piece" line, then the cell reads every half second.
+
+when scene starts
+  set my X to 0
+  set my Z to 1
+  set my R to 0
+  set BlockCount to count of Block
+  set RowCount to count of Block in row 0
+  print "blocks " + count of Block + " / row 0: " + count of Block in row 0 + " / my cell: " + my cell x + ", " + my cell z
+
+when every 0.5 seconds
+  set my R to my R + 1
+  if my R is higher than 3
+    set my R to 0
+  if count of Block in row my R is higher than 0
+    print "row " + my R + " has " + count of Block in row my R + " blocks"
+  if cell 3, 2 is free
+    move Piece to cell 3,2
+    print "moved Piece to cell 3, 2"
+  if cell my X, my Z is occupied by Block
+    print "cell " + my X + ", " + my Z + " holds a Block"
+  if cell 0, 1 is occupied
+    print "cell 0, 1 is taken"

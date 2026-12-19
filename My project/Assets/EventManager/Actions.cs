@@ -221,6 +221,9 @@ public enum ActionVerb
     Step,
     /// <summary>`snap to grid` (64a) — settle this actor onto the centre of its current cell.</summary>
     SnapToGrid,
+    /// <summary>`move &lt;thing&gt; to cell &lt;x&gt;,&lt;z&gt;` (Task 65.1) — put a named actor on a
+    /// cell centre without stepping it by facing.</summary>
+    MoveToCell,
     /// <summary>`stop repeating` (65.2 follow-up) — leave the innermost `repeat` loop and
     /// continue the enclosing event, where `stop event` ends the event outright.</summary>
     StopRepeat,
@@ -345,6 +348,10 @@ public class ActionSpec
     public SelectionOrderScope Scope = SelectionOrderScope.All;
     /// <summary>`place … on grid` — snap the building to a cell and reserve its footprint (13.7d).</summary>
     public bool OnGrid;
+    /// <summary>`move &lt;thing&gt; to cell &lt;x&gt;,&lt;z&gt;` (Task 65.1) — the two cell values,
+    /// literal or variable, read live when the action runs.</summary>
+    public ValueNode CellX;
+    public ValueNode CellZ;
     /// <summary>`explode cross &lt;n&gt;` — the Bomberman grid blast (64a follow-up): cross-shaped
     /// flame cells stopped by walls and crates, instead of the radius sphere.</summary>
     public bool CrossBlast;
@@ -721,6 +728,37 @@ public static class Actions
                 break;
 
             case "move":
+            {
+                // `move <thing> to cell <x>,<z>` (Task 65.1): a cell placement for a named
+                // actor, not the walk verb. A `to cell` that does not read as a cell pair warns
+                // once as an unknown action instead of walking a thing called `to`.
+                int toCell = -1;
+                for (int i = 2; i + 1 < words.Count; i++)
+                {
+                    if (IsWord(words, i, "to") && IsWord(words, i + 1, "cell"))
+                    {
+                        toCell = i;
+                        break;
+                    }
+                }
+                if (toCell > 1)
+                {
+                    spec.Thing = Join(words, 1, toCell);
+                    if (EventRuntime.TryReadCellPairToEnd(words, toCell + 2, out ValueNode cellX,
+                            out ValueNode cellZ))
+                    {
+                        spec.Verb = ActionVerb.MoveToCell;
+                        spec.CellX = cellX;
+                        spec.CellZ = cellZ;
+                    }
+                    else
+                    {
+                        spec.Verb = ActionVerb.Unknown;
+                        spec.Leftover = Join(words, 0, words.Count);
+                    }
+                    break;
+                }
+            }
                 spec.Verb = ActionVerb.Move;
                 if (words.Count >= 2)
                     spec.Dir = words[1].Text;

@@ -1453,6 +1453,7 @@ namespace Game
                         pair == "aim x" || pair == "aim z" || pair == "aim target" ||
                         pair == "selected unit" || pair == "selected building" ||
                         pair == "selected kind" || pair == "selected count" ||
+                        pair == "cell x" || pair == "cell z" ||
                         pair == "selection count")
                     {
                         index += 3;
@@ -1520,6 +1521,53 @@ namespace Game
                     return new VariableValue { Line = t.Line, Owner = "my", Name = name.Text };
                 }
                 throw new ParseException("`my` needs a variable name right after it — like `my health`", t.Line);
+            }
+            // `count of <thing> [in row <n> | in column <n>]` (Task 65.1) — how many live actors
+            // match that name (numbered clones included) or tag now, optionally on one grid row
+            // (cell Z == n) or column (cell X == n). Carried in the variable name after the
+            // prefix and answered by `EventContext.Read`. The line index may be a number,
+            // `my <var>`, a global, or arithmetic over them, read live on every use.
+            if (t.Text == "count" && index + 1 < words.Count &&
+                words[index + 1].Type == TokenType.Word && words[index + 1].Text == "of")
+            {
+                int scan = index + 2;
+                var thingParts = new List<string>();
+                while (scan < words.Count && words[scan].Type == TokenType.Word &&
+                       !global::EventRuntime.IsCountStopWord(words[scan].Text) &&
+                       !global::EventRuntime.IsCellOperator(words[scan]))
+                {
+                    thingParts.Add(words[scan].Text);
+                    scan++;
+                }
+                if (thingParts.Count == 0)
+                    throw new ParseException("`count of` needs a thing name — like `count of Block`", t.Line);
+                string countName = global::EventRuntime.CountPrefix + string.Join(" ", thingParts);
+                if (scan < words.Count && words[scan].Type == TokenType.Word && words[scan].Text == "in")
+                {
+                    if (scan + 2 >= words.Count || words[scan + 1].Type != TokenType.Word ||
+                        (words[scan + 1].Text != "row" && words[scan + 1].Text != "column"))
+                        throw new ParseException(
+                            "`count of` takes `in row <n>` or `in column <n>` — like `count of Block in row 2`",
+                            words[scan].Line);
+                    bool column = words[scan + 1].Text == "column";
+                    int exprStart = scan + 2;
+                    int exprEnd = exprStart;
+                    while (exprEnd < words.Count && !global::EventRuntime.IsCellOperator(words[exprEnd]))
+                        exprEnd++;
+                    var exprTokens = words.GetRange(exprStart, exprEnd - exprStart);
+                    if (exprTokens.Count == 0 || !global::EventRuntime.TryReadCellSide(exprTokens, out _))
+                        throw new ParseException(
+                            "`in " + (column ? "column" : "row") +
+                            "` needs a cell number or variable — like `in row my R`",
+                            words[scan].Line);
+                    var exprParts = new List<string>();
+                    for (int k = 0; k < exprTokens.Count; k++)
+                        exprParts.Add(exprTokens[k].Text);
+                    countName += (column ? " in column " : " in row ") + string.Join(" ", exprParts);
+                    scan = exprEnd;
+                }
+                index = scan;
+                return new VariableValue { Line = t.Line, Name = countName };
             }
             // `description of <thing>` — an item base's Description (Task 59b), read as one
             // value like `my bag count of <thing>`: a bare item name, or `my <var>` for a

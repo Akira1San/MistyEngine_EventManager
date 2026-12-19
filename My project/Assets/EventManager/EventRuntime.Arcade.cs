@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using Game;
 using Misty;
 
@@ -46,7 +48,7 @@ public partial class EventRuntime
         return size > 0 ? (long)Math.Floor(value / size) : 0;
     }
 
-    private static double CellCenterOf(long cell, double size)
+    public static double CellCenterOf(long cell, double size)
     {
         return (cell + 0.5) * size;
     }
@@ -229,5 +231,332 @@ public partial class EventRuntime
 
         Misty.Object.Destroy(me);
         spawnedRoots.Forget(me);
+    }
+
+    // ---- Task 65.1: grid/board queries ----
+
+    /// <summary>The prefix a `count of &lt;thing&gt;` read carries in its variable name.</summary>
+    public const string CountPrefix = "count of ";
+
+    /// <summary>Clause words that end the thing name of a `count of &lt;thing&gt; …` read.</summary>
+    public static bool IsCountStopWord(string word)
+    {
+        return word == "in" || word == "to" || word == "from" || word == "by" || word == "at" ||
+               word == "and" || word == "is";
+    }
+
+    /// <summary>A single-character `+ - * /` word token, the arithmetic split in cell values.</summary>
+    public static bool IsCellOperator(Token token)
+    {
+        return token != null && token.Type == TokenType.Word && token.Text.Length == 1 &&
+               "+-*/".IndexOf(token.Text[0]) >= 0;
+    }
+
+    /// <summary>Splits `cell &lt;x&gt;,&lt;z&gt;` operands around the one comma. The comma may be
+    /// attached to a token (`0,3`, `X,`) or stand alone (`0 , 3`), so every token is split on
+    /// the comma first. False unless exactly one comma sits between two non-empty sides.</summary>
+    public static bool TrySplitCellOperands(List<Token> words, int from, int toExclusive,
+        out List<Token> left, out List<Token> right)
+    {
+        left = new List<Token>();
+        right = new List<Token>();
+        if (words == null || from < 0 || toExclusive > words.Count)
+            return false;
+        int commas = 0;
+        bool afterComma = false;
+        for (int i = from; i < toExclusive; i++)
+        {
+            Token token = words[i];
+            string text = token.Text ?? "";
+            if (text.IndexOf(',') < 0)
+            {
+                if (afterComma)
+                    right.Add(token);
+                else
+                    left.Add(token);
+                continue;
+            }
+            string[] pieces = text.Split(',');
+            for (int p = 0; p < pieces.Length; p++)
+            {
+                if (p > 0)
+                {
+                    commas++;
+                    afterComma = true;
+                }
+                string piece = pieces[p];
+                if (piece.Length == 0)
+                    continue;
+                Token pieceToken;
+                if (double.TryParse(piece, NumberStyles.Float, CultureInfo.InvariantCulture,
+                        out double number))
+                    pieceToken = new Token
+                    {
+                        Type = TokenType.Number, Text = piece, Number = number, Line = token.Line,
+                    };
+                else
+                    pieceToken = new Token { Type = TokenType.Word, Text = piece, Line = token.Line };
+                if (afterComma)
+                    right.Add(pieceToken);
+                else
+                    left.Add(pieceToken);
+            }
+        }
+        return commas == 1 && left.Count > 0 && right.Count > 0;
+    }
+
+    /// <summary>Reads one side of a cell pair: a number, `my &lt;var&gt;`, `other's &lt;var&gt;`,
+    /// or a bare global name, with optional `+ - * /` arithmetic over them.</summary>
+    public static bool TryReadCellSide(List<Token> tokens, out ValueNode value)
+    {
+        value = null;
+        if (tokens == null || tokens.Count == 0)
+            return false;
+        var parts = new List<ValueNode>();
+        var ops = new List<char>();
+        int segmentStart = 0;
+        for (int i = 0; i <= tokens.Count; i++)
+        {
+            bool atOperator = i < tokens.Count && IsCellOperator(tokens[i]);
+            if (i != tokens.Count && !atOperator)
+                continue;
+            if (i == segmentStart)
+                return false;
+            ValueNode operand = ReadCellOperand(tokens.GetRange(segmentStart, i - segmentStart));
+            if (operand == null)
+                return false;
+            parts.Add(operand);
+            if (atOperator)
+                ops.Add(tokens[i].Text[0]);
+            segmentStart = i + 1;
+        }
+        value = ops.Count == 0 ? parts[0] : new ExpressionValue { Parts = parts, Ops = ops };
+        return true;
+    }
+
+    private static ValueNode ReadCellOperand(List<Token> segment)
+    {
+        if (segment.Count == 1 && segment[0].Type == TokenType.Number)
+            return new NumberValue { Line = segment[0].Line, Value = segment[0].Number };
+        if (segment.Count == 2 && segment[0].Type == TokenType.Word && segment[1].Type == TokenType.Word)
+        {
+            if (segment[0].Text == "my")
+                return new VariableValue { Line = segment[0].Line, Owner = "my", Name = segment[1].Text };
+            if (segment[0].Text.EndsWith("'s", StringComparison.Ordinal) && segment[0].Text.Length > 2)
+                return new VariableValue
+                {
+                    Line = segment[0].Line,
+                    Owner = segment[0].Text.Substring(0, segment[0].Text.Length - 2),
+                    Name = segment[1].Text,
+                };
+        }
+        if (segment.Count == 1 && segment[0].Type == TokenType.Word && segment[0].Text != "my" &&
+            segment[0].Text != "other")
+            return new VariableValue { Line = segment[0].Line, Name = segment[0].Text };
+        return null;
+    }
+
+    /// <summary>`cell &lt;x&gt;,&lt;z&gt;` inside a condition: reads the two sides up to the `is`
+    /// that follows them. <paramref name="isIndex"/> is where that `is` sits.</summary>
+    public static bool TryReadCellPairUntilIs(List<Token> words, int from, int toExclusive,
+        out ValueNode xNode, out ValueNode zNode, out int isIndex)
+    {
+        xNode = null;
+        zNode = null;
+        isIndex = -1;
+        if (words == null)
+            return false;
+        for (int i = from; i < toExclusive; i++)
+        {
+            if (words[i].Type == TokenType.Word && words[i].Text == "is")
+            {
+                isIndex = i;
+                break;
+            }
+        }
+        if (isIndex < 0)
+            return false;
+        if (!TrySplitCellOperands(words, from, isIndex, out List<Token> left, out List<Token> right) ||
+            !TryReadCellSide(left, out xNode) || !TryReadCellSide(right, out zNode))
+        {
+            xNode = null;
+            zNode = null;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>`cell &lt;x&gt;,&lt;z&gt;` at the end of an action line (`move X to cell …`):
+    /// the two sides must take every token to the end of the line.</summary>
+    public static bool TryReadCellPairToEnd(List<Token> words, int from,
+        out ValueNode xNode, out ValueNode zNode)
+    {
+        xNode = null;
+        zNode = null;
+        if (words == null || from >= words.Count)
+            return false;
+        if (!TrySplitCellOperands(words, from, words.Count, out List<Token> left, out List<Token> right) ||
+            !TryReadCellSide(left, out xNode) || !TryReadCellSide(right, out zNode))
+        {
+            xNode = null;
+            zNode = null;
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>The cell number a cell value evaluates to, rounded to a whole cell.</summary>
+    public static long CellCoordinate(ValueNode node, EventContext context)
+    {
+        if (node == null || context == null)
+            return 0;
+        return (long)Math.Round(ValueEvaluator.Evaluate(node, context.Resolve).AsNumber());
+    }
+
+    /// <summary>Whether an actor answers to `&lt;thing&gt;` in a grid query: its name (numbered
+    /// clones included) or its tag, the same rule `repeat for each` uses.</summary>
+    public static bool MatchesThingOrTag(IEventWorld world, object actor, string thing)
+    {
+        if (world == null || actor == null || string.IsNullOrEmpty(thing))
+            return false;
+        if (NameMatchesThing(world.NameOf(actor), thing))
+            return true;
+        return world.HasTag(actor, thing);
+    }
+
+    /// <summary>How many live actors match `&lt;thing&gt;` right now (name or tag).</summary>
+    public static int CountThingActors(IEventWorld world, string thing)
+    {
+        if (world == null || string.IsNullOrEmpty(thing))
+            return 0;
+        int count = 0;
+        foreach (object actor in world.Actors())
+            if (MatchesThingOrTag(world, actor, thing))
+                count++;
+        return count;
+    }
+
+    /// <summary>Whether any actor other than <paramref name="self"/> sits in the cell,
+    /// optionally filtered by name or tag (`byThing` empty or `any` takes every actor). Plain
+    /// data in and out, so the rule can be checked headlessly.</summary>
+    public static bool CellOccupiedCore(IEnumerable<(long X, long Z, object Actor)> occupants,
+        IEventWorld world, object self, long cellX, long cellZ, string byThing)
+    {
+        if (occupants == null)
+            return false;
+        bool any = string.IsNullOrEmpty(byThing) ||
+                   string.Equals(byThing, "any", StringComparison.OrdinalIgnoreCase);
+        foreach ((long X, long Z, object Actor) occupant in occupants)
+        {
+            if (occupant.Actor == null || ReferenceEquals(occupant.Actor, self))
+                continue;
+            if (occupant.X != cellX || occupant.Z != cellZ)
+                continue;
+            if (any || MatchesThingOrTag(world, occupant.Actor, byThing))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Actors of one name or tag on one grid line: row `n` is every cell with
+    /// Z == n, column `n` is every cell with X == n.</summary>
+    public static int CountThingInLine(IEnumerable<(long X, long Z, object Actor)> occupants,
+        IEventWorld world, string thing, long line, bool column)
+    {
+        if (occupants == null)
+            return 0;
+        int count = 0;
+        foreach ((long X, long Z, object Actor) occupant in occupants)
+        {
+            if (!MatchesThingOrTag(world, occupant.Actor, thing))
+                continue;
+            if ((column ? occupant.X : occupant.Z) == line)
+                count++;
+        }
+        return count;
+    }
+
+    /// <summary>Every live engine actor as a grid cell and its object, measured with the given
+    /// cell size.</summary>
+    private static List<(long X, long Z, object Actor)> GridOccupants(IEventWorld world, double size)
+    {
+        var result = new List<(long X, long Z, object Actor)>();
+        if (world == null)
+            return result;
+        foreach (object actor in world.Actors())
+        {
+            GameObject go = actor as GameObject;
+            if (go == null)
+                continue;
+            Vector3 pos = go.transform.position;
+            result.Add((CellIndexOf(pos.x, size), CellIndexOf(pos.z, size), actor));
+        }
+        return result;
+    }
+
+    /// <summary>`cell &lt;x&gt;,&lt;z&gt; is occupied [by …]` at run time, with the cell size
+    /// resolved from the acting actor.</summary>
+    public bool CellOccupiedAt(long cellX, long cellZ, string byThing, object self, double size)
+    {
+        if (World == null)
+            return false;
+        return CellOccupiedCore(GridOccupants(World, size), World, self, cellX, cellZ, byThing);
+    }
+
+    /// <summary>Reads a `count of &lt;thing&gt; [in row &lt;n&gt; | in column &lt;n&gt;]` name:
+    /// the whole count when no line is named, else the named actors whose cell is on that line
+    /// (row n = cell Z n, column n = cell X n). The line index is read live from the stored
+    /// expression, so `in row my R` follows a loop counter.</summary>
+    public ValueBox CountOfValue(EventContext context, string name)
+    {
+        if (string.IsNullOrEmpty(name) ||
+            !name.StartsWith(CountPrefix, StringComparison.OrdinalIgnoreCase))
+            return ValueBox.OfNumber(0);
+        string rest = name.Substring(CountPrefix.Length).Trim();
+        int at = rest.IndexOf(" in row ", StringComparison.OrdinalIgnoreCase);
+        bool column = false;
+        if (at < 0)
+        {
+            at = rest.IndexOf(" in column ", StringComparison.OrdinalIgnoreCase);
+            column = true;
+        }
+        string thing = at >= 0 ? rest.Substring(0, at).Trim() : rest;
+        if (World == null || string.IsNullOrEmpty(thing))
+            return ValueBox.OfNumber(0);
+        if (at < 0)
+            return ValueBox.OfNumber(CountThingActors(World, thing));
+        string exprText = rest.Substring(at + (column ? " in column ".Length : " in row ".Length)).Trim();
+        var tokens = new List<Token>();
+        foreach (string word in exprText.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (double.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                tokens.Add(new Token { Type = TokenType.Number, Text = word, Number = number });
+            else
+                tokens.Add(new Token { Type = TokenType.Word, Text = word });
+        }
+        if (context == null || !TryReadCellSide(tokens, out ValueNode indexNode))
+            return ValueBox.OfNumber(0);
+        long line = CellCoordinate(indexNode, context);
+        double size = ArcadeCellSize(context.Variables ?? Variables, context.Me);
+        return ValueBox.OfNumber(CountThingInLine(GridOccupants(World, size), World, thing, line, column));
+    }
+
+    /// <summary>`move &lt;thing&gt; to cell &lt;x&gt;,&lt;z&gt;` (Task 65.1): puts the named actor
+    /// on the centre of that cell, keeping its height. No wall check and no turn — a placement,
+    /// the counterpart to `step`'s facing-relative hop.</summary>
+    private void MoveActorToCell(EventContext context, ActionSpec spec)
+    {
+        GameObject go = ResolveActor(context, spec.Thing);
+        if (go == null)
+            return;
+        double size = ArcadeCellSize(context.Variables, go);
+        long cx = CellCoordinate(spec.CellX, context);
+        long cz = CellCoordinate(spec.CellZ, context);
+        Vector3 pos = go.transform.position;
+        go.transform.position = new Vector3(
+            (float)CellCenterOf(cx, size), pos.y, (float)CellCenterOf(cz, size));
+        SheetInstance sheet = SheetForActor(go);
+        if (sheet != null)
+            ClearWander(sheet);
     }
 }

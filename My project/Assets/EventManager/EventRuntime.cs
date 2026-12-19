@@ -155,6 +155,11 @@ public class EventContext
             }
             box = ValueBox.OfText(description);
         }
+        else if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&
+                 variable.Name.StartsWith(EventRuntime.CountPrefix, System.StringComparison.OrdinalIgnoreCase))
+            // `count of <thing> [in row <n> | in column <n>]` (Task 65.1) — how many live actors
+            // match that name or tag now, optionally on one grid row or column.
+            box = Runtime != null ? Runtime.CountOfValue(this, variable.Name) : ValueBox.OfNumber(0);
         else if (ResourceManager.TryReadAt(Sheet.Variables, variable.Name, out ValueBox resource))
             // A declared resource (`Minerals`, `Supply Used`, …) is an ordinary global that reads
             // 0 before it is ever set, and every spelling reaches the one canonical name (13.7b).
@@ -298,6 +303,21 @@ public class EventContext
         // EventRuntime.cs:79-83 returns CurrentState, "default" when none was set), so a
         // mid-block re-check after a `wait` sees a state another event switched to. A sheet
         // local literally named `state` is shadowed by this read, as in Flax.
+        // `my cell x` / `my cell z` (Task 65.1): the grid cell index this actor stands in on
+        // the shared grid (`my CellSize` -> `GridSize` -> `BuildGridSize` -> 1 m), not metres.
+        // 0 when there is no actor. A sheet local literally named `cell x` is shadowed, as
+        // `state` and `level` are below.
+        if (name != null && (string.Equals(name, "cell x", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(name, "cell z", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (Me == null)
+                return ValueBox.OfNumber(0);
+            double cellSize = EventRuntime.ArcadeCellSize(Sheet != null ? Sheet.Variables : null, Me);
+            Misty.Vector3 cellPos = Me.transform.position;
+            return ValueBox.OfNumber(string.Equals(name, "cell x", System.StringComparison.OrdinalIgnoreCase)
+                ? EventRuntime.CellIndexOf(cellPos.x, cellSize)
+                : EventRuntime.CellIndexOf(cellPos.z, cellSize));
+        }
         if (string.Equals(name, "state", StringComparison.OrdinalIgnoreCase))
         {
             string state = Sheet != null ? Sheet.CurrentState : "";
