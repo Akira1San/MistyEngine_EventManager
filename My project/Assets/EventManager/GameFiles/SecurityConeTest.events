@@ -2,8 +2,10 @@
 # Put this on the camera actor's EventSheet and tick `Security Camera`. Point the actor's own
 # forward where the lens looks — the cone is measured around it, exactly like the source's local +Z.
 #
-# There is no `cone` word, because `sees` has no angle. The runtime writes one ordinary global and
-# the sheet decides what it means:
+# `sees` itself now has an angle: set `my SightFOV` on an actor (degrees, default 360 = full circle)
+# and its `when me sees` / `me sees` checks become a horizontal cone around its forward vector.
+# This camera cone is still separate: it is 3D, writes a meter, and lives on this tick box.
+# The runtime writes one ordinary global and the sheet decides what it means:
 #   CameraDetection   0..100, the meter (the global name unless `my CameraMeter` names another)
 #   CamerasLive       1 cameras see / 0 the feed is cut; unset counts as live
 #   AlarmRaised       0 quiet / 1 the alarm is up (this sheet writes it; the alarm sheet owns it)

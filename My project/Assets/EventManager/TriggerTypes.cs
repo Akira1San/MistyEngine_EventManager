@@ -291,6 +291,11 @@ public class TriggerDescriptor
     public string Subject = "me";
     public double Distance;
     public bool HasDistance;
+    /// <summary>For a `by my X` / `by X` qualifier on a distance trigger: the owner ("my" or
+    /// "global") and variable name read live on every poll, the same rule a condition's `by …`
+    /// uses. Empty for a literal distance.</summary>
+    public string DistanceOwner = "";
+    public string DistanceName = "";
     public int Slot;
     public string Grid = "";
     /// <summary>For `when row &lt;n&gt; of list &lt;thing&gt; is clicked` (Task 32c-3): the 1-based

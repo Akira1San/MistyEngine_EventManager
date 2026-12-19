@@ -1448,6 +1448,8 @@ public static class Conditions
                 double reach = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 8.0;
                 bool sees = seen != null &&
                             context.Runtime.World.Distance2D(context.Me, seen) <= reach &&
+                            EventRuntime.WithinSightFieldOfView(
+                                context.Variables ?? context.Runtime.Variables, context.Me, seen) &&
                             context.Runtime.World.CanSee(context.Me, seen);
                 return node.Negated ? !sees : sees;
             }

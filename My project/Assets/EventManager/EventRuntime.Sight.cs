@@ -29,6 +29,28 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
+    /// <summary>
+    /// True when <paramref name="target"/> lies inside <paramref name="subject"/>'s authored
+    /// <c>my SightFOV</c> cone (degrees, default 360 = full circle). The runtime-level half of
+    /// <see cref="SightCone"/>: it reads the subject's forward vector and its own variable, and it
+    /// answers true for any subject that is not an engine actor (plain objects in a test world)
+    /// or that writes no width, so the raycast remains the only test such sheets ever see.
+    /// </summary>
+    internal static bool WithinSightFieldOfView(EventVariables variables, object subject, object target)
+    {
+        var from = subject as GameObject;
+        var to = target as GameObject;
+        if (from == null || to == null)
+            return true;
+        double width = LocalNumber(variables, from, SightCone.Variable, SightCone.DefaultFieldOfView);
+        if (width >= 360.0)
+            return true;
+        Vector3 a = from.transform.position;
+        Vector3 b = to.transform.position;
+        Vector3 forward = from.transform.forward;
+        return SightCone.InFieldOfView(b.x - a.x, b.z - a.z, forward.x, forward.z, width);
+    }
+
     /// <summary>The authored plate every overlay bar is cloned from.</summary>
     public const string SightBarName = "SightDebugBar";
 
@@ -134,7 +156,8 @@ public partial class EventRuntime
                     // sighting. The ring still shows where the range ends.
                     if (overlay.ShowsRayTo(distance))
                     {
-                        bool clear = World.CanSee(actor, player);
+                        bool clear = World.CanSee(actor, player) &&
+                                     WithinSightFieldOfView(Variables, actor, player);
                         Vector3 eye = actor.transform.position + new Vector3(0f, (float)SightDebug.RayEyeHeight, 0f);
                         Vector3 target = player.transform.position + new Vector3(0f, (float)SightDebug.RayEyeHeight, 0f);
                         DrawSightBar(eye, target, SightBarWidth,

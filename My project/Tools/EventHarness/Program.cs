@@ -139,6 +139,51 @@ public static class Program
             !Conditions.Evaluate(seesBare,
                 new EventContext { Runtime = new EventRuntime(new NullEventWorld()), Me = null, Sheet = null }));
 
+        // ---- 16: Sight FOV for `sees` and a live `by my X` on distance triggers ----
+        Check("a missing SightFOV is the full circle, and the constant says 360",
+            SightCone.DefaultFieldOfView == 360.0 && SightCone.Variable == "SightFOV" &&
+            SightCone.InFieldOfView(0, 5, 0, 1, SightCone.DefaultFieldOfView) &&
+            SightCone.InFieldOfView(0, -5, 0, 1, 360));
+        Check("a 180 degree SightFOV sees in front and at the sides, not behind",
+            SightCone.InFieldOfView(0, 3, 0, 1, 180) && SightCone.InFieldOfView(3, 0, 0, 1, 180) &&
+            SightCone.InFieldOfView(-3, 0, 0, 1, 180) && !SightCone.InFieldOfView(0, -3, 0, 1, 180));
+        Check("the cone edge counts as inside, and a narrower cone is narrower",
+            SightCone.InFieldOfView(1, 1, 0, 1, 90) && !SightCone.InFieldOfView(1, 1, 0, 1, 80));
+        Check("the angle follows the forward vector",
+            SightCone.InFieldOfView(0, -3, 0, -1, 90) && !SightCone.InFieldOfView(0, 3, 0, -1, 90));
+        Check("a zero SightFOV or a zero forward sees only its own spot",
+            SightCone.InFieldOfView(0, 0, 0, 1, 0) && !SightCone.InFieldOfView(0, 2, 0, 1, 0) &&
+            SightCone.InFieldOfView(0, 0, 0, 0, 90) && !SightCone.InFieldOfView(0, 2, 0, 0, 90));
+        Check("an absurd SightFOV clamps instead of wrapping",
+            SightCone.InFieldOfView(0, -2, 0, 1, 720) && !SightCone.InFieldOfView(0, 2, 0, 1, -90));
+
+        TriggerDescriptor seesVarTrigger = TriggerClassifier.Classify(Triggers("me sees Player by my SightDistance"));
+        Check("when me sees ... by my SightDistance stores the live variable",
+            seesVarTrigger.Kind == TriggerKind.Sees && seesVarTrigger.HasDistance &&
+            seesVarTrigger.DistanceOwner == "my" && seesVarTrigger.DistanceName == "SightDistance");
+        TriggerDescriptor stopsVarTrigger = TriggerClassifier.Classify(Triggers("me stops seeing Player by my SightDistance"));
+        Check("when me stops seeing ... by my SightDistance stores the live variable",
+            stopsVarTrigger.Kind == TriggerKind.StopsSeeing && stopsVarTrigger.HasDistance &&
+            stopsVarTrigger.DistanceOwner == "my" && stopsVarTrigger.DistanceName == "SightDistance");
+        TriggerDescriptor nearVarTrigger = TriggerClassifier.Classify(Triggers("me is near Player by my AttackRange"));
+        Check("when me is near ... by my AttackRange stores the live variable",
+            nearVarTrigger.Kind == TriggerKind.Near && nearVarTrigger.HasDistance &&
+            nearVarTrigger.DistanceOwner == "my" && nearVarTrigger.DistanceName == "AttackRange");
+        TriggerDescriptor hearsVarTrigger = TriggerClassifier.Classify(Triggers("me hears \"gunshot\" by my SightDistance"));
+        Check("when me hears ... by my SightDistance stores the live variable",
+            hearsVarTrigger.Kind == TriggerKind.MeHears && hearsVarTrigger.HasDistance &&
+            hearsVarTrigger.DistanceOwner == "my" && hearsVarTrigger.DistanceName == "SightDistance");
+        TriggerDescriptor seesGlobalTrigger = TriggerClassifier.Classify(Triggers("me sees Player by SightRange"));
+        Check("a bare global name after by is stored as a global variable",
+            seesGlobalTrigger.HasDistance && seesGlobalTrigger.DistanceOwner == "global" &&
+            seesGlobalTrigger.DistanceName == "SightRange");
+        TriggerDescriptor seesLiteralTrigger = TriggerClassifier.Classify(Triggers("me sees Player by 5"));
+        Check("a literal trigger reach stays a literal",
+            seesLiteralTrigger.HasDistance && seesLiteralTrigger.Distance == 5 &&
+            seesLiteralTrigger.DistanceOwner == "" && seesLiteralTrigger.DistanceName == "");
+        Check("a trigger with no by keeps no distance",
+            !TriggerClassifier.Classify(Triggers("me stops seeing Player")).HasDistance);
+
         // ---- 13.7a: the selection set (pure) ----
         var runtime = new EventRuntime(new NullEventWorld());
         global::Selection selection = runtime.Selection;

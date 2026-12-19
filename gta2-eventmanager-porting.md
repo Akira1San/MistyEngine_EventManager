@@ -1,0 +1,1248 @@
+# GTA 2 → Misty EventManager Porting Documentation
+
+This file documents porting GTA 2 features to the **Misty Engine 0.5.3 EventManager port**.
+
+- **Engine API:** `My project/Library/ScriptAssemblies/build/MistyEngine.cs` (Misty 0.5.3 C# API)
+- **EventManager code:** `My project/Assets/EventManager/` (runtime, parser, actions, triggers, conditions, save, UI, audio)
+- **Sheets:** `My project/Assets/EventManager/GameFiles/` (`*.events`)
+- **Word reference:** `My project/Assets/EventManager/Parser/WordRegistry.cs` and `doc/`
+
+## Status legend
+
+- **READY** — supported today by existing EventManager words / systems.
+- **SHEET** — buildable with ordinary `.events` sheets using existing words (no runtime change needed).
+- **EXTEND** — needs new runtime words and/or C# support.
+- **BLOCKED** — needs an engine API Misty 0.5.3 does not expose.
+
+## Sandbox conventions for every snippet below
+
+- Events start with `when`; bodies are indented **2 spaces**. Top level allows only `when`, `var`, `const`, `include`, `bind`, and named blocks (`== name ==`). Bare `set` lines at top level are a load error; wrap setup in `when game starts` or `when scene starts`.
+- Variables are **single-word names**. `my <name>` is per-actor; a capitalized bare name (e.g. `RespectZaibatsu`, `WantedLevel`, `Score`) is a shared global. Globals live in one shared `EventVariables` store that every live sheet reads (`EventRuntime.cs:363,573-576`). There are no arrays or quoted/indexed variables: use one variable per gang/district.
+- Writes are `set <var> to <value>`; `set my <name> to <value>`. `add <plain value> to <var>` takes one plain value — do arithmetic in a `set` line (`set Score to Score + 100 * ScoreMultiplier`); `add` rejects expressions at parse time.
+- Numeric helpers are words, not calls: `clamp <value> to <min> and <max>`, `min <a> and <b>`, `max <a> and <b>`, `round <value>`, `abs <value>`, `10% of <value>`. An operand is one value, so compute first if it needs `+`/`-` (e.g. `add 1 to WantedLevel` then `set WantedLevel to clamp WantedLevel to 0 and 6`).
+- Conditions use words: `is`, `is not`, `is higher than`, `is lower than`, `is greater than`, `is less than`; `>=`, `<=`, `>`, `<` are not syntax. There is no `elif`: use `otherwise` with a nested `if`.
+- `when <var> becomes <value>` fires when the value arrives at **that exact value**; it is not a threshold. To watch a threshold, use `when <var> changes` and test with `if <var> is higher than <n>`, guarded by a flag/state if the action must fire once.
+- Triggers validate at load time. `<thing>` in a trigger is an unquoted actor name (one or more words, no quotes). `touches`/`overlaps` take a **single unquoted token** (`TokenGTA2`) or `touches any <tag>`; spawn targets are single actor names. Rename actors with underscores (`Payphone_Green1`, `Church_JesusSaves`, `PaynSpray`) and tag reusable things.
+- Timed events are `when every <n> seconds` (`seconds` is always plural).
+- Keys use the engine names (`W`, `Space`, `Left Shift`, `Mouse 0` for left click — `Left Mouse` is not a key name and falls through as a UI button).
+- `#` starts a comment.
+- Units: Flax uses centimetres, Misty uses metres (divide Flax cm by 100). A few word notes in the registry still say centimetres (e.g. `goto ... by`), so verify values per word; all snippets here use metres.
+- Constants for the examples: `Player1` is the player actor (or `player 1 joins` binds the sheet's actor to slot 1); custom actors (`Payphone_Green1`, `NearPlayer`, `PoliceCar`, `SWATVan`, `ArmyTank`, `FuroreGT`, `PaynSpray`, `Waypoint`, `TokenGTA2`, `Church_JesusSaves`) are staged scene actors/templates, and sound/music names are pre-authored `AudioSource` actors.
+
+## Misty 0.5.3 API facts that shape the port
+
+- **Audio:** `AudioSource` exposes `Play/Stop/Pause/UnPause/isPlaying/volume/pitch/loop/mute/time` only. There is no `AudioClip` and no runtime clip loading: every sound/music/voice is a scene actor with an authored `AudioSource`, found by name. No audio mixer assets/buses; the runtime owns volume levels.
+- **Animation:** full `Animator` API (states, parameters, speed, root motion, IK) plus the legacy `Animation` component (clip events reach C# methods by name). There is no Animator clip-event list or sheet bridge; authored percentage markers (`hits "<marker>" at <n>%`) are the sheet path.
+- **Physics:** `Rigidbody` (velocity, AddForce, AddTorque, AddExplosionForce, MovePosition, MoveRotation), `CharacterController`, `Physics` raycasts and colliders exist. `EventSheet.UsePhysicsMovement` exists as a field (`EventSheet.cs:6`) but is not read anywhere; movement uses `CharacterController`/`Rigidbody` automatically when present.
+- **Scenes:** `SceneManager.LoadScene/LoadSceneAsync/UnloadSceneAsync`, additive scenes via `add scene`/`unload scene`; a level is a scene (set `EventManager.SceneName` in each scene for `restart scene` and saves).
+- **UI:** `Text`, `Image`, `Button`, `Slider`, `Toggle`, `InputField` are scene-authored components. There is no `Canvas`, `RectTransform`, layout/anchoring API, UI creation from C#, or runtime sprite/texture setter; image art is a hidden child actor named `Sprite_<name>` under its box.
+- **Files:** `Application.persistentDataPath` now exists in 0.5.3 (`MistyEngine.cs:2232`). EventManager still resolves `GameFiles` by walking up from base/CWD/assembly dir and stores saves under `<project root>/Saves`.
+- **Missing:** networking classes, video playback, weather/atmospheric fog/day-night, runtime audio clip loading, audio mixer.
+
+---
+
+## High Priority — Core Gameplay
+
+### 1. Faction & Respect System (GTA 2 Core)
+- **Goal:** Replicate 7 gangs across 3 districts with mutual rivalry and respect meters.
+- **TK equivalent:** Gang states, respect-based mission gating.
+- **Status:** **SHEET** — no faction engine; shared globals + messages. No arrays, so one variable per gang.
+- **EventManager equivalent:**
+
+```events
+# Faction definitions — one shared global per gang (single-word variable names)
+when game starts
+  set my Faction to "Zaibatsu"
+  set RespectZaibatsu to 0
+  set RespectLoonies to 0
+  set RespectRednecks to 0
+
+# Respect gain/loss. There is no `me kills gang "Loonies"` trigger: feed this from
+# the real kill path (a "loonie killed" message sent by the victim/bullet, an
+# `add 1 to kills Loonie` enemy-type counter, or `when player 1 kills player 2`).
+when message "loonie killed" arrives
+  add 5 to RespectZaibatsu
+  add -3 to RespectLoonies
+
+# Respect gates mission access — `becomes` is exact-value only, so watch changes
+# and test the threshold, guarded so the unlock fires once.
+when RespectZaibatsu changes
+  if RespectZaibatsu is higher than 50
+    unless PayphoneGreenUnlocked is true
+      set PayphoneGreenUnlocked to true
+      play sound "mission_unlock"
+
+when RespectLoonies changes
+  if RespectLoonies is lower than -30
+    set LooniesHostile to true
+```
+
+- **Notes:**
+  - `set my Respect "Zaibatsu" to 0` is a load error; variables are one token (`RespectZaibatsu`). Keep shared respect as a global so HUD/gang sheets read the same number; use `my` only for per-actor state.
+  - `when my RespectZaibatsu becomes > 50` is invalid on two counts (indexed name, `becomes >`). `when RespectZaibatsu becomes 50` fires only on the exact value; use `changes` + `if ... is higher/lower than`.
+  - `unlock Mission "Payphone Green"` is not a word. Gate access with a flag or an objective (`set objective "payphone_green" to "Payphone Green unlocked"`).
+  - `gang "Loonies" attacks on sight`: model hostility with a flag/state plus gang sheet blocks (`when LooniesHostile changes` / `when me sees Player by ...` -> `damage Player by ...`), or use `enemy type` + `EnemyTypes.events`.
+
+### 2. Wanted / Law Enforcement System
+- **Goal:** 6-level escalation → Police → SWAT → FBI → Army.
+- **TK equivalent:** `CGameState` wanted level, police spawn per tier.
+- **Status:** **SHEET** (spawns use template actors; vehicle systems for cop cars arrive with §7).
+- **EventManager equivalent:**
+
+```events
+# Wanted level management — compute first, then clamp with the helper words
+when message "bounty" arrives
+  add 1 to WantedLevel
+  set WantedLevel to clamp WantedLevel to 0 and 6
+
+# Spawn law enforcement per level. Stage PoliceCar / SWATVan / ArmyTank as template
+# actors and one or more NearPlayer actors (or spawn at nearest player).
+when WantedLevel becomes 1
+  spawn PoliceCar at NearPlayer
+
+when WantedLevel becomes 4
+  spawn SWATVan at NearPlayer
+
+when WantedLevel becomes 6
+  spawn ArmyTank at NearPlayer
+
+# Escape mechanics — single-token actor name; `by 3` extends touch reach to 3 m
+when me touches PaynSpray by 3
+  set WantedLevel to 0
+```
+
+- **Notes:**
+  - `clamp(...)` call syntax is invalid (`set WantedLevel to clamp(...)` is a parse error); helpers are `clamp <value> to <min> and <max>` and take one value each.
+  - `spawn PoliceCar "Patrol" at Waypoint "NearPlayer"` is invalid: the shape is `spawn <template> at <spot>` with single actor names and no inline clone names. Stage the template `PoliceCar` and waypoint `NearPlayer` in the scene; `at nearest player` also works. Clones get the template sheet, so guard template movement/lifecycle with `my IsClone is true`.
+  - `when me enters Respawn "Pay'n'Spray"` is invalid (`enters` is not a trigger; quoted tokens fail trigger shapes). Use `when me touches PaynSpray by 3` or `when me is near PaynSpray by 2`.
+  - `when WantedLevel becomes N` fires only when the value lands exactly on N; incrementing by 1 keeps the tiers working. For jumping levels use `when WantedLevel changes` + `if WantedLevel is higher than ...`.
+
+### 3. District / Level Streaming
+- **Goal:** 3 districts (Downtown/Residential/Industrial), score unlocks the next.
+- **TK equivalent:** `CLevel` tile-based, level progression.
+- **Status:** **READY** for scene loading/level run; **SHEET** for score gating. No `DistrictManager` needed.
+- **EventManager equivalent:**
+
+```events
+when game starts
+  set CurrentDistrict to "Downtown"
+  set Score to 0
+  set TargetScore to 10000
+
+# Score progression — `becomes >=` is not a trigger; watch changes and test in an if.
+# No `elif`: otherwise + nested if.
+when Score changes
+  if Score is higher than TargetScore
+    if CurrentDistrict is "Downtown"
+      set CurrentDistrict to "Residential"
+      set TargetScore to 20000
+      load scene "Residential"
+    otherwise
+      if CurrentDistrict is "Residential"
+        set CurrentDistrict to "Industrial"
+        set TargetScore to 30000
+        load scene "Industrial"
+```
+
+- **Notes:**
+  - Top-level `set` lines (`set my CurrentDistrict "Downtown"`) are both a load error and missing `to`; wrap setup in `when game starts`/`when scene starts` and always write `set ... to ...`.
+  - Districts are scenes. `load scene "<SceneName>"` loads one; `next level` + `when level complete` and `restart scene` also exist (see `LevelProgressTest.events`). `when level starts` is the same as `when scene starts`. Set `EventManager.SceneName` in each scene so `restart scene` and `save game`/`load game` know the level.
+  - `reload District "Residential"` is not a word; use `load scene`.
+  - If the score can jump by more than one target at once, guard with a state/flag or set `TargetScore`/`CurrentDistrict` before loading (the scene reload resets the sheet anyway).
+
+### 4. Mission Manager (Payphone-Gated)
+- **Goal:** Green/yellow/red payphones, respect-tiered missions, rewards.
+- **TK equivalent:** `CPayphone` missions, `CGameState` mission tracking.
+- **Status:** **READY** objectives + **SHEET** gating. No `Mission` or `tier` word exists.
+- **EventManager equivalent:**
+
+```events
+# Mission tiers via payphones — actor names are single tokens
+when me is near Payphone_Green1 by 2
+  set objective "delivery" to "Deliver the package"
+  set state mission_delivery
+
+when me is near Payphone_Yellow1 by 2
+  unless RespectZaibatsu is higher than 30
+    play sound "locked"
+  otherwise
+    set objective "hit" to "Take out the target"
+    set state mission_hit
+
+when me is near Payphone_Red1 by 2
+  unless RespectLoonies is higher than 70
+    play sound "locked"
+  otherwise
+    set objective "assassinate" to "Eliminate the rival boss"
+    set state mission_assassinate
+
+# Mission rewards — objective completion fires on every sheet
+when objective "delivery" is completed
+  add 500 to Money
+  add 10 to RespectZaibatsu
+  set ScoreMultiplier to ScoreMultiplier * 1.1
+```
+
+- **Notes:**
+  - `when me is near Payphone "Green1"` is a load error (quoted token inside a trigger thing). Use one-token actor names (`Payphone_Green1`) or multi-word unquoted names matching the scene actor exactly.
+  - `start Mission "Delivery" tier "easy"` is not supported; `when Mission "Delivery" completes` is not a trigger. Use objectives: `set objective "<id>" to "<text>"`, `complete objective "<id>"`, `fail objective "<id>"`, `when objective "<id>" is completed`, `when objective "<id>" is failed`, `when all objectives are completed`. Objective state lives in ordinary globals (`Objective_<id>_Text`, `Objective_<id>_State`) and pending objectives paint the scene's `ObjectiveList` in id order.
+  - Tiers are your own gating (respect globals, `set state`/`my state`, or flags). `unless my Respect "Zaibatsu" becomes > 30` is invalid; use `unless RespectZaibatsu is higher than 30`.
+  - `multiply my ScoreMultiplier by 1.1` is not a word; `set ScoreMultiplier to ScoreMultiplier * 1.1`.
+  - `play sound "locked"` needs a pre-authored sound-bank actor named `locked` (no runtime clip loading).
+
+### 5. Living City Simulation
+- **Goal:** Pedestrians, carjackers, pickpockets, gang patrols, emergent fights.
+- **TK equivalent:** `CCivilian`, `CTraffic`, `CGangAI`.
+- **Status:** **READY** for AI/patrol/chase/flee patterns (see `GuardTest.events`, `CivilianTest.events`, `EnemyTypes.events`); traffic/vehicles need §7.
+- **EventManager equivalent:**
+
+```events
+# Civilian behaviors
+when me appears
+  set my Speed to 1
+  set my FleeSpeed to my Speed + 0.7
+  set my behavior to "wander"
+  wander speed my Speed
+  loop anim "Walk"
+
+# Gunshots are heard through the sound bus: play them with `play sound "gunshot"`.
+# `other` is only set by message/contact triggers, so hearing just picks a flee leg.
+when me hears "gunshot" by 12
+  unless my Invulnerable is true
+    set my behavior to "flee"
+    wander speed my FleeSpeed
+```
+
+```events
+# Gang patrol sheet (GuardTest.events pattern) — sheet state, not a string mode
+when me appears
+  set state patrol
+
+when state is patrol
+  goto random Waypoint speed my Speed facing forward
+  loop anim "Walk"
+
+when me arrives at Waypoint state patrol
+  wait random 0.5 to 2 seconds
+  my state is "patrol"
+  set state patrol
+
+when me sees Police by 10 state patrol
+  set state engage
+  play anim "Attack"
+  damage nearest Police by my Damage
+```
+
+- **Notes:**
+  - `set my behavior "wander"` / `set my mode "patrol"` are load errors (missing `to`); write `set my behavior to "wander"`. Prefer the built-in state machine (`set state`, `when state is`, `state <name>` gate).
+  - `wander`, `still`, `face`, `goto`, `goto random`, `when me arrives at`, `sees`, `stops seeing`, `hears` are built in. Stage several actors named `Waypoint` (or a per-route name like `EscapeWaypoint`) for `goto random`; there is no `goto random Waypoint "Escape"` inline-name form.
+  - `when message "gunshot" near me` is not a trigger; use `when me hears "gunshot" by 12`.
+  - `send message "hurt" to nearest Police` is valid, but the built-in hit path is `damage <target> by <n> [type]` (health/armor/resistances + `"damage"` message + death edges).
+  - `when me appears` also fires on parked spawn templates; guard template actors with `my IsClone is true` (see `SpawnTest.events`).
+
+### 6. Scoring & Progression
+- **Goal:** Target score per level, multiplier, destruction points.
+- **TK equivalent:** `CGameState` score, multiplier, level progression.
+- **Status:** **SHEET** — globals + `set` math + `clamp`. No score manager or vehicle condition needed.
+- **EventManager equivalent:**
+
+```events
+when game starts
+  set Score to 0
+  set ScoreMultiplier to 1
+  set TargetScore to 10000
+  set my InVehicle to false
+
+# Point sources — `add` takes one plain value, so do the math in a `set` line.
+# `when Car is destroyed` fires when the `destroy` verb removes a `Car` (or a
+# `my Building` sheet loses its last health point). For "the player destroyed it",
+# have the car send a message on its death path instead.
+when Car is destroyed
+  set Score to Score + 100 * ScoreMultiplier
+
+when objective "delivery" is completed
+  set Score to Score + 500 * ScoreMultiplier
+  add 0.1 to ScoreMultiplier
+  set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+
+# Multiplier decay — timed triggers need `when`; use a flag until vehicles exist.
+when every 5 seconds
+  unless my InVehicle is true
+    add -0.1 to ScoreMultiplier
+    set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+```
+
+- **Notes:**
+  - `add 100 * my Multiplier to my Score` is rejected by the parser ("`add` takes one plain value — do the math in a `set` line instead"). Use `set Score to Score + 100 * ScoreMultiplier` (up to 3 operators).
+  - `clamp(my Multiplier + 0.1, 1, 3)` is invalid; helper operands take one value, so `add 0.1 to ScoreMultiplier` then `clamp ScoreMultiplier to 1 and 3`.
+  - `when me destroys car` is not a trigger; `when me completes mission` is not a trigger (use objectives/messages).
+  - `every 5 seconds` at body/top level is a load error; write `when every 5 seconds`.
+  - `me is in vehicle` is not a condition (no vehicle system yet); use `my InVehicle is true/false` (see §7) or wait for the vehicle extension.
+
+### 7. Vehicle System
+- **Goal:** 50+ vehicles, enter/exit, carjack, damage, garages.
+- **TK equivalent:** `CVehicle`, `CGarage`, `CWeapon` bullet types.
+- **Status:** **EXTEND** — no vehicle words exist in the current EventManager. Everything below needs new runtime/C# work.
+
+**Missing today (all are load errors or unknown words):** `enter vehicle`, `exit vehicle`, `when me enters ...`, `when me exits vehicle`, `me is in vehicle`, `when me exits vehicle`, `respray me`, `set my control "vehicle"` (missing `to` and no control word).
+
+**What exists to build on:** Misty 0.5.3 has `Rigidbody` (velocity/AddForce/AddTorque/AddExplosionForce/MovePosition/MoveRotation), `CharacterController`, colliders, `Physics` raycasts, `parent <thing> to <parent>` / `unparent <thing>`, `teleport me to <thing>`, `hide`/`show`, `damage`, `play sound`, `play particle`.
+
+**Suggested extension (add to parser/Actions/Triggers/Conditions/WordRegistry/EventRuntime + a C# `VehicleController`):**
+- Trigger: `when me enters vehicle` / `when me exits vehicle` (or `when me enters <thing>`).
+- Condition: `me is in vehicle`.
+- Actions: `enter <thing>` / `exit vehicle`, `respray me` (restore health/colour, optionally clear `WantedLevel`).
+- Runtime: occupant/driver binding per vehicle, seat transform, exit point, vehicle health/wreck, garage trigger via `when me touches PaynSpray`.
+
+**Placeholder sheet only (NOT a drivable car — no real vehicle words exist yet):**
+
+```events
+# Placeholder logic until the vehicle system lands
+when Mouse 0 is pressed
+  and my InVehicle is false
+  and me is near FuroreGT by 2
+  set my InVehicle to true
+  teleport me to FuroreGT
+
+when E is pressed
+  and my InVehicle is true
+  set my InVehicle to false
+```
+
+- **Notes:**
+  - `when Left Mouse is pressed` is not a key: `Left Mouse` is absent from `KeyNames` (`MistyWorld.cs:712`), so it parses as a UI button trigger on an actor named "Left Mouse" and never fires. Use `when Mouse 0 is pressed`.
+  - `when me is near Car "FuroreGT"` is a load error (quoted token in a trigger), and `Car`/`FuroreGT` are not type/name pairs; give the actor a single-token name (`FuroreGT`) and use `when me is near FuroreGT by 2`.
+  - `when me enters Garage "PayntSpray"` is invalid; use `when me touches PayntSpray` / `when me is near PayntSpray by 2` once the vehicle/garage behavior exists.
+
+### 8. Side Missions & Collectibles
+- **Goal:** Kill Frenzies, 50 tokens/district, 8 Wang Cars.
+- **TK equivalent:** `CKillFrenzy`, `CTokens`, `CWangCars`.
+- **Status:** **SHEET** for Frenzy and tokens; Wang Cars **EXTEND** (needs §7).
+
+```events
+# Kill Frenzy
+when me appears
+  set my FrenzyTimer to 60
+  set my FrenzyCount to 0
+
+when every 1 seconds
+  add -1 to my FrenzyTimer
+  set my FrenzyTimer to clamp my FrenzyTimer to 0 and 60
+
+# There is no `when me kills pedestrian` trigger; the victim's death path sends
+# the message (or use the built-in `damage`/health edges).
+when message "pedestrian killed" arrives
+  if my FrenzyTimer is higher than 0
+    add 1 to my FrenzyCount
+    play sound "frenzy"
+
+when my FrenzyTimer becomes 0
+  if my FrenzyCount is higher than 19
+    add 2000 to Score
+    play sound "frenzy_complete"
+  set my FrenzyTimer to 60
+  set my FrenzyCount to 0
+
+# Tokens — one unquoted actor name, or `when me touches any Token` with a `Token` tag
+when me touches TokenGTA2 by 1
+  add 1 to TokenCount
+  destroy TokenGTA2
+
+when TokenCount becomes 50
+  set DistrictsUnlocked to 2
+  play sound "district_unlock"
+```
+
+- **Notes:**
+  - `every 1 second` is a load error on two counts (missing `when`, singular `second`); use `when every 1 seconds`.
+  - `clamp(my FrenzyTimer - 1, 0, 60)` is invalid; `add -1 to my FrenzyTimer` then `set my FrenzyTimer to clamp my FrenzyTimer to 0 and 60`.
+  - `when me kills pedestrian and my FrenzyTimer > 0` is invalid (unknown trigger, no `>` in conditions); use a message/death edge and `if my FrenzyTimer is higher than 0`.
+  - `if my FrenzyCount >= 20` is invalid; use `if my FrenzyCount is higher than 19`.
+  - `when my FrenzyTimer becomes 0` is valid (exact arrival at 0).
+  - `when me touches Token "GTA2"` is a load error (quoted token); use `TokenGTA2` or `touches any Token` (tag). The token's own sheet can do `when other touches me` -> `add 1 to TokenCount` (global) and `destroy me`, which handles many tokens.
+  - `when my TokenCount becomes 50` works as an exact threshold; for "at least 50" use `when TokenCount changes` + `if TokenCount is higher than 49`.
+  - `unlock District "next"` is not a word; set a flag/variable and load the next scene (`load scene "Residential"` / `next level`).
+  - Wang Cars needs the vehicle system (§7) plus a per-car collection counter/list.
+
+### 9. Radio / Audio Channels
+- **Goal:** Multiple stations, dynamic in-vehicle playback.
+- **TK equivalent:** `CSoundPlayer`, `CSoundEffect`.
+- **Status:** **SHEET** over the existing music words; station playback needs pre-authored music-bank actors. Vehicle triggers are pending §7.
+
+```events
+when game starts
+  set RadioStation to "K-JAH"
+  set my RadioEnabled to false
+
+# Station switching — no `set ... to:` arrow map and no `elif`; branch with if/otherwise.
+# `loop music` takes a quoted literal, not a variable, so each branch names its bank actor.
+when Left Shift is pressed
+  and my RadioEnabled is true
+  if RadioStation is "K-JAH"
+    set RadioStation to "WCTR"
+    loop music "WCTR"
+  otherwise
+    if RadioStation is "WCTR"
+      set RadioStation to "V-Rock"
+      loop music "V-Rock"
+    otherwise
+      set RadioStation to "K-JAH"
+      loop music "K-JAH"
+
+when my RadioEnabled changes
+  unless my RadioEnabled is true
+    stop music
+```
+
+- **Notes:**
+  - `play radio`, `loop radio`, `stop radio` are not words. Use `play music "<bank>"`, `loop music "<bank>"`, `stop music`, `fade music to <0-1> in <s>`, `duck music by <n> for <s>`, plus `set music volume to <n>`.
+  - `loop radio my RadioStation` and `loop music my RadioStation` do not work: `loop music` parses only a quoted string literal (`Actions.cs:2112-2123`). Branch on the station name and use literals as above.
+  - Tracks are pre-authored `AudioSource` actors named `"K-JAH"`, `"WCTR"`, `"V-Rock"`; no runtime clip loading. `play music random from "a, b"` picks from a quoted list if a shuffle station is wanted.
+  - Top-level `set my RadioStation "K-JAH"` lines are a load error (no `when`, missing `to`); wrap in `when game starts` and write `set ... to ...`.
+  - `when me enters vehicle` / `when me exits vehicle` do not exist yet; until the vehicle extension lands, toggle `my RadioEnabled` from your placeholder/driver input. In a real vehicle extension, set `RadioEnabled` true/false on enter/exit and call the station branch.
+  - `when Left Shift is pressed` is a valid key name (`KeyNames` maps `left shift`).
+
+### 10. Save System
+- **Goal:** "Jesus Saves" church, pay points to save, load on death.
+- **TK equivalent:** `CSaveGame`, `CGameState` persistence.
+- **Status:** **READY** — the EventManager already has full game saves, slots, autosave, checkpoints and load events. Church trigger + payment is sheet logic.
+
+```events
+# Save at church — actor name single-token; pay before saving; use `clamp ... to ... and ...`
+when me is near Church_JesusSaves by 2
+  and Money is higher than 999
+  add -1000 to Money
+  set Money to clamp Money to 0 and 999999
+  save game to "slot1"
+  play sound "save"
+  set text of StatusLabel to "Game Saved"
+
+# Load on death — slot 1's player body (actor `Player1` or a sheet that ran `player 1 joins`)
+when player 1 dies
+  if save slot exists "slot1"
+    load game from "slot1"
+    set WantedLevel to 0
+  otherwise
+    set text of StatusLabel to "No save file - start over"
+```
+
+- **Notes:**
+  - `save my GameState` / `load my GameState` are not words. Use `save game to "slot1"`, `save game` (default slot), `autosave`, `load game from "slot1"`, `load game`, `delete save "slot1"`, `save slot exists "slot1"` (value), `when game saves`, `when game loads`.
+  - `save game` writes every global, the loaded scene name (`EventManager.SceneName`) plus additive overlays, every sheet's transform/variables/bag/equipment/state, spawned clones, and rolled items. `load game` asynchronously reloads the saved scene and applies state a tick or two later; a missing/damaged save leaves the current game running.
+  - `save checkpoint` writes only the actor's `CheckpointX/Y/Z/Yaw` locals; `respawn at <thing>` is a warp to a named actor (`respawn me at last SavePosition` is invalid — there is no `SavePosition` and `respawn` takes only `at <thing>`). `load game` already restores saved positions; for a no-reload respawn use `respawn at <actor>` or `teleport me to <actor>`.
+  - `when me dies` is not a trigger; use `when player 1 dies` (`when all players dead` for every joined slot) or `when my Health becomes 0`.
+  - `if my SaveExists` is not a variable; use `if save slot exists "slot1"`.
+  - `display text "..."` is not a word; use `show text "..."` (requires an actor named `GameText` or a Text on the sheet's actor) or `set text of <label> to "..."`.
+  - `when me is near Church "JesusSaves"` is a load error (quoted token); use `Church_JesusSaves` (or `when me touches Church_JesusSaves by 2`).
+  - `and me has enough Money 1000` is not a condition; use `and Money is higher than 999`. `max` in `clamp(..., 0, max)` is not a keyword; use a number or a declared variable (`my MaxMoney`).
+  - `when game starts` runs once per session; `when scene starts` runs on every scene load (including after `load game`). Use `when game starts` for run initialization like `set WantedLevel to 0`; use `when scene starts` for per-scene setup.
+
+---
+
+## Medium Priority — Systems Enhancement
+
+### 11. Physics Movement Opt-in
+- **Status:** **REMOVED / DEPRECATED** — do not enable `UsePhysicsMovement`; the field exists in `EventSheet.cs:6` but nothing reads it.
+- Misty EventManager movement already uses `CharacterController` automatically when the actor has one (and `Rigidbody`/transform paths where applicable), including stepping, falls, jumps and collisions. There is no `[UsePhysicsMovement]` directive syntax in `.events` (that line is a load error).
+- Misty 0.5.3 exposes `CharacterController` (`Move`, `SimpleMove`, `isGrounded`, `velocity`, `slopeLimit`, `stepOffset`, ...) and `Rigidbody` (`velocity`, `AddForce`, `AddTorque`, `AddExplosionForce`, `MovePosition`, `MoveRotation`, ...). If physics-velocity movement is needed for vehicles/gang AI, implement it in the new vehicle/controller C# scripts (§7), not via this flag.
+
+### 12. Sound System Integration
+- **Status:** **READY** via sound-bank actors + **EXTEND** for anything needing clips mixed at runtime.
+- **Mapping:**
+  - Sound effects: a scene actor with an `AudioSource` named after the sound (`play sound "locked"`, `play sound "shot" at Enemy`). Asset paths resolve loosely (`"sounds/hurt.wav"` -> bank actor `hurt`; folder/extension stripped, suffixes tried via `AssetNames`/`FindNamedActor`). No `at` = 2D; `at <actor>` = positional one-shot.
+  - Sound bus: any `play sound` can be heard with `when me hears "<name>" by <distance>` (metres, e.g. `when me hears "gunshot" by 12`).
+  - Music: `play music "<bank>"`, `loop music "<bank>"`, `play music random from "a, b"`, `stop music`, `fade music to <0-1> in <s>`, `duck music by <n> for <s>`, `when music ends`, `when "<name>" is done`.
+  - Volumes: `set master volume to <n>`, `set music volume to <n>`, `set sound volume to <n>`; the runtime writes volumes onto each source it plays.
+  - Weapon shots: `WeaponData.events` rows (`<Weapon>Sound`) and `play sound` use the same bank-actor rule. Footsteps: `play step sound "<material>"` reads `my <Material>Step` / `<Material>Step` / `GrassStepSound` / `StepSoundGrass` / `Step` fallbacks.
+- **Limits:** no runtime audio clip loading (`AudioSource` has no clip property), no audio mixer assets/buses, no 3D attenuation settings exposed beyond positional playback at an actor, and `play sound ... at` takes a single actor name. Every sound/music/voice must be staged as a scene actor with an authored `AudioSource`.
+
+### 13. Weapon/Ammo System
+- **Status:** **READY** — already implemented; do not list as new work.
+- **Data-driven weapon types:**
+  - `GameFiles/WeaponData.events` writes globals per weapon: `FlamerBullet`, `FlamerDamage`, `FlamerFireRate`, `FlamerSpread`, `FlamerMultiplier`, `FlamerReload`, `FlamerSound`, `FlamerSmoke`, `FlamerAmmoPerShot`, `FlamerAmmo`, `FlamerSpeed`, `FlamerKnockback`, `FlamerLife`, `FlamerBlast`, `FlamerBounce`, `FlamerExplosive`, `FlamerPierce`. Add Pistol/Shotgun/other rows the same way.
+  - Bullet sheets (`Bullet.events`, `Tanks_Bullet.events`, `Tanks_EnemyBullet.events`) read `my BulletSpeed`, `my damage`, `my shooter`, etc.
+- **Words:**
+  - `set weapon to "Pistol"`, `set ammo Pistol to 12`, `add -1 to ammo my Weapon`, `weapon is Pistol`, `ammo my Weapon is 0`, `reload`, `when reload completes`, `reloading`, `set ammo <name> to <n>`.
+  - Shot: `spawn Bullet at me offset 0.6` + `add -1 to ammo my Weapon`; bullets credit kills (a bullet's `my shooter` names the owner, so `when player 1 kills player 2` works).
+  - Damage: `damage <target> by <n> [type]` and `damage area around <spot> by <n> <type> for radius <r>`; types are `fire`, `cold`, `poison`, ... with `<Type>Resist` percentages, plus `my Armor`/`my Shield`/`my Health`; `explode radius <r>` and `bounce`.
+- **Reference:** `GameFiles/WeaponTest.events`, `WeaponData.events`, `Bullet.events`, `Tanks_*`.
+- **GTA2 additions needed:** fire-rate timers via `put "fire" on cooldown for <s> seconds` / `my "fire" is ready` or a `my FireCooldown` counter (see the cooldown/timer words); weapon pickups via `when me touches <pickup>` + `set weapon to ...`/`add ... to ammo ...`/`destroy`.
+
+### 14. Animation Control
+- **Status:** **READY** — already implemented.
+- **Words:**
+  - `play anim "<name>" [on <actor>] [length <s>] [hits "<marker>" at <n>%]`; `loop anim ...` is an alias of `play anim` in this port (looping follows the Animator state's Loop Time or the legacy clip's setup); `stop anim [on <actor>]`; `stop anim upper body`; `play/loop anim "<name>" upper body`; `set anim speed to <n>`; `set root motion on/off`.
+  - Triggers: `when anim "<name>" starts`, `when anim "<name>" ends`, `when anim "<name>" reaches <n>%`, `when anim "<name>" hits "<marker>"`.
+  - Parameters: `set anim float|bool|integer|trigger "<name>" ...` and conditions (`<actor> anim "<name>" is <value>`, `me anim "<name>" is ...`), with `Animator` parameter kind checks.
+- **Details:**
+  - `<name>` matches an Animator controller state when the actor has an `Animator`, else a legacy `Animation` clip (file name without `.anim`) on its `Animation` component. An Animator state reports its own length; a legacy clip needs `length <s>` for `reaches`/`hits` percentages and as the `ends` fallback.
+  - Misty 0.5.3 has no Animator clip-event list and no sheet bridge for legacy clip events; use authored markers: `play anim "Attack" length 1 hits "impact" at 60%` then `when anim "Attack" hits "impact"`.
+  - The GTA2 examples `loop anim "Walk"`, `loop anim "Run"`, `play anim "Attack"`, `when anim "Name" ends` are already valid — keep them.
+
+### 15. Invulnerability / Hurt State
+- **Status:** **READY** health/damage + **SHEET** variable/flag logic.
+- **Built-in health/damage:** `damage <target> by <n> [<type>]`, `damage area around <spot> by <n> <type> for radius <r>`, `my Health`, `my MaxHealth`, `my Armor`, `my Shield`, `<Type>Resist` / `my AllResist`, `when my Health becomes 0`, `when my Health is lower than <n>`, `add -<n> to Health` (never below 0), `add -my DamageTaken to Health` (spends a `"damage <amount>"` message capture), `explode`.
+- **EventManager equivalent:**
+
+```events
+when message "damage <amount>" arrives
+  unless my Invulnerable is true
+    add -my DamageTaken to Health
+    play sound "hurt"
+
+when my Health becomes 0
+  add -1 to Lives
+  hide me
+  set my Invulnerable to true
+  wait 1 seconds
+  show me
+  set my Invulnerable to false
+```
+
+- **Notes:**
+  - `my Invulnerable` is an ordinary variable; the runtime has no built-in invulnerability flag. `when message "hurt" arrives` only fires if something sends `"hurt"`; prefer the built-in `damage` word/health edges or `when message "damage <amount>" arrives`.
+  - `hide me` / `show me` work (they call `SetActive`). A hidden actor's sheet runs **no triggers** while inactive (queued pushes wait), but its pending `wait` blocks still resume, so the snippet above can `show me`; active-only lookups (`GameObject.Find`) cannot find it while hidden. Use `hide group <tag>`/`show group <tag>` for panels.
+  - `add -1 to Lives` works if `Lives` is initialized (declare `set Lives to 3` in `when game starts`); player death is also an edge: `when player 1 dies` / `when all players dead`, and player counters exist (`Player1 Lives`, `Player1 Score`, `Player1 Kills`).
+  - `play sound "hurt.wav"` resolves to a bank actor named `hurt` if one exists (folder/extension stripped); stage the `hurt` audio actor.
+  - `wait 1 second` should be written `wait 1 seconds` (the documented form; `seconds` is what the registry/examples use).
+
+### 16. Line-of-Sight Detection
+- **Status:** **DONE (code and headless checks, 2026-12-19; not watched in Play)** — distance + raycast sight/hearing plus an optional horizontal FOV cone on `sees`.
+- **Words:**
+  - `when me sees <thing> by <dist>` / `when me stops seeing <thing> [by <dist>]` — `<thing>` is an actor name (e.g. `Player`); `<dist>` is metres, `by my SightDistance` or `by <global>` (read live every poll); walls block via raycast.
+  - **Sight cone:** `set my SightFOV to <degrees>` on the watching actor (default 360 = full circle; `180` sees only in front, 90 is narrow). The cone is horizontal around the actor's forward vector. It applies to the `when me sees` / `when me stops seeing` triggers and to the `me sees <thing>` condition. A sheet that never writes `my SightFOV` keeps the old full-circle behaviour.
+  - `when me is near <thing> by <dist>` — distance only; `when me hears "<sound>" by <dist>` — sound bus.
+  - Stealth guards: tick `EventSheet.StealthAware`; they read `my mode` / `my Zone`, raise zone levels and narrow `my SightDistance` in shadow zones.
+  - `me is visible to enemy`, `me is hidden`, optional fog of war (`FogOfWarManager` globals).
+- **FOV cone:** tick `EventSheet.SecurityCamera` on a camera actor (forward = local +Z) and set its locals: `my CameraFOV` (degrees across the lens, default 70 — write `180` for wide), `my CameraRange` (m, default 9), `my CameraFillSeconds` (2.5), `my CameraDrainSeconds` (4), `my CameraTargetHeight` (0.9), `my CameraWalls` (1/0), `my CameraMeter` (default `CameraDetection`). The runtime writes the meter 0..100 and `CamerasLive`/`AlarmRaised`; see `SecurityConeTest.events` and `SecurityAlarm.events`.
+- **180° NPC FOV:** done via `my SightFOV` (`SightCone.cs`, rule `SightCone.InFieldOfView`; read in `EventRuntime.WithinSightFieldOfView`). `MistyWorld.CanSee` stays the raycast only; `sees` is unchanged for sheets that do not write the variable. The security-camera cone (`my CameraFOV`, 3D, meter) stays separate.
+- [x] **Done (2026-12-19, code + headless checks; not watched in Play):**
+  - [x] `sees` / `stops seeing` trigger and `me sees` condition: distance + raycast.
+  - [x] `my SightFOV` cone (default 360; 180 = front half) applied to both.
+  - [x] `by my X` / `by X` live reach on `sees`, `stops seeing`, `hears`, `is near`.
+  - [x] `me is near`, `hears`, stealth `my SightDistance`, `me is visible to enemy`, `me is hidden`, fog, security-camera `my CameraFOV` cone.
+  - [x] EventHarness `ALL OK`; SheetSweep 146 sheets, 0 unreadable.
+  - [ ] Watch a guard with `set my SightFOV to 180` in Play (cone blocks sight from behind).
+
+### 17. Multiplayer
+- **Status:** local 2-player **READY**; network multiplayer **BLOCKED** (Misty 0.5.3 API has no networking classes — no `NetworkBehaviour`, transport, socket or RPC API in `MistyEngine.cs`).
+- **Local 2-player words:** `player 1 joins` / `player 2 joins`, `player 1 dies`, `player 1 kills player 2`; triggers `when player <n> joins`, `when player <n> dies`, `when player <n> score changes`, `when player <n> kills player <m>`, `when all players dead`; counters `Player<n> Score`, `Player<n> Lives`, `Player<n> Kills`; per-player input via `bind player <n> <action> to <key>`, `rebind player <n> <action>`, `when player <n> <action> is pressed`; targeting `send message ... to player <n>` / `to all players` / `to nearest player`, `spawn ... at player <n>`; `player <n> is near me by <dist>`. Reference `GameFiles/MultiplayerTest.events`, `TwoPlayerTest.events`, `PlayerInputTest.events`.
+- **Remove "implement with Flax networking."** Deathmatch/TDM/Tag/Race modes are game-sheet logic on top of local slots; true network play requires a new engine/transport layer outside this port (mark as future C# work, not an EventManager word).
+
+---
+
+## Low Priority — Polish
+
+### 18. HUD/UI
+- **Status:** **SHEET** with scene-authored UI components; no `Canvas`/`RectTransform`/layout API and no runtime sprite setter in Misty 0.5.3.
+- **Word set:** `set text of <label> to <value>`, `show text "<value>"` / `hide text` (label `GameText` or the sheet's own Text), `set progress of <bar> to <0-100 or 0-1>` (Image.fillAmount), `set image of <box> to "<sprite>"` / `set portrait of <box> to "<sprite>"` (shows the hidden child actor `Sprite_<name>` and hides the box's other `Sprite_*` children), `set color of <thing> to "r g b [a]"`, `set button <thing> enabled/disabled`, `set slider <thing> to <n>`, `toggle <thing>`, `tween <thing> ...`, `show/hide group <tag>`, `focus`/`unfocus`/`navigate`, widget conditions (`text of ... is`, `progress of ... is`, `slider ... is`, `<thing> is disabled/focused`, `text changes`), `when <thing> is clicked` etc.
+- **Mapping:**
+  - Respect meters per gang: one `Image` bar per gang, updated with `set progress of RespectZaibatsuBar to RespectZaibatsu` (keep values 0..100 or scale with `set` math). Watch `when RespectZaibatsu changes` to repaint or bind a label with `bind`.
+  - Wanted stars: one box actor per star with hidden `Sprite_1`..`Sprite_6` children, or show/hide star actors from `WantedLevel` (`show group`/`hide group`, `toggle`).
+  - District name / score with multiplier / radio station: `Text` labels updated with `set text of <label> to ...` (string concatenation is not a `set` expression; use `bind` labels/formats or precomposed text; `print "Score " + my Score` demonstrates `+` concatenation for debug output only).
+  - Minimap: world-space panel only (`MinimapTest.scene`, `MinimapTest.events`); no Canvas creation, no RenderTexture/viewport-rect camera API in 0.5.3.
+  - UI art: scene-authored sprites/children; no `Image.sprite` setter and no `Sprite`/texture loading at runtime.
+  - Reference: `GameFiles/UITest.events`, `ButtonsTest.events`, `BagPanel.events`, `FocusTest.scene`.
+
+### 19. Retro-Futuristic Aesthetic
+- **Status:** **EXTEND** — visual style is scene authored; gameplay-affecting weather/day-night needs custom C#/sheets.
+- **Available in Misty 0.5.3:** `Light` (color/intensity/range; words `set light color/intensity/range to ...`, `enable/disable/toggle light`), `Renderer` + `material.color`, `ParticleSystem` (scene-authored; `play particle "<name>"`, `stop particle`, `when particle "<name>" ends`, `particle "<name>" is playing`), `AudioSource`, camera/rig words.
+- **Missing:** weather/rain system, atmospheric fog volume, day/night clock, runtime mesh/material/particle creation from sheets. Implement day/night with a timer (`when every 1 seconds`) driving light intensity/color or custom C#; author neon materials, rain particle templates and lights in the scene (no runtime asset creation). No Play-mode automation replaces actual scene content.
+
+### 20. Live-Action Intro
+- **Status:** **BLOCKED** — Misty 0.5.3 `MistyEngine.cs` has no video playback API (no `VideoPlayer`, VideoTexture, URL/streaming video). The 8-minute pre-rendered film cannot be played directly.
+- **Workaround:** replace with an in-engine cutscene (camera moves via `camera`/`look at`/`tween`, `show text`, `set image of` sprite swaps, `play music`, `fade`), or add a video playback feature request for the engine. Mark as out of scope for the EventManager port.
+
+---
+
+## Architecture Mapping
+
+| GTA 2 system | Misty EventManager status / what to add |
+|---|---|
+| Faction/Respect System | **SHEET**: shared globals + messages; no class. Optional `Factions.events` data table only if designers want it; variables are single-token, no arrays. |
+| Wanted Level | **SHEET**: global `WantedLevel` + `clamp` + `spawn <template> at <spot>`; exact `becomes` edges. |
+| District Streaming | **READY/SHEET**: districts are scenes (`load scene`, `next level`, `restart scene`, `when level starts/completes`); score gates in sheets; no DistrictManager. |
+| Mission Manager | **READY/SHEET**: objectives (`set/complete/fail objective`, completion/failure edges, `when all objectives are completed`, `ObjectiveList` HUD); gating flags/states; no Mission class needed. |
+| Living City | **READY/SHEET**: existing `GuardTest`/`CivilianTest` patterns, `wander`, `still`, `goto random`, `face`, sheet states, `sees`/`hears`, `enemy type` + `EnemyTypes.events`; traffic/vehicles are **EXTEND**. |
+| Scoring/Progression | **SHEET**: globals + `set` arithmetic + `clamp` + `changes`/`becomes`; no ScoreManager. |
+| Vehicles | **EXTEND**: new runtime words (`enter`/`exit`, `when me enters/exits vehicle`, `me is in vehicle`, `respray me`) + C# `VehicleController` on `Rigidbody`/`CharacterController`; carjacking/garage logic. |
+| Side Missions | **SHEET** for Kill Frenzy/tokens (timers, counters, `touches`, `destroy`, objectives/messages); Wang Cars **EXTEND** (vehicles). |
+| Radio | **SHEET**: `play/loop/stop/fade/duck music` over pre-authored music-bank actors; station layer in sheets with `if/otherwise`; vehicle enter/exit hook is **EXTEND**. |
+| Save System | **READY**: `save game`, `load game`, `autosave`, `delete save`, `save slot exists`, `save checkpoint`, `respawn`, `when game saves/loads`; church trigger + payment is sheet logic. |
+| Physics Movement | **READY**: `CharacterController`/`Rigidbody` handled by movement; `UsePhysicsMovement` field is unused — remove the flag; add velocity control only inside new vehicle/AI C# if required. |
+| Animation | **READY**: `play/loop/stop anim`, speed/root motion/parameters, `when anim starts/ends/reaches/hits`. |
+| HUD/UI | **SHEET**: scene-authored `Text`/`Image`/`Button`/`Slider`/`Toggle`/`InputField`, `set text/progress/image/color of`, `tween`, `show/hide group`; no Canvas/RectTransform; minimap world-space only. |
+| Networking | **BLOCKED**: local 2-player slots exist; no network API in Misty 0.5.3. |
+| Video intro | **BLOCKED**: no video playback API; use in-engine cutscene. |
+| Weather / day-night | **EXTEND**: custom C# / scene-authored lights and particle templates; no built-in weather or fog volume. |
+
+## Porting Priority Order
+
+| Phase | Focus | Status / Effort |
+|---|---|---|
+| **P0** | Rewrite all sheet examples to valid syntax; build Faction/Respect + Wanted + District + Mission sheets | Sheet work on existing words; no runtime changes. Short effort (1-2 days of sheet tests) |
+| **P1** | Living City (civilian/gang patrols), Scoring/Progression, Kill Frenzy + Tokens | Reuse `GuardTest`/`CivilianTest`/`EnemyTypes`; the main work is scene content and messages (~1 week) |
+| **P2** | Vehicle system + Radio + HUD | Vehicle system is the only real runtime extension (new words + C# `VehicleController`); radio/HUD are sheet-scene work (~2-3 weeks) |
+| **P3** | Polish, local 2-player modes, optional extensions | Local 2P exists; 180° FOV/weather/day-night custom C#; networking/video blocked (as scoped) |
+
+---
+
+## EventManager Upgrade TODOs (Beyond GTA 2)
+
+These are proposed EventManager language/runtime upgrades gathered while porting GTA 2. Items are ordered by usefulness for GTA 2 first, then by general value for other game types. Checkboxes are intentionally `- [ ]`; tick them as they land in `My project/Assets/EventManager/`.
+
+### GTA2-motivated upgrades
+
+- [ ] **Vehicle system words + runtime** (GTA2 §7; highest priority)
+  - Actions: `enter <thing>` / `exit vehicle`, `respray me`.
+  - Triggers: `when me enters vehicle` / `when me exits vehicle` (or `when me enters <thing>`), garage entry via existing `touches`/`near`.
+  - Condition: `me is in vehicle`.
+  - Runtime: driver/occupant binding, entry/exit slot, vehicle health/wreck, save persistence of the in-vehicle state; C# `VehicleController` on `Rigidbody`/`CharacterController` (both exist in Misty 0.5.3).
+  - Also enables §8 Wang Cars and the vehicle hooks in §9 Radio.
+- [x] **Sight FOV for `sees`** (GTA2 §16) — **done 2026-12-19.** `my SightFOV` on the watching actor (degrees, default 360 = full circle) narrows `sees` / `stops seeing` / `me sees` to a horizontal cone around its forward vector, in front of the raycast (`SightCone.InFieldOfView` + `EventRuntime.WithinSightFieldOfView`). No new word shape: `sees` with no `my SightFOV` behaves as before. Same change fixes `by my X` / `by X` on the distance triggers (`sees`, `stops seeing`, `hears`, `is near`), which used to fall back to the default reach. Not watched in Play; EventHarness `ALL OK`, SheetSweep clean.
+- [ ] **Dynamic HUD text formatting** (GTA2 §18)
+  - `set text of <label> to <value>` takes one value; composed HUD strings (`"Score 1250 x2.3"`, `"$1234"`, `"Wanted: 4"`) currently need split labels, `bind` templates with `{0}`, or debug `print` concatenation.
+  - Add a value/action such as `format "<template>" with ...` (placeholders filled from values/globals) or `set text of <label> to "<template>" with ...`.
+- [ ] **Optional GTA2 sugar words** (only if sheets prove the shape)
+  - `faction` / `respect` table helpers over globals (e.g. `add 5 to respect "Zaibatsu"` without one variable per gang).
+  - `play radio` / `next radio` / `stop radio` over the existing `play/loop/stop music` words (vehicle hook still required).
+  - `mission` words over objectives (`start mission` / `complete mission` sugar; objectives already provide state and edges).
+
+### Language upgrades useful for GTA2 and other game types
+
+- [ ] **Arrays / tables / dictionaries** (high general value; optional for GTA2)
+  - Goal: keyed collections usable in expressions and writes, e.g. `Respect["Zaibatsu"]`, `Stations[3]`, `Kills["Loonies"]`, per-gang respect tables, radio playlists, wave/mission/weapon tables, RPG status lists, roguelike maps, card decks.
+  - Preferred design: **word-based table/list API** to avoid new punctuation in the lexer, e.g. `set Respect key "Zaibatsu" to 10`, `add 5 to Respect key "Zaibatsu"`, `get Respect key "Zaibatsu"`, `count of`, `clear`, `random key of`, `repeat for each key in ...`. Bracket syntax (`set Respect["Zaibatsu"] to 10`) can be sugar later but needs lexer/parser punctuation handling.
+  - Needs: parser nodes, `EventVariables` storage (shared globals + per-actor locals), value evaluation, `SaveFile`/`SaveSnapshot` serialization, `wipe game variables` / hot-reload carry, docs and harness tests.
+  - Existing partial covers: runtime **lists/grids** (`add row to list`, `row 1 of list`, `set row n of list`, `clear list`, `fill list/grid from my bag`) are UI/string-backed and tied to authored row/slot actors, not general numeric tables; static **data tables** are `*.events` globals plus `field "<field>" of "<row>" in "<table>"` lookups (`ItemData`, `EnemyTypes`, `WeaponData`, `Loot`, `RecipeData`, `VendorData`, `SkillTree`, `SpellData`, `AffixData`); actor collections use `repeat for each <thing>`, `nearest`/`random <thing>`, tags.
+- [ ] **`or` conditions and grouping** (high value across all genres)
+  - Today conditions are single expressions with `is not`/`unless` negation; `when` triggers accept `and`-joined extra conditions, but there is no `or` and no grouping.
+  - Desired: `if WantedLevel is higher than 3 or AlarmRaised is true`, plus optional parentheses/`any of ...`.
+  - Needs: condition grammar in `Conditions.cs` and trigger extra-condition splitting in `EventParser.cs`; no new lexer token if `or` stays a word.
+- [ ] **`elif` / `switch`** (medium; parser-only sugar)
+  - `elif <condition>` after an `if`, and `switch <value>` / `case <value>` / `otherwise` for station, district, state or mission-tier chains. Removes nested `otherwise`/`if` (e.g. GTA2 radio and district examples).
+  - No lexer change for the words; parser handles block nesting.
+  - Proposed examples and today's nested workaround: see [Design examples → `elif` / `switch`](#elif--switch).
+- [ ] **Parameterized messages / events** (medium)
+  - Message patterns currently capture **numbers only** (`when message "damage <amount>" arrives` -> `my DamageTaken`); string slots are matched literally.
+  - Desired: string/text slots (e.g. `when message "killed <gang> <amount>" arrives` -> `my gang` text and `my amount` number) or a typed event word (`send event "respect" to Player1 with gang "Loonies" and amount 5`), so faction/bounty/mission events carry a name and a number.
+  - Needs: message pattern/model (`MessagePattern.cs`), push signal payload, `EventContext` reads, `EventRuntime.Matching.cs`, capture binding in `EventRuntime.Extras.cs`.
+  - Proposed examples and today's `other` workaround: see [Design examples → Parameterized messages / events](#parameterized-messages--events).
+- [ ] **Parameterized subroutines / macros** (low-medium)
+  - Named blocks (`== cleanup ==` + `run "cleanup"`) and `include` exist, but `run` takes no arguments and returns nothing.
+  - Desired: `run "award respect" with "Zaibatsu" and 5`, optional return value; useful for shared score/respect/spawn/reward routines.
+  - Needs: `Ast.cs` block signature/arguments/return, `EventParser.cs` header/call shapes, `EventRuntime.Statements.cs` call frame (including `PendingRun` when a block waits), `NamedBlockAudit.cs` arity checks.
+  - Proposed examples and today's variable workaround: see [Design examples → Parameterized subroutines](#parameterized-subroutines).
+- [ ] **Random helpers** (low-medium)
+  - Existing: `random 1 to 4` value, `random <thing>` actor pick, `play music random from "a, b"`, weighted `Loot.events` rows, `add random icon item`.
+  - Desired: `random from list/table`, `random key of`, weighted table roll usable from any sheet.
+- [ ] **Helper/expression call sugar** (low; convenience only)
+  - `clamp` and the other helpers already exist (`clamp <value> to <min> and <max>`, `min/max/round/floor/ceil/abs`, `10% of`); only inline expressions in operands (`clamp WantedLevel + 1 to 0 and 6`) or parentheses (`clamp(WantedLevel + 1, 0, 6)`) are missing.
+  - Needs parser/lexer support for `(`/`)` if function-call style is wanted; otherwise compute in a previous line as the doc shows.
+- [ ] **Dynamic variable/field lookup** (low; overlaps tables)
+  - Read/write a variable by text name (`get variable named <text>`) or table key, for gang/district names coming from data files; `field ... of ... in ...` covers static data already.
+
+### Trigger & condition upgrades (gameplay)
+
+The current language already has 131 triggers and 73 conditions (`doc/triggers.html`, `doc/conditions.html`): keys/actions/buttons/wheel, UI focus/submit/text-changes, `touches`/`overlaps`/`collides`/`stops colliding`/`touches wall`, `near`/`above`/`arrives`, `sees`/`stops seeing`, `hears`, `appears`/equipped/dropped, aim target, objectives, timers/cooldowns, animation/particle/music edges, buffs, skills/casting, saves/loads, fog, selection/groups, RTS orders/production/research, dialogue, high score. The list below is what is still genuinely missing around gameplay. Proposed syntax sketches and today's workarounds are in [Design examples → Triggers and conditions](#triggers-and-conditions).
+
+High-value gaps (GTA2 first, broadly useful):
+
+- [ ] **Exit edges for touch / overlap / near** (high)
+  - `when me stops touching <thing>` / `when me leaves any <tag>`, `when me stops overlapping <thing>`, `when me is no longer near <thing> by <dist>`.
+  - GTA2: leave garage/respawn/marker/safehouse/district zone, leave stealth shadow. Other: area enter/exit, RTS capture points, platformer coyote time, tower-defense paths.
+  - Only entry edges exist today (`touches`/`overlaps`/`near`); `stops colliding` is physics-contact only. Workaround: `when every 0.1 seconds` poll + `unless me is near X` or a flag.
+- [ ] **Dwell / sustained-condition triggers** (high)
+  - `when me stays near <thing> by <dist> for <s> seconds` (and stays-away variant), `when <condition> stays true for <s> seconds` e.g. `when WantedLevel is 0 for 10 seconds`, `when state is search for 4 seconds`.
+  - GTA2: hold Payphone marker to start mission, lose cops after 10 s at Wanted 0, hold territory. Other: battle-royale zone timer, capture points, stealth dwell, regeneration, DoT timing.
+  - Workaround: `when every 1 seconds` + counter + reset flag; fragile across waits.
+- [ ] **Generic threshold-crossing triggers** (high)
+  - `when <var> rises above <n>`, `when <var> falls below <n>`, `when <var> crosses <n>` (number, variable or expression bound; optional percent form).
+  - GTA2: WantedLevel reaching 1/4/6, Respect ≥ 50, FrenzyTimer < 10 warning, boss HP phase. Other: any meter (stamina, combo, XP, RTS resources/supply, score).
+  - Today `when <var> becomes <value>` is exact-value only; `when <var> changes` + `if` + guard flag is the workaround; only health has `when my Health is lower than <n>`.
+- [ ] **Kill / death attribution triggers** (high)
+  - `when me kills <thing>`, `when <thing> kills <thing>`, `when me is killed by <thing>` with `other` = victim/attacker and a `my killer`/`my last hitter` read.
+  - GTA2: gang respect/score on kills by gang, bounty credit, friendly-fire crime. Other: RPG XP/loot on kill, kill feed, kill-N quests, multiplayer stats.
+  - Today: `when player n kills player m` exists; otherwise the victim's `when my Health becomes 0` sends a message to the killer; `kills <enemyType>` counter; bullets carry `my shooter`. Needs last-attacker tracking for all actors (partially exists for player kills).
+- [ ] **Hit / shield / armor edges** (high)
+  - `when me is hit [by <thing>] [with <type>]`, `when my Shield breaks`, `when my Armor breaks`, `when my Health becomes full`; plus a first-class typed-damage trigger (`my DamageTaken` + attacker `other` + type).
+  - GTA2: fire/explosion reactions, armor break, hurt state, heal-complete UI. Other: on-hit status effects, shield-break abilities, thorns/lifesteal, boss phases.
+  - Today: `when message "damage <amount>" arrives` + `my DamageTaken` + `other`; shield/armor edges need polling.
+- [ ] **State exit / timing** (high)
+  - `when state changes` (with `my old state` / `other` or `my previous state`), `when state leaves <name>`, `when state is <name> for <s> seconds`, value `my state time`.
+  - GTA2: chase → search timeout, patrol abandonment, cleanup on state exit, animation/loop stop. Other: AI FSM exit hooks, UI modes, RTS order states, platformer states.
+  - Today `when state is <name>` is entry-only; `my state` value exists but no elapsed time; poll `my state` or set flags manually.
+- [ ] **Impact / landing / movement values** (high)
+  - `when me lands` with `my FallDistance` / `my FallSpeed`, `when me crashes into <thing> at speed <n>`, value `my speed`, `my impact speed`.
+  - GTA2: fall damage, car crashes, explosion/knockback, vehicle collisions. Other: platformer landing/coyote, physics/sports/racing.
+  - Today: `me is on ground`/`me is touching wall` conditions and `collides with` (no speed/impact); height/speed must be tracked manually.
+- [ ] **Observer-side perception & sound source** (high)
+  - `when me is seen by <thing>` / `when <thing> sees me`, `when me hears "<name>" from <thing>` with `other` = sound source / source actor; `my noise level` / `when me makes noise`; `when me is in shadow` / `me is in light`.
+  - GTA2: witnessed crime → wanted level, guards noticing Player, AI investigating gunshot origin. Other: stealth detection UI, squad AI, tower-defense alerts, horror/immersive sims.
+  - Today: `when me sees <thing>` is self→other only; `me is visible to enemy` is fog-based; `hears` gives name+distance but not source; `me is hidden` exists but light level is not exposed.
+- [ ] **Vehicle triggers & conditions** (high; see GTA2 §7)
+  - Triggers: `when me enters vehicle`, `when me exits vehicle`, `when my vehicle is destroyed`. Conditions: `me is in vehicle`, `me is driving`, `when driver is <actor>`, `my vehicle speed is higher than <n>`, `my fuel is lower than <n>`.
+  - Today: none; needs the vehicle extension (runtime + C# `VehicleController`).
+
+Situational / other-genre gaps:
+
+- [ ] **Facing / relative geometry conditions** (medium)
+  - `me is behind <thing>`, `me is facing <thing>`, `me is facing away from <thing>`, `other is behind me`, `me is in front of <thing>`; supporting values `distance to <thing>`, `position of <thing>`, `height above ground`, `angle to <thing>`.
+  - GTA2: backstabs/stealth kills, flanking AI, shield facing. Other: stealth, tactical/RTS, sport/melee.
+  - Today: positions are not exposed as values; compute manually from actor transforms only in C#.
+- [ ] **Spatial queries & zones** (medium)
+  - `me is in area <zone>` / `me is inside <area>`; `count of <thing> near <spot> by <d>`; `nearest <thing> to <spot>` usable in conditions/triggers; `when me enters/leaves <zone>`; `when me enters water` / `me is underwater` (+ breath/oxygen value).
+  - GTA2: garages, district boundaries, mission markers, safehouses, drowning. Other: RTS units in area, battle-royale counts, AoE/tower-defense/zone logic, HUD nearest objective.
+  - Today: `near`/`sees` are fixed to `me`/Player and trigger-only; `nearest`/`random` only in actions; `touches any <tag>` approximates enter, exit missing; water needs tag + manual head check.
+- [ ] **Objective conditions / staged edge** (medium)
+  - `if objective "<id>" is pending/completed/failed`, `when objective "<id>" is staged`, optional `when objective "<id>" expires` / `my objective "<id>" time left`.
+  - GTA2: mission tracker/HUD gates, payphone staging, timed missions. Other: quest logs, tutorial gating.
+  - Today: read globals `Objective_<id>_State` (0/1/2) and `Objective_<id>_Text`; completion/failure triggers exist.
+- [ ] **UI change triggers** (medium)
+  - `when slider <thing> changes`, `when toggle/checkbox <thing> changes` / `when <thing> is toggled`, `when choice/dropdown changes`, `when <thing> loses hover`.
+  - GTA2: settings (music/sound volume, look sensitivity, invert Y, difficulty), menu toggles. Other: options menus, filters, inventory toggles, tooltips.
+  - Today: `when <thing> text changes` exists; sliders/toggles need polling or button edges; hover has `me is hovered`/`when me is hovered` on world actors but no UI hover enter/exit.
+- [ ] **Time-of-day / weather words** (medium; also engine/C# support)
+  - `when day starts`, `when night falls`, `when weather changes`, `if time of day is higher than 18`, `if weather is "rain"`, `set world time to <h>`.
+  - GTA2: neon at night, day/night ambience, rain. Other: open-world, survival, farming, schedules.
+  - Today: no clock or weather system in EventManager or Misty 0.5.3; a sheet timer + globals can fake logic only.
+- [ ] **Team / faction relations** (medium)
+  - `me is allied with <thing>`, `me is hostile to <thing>`, `when team "<name>" scores`, `when player <n> joins/leaves team`; `player <n> is on team "<name>"`.
+  - GTA2: gang alliances/rivalry, friendly-fire rules. Other: RTS/MOBA teams, co-op, battle royale squads.
+  - Today: `my Gang`/`other's Gang` globals or `other has tag Ally` conditions.
+- [ ] **Weapon / ammo edges** (medium-low)
+  - `when ammo <name> becomes 0` / `when out of ammo`, `when me fires`, `when reload starts`, `weapon time left` / `my ammo count`.
+  - GTA2: auto-reload prompt, "no ammo" bark, guards reacting to gunfire, HUD ammo. Other: shooters, stealth noise.
+  - Today: `ammo <name> is 0`, `reloading`, `when reload completes`, `weapon is <name>`; poll for empty/reload start; gunfire noise via `play sound` + `hears`.
+- [ ] **Buff / status conveniences** (low)
+  - `my buff "<name>" is active`, `when buff "<name>" refreshes`, `my status "<name>" is active`; `me is stunned` / `me is knocked back` only if engine state is added.
+  - GTA2: stun/ragdoll/on-fire reactions. Other: combat UI, status icons.
+  - Today: `my "<name>" time left is higher than 0`; buff start/end triggers exist; stun/ragdoll have no physics primitive yet.
+- [ ] **Input / session extras** (low)
+  - `when mouse moves`, `my mouse delta x/y`, `when game pauses/resumes` (or `game is paused`), `when player <n> leaves`, `when save fails`.
+  - GTA2: custom camera/drag-select, pause menu, co-op drop-in/out, save error bark. Other: RTS drag-select, twin-stick, menus, local multiplayer.
+  - Today: keys/actions/wheel and `set time scale to 0` exist; `when game saves/loads` exists (no fail edge); raw mouse delta, pause state, and player-leave edges are absent.
+- [ ] **Crime / witness event layer (optional GTA2 sugar)** (low-medium; build on the above)
+  - `when crime committed by <actor> against <actor>`, `when <actor> witnesses crime`, `when alarm raised`.
+  - GTA2: one clean wanted-system hook instead of chaining kills/hit/sees/near; other: stealth/immersive sims.
+  - Today: build from kill/hit attribution + `seen by`/`hears` once those exist; variables/messages for now.
+
+Already covered — do not re-implement: `stops colliding with`, `stops seeing`, `touches wall`/`me is touching wall`, `hears`, `near`/`above`, `when <thing> is destroyed` + `destroy`-raised edges, `when all enemies dead`/`all <thing> are gone`, `when player n kills player m`/`joins`/`dies`/`score changes`, `kills <type>`/`accuracy`/`time elapsed`, `aim picks a target`/`my aim target`/`my aim is a unit`, selection/groups (`selection changes`, `control group n`), `my "<name>" cooldown`/`time left`/`is ready`, buff start/end, objective completed/failed, fog reveal/hide/enter-fog, RTS order/production/research/path-blocked edges, `when any slot of grid ... is clicked`, `when row n of list ... is clicked`, dialogue `choice picked`/`dialogue ends`, `when text finishes`, `when tween ends`, `when new high score`.
+
+### Design examples (proposed syntax + current workaround)
+
+Everything in this subsection is **proposed** syntax and does not parse in the current EventManager; each item shows the valid syntax you can write today until the upgrade lands. These examples feed the checkboxes above.
+
+#### `elif` / `switch`
+
+`elif` chains onto the preceding `if`; the first true branch runs and the rest are skipped. `switch <value>` compares a value against `case` labels and runs only the first matching case (implicit break, no fallthrough); `otherwise` is the default. Labels can be strings or numbers.
+
+**Proposed `elif` (GTA2 wanted tiers):**
+
+```events
+when message "bounty" arrives
+  add 1 to WantedLevel
+  if WantedLevel is higher than 5
+    set WantedLevel to 6
+    spawn ArmyTank at NearPlayer
+  elif WantedLevel is higher than 3
+    spawn SWATVan at NearPlayer
+  elif WantedLevel is higher than 0
+    spawn PoliceCar at NearPlayer
+  otherwise
+    play sound "evaded"
+```
+
+**Valid today** (`otherwise` + nested `if`):
+
+```events
+when message "bounty" arrives
+  add 1 to WantedLevel
+  if WantedLevel is higher than 5
+    set WantedLevel to 6
+    spawn ArmyTank at NearPlayer
+  otherwise
+    if WantedLevel is higher than 3
+      spawn SWATVan at NearPlayer
+    otherwise
+      if WantedLevel is higher than 0
+        spawn PoliceCar at NearPlayer
+      otherwise
+        play sound "evaded"
+```
+
+District choice:
+
+```events
+# proposed
+if CurrentDistrict is "Downtown"
+  set NextScene to "Residential"
+elif CurrentDistrict is "Residential"
+  set NextScene to "Industrial"
+otherwise
+  set NextScene to "Ending"
+```
+
+**Proposed `switch` (GTA2 radio station cycle):**
+
+```events
+when Left Shift is pressed
+  and my RadioEnabled is true
+  switch RadioStation
+    case "K-JAH"
+      set RadioStation to "WCTR"
+      loop music "WCTR"
+    case "WCTR"
+      set RadioStation to "V-Rock"
+      loop music "V-Rock"
+    case "V-Rock"
+      set RadioStation to "K-JAH"
+      loop music "K-JAH"
+    otherwise
+      set RadioStation to "K-JAH"
+      loop music "K-JAH"
+```
+
+**Valid today** (nested `otherwise`/`if`):
+
+```events
+when Left Shift is pressed
+  and my RadioEnabled is true
+  if RadioStation is "K-JAH"
+    set RadioStation to "WCTR"
+    loop music "WCTR"
+  otherwise
+    if RadioStation is "WCTR"
+      set RadioStation to "V-Rock"
+      loop music "V-Rock"
+    otherwise
+      set RadioStation to "K-JAH"
+      loop music "K-JAH"
+```
+
+**Proposed numeric `switch` (wanted tier):**
+
+```events
+when WantedLevel changes
+  switch WantedLevel
+    case 0
+      set my WantedState to "clear"
+    case 1
+    case 2
+    case 3
+      set my WantedState to "police"
+    case 4
+    case 5
+      set my WantedState to "swat"
+    case 6
+      set my WantedState to "army"
+```
+
+Empty stacked `case` labels are an optional grouped-case design with no fallthrough; without that sugar, give each case its own block or `run` a shared named block.
+
+Optional variants worth deciding when implementing: `case "a", "b"` or `case "a" or "b"` multiple labels; guard cases like `case higher than 3` if `switch` should double as `if`/`elif`; strings compare like `is` (case-insensitive), numbers numerically, `otherwise` runs once when nothing matches.
+
+Implementation: parser/block-structure only — `EventParser.ParseBody` accepts `elif`/`switch`/`case`, AST branch nodes, `EventRuntime` executes one branch; no lexer change while they stay plain words.
+
+#### Parameterized messages / events
+
+Today a message pattern captures **numbers only** (`MessagePattern.cs:28-45`): `when message "damage <amount>" arrives` sets `my amount` and last-slot `my DamageTaken`; literal words must match exactly (case-insensitive). `send message "respect Loonies 5" to Player1` can be sent today, but the receiver cannot pull `"Loonies"` into a variable.
+
+**Proposed: text + numeric slots in message patterns** — one block handles every gang instead of one per gang:
+
+```events
+# Sender: the victim/kill actor sends a single message with a name and a number
+when my Health becomes 0
+  send message "killed Loonies 5" to Player1
+  destroy me
+
+# Proposed receiver: <gang> captures text ("Loonies"), <amount> captures the number (5)
+when message "killed <gang> <amount>" arrives
+  add my amount to Respect key my gang      # needs tables (other TODO)
+  play sound "respect"
+```
+
+Without tables, use `switch`/`elif` on `my gang`:
+
+```events
+when message "killed <gang> <amount>" arrives
+  if my gang is "Zaibatsu"
+    add my amount to RespectZaibatsu
+  elif my gang is "Loonies"
+    add my amount to RespectLoonies
+  otherwise
+    add my amount to RespectRednecks
+```
+
+**Proposed: typed event form (optional alternative):**
+
+```events
+send event "respect" to Player1 with gang "Loonies" and amount 5
+
+when event "respect" arrives
+  # my event_gang = "Loonies", my event_amount = 5
+  add my event_amount to Respect key my event_gang
+```
+
+**Valid today: numeric captures + the sender's variable.** The sender can carry its gang as a normal variable and the receiver reads it through `other` (message triggers expose the sender actor as `other`, the same pattern as `other's damage` in `CivilianTest.events`):
+
+```events
+# Sender actor (gang member has `my Gang to "Loonies"` in when me appears)
+send message "respect 5" to Player1
+
+# Receiver
+when message "respect <amount>" arrives
+  if other's Gang is "Zaibatsu"
+    add my amount to RespectZaibatsu
+  otherwise
+    if other's Gang is "Loonies"
+      add my amount to RespectLoonies
+    otherwise
+      add my amount to RespectRednecks
+```
+
+Another workaround is one message name per value (`send message "killed Loonies" to Player1` plus separate `when message "killed Loonies" arrives` blocks).
+
+Implementation: `MessagePattern.cs` allows a slot to capture either a number or text (try number parse, else text) and returns typed captures instead of `List<KeyValuePair<string, double>>`; `EventRuntime.Extras.cs` `BindMessageCaptures` writes `my <slot>` as `ValueBox.OfText` or `OfNumber` (keeping the last-slot numeric `my DamageTaken` alias); `EventContext` reads already handle text/number locals and the save format is unchanged. No sender change is needed for string slots (`send message` already sends arbitrary text); a typed `send event ... with ...` is a separate `Actions.cs`/`PushSignal` addition.
+
+#### Parameterized subroutines
+
+Today named blocks exist (`== name ==` + `run "name"`), execute inline in the caller's sheet context, and take no arguments or return values (`EventRuntime.Statements.cs:348-370`; `Ast.cs:12-22`). `include "<file>"` splices shared blocks/events across sheets but still has no parameters.
+
+**Proposed: parameters in the block header, args at the call:**
+
+```events
+# Definition — parameters are block-local values (names declared after `with`)
+== award respect with gang and amount ==
+  if my gang is "Zaibatsu"
+    add my amount to RespectZaibatsu
+  elif my gang is "Loonies"
+    add my amount to RespectLoonies
+  otherwise
+    add my amount to RespectRednecks
+  play sound "respect"
+
+# Caller — one line, no scratch globals
+when objective "delivery" is completed
+  run "award respect" with "Zaibatsu" and 5
+```
+
+**Proposed: optional return value:**
+
+```events
+== bonus score for multiplier ==
+  return 500 * my multiplier
+
+when objective "delivery" is completed
+  set my Bonus to run "bonus score for" with my Multiplier
+  add my Bonus to Score
+```
+
+Design points to settle:
+- Caller's own `my gang`/`my amount` must be restored after the call (a call frame or parameter namespace); nested/recursive calls get their own frames; a `wait` inside a block suspends the frame rather than losing the parameters (store the frame on `PendingRun`, `EventRuntime.Statements.cs:72-74`).
+- Missing/extra arguments become a load-time error once block headers are known; `NamedBlockAudit.cs` grows arity/signature checks and keeps the recursion depth cap of 64.
+- Arguments reuse normal text/number values (including expressions/globals), like actions do.
+
+**Valid today: inputs/outputs through `my` variables or globals.** Named blocks run inline in the calling sheet's context, so the caller sets `my` variables first and the block reads them; results come back through a variable the block sets:
+
+```events
+when objective "delivery" is completed
+  set my RewardGang to "Zaibatsu"
+  set my RewardAmount to 5
+  run "award respect"
+  add my LastReward to Score
+
+== award respect ==
+  set my LastReward to 0
+  if my RewardGang is "Zaibatsu"
+    add my RewardAmount to RespectZaibatsu
+    set my LastReward to 500
+  otherwise
+    if my RewardGang is "Loonies"
+      add my RewardAmount to RespectLoonies
+      set my LastReward to 300
+    otherwise
+      add my RewardAmount to RespectRednecks
+      set my LastReward to 100
+  play sound "respect"
+```
+
+Caveats of the workaround: caller and callee share the same `my` locals, so a nested call or a `wait` can clobber inputs unless each call site uses distinct names (or `set local` scratch); `run` cycles are stopped by the depth cap and warned at load by `NamedBlockAudit`; blocks with no `run` target are reported unreachable.
+
+Implementation: `Ast.cs` — `RunBlockNode` gains argument expressions, `ProgramFile.NamedBlocks` holds parameter names + body, add `ReturnNode`; `EventParser.cs` — parse `== name with a and b ==` and `run "name" with v1 and v2` (value form for `run` if returns are wanted); `EventRuntime.Statements.cs` — on `RunBlockNode`, save the caller's parameter names, bind arguments as locals, run the body, restore, propagate return value, and store the frame on `PendingRun` when a `wait` suspends. No lexer change is needed — `with`, `and`, `return` are ordinary words; only `(` `)` function-call syntax would need lexer work.
+
+#### Triggers and conditions
+
+The syntax in this part is **proposed** and does not parse today; each block is followed by the valid workaround where one exists. All proposed triggers accept the usual `and <condition>` clause and `state <name>` gate unless noted.
+
+**Exit edges and dwell (zones, markers, shadow):**
+
+```events
+# proposed
+when me stops touching Water
+when me leaves any Garage              # tagged trigger volume
+when me stops overlapping Enemy
+when me is no longer near Payphone_Green1 by 2
+when me stays near Payphone_Green1 by 2 for 3 seconds
+when WantedLevel is 0 for 10 seconds
+```
+
+```events
+# valid today: enter edge + timer poll + counter for dwell
+when me is near Payphone_Green1 by 2
+  unless my AtPayphone is true
+    set my AtPayphone to true
+    set my PayphoneTicks to 0
+
+when every 1 seconds
+  if me is near Payphone_Green1 by 2
+    add 1 to my PayphoneTicks
+    if my PayphoneTicks is 3
+      set objective "pickup" to "Wait by the green payphone"
+  otherwise
+    set my AtPayphone to false
+    set my PayphoneTicks to 0
+```
+
+(For leave edges the same pattern uses `when every 0.2 seconds` + `unless me is near X` to fire once on the exit; there is no `me is touching <thing>`-style stop-touch trigger yet.)
+
+**Generic threshold crossings:**
+
+```events
+# proposed — first tick the variable passes the bound, not exact-value arrival
+when WantedLevel rises above 0
+when RespectZaibatsu falls below -30
+when my FrenzyTimer falls below 10
+when Score crosses TargetScore
+```
+
+```events
+# valid today: exact-value `becomes` only works when the value lands on the bound
+when WantedLevel changes
+  if WantedLevel is higher than 0
+    unless my CopsCalled is true
+      set my CopsCalled to true
+      spawn PoliceCar at NearPlayer
+
+when WantedLevel becomes 0
+  set my CopsCalled to false
+```
+
+**Kills, hits, shields and armor:**
+
+```events
+# proposed
+when me kills Loonie                    # other = victim; my killer/last hitter added
+when me is killed by PoliceCar          # other = killer
+when me is hit by Player1 with fire
+when my Shield breaks
+when my Armor breaks
+when my Health becomes full
+when me fires                            # a shot left this actor (AI hearing / stealth)
+```
+
+```events
+# valid today: victim reports its death; damage message carries amount + attacker
+when my Health becomes 0
+  send message "loonie killed" to Player1
+  destroy me
+
+when message "damage <amount>" arrives
+  unless my Invulnerable is true
+    add -my DamageTaken to Health
+    if other has tag Fire
+      play sound "burn"
+```
+
+Player-vs-player attribution already has `when player 1 kills player 2`; bullets expose `my shooter`. A shared `my last hitter`/`my killer` read for all actors is the main runtime addition.
+
+**State exit and state time:**
+
+```events
+# proposed
+when state changes                       # my previous state read
+when state leaves chase
+when state is search for 4 seconds
+if my state time is higher than 10
+```
+
+```events
+# valid today: entry edges only; poll my state in the block or on a timer
+when state is chase
+  set my SearchTicks to 0
+
+when every 1 seconds state chase
+  add 1 to my SearchTicks
+  if my SearchTicks is higher than 5
+    set state search
+```
+
+**Impact, landing, speed and position values:**
+
+```events
+# proposed triggers / values
+when me lands                             # my FallDistance, my FallSpeed
+when me crashes into Car at speed 5       # my impact speed
+if my speed is higher than 8
+if distance to Player is lower than 4
+if me is behind Player
+if me is facing Player
+if me is in area ZoneGarage
+when me enters water
+```
+
+```events
+# valid today: distance/position are not sheet values; track height or speed manually
+when me is on ground
+  ...                                     # no fall distance; monitor Y in C# or a script
+
+when me collides with Car
+  ...                                     # no impact speed; collide edge only
+```
+
+**Observer-side perception and sound source:**
+
+```events
+# proposed
+when me is seen by Police                 # observer sheet or HUD sheet
+when me hears "gunshot" from Player1      # other = sound source actor
+when me makes noise                       # my noise level value; stealth
+if me is in shadow
+if me is in light
+when crime committed by Player1 against Pedestrian
+when Pedestrian witnesses crime
+when alarm raised
+```
+
+```events
+# valid today: observer's own sheet does the looking; gunshot source travels via other/global
+when me sees Player by 8 state patrol
+  set state chase
+
+when me hears "gunshot" by 12
+  set state investigate
+  # no source actor is bound; use a global/custom message set by the shooter
+```
+
+**Vehicles (details in GTA2 §7 and the vehicle TODO above):**
+
+```events
+# proposed
+when me enters vehicle
+when me exits vehicle
+when my vehicle is destroyed
+when driver is Player1
+if me is in vehicle
+if me is driving
+if my vehicle speed is higher than 15
+if my fuel is lower than 10
+```
+
+```events
+# valid today: placeholder flag only; no real vehicle words exist yet
+when me is near FuroreGT by 2
+  set my InVehicle to true
+```
+
+**Spatial queries, zones, objectives, UI, world and teams:**
+
+```events
+# proposed
+if objective "delivery" is pending
+when objective "delivery" is staged
+when slider MusicSlider changes
+when toggle InvertLook changes
+when choice DifficultyDropdown changes
+when day starts
+when night falls
+when weather changes
+if weather is "rain"
+if player 1 is on team "Red"
+if me is allied with other
+if me is hostile to other
+when game pauses
+when game resumes
+when player 2 leaves
+when save fails
+```
+
+```events
+# valid today: objectives are ordinary globals (0 pending, 1 complete, 2 failed)
+if ObjectiveDeliveryState is 0
+  play sound "pending"
+```
+
+Existing equivalents for the remaining items: objectives read `Objective_<id>_State` / `Objective_<id>_Text` globals (for id `delivery`, the globals are `Objective_delivery_State` / `Objective_delivery_Text`; check the exact written name — the objective words match ignoring case/spaces/punctuation); teams use `my Gang` / `other's Gang` or `other has tag Ally`; pause uses `set time scale to 0`; save feedback uses `when game saves` / `when game loads` (no fail edge); day/night and weather have no engine clock in Misty 0.5.3 (see the engine/API-blocked list).
+
+Implementation notes for this group:
+- New triggers/conditions still need only `WordRegistry.cs` rows + parser shape branches + `TriggerKind`/`ConditionKind` + runtime polling/push; no lexer change for word forms.
+- Threshold crossings and state changes need poll maintenance in `EventRuntime.TriggerPoll.cs` (edge memory per sheet/trigger) and must survive `save game`/`load game` reload (re-baseline on load, like `becomes`/`changes` already do).
+- Dwell and state-time need a timer stamp per trigger/sheet; clear it on state change, death, or scene reload.
+- Kill/hit attribution needs last-hitter data on the victim (extend the player-kill tracker to every actor and enemy type) and reads like `my killer` / `my previous state`.
+- Position/speed/impact values read from `Transform`/`Rigidbody` in `EventContext.ReadMy`/`ReadValue`; impact speed and fall distance come from the collision/jump bookkeeping in `EventRuntime.Body.cs` and the collider relay.
+- Observer-side `seen by`/`hears from` reuse the existing `sees` raycast and sound-bus push (`PushSignal`); expose the source actor as `other` on hearing.
+- UI change triggers need `Slider.onValueChanged`/`Toggle.onValueChanged` (or polling) in the UI runtime, mirroring `when <thing> text changes`.
+- Zone/area helpers can start from tagged colliders (`touches any <tag>`) and add exit overlay tracking; water needs an engine-surface/underwater probe if a real volume is wanted.
+
+### Engine/API-blocked (not EventManager language work; revisit when Misty grows the API)
+
+- [ ] **Networking / transport** — Misty 0.5.3 `MistyEngine.cs` has no `NetworkBehaviour`, socket or RPC API; only local 2-player slots exist.
+- [ ] **Video playback** — no `VideoPlayer`/VideoTexture/streaming video API; GTA 2's live-action intro is blocked (use an in-engine cutscene).
+- [ ] **UI beyond scene-authored components** — no `Canvas`, `RectTransform`/layout, UI creation from C#, per-control focus/activate, pointer hover/tooltips/drag-and-drop, runtime sprite/texture setter, or `Camera.targetTexture`/viewport rect (screen-space minimap).
+- [ ] **Weather / day-night / atmosphere** — no rain/weather system, atmospheric fog volume or day/night clock; use custom C# + scene-authored lights/particles.
+- [ ] **Runtime audio clips / sound mixer** — `AudioSource` exposes only `Play/Stop/Pause/UnPause/isPlaying/volume/pitch/loop/mute/time`; no `AudioClip`/clip loading, no audio mixer assets/buses. All sound/music is pre-authored bank actors.
+- [ ] **Animator clip events / legacy clip-event sheet bridge** — legacy `Animation` clip events reach C# methods by name, but there is no Animator clip-event list and no EventManager sheet bridge; authored percentage markers (`hits "<marker>" at <n>%`) are the shipped path.
+- [ ] **Runtime object creation** — no static `new GameObject` / `AddComponent` hierarchy building from sheets/C# scripts; scene templates + `spawn` are the route.
+
+### Already supported — do not re-implement
+
+- Numeric helpers: `clamp`, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `N% of <value>`; health/mana auto-clamp and resistance 0..100 clamp.
+- Math: `set` with up to 3 operators (`+ - * /`); `add`, `deduct`, `increase`; comparisons `is` / `is not` / `is higher than` / `is lower than` / `is greater than` / `is less than`; `if` / `unless` / `otherwise`; trigger `and` extra conditions; `becomes` / `changes` edges.
+- Flow: `wait` (with random ranges), `when every <n|value> seconds`, `put "<name>" on cooldown for <s> seconds` + `when "<name>" is ready`, `repeat <n> times`, `repeat while`, `repeat for each <thing>`, `set local`, top-of-file `var`/`const`, named blocks `run "<name>"`, `include "<file>"`.
+- State/data: sheet states (`set state`, `when state is`, `state <name>` gate), messages with numeric pattern captures, `my` locals + shared globals, `*.events` data tables + `field ... of ... in ...`, enemy types, objectives, inventory/bag/grid/vendor/crafting/skills/research, dialogue trees, save/load/checkpoint/slots, scene loads/additive/unload, local 2-player slots, dialogue/trading/crafting systems.
+- World/feedback: movement/wander/goto/NavMesh/steering, `sees`/`hears`/stealth/security-camera cone, damage/health/armor/shield/resistances, projectiles (`spawn`/`bounce`/`explode`/`damage area`), particles/lights/tweens, audio bank actors + music words, animation/parameters/markers, UI labels/buttons/sliders/progress/image swaps/focus navigation, selection/groups/fog of war/world-space minimap, camera rigs.
+
+### Extension touchpoints (where a new word lands)
+
+| Layer | File(s) | Notes |
+|---|---|---|
+| Lexer | `Parser/EventLexer.cs` | **Only needed for new token syntax** (`[` `]` `(` `)` `->`/`→`, comparison symbols, escapes). Normal words like `enter` already lex as `TokenType.Word`. |
+| Registry | `Parser/WordRegistry.cs` | Add `WordEntry` rows (trigger/action/condition/value/structural); `ActionWords`, `TriggerShapes` and `ConditionMarks` derive from it, and docs `doc/` are generated from it. |
+| Parser | `Parser/EventParser.cs` | Trigger shape special cases; body statement dispatch/shapes (`set`/`add`/new verbs); `repeat`/`if`/`otherwise` grammar; `ValueNode`/`ValueBox` parsing. |
+| Triggers | `Triggers.cs`, `TriggerTypes.cs`, `EventRuntime.TriggerPoll.cs`, push raisers | `TriggerKind` enum, `TriggerDescriptor`, classifier branch, polling/push edge. |
+| Actions | `Actions.cs` (`ActionVerb` enum, `ActionSpec`, `Actions.Parse`), `EventRuntime.Execute.cs` + runtime managers | Parse shape, execution switch, state. |
+| Conditions | `Conditions.cs` (`ConditionKind`, parse branch, evaluator) | Condition kind + word grammar + evaluation. |
+| Save/state | `SaveFile.cs`, `SaveSnapshot.cs`, `EventRuntime.Save.cs` | Any new variable/collection or persistent runtime state needs save round-trip support. |
+| Tests/docs | `GameFiles/*.events`, harness tests, `doc/` generation, `WordRegistry` rows | Add a test sheet and tick the checkbox above when parsed/executed; Play-mode verification is tracked separately. |
+
+## TK ↔ EventManager Correspondences Key
+
+| TK feature | Misty EventManager equivalent | Events syntax |
+|---|---|---|
+| **8-dir Movement** | `move forward/back/left/right speed <m/s>` (metres), `wander`, `goto` | `when W is held`<br>`  move forward speed 1`<br>`  loop anim "Walk"` |
+| **Rotation** | First-person: `EventSheet.FirstPerson` checkbox + `lock cursor` + look words; snap: `look at <thing>`; continuous: `face <thing>` | `when game starts`<br>`  set look sensitivity to 0.12`<br>`  lock cursor` — `set LookAtMouse to 1` has no effect |
+| **Enemy AI States** | `set state <name>`, `when state is <name>`, `state <name>` gate, `goto random`, `wander`, `still`, `face` | `when me appears`<br>`  set state patrol`<br>`when me sees Player by 8 state patrol`<br>`  set state chase`<br>`  goto Player speed my ChaseSpeed facing forward` |
+| **Line-of-sight** | `sees <thing> by <dist>` / `stops seeing <thing>`; `hears "<name>" by <dist>`; camera cone for FOV | `when me sees Player by 8`<br>`  set state chase`<br>`  loop anim "Run"`<br>`  goto Player` |
+| **Shooting** | `when Mouse 0 is pressed`; `spawn Bullet at me offset 0.6`; `play sound "shot"`; ammo words | `when Mouse 0 is pressed`<br>`  spawn Bullet at me offset 0.6`<br>`  play sound "shot"`<br>`  add -1 to ammo my Weapon` |
+| **Global State** | One shared `EventVariables` store across all sheets; globals are `CapitalizedName` (no special `Game.events` sheet required) | `when game starts`<br>`  set Score to 0`<br>`  set Lives to 3` |
+| **Physics Movement** | `CharacterController`/`Rigidbody` automatic; `UsePhysicsMovement` unused — no directive syntax | `move forward speed 1` with a `CharacterController` on the actor (do **not** write `[UsePhysicsMovement]`) |
+| **Waypoints** | `goto random Waypoint [speed my Speed] [facing forward]` + `when me arrives at Waypoint` | `when state is patrol`<br>`  goto random Waypoint speed my Speed facing forward`<br>`when me arrives at Waypoint state patrol`<br>`  wait random 0.5 to 2 seconds`<br>`  set state patrol` |
+| **Animation Control** | `loop anim` / `play anim` / `stop anim` / `set anim speed`, `when anim ... starts/ends/reaches/hits` | `loop anim "Walk"` / `play anim "Attack"` / `when anim "Attack" ends` |
+| **Distance Checks** | `when me is near <thing> by <dist>` (metres); real hit via `damage <thing> by <n>` | `when me is near Player by 1.5`<br>`  play anim "Attack"`<br>`  damage Player by 1` |
+| **Hurt/Invulnerability** | health/damage system + `my Invulnerable` variable + `hide/show` + `Lives` | `when message "damage <amount>" arrives`<br>`  unless my Invulnerable is true`<br>`    add -my DamageTaken to Health`<br>`    play sound "hurt"`<br>`    set my Invulnerable to true`<br>`    hide me`<br>`    wait 1 seconds`<br>`    show me`<br>`    set my Invulnerable to false` |
+
+---
+
+## TK Game Architecture (Reference)
+
+The original TK game (SDL/C++) consists of these core subsystems:
+
+1. **Character Movement** (`CPlayer`, `CCharacter`) — 8-directional with collision maps (Misty: `move`/`wander`/`goto` over `CharacterController`/`Rigidbody`, metres).
+2. **Enemy AI** (`CEnemy`) — states: Wander, Assault, Still; Patrol -> Chase -> Attack (Misty: `state`/`when state is`/`state <name>` gate + `goto random`/`wander`/`face`/`sees`/`hears`).
+3. **Game States** (`CGameState`) — level progression, co-op/deathmatch, statistics (Misty: shared globals + `Player<n> Score/Lives/Kills` + local 2-player slots; scenes for levels).
+4. **Weapons & Ammo** (`CBullet`, `CWeaponBase`) — multiple types, ammo, reloading (Misty: `WeaponData.events`, `set weapon`, `set/add ammo`, `reload`, bullet sheets, `damage`).
+5. **Rendering** (`CGraphics`, `CGameDrawManager`) — sprite-based 2D, animation frames (Misty: scene meshes/UI image children/`Sprite_<name>`, `Animator`/`Animation`).
+6. **Audio** (`CSoundPlayer`) — sound effect management (Misty: sound-bank `AudioSource` actors, `play sound`/`play music`/`loop music`, `when me hears`).
+7. **Level Data** (`CLevel`) — tile-based format, collision, line-of-sight (Misty: scenes, colliders, `Physics`, `sees` raycast, terrain marks/fog of war words).
+
+This document is the working guide for porting GTA 2 mechanics to the **Misty Engine 0.5.3 EventManager port**. Every snippet above targets words verified in the EventManager parser/registry unless marked **EXTEND** or **BLOCKED**.

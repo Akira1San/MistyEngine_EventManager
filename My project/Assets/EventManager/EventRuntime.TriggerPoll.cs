@@ -271,7 +271,7 @@ public partial class EventRuntime
                 {
                     object subject = ResolveTriggerSubject(trigger, context);
                     object target = World.FindActor(trigger.RequireName);
-                    double dist = trigger.HasDistance ? trigger.Distance : 2.0;
+                    double dist = trigger.HasDistance ? TriggerDistance(trigger, sheet) : 2.0;
                     bool near = World.Distance2D(subject, target) <= dist;
                     WatchState state = sheet.Watch[i];
                     bool wasNear = state.HasValue && state.LastValue > 0;
@@ -285,9 +285,10 @@ public partial class EventRuntime
                 {
                     object subject = ResolveTriggerSubject(trigger, context);
                     object target = World.FindActor(trigger.RequireName);
-                    double dist = trigger.HasDistance ? trigger.Distance : 8.0;
+                    double dist = trigger.HasDistance ? TriggerDistance(trigger, sheet) : 8.0;
                     bool sees = subject != null && target != null &&
                                 World.Distance2D(subject, target) <= dist &&
+                                WithinSightFieldOfView(sheet.Variables, subject, target) &&
                                 World.CanSee(subject, target);
                     WatchState state = sheet.Watch[i];
                     bool wasSees = state.HasValue && state.LastValue > 0;
@@ -306,7 +307,7 @@ public partial class EventRuntime
                 {
                     if (context.Me == null)
                         break;
-                    float dist = trigger.HasDistance ? (float)trigger.Distance : float.MaxValue;
+                    float dist = trigger.HasDistance ? (float)TriggerDistance(trigger, sheet) : float.MaxValue;
                     fired = HeardNew(sheet, trigger.RequireName, context.Me.transform.position, dist);
                     // Contact strength (66g): a heard sound is a weaker contact, named after
                     // the sound (a sheet without a seen target still knows something is there).
@@ -698,6 +699,18 @@ public partial class EventRuntime
         if (Physics.Raycast(ray.origin, ray.direction, out hit, 1000f))
             return hit.collider.gameObject;
         return null;
+    }
+
+    /// <summary>
+    /// The live reach of a trigger's `by …` qualifier: a literal stored at parse time, or the
+    /// variable named by `by my X` / `by X` read on every poll, the same rule conditions use.
+    /// </summary>
+    private double TriggerDistance(TriggerDescriptor trigger, SheetInstance sheet)
+    {
+        if (!string.IsNullOrEmpty(trigger.DistanceOwner))
+            return DistanceValue.Resolve(trigger.DistanceOwner, trigger.DistanceName,
+                sheet != null ? sheet.Variables : Variables, sheet != null ? sheet.Actor : null);
+        return trigger.Distance;
     }
 
     private static object ResolveTriggerSubject(TriggerDescriptor trigger, EventContext context)

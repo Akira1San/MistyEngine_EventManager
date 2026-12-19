@@ -121,6 +121,18 @@ namespace Game
             // the one all-gone edge; one registry row carries the prose for both.
             shapes.Add(SplitShape("when all <thing> are gone"));
             shapes.Add(SplitShape("when no <thing> is left"));
+            // `when me sees Player by my SightDistance` / `by Range` (task 16): a `by` reach can be
+            // a variable, which is two words after `by`, so the registry's number-only `<dist>`
+            // shape does not cover it. The same two spellings serve `stops seeing`, `hears` and
+            // `is near`, the other distance triggers.
+            shapes.Add(SplitShape("when me sees <thing> by my <thing>"));
+            shapes.Add(SplitShape("when me sees <thing> by <thing>"));
+            shapes.Add(SplitShape("when me stops seeing <thing> by my <thing>"));
+            shapes.Add(SplitShape("when me stops seeing <thing> by <thing>"));
+            shapes.Add(SplitShape("when me hears \"<name>\" by my <thing>"));
+            shapes.Add(SplitShape("when me hears \"<name>\" by <thing>"));
+            shapes.Add(SplitShape("when me is near <thing> by my <thing>"));
+            shapes.Add(SplitShape("when me is near <thing> by <thing>"));
             return shapes.ToArray();
         }
 

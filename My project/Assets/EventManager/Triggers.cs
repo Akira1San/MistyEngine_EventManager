@@ -96,6 +96,26 @@ public static class TriggerClassifier
         return ReadVariable(tokens, from, tokens.Count);
     }
 
+    /// <summary>
+    /// Reads an optional `by <n>` / `by my <var>` / `by <global>` reach into the descriptor
+    /// (<see cref="DistanceValue"/>): a literal is stored now, a variable is stored by owner and
+    /// name and read live on every poll. Leaves the descriptor with no distance when the words
+    /// after `by` are neither.
+    /// </summary>
+    private static void ReadTriggerDistance(List<Token> trigger, int byIndex, int baseEnd,
+        TriggerDescriptor descriptor)
+    {
+        if (byIndex < 0 || byIndex + 1 >= baseEnd)
+            return;
+        DistanceValue.Reading reading = DistanceValue.Read(trigger, byIndex);
+        if (!reading.IsVariable && trigger[byIndex + 1].Type != TokenType.Number)
+            return;
+        descriptor.HasDistance = true;
+        descriptor.Distance = reading.Number;
+        descriptor.DistanceOwner = reading.Owner;
+        descriptor.DistanceName = reading.Name;
+    }
+
     public static TriggerDescriptor Classify(List<Token> trigger)
     {
         int andIndex = -1;
@@ -208,9 +228,14 @@ public static class TriggerClassifier
         if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "arrives") && Is(words, 2, "at"))
             return new TriggerDescriptor { Kind = TriggerKind.ArrivesAt, RequireName = Join(words, 3, baseEnd) };
 
-        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "hears") && trigger[2].Type == TokenType.Str &&
-            Is(words, 3, "by") && trigger[4].Type == TokenType.Number)
-            return new TriggerDescriptor { Kind = TriggerKind.MeHears, RequireName = trigger[2].Text, Distance = trigger[4].Number, HasDistance = true };
+        if (baseEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "hears") && trigger[2].Type == TokenType.Str &&
+            Is(words, 3, "by"))
+        {
+            var heard = new TriggerDescriptor { Kind = TriggerKind.MeHears, RequireName = trigger[2].Text };
+            ReadTriggerDistance(trigger, 3, baseEnd, heard);
+            if (heard.HasDistance)
+                return heard;
+        }
 
         if (baseEnd >= 3 && Is(words, 0, "every") && trigger[1].Type == TokenType.Number && Is(words, 2, "seconds"))
             return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
@@ -731,11 +756,7 @@ public static class TriggerClassifier
                 RequireName = Join(words, stopsIndex + 2, thingEnd),
                 Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
             };
-            if (byIndex >= 0 && byIndex + 1 < baseEnd && trigger[byIndex + 1].Type == TokenType.Number)
-            {
-                descriptor.HasDistance = true;
-                descriptor.Distance = trigger[byIndex + 1].Number;
-            }
+            ReadTriggerDistance(trigger, byIndex, baseEnd, descriptor);
             return descriptor;
         }
 
@@ -759,11 +780,7 @@ public static class TriggerClassifier
                 RequireName = Join(words, seesIndex + 1, thingEnd),
                 Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
             };
-            if (byIndex >= 0 && byIndex + 1 < baseEnd && trigger[byIndex + 1].Type == TokenType.Number)
-            {
-                descriptor.HasDistance = true;
-                descriptor.Distance = trigger[byIndex + 1].Number;
-            }
+            ReadTriggerDistance(trigger, byIndex, baseEnd, descriptor);
             return descriptor;
         }
 
@@ -787,11 +804,7 @@ public static class TriggerClassifier
                 RequireName = Join(words, nearIndex + 1, thingEnd),
                 Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
             };
-            if (byIndex >= 0 && byIndex + 1 < baseEnd && trigger[byIndex + 1].Type == TokenType.Number)
-            {
-                descriptor.HasDistance = true;
-                descriptor.Distance = trigger[byIndex + 1].Number;
-            }
+            ReadTriggerDistance(trigger, byIndex, baseEnd, descriptor);
             return descriptor;
         }
 

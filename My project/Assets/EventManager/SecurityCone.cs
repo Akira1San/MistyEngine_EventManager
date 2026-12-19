@@ -5,11 +5,11 @@ using System;
 /// <c>Runtime/SecurityCone.cs</c>: is a body inside the cone, and how far does one tick fill or drain
 /// the meter.
 ///
-/// <c>sees</c> is a distance plus a raycast with no angle, so a cone is not expressible in the
-/// language — <c>when me sees player by 9</c> would watch the half of the room <i>behind</i> the camera
-/// too. The angle, the range and the meter therefore live here as arithmetic, and
-/// <c>EventRuntime.Security.cs</c> is the thin half that shares out a transform, asks the world about
-/// walls and writes the answer to a global.
+/// <c>sees</c> is a distance plus a raycast, and its optional <c>my SightFOV</c> cone is horizontal
+/// and binary (<see cref="SightCone"/>), so a camera that fills a meter needs its own arithmetic —
+/// a 3D cone, a range and a fill/drain rate. Those live here, and <c>EventRuntime.Security.cs</c>
+/// is the thin half that shares out a transform, asks the world about walls and writes the answer
+/// to a global.
 ///
 /// The meter is a plain number 0..100 written to <see cref="DetectionVariable"/>, and the sheet owns
 /// what it means: <c>when CameraDetection becomes 100</c> is the alarm, so the alarm fires once per
