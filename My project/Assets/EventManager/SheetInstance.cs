@@ -105,6 +105,11 @@ public class SheetInstance
     /// (Flax <c>Wanderer.legs</c>, kept on the sheet instead of a table).</summary>
     public WanderLeg Wander;
 
+    /// <summary>The vehicle motion this actor is driving, or null — created by the first `drive`
+    /// or `steer` line (Task 67); `TickVehicle` steps it and `my current speed` / `my turn speed`
+    /// read it.</summary>
+    public VehicleState Vehicle;
+
     /// <summary>`still` — parked, facing <see cref="FaceTarget"/> when there is one.</summary>
     public bool Still;
 

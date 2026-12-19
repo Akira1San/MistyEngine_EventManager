@@ -10,6 +10,16 @@ public enum ActionVerb
     MoveToward,
     StopMoving,
     Turn,
+    /// <summary>`drive forward|back [speed …] [accel …] [drag …]` (Task 67) — the vehicle
+    /// throttle request for this tick; drag coasts when the line stops running.</summary>
+    Drive,
+    /// <summary>`steer left|right [speed …] [accel …] [drag …]` (Task 67) — the vehicle turn-rate
+    /// request for this tick, in degrees per second, scaled by deltaTime.</summary>
+    Steer,
+    /// <summary>`coast` (Task 67) — drop the drive and steer requests so drag slows the actor.</summary>
+    Coast,
+    /// <summary>`brake` (Task 67) — stop vehicle speed and turn faster than coasting.</summary>
+    Brake,
     LookAt,
     Face,
     Goto,
@@ -355,6 +365,11 @@ public class ActionSpec
     public SelectionOrderScope Scope = SelectionOrderScope.All;
     /// <summary>`place … on grid` — snap the building to a cell and reserve its footprint (13.7d).</summary>
     public bool OnGrid;
+    /// <summary>`drive` / `steer` (Task 67) — the optional `speed`, `accel` and `drag` qualifiers,
+    /// each a number or a value such as `my Accel`; null when the line wrote none.</summary>
+    public ValueNode VehicleSpeedNode;
+    public ValueNode VehicleAccelNode;
+    public ValueNode VehicleDragNode;
     /// <summary>`move &lt;thing&gt; to cell &lt;x&gt;,&lt;z&gt;` (Task 65.1) — the two cell values,
     /// literal or variable, read live when the action runs.</summary>
     public ValueNode CellX;
@@ -508,6 +523,35 @@ public static class Actions
         }
         spec.AmountNode = new VariableValue { Name = token.Text };
         return 1;
+    }
+
+    /// <summary>
+    /// Reads the optional `speed`, `accel` and `drag` qualifiers of `drive` / `steer` (Task 67)
+    /// in any order; each is a number or a value such as `my Accel`. False when a word is neither a
+    /// qualifier nor a readable amount, so the line stays Unknown.
+    /// </summary>
+    private static bool ReadVehicleQualifiers(List<Token> words, int index, ActionSpec spec)
+    {
+        while (index < words.Count)
+        {
+            string key = words[index].Text;
+            if (!IsWord(words, index, "speed") && !IsWord(words, index, "accel") &&
+                !IsWord(words, index, "drag"))
+                return false;
+            var amount = new ActionSpec();
+            int used = ReadAmount(words, index + 1, amount);
+            if (used == 0)
+                return false;
+            ValueNode node = amount.AmountNode ?? new NumberValue { Value = amount.Number };
+            if (key == "speed")
+                spec.VehicleSpeedNode = node;
+            else if (key == "accel")
+                spec.VehicleAccelNode = node;
+            else
+                spec.VehicleDragNode = node;
+            index += 1 + used;
+        }
+        return true;
     }
 
     /// <summary>
@@ -1424,6 +1468,61 @@ public static class Actions
                     spec.CrossBlast = true;
                     ReadAmount(words, 2, spec);
                 }
+                break;
+
+            case "drive":
+            {
+                // `drive forward|back [speed <n>] [accel <n>] [drag <n>]` (Task 67): the vehicle
+                // throttle for this tick. The qualifiers read in any order, each a number or a
+                // value (`my Accel`); anything else stays Unknown and warns once.
+                if (words.Count >= 2 &&
+                    (IsWord(words, 1, "forward") || IsWord(words, 1, "back") || IsWord(words, 1, "backward")) &&
+                    ReadVehicleQualifiers(words, 2, spec))
+                {
+                    spec.Verb = ActionVerb.Drive;
+                    spec.Dir = IsWord(words, 1, "forward") ? "forward" : "back";
+                    spec.Leftover = "";
+                    break;
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            case "steer":
+            {
+                // `steer left|right [speed <deg/s>] [accel <deg/s²>] [drag <deg/s²>]` (Task 67):
+                // the target turn rate for this tick, scaled by deltaTime.
+                if (words.Count >= 2 &&
+                    (IsWord(words, 1, "left") || IsWord(words, 1, "right")) &&
+                    ReadVehicleQualifiers(words, 2, spec))
+                {
+                    spec.Verb = ActionVerb.Steer;
+                    spec.Dir = words[1].Text;
+                    spec.Leftover = "";
+                    break;
+                }
+                spec.Verb = ActionVerb.Unknown;
+                spec.Leftover = Join(words, 0, words.Count);
+                break;
+            }
+
+            case "coast":
+                if (words.Count == 1)
+                {
+                    spec.Verb = ActionVerb.Coast;
+                    spec.Leftover = "";
+                }
+                break;
+
+            case "brake":
+                if (words.Count == 1)
+                {
+                    spec.Verb = ActionVerb.Brake;
+                    spec.Leftover = "";
+                }
+                else
+                    spec.Leftover = Join(words, 0, words.Count);
                 break;
 
             case "turn":

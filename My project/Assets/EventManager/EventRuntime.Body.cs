@@ -434,6 +434,7 @@ public partial class EventRuntime
         {
             StopClimb(sheet);
             ClearWander(sheet);
+            ClearVehicle(sheet);
             sheet.Airborne = false;
             sheet.AirVelocity = 0f;
             sheet.AirDrift = Vector3.zero;

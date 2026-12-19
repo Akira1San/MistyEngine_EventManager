@@ -83,7 +83,7 @@
       <table>
         <tr><th>Actor</th><th>Role</th><th>Sheet</th></tr>
         <tr><td><code>Game</code> (with <code>EventManager</code>)</td><td>Global sheet host: menu, camera, score, win</td><td><code>Tanks_Game</code></td></tr>
-        <tr><td><code>models/Tank1</code></td><td>Player root: <code>Character Controller</code>; hull <code>chieftain_hull</code> (Chieftain model) with Box + Mesh colliders</td><td><code>Tanks_Player</code> on <code>Tank1</code></td></tr>
+        <tr><td><code>models/Tank1</code></td><td>Player root: <code>Character Controller</code>; hull <code>chieftain_hull</code> (Chieftain model) with Box + Mesh colliders</td><td><code>Tanks_Player_Drive</code> on <code>Tank1</code> (vehicle motion; <code>Tanks_Player</code> is the simple <code>move</code> / <code>turn</code> version)</td></tr>
         <tr><td><code>Tank1/chieftain_hull/chieftain_turret_aim</code></td><td>Aim pivot — turns to the mouse; holds <code>chieftain_turret</code> (model, turned 90° Y), <code>spawnbullet</code> (empty) and <code>muzzle flash</code> (particles)</td><td><code>Tanks_Turret</code> on <code>chieftain_turret_aim</code></td></tr>
         <tr><td><code>models/Tank2</code> (<code>Enemy</code> tag)</td><td>Enemy root: tag <code>Enemy</code>, Box Collider sized to the hull; children <code>m551_hull</code> (Mesh Collider) and <code>m551_turret</code> (Sheridan model); re-types itself each round</td><td><code>Tanks_Enemy</code> on <code>Tank2</code></td></tr>
         <tr><td><code>Tanks_Bullet</code>, <code>Tanks_EnemyBullet</code></td><td>Spawn templates, parked at the scene root; their clones do the flying</td><td><code>Tanks_Bullet</code> / <code>Tanks_EnemyBullet</code></td></tr>
@@ -106,25 +106,29 @@
     <h2>2 — Drive: WASD on the hull</h2>
     <div class="card">
       <div class="syntax-box">
-        <span class="alt"># Tanks_Player.events (on Tank1) — movement excerpt</span><br>
+        <span class="alt"># Tanks_Player_Drive.events (on Tank1) — movement excerpt</span><br>
         <span class="kw">when me appears</span><br>
         &nbsp;&nbsp;<span class="kw">set my Health to 3</span><br>
         &nbsp;&nbsp;<span class="kw">set my Bullets to 12</span><br>
         &nbsp;&nbsp;<span class="kw">set my Speed to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Accel to 5</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Drag to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">set my TurnSpeed to 120</span><br>
+        &nbsp;&nbsp;<span class="kw">set my TurnAccel to 360</span><br>
         <br>
         <span class="kw">when W is held</span><br>
-        &nbsp;&nbsp;<span class="kw">move forward speed my Speed</span><br>
+        &nbsp;&nbsp;<span class="kw">drive forward speed my Speed accel my Accel drag my Drag</span><br>
         <br>
         <span class="kw">when S is held</span><br>
-        &nbsp;&nbsp;<span class="kw">move back speed my Speed</span><br>
+        &nbsp;&nbsp;<span class="kw">drive back speed my Speed accel my Accel drag my Drag</span><br>
         <br>
         <span class="kw">when A is held</span><br>
-        &nbsp;&nbsp;<span class="kw">turn left degrees 2</span><br>
+        &nbsp;&nbsp;<span class="kw">steer left speed my TurnSpeed accel my TurnAccel</span><br>
         <br>
         <span class="kw">when D is held</span><br>
-        &nbsp;&nbsp;<span class="kw">turn right degrees 2</span>
+        &nbsp;&nbsp;<span class="kw">steer right speed my TurnSpeed accel my TurnAccel</span>
       </div>
-      <p class="alt">Classic tank drive: <code>W</code>/<code>S</code> move along the hull’s facing, <code>A</code>/<code>D</code> rotate it in place — <code>turn … degrees 2</code> runs once per tick while held, so the number is degrees-per-tick (≈120°/s at 60 fps; tune it to taste, and swap left/right in the two lines if your model’s nose disagrees). Health is the lives pool: enemy hits deal <code>damage other by 1</code> to Tank1’s <code>my Health</code>, so 3 Health = 3 lives. If <code>W</code> is not screen-up in your scene, rotate Tank1 (Y) in the editor until it is — the sheet never changes. Tank1 has a <code>CharacterController</code>, so <code>move</code> steps through it and the walls’ Box Colliders stop the drive; <code>turn</code> only rotates in place. Without a controller, <code>move</code> is a plain transform write and the tank drives through walls — see the <a href="physics.html">Physics guide</a>.</p>
+      <p class="alt">Tank drive with momentum: <code>W</code>/<code>S</code> move along the hull’s facing and ramp up at <code>Accel</code> to <code>Speed</code> m/s, then coast to rest at <code>Drag</code> when the key is released. <code>A</code>/<code>D</code> steer at <code>TurnSpeed</code> degrees per second (ramped at <code>TurnAccel</code>) — time-based, so the same at 30, 60 or 144 fps, unlike the old <code>turn … degrees 2</code> (degrees per frame: ≈120°/s at 60 fps and ≈288°/s at 144 fps). Swap left/right in the two lines if your model’s nose disagrees. <code>stop moving</code>, <code>still</code>, <code>teleport</code> and <code>respawn</code> clear the motion; read the real speed with <code>my current speed</code> or the turn rate with <code>my turn speed</code>. The old simple sheet stays as <code>Tanks_Player.events</code> (<code>move forward speed my Speed</code>, <code>turn left degrees 2</code>), unchanged. Health is the lives pool: enemy hits deal <code>damage other by 1</code> to Tank1’s <code>my Health</code>, so 3 Health = 3 lives. If <code>W</code> is not screen-up in your scene, rotate Tank1 (Y) in the editor until it is — the sheet never changes. Tank1 has a <code>CharacterController</code>, so <code>drive</code> steps through it and the walls’ Box Colliders stop the tank; <code>steer</code> only rotates it. Without a controller, the step is a plain transform write and the tank drives through walls — see the <a href="physics.html">Physics guide</a>.</p>
     </div>
   </section>
 
@@ -349,7 +353,7 @@
   </section>
 
   <div class="footnote">
-    Sheets: <code>Tanks_Game</code>, <code>Tanks_Player</code>, <code>Tanks_Turret</code>, <code>Tanks_Enemy</code>, <code>Tanks_Bullet</code>, <code>Tanks_EnemyBullet</code>, <code>Tanks_AmmoBox</code> in <code>My project/Assets/EventManager/GameFiles/</code>, plus the three tank types (7 rows each) in <code>EnemyTypes.events</code>. Word reference: <a href="index.html">doc/index.html</a> · more worked sheets: <a href="examples.html">examples.html</a>.
+    Sheets: <code>Tanks_Game</code>, <code>Tanks_Player_Drive</code> (vehicle motion; the simple <code>Tanks_Player</code> is kept too), <code>Tanks_Turret</code>, <code>Tanks_Enemy</code>, <code>Tanks_Bullet</code>, <code>Tanks_EnemyBullet</code>, <code>Tanks_AmmoBox</code> in <code>My project/Assets/EventManager/GameFiles/</code>, plus the three tank types (7 rows each) in <code>EnemyTypes.events</code>. Word reference: <a href="index.html">doc/index.html</a> · more worked sheets: <a href="examples.html">examples.html</a>.
   </div>
 </div>
 

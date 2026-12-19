@@ -335,6 +335,18 @@ public class EventContext
                 ? Sheet.Variables.GetGlobal(global::Levels.NumberVariable)
                 : ValueBox.OfNumber(0);
         }
+        // `my current speed` / `my turn speed` (Task 67): the vehicle's actual speed in m/s and
+        // turn rate in degrees per second; 0 for an actor that is not driving.
+        if (name != null && (string.Equals(name, "current speed", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(name, "turn speed", StringComparison.OrdinalIgnoreCase)))
+        {
+            VehicleState vehicle = Sheet != null ? Sheet.Vehicle : null;
+            if (vehicle == null)
+                return ValueBox.OfNumber(0);
+            return ValueBox.OfNumber(string.Equals(name, "current speed", StringComparison.OrdinalIgnoreCase)
+                ? vehicle.Speed
+                : vehicle.YawSpeed);
+        }
         return Sheet.Variables.GetLocal(Me, name);
     }
 
@@ -614,6 +626,7 @@ public partial class EventRuntime
         // too, without reverting a second time (39b).
         if (sheet != null)
         {
+            ClearVehicle(sheet);
             buffs.Clear(sheet.Actor);
             skillEffects.Forget(sheet.Actor);
             // A destroyed caster must not stay in target-pick mode (38a).
@@ -816,6 +829,7 @@ public partial class EventRuntime
         // a jump, and a flight height owns its own Y.
         TickFalls(delta);
         TickWander(delta);
+        TickVehicle(delta);
         // The order layer's arrival half (13.7c-2), after the bodies moved this tick.
         TickOrderWalks(snapshot, delta);
 

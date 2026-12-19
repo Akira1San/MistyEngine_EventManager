@@ -110,6 +110,19 @@ public partial class EventRuntime
             case ActionVerb.StopMoving:
                 // A real move ends the wander and the still park (Flax `Wanderer.Clear`).
                 ClearWander(context.Sheet);
+                ClearVehicle(context.Sheet);
+                break;
+            case ActionVerb.Drive:
+                ExecuteDrive(context, spec);
+                break;
+            case ActionVerb.Steer:
+                ExecuteSteer(context, spec);
+                break;
+            case ActionVerb.Coast:
+                ExecuteCoast(context);
+                break;
+            case ActionVerb.Brake:
+                ExecuteBrake(context);
                 break;
             case ActionVerb.Select:
                 ExecuteSelect(context, spec);
@@ -1158,6 +1171,7 @@ public partial class EventRuntime
                 context.Sheet.Still = true;
                 context.Sheet.FaceTarget = NearestPlayer(me);
                 StopAgent(me, true);
+                ClearVehicle(context.Sheet);
                 break;
             }
             case ActionVerb.PlayAnimation:

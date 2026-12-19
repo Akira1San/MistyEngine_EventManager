@@ -6870,6 +6870,122 @@ public static class Program
             Check("the locked tag is named Locked", EventRuntime.LockedTag == "Locked");
         }
         {
+            // ---- Task 67: vehicle motion — drive / steer / coast / brake ----
+            ActionSpec driveLine = Actions.Parse(Raw("drive forward speed my Speed accel my Accel drag my Drag"));
+            Check("drive forward reads speed, accel and drag variables",
+                driveLine.Verb == ActionVerb.Drive && driveLine.Dir == "forward" &&
+                driveLine.VehicleSpeedNode is VariableValue dsv && dsv.Owner == "my" && dsv.Name == "Speed" &&
+                driveLine.VehicleAccelNode is VariableValue dav && dav.Name == "Accel" &&
+                driveLine.VehicleDragNode is VariableValue ddv && ddv.Name == "Drag" &&
+                driveLine.Leftover == "");
+            ActionSpec driveReorder = Actions.Parse(Raw("drive back drag 3 speed 3 accel 5"));
+            Check("drive back reads qualifiers in any order as numbers",
+                driveReorder.Verb == ActionVerb.Drive && driveReorder.Dir == "back" &&
+                driveReorder.VehicleSpeedNode is NumberValue dsn && dsn.Value == 3 &&
+                driveReorder.VehicleAccelNode is NumberValue dan && dan.Value == 5 &&
+                driveReorder.VehicleDragNode is NumberValue ddn && ddn.Value == 3);
+            Check("drive without qualifiers parses",
+                Actions.Parse(Raw("drive forward")).Verb == ActionVerb.Drive);
+            Check("drive with a bad tail stays unknown",
+                Actions.Parse(Raw("drive sideways speed 3")).Verb == ActionVerb.Unknown &&
+                Actions.Parse(Raw("drive forward fast 3")).Verb == ActionVerb.Unknown &&
+                Actions.Parse(Raw("drive forward speed")).Verb == ActionVerb.Unknown);
+            ActionSpec steerLine = Actions.Parse(Raw("steer left speed my TurnSpeed accel my TurnAccel"));
+            Check("steer left reads turn speed and turn accel variables",
+                steerLine.Verb == ActionVerb.Steer && steerLine.Dir == "left" &&
+                steerLine.VehicleSpeedNode is VariableValue ssv && ssv.Name == "TurnSpeed" &&
+                steerLine.VehicleAccelNode is VariableValue sav && sav.Name == "TurnAccel" &&
+                steerLine.VehicleDragNode == null);
+            ActionSpec steerRight = Actions.Parse(Raw("steer right speed 120 accel 360 drag 180"));
+            Check("steer right reads numbers",
+                steerRight.Verb == ActionVerb.Steer && steerRight.Dir == "right" &&
+                steerRight.VehicleSpeedNode is NumberValue ssn && ssn.Value == 120 &&
+                steerRight.VehicleAccelNode is NumberValue san && san.Value == 360 &&
+                steerRight.VehicleDragNode is NumberValue sdn && sdn.Value == 180);
+            Check("steer with a bad tail stays unknown",
+                Actions.Parse(Raw("steer forward speed 120")).Verb == ActionVerb.Unknown &&
+                Actions.Parse(Raw("steer left speed")).Verb == ActionVerb.Unknown);
+            Check("coast and brake parse alone and refuse a tail",
+                Actions.Parse(Raw("coast")).Verb == ActionVerb.Coast &&
+                Actions.Parse(Raw("brake")).Verb == ActionVerb.Brake &&
+                Actions.Parse(Raw("coast now")).Verb == ActionVerb.Unknown &&
+                Actions.Parse(Raw("brake hard")).Verb == ActionVerb.Unknown);
+            Check("move and turn parsing is unchanged",
+                Actions.Parse(Raw("move forward speed 3")).Verb == ActionVerb.Move &&
+                Actions.Parse(Raw("turn left degrees 2")).Verb == ActionVerb.Turn);
+
+            // Pure model: ramps, caps, coast, turn ramp and dt independence.
+            var car = new VehicleState();
+            car.ThrottleRequest = 1;
+            VehicleMotion.Step(car, 0.1);
+            Check("drive ramps speed at accel and clears the request",
+                Math.Abs(car.Speed - 0.5) < 1e-9 && car.ThrottleRequest == 0);
+            foreach (double fps in new[] { 30.0, 60.0, 144.0 })
+            {
+                var cart = new VehicleState();
+                double dt = 1.0 / fps;
+                int steps = (int)Math.Round(fps * 0.5);
+                for (int i = 0; i < steps; i++)
+                {
+                    cart.ThrottleRequest = 1;
+                    VehicleMotion.Step(cart, dt);
+                }
+                Check("drive speed after 0.5 s at " + fps + " fps is 2.5 m/s",
+                    Math.Abs(cart.Speed - 2.5) < 1e-6);
+            }
+            var cap = new VehicleState();
+            for (int i = 0; i < 120; i++)
+            {
+                cap.ThrottleRequest = 1;
+                VehicleMotion.Step(cap, 1.0 / 60.0);
+            }
+            Check("drive speed stops at the top speed", Math.Abs(cap.Speed - 3.0) < 1e-9);
+            var reverse = new VehicleState();
+            for (int i = 0; i < 120; i++)
+            {
+                reverse.ThrottleRequest = -1;
+                VehicleMotion.Step(reverse, 1.0 / 60.0);
+            }
+            Check("drive back reaches negative top speed", Math.Abs(reverse.Speed + 3.0) < 1e-9);
+            var coast = new VehicleState { Speed = 3.0 };
+            for (int i = 0; i < 30; i++)
+                VehicleMotion.Step(coast, 1.0 / 60.0);
+            Check("coast loses drag x time and stops at zero",
+                Math.Abs(coast.Speed - 1.5) < 1e-6);
+            for (int i = 0; i < 120; i++)
+                VehicleMotion.Step(coast, 1.0 / 60.0);
+            Check("coast stops at zero without going negative", coast.Speed == 0.0);
+            var turn = new VehicleState();
+            turn.SteerRequest = 1;
+            VehicleMotion.Step(turn, 1.0 / 60.0);
+            Check("steer ramps turn rate at turn accel",
+                Math.Abs(turn.YawSpeed - 6.0) < 1e-9 && turn.SteerRequest == 0);
+            for (int i = 0; i < 120; i++)
+            {
+                turn.SteerRequest = 1;
+                VehicleMotion.Step(turn, 1.0 / 60.0);
+            }
+            Check("steer turn rate stops at turn speed", Math.Abs(turn.YawSpeed - 120.0) < 1e-9);
+            for (int i = 0; i < 12; i++)
+                VehicleMotion.Step(turn, 1.0 / 60.0);
+            Check("steer released slows turn rate at turn accel",
+                Math.Abs(turn.YawSpeed - 48.0) < 1e-6);
+            var brake = new VehicleState { Speed = 3.0, BrakeRequest = true };
+            VehicleMotion.Step(brake, 0.2);
+            Check("brake stops faster than coasting and clears the request",
+                Math.Abs(brake.Speed - 2.0) < 1e-9 && !brake.BrakeRequest);
+            var paused = new VehicleState { Speed = 2.0, YawSpeed = 30.0 };
+            VehicleMotion.Step(paused, 0.0);
+            Check("a zero tick changes nothing",
+                paused.Speed == 2.0 && paused.YawSpeed == 30.0);
+            var readSheet = new SheetInstance { Vehicle = new VehicleState { Speed = 2.25, YawSpeed = -60.0 } };
+            var readContext = new EventContext { Sheet = readSheet, Me = null };
+            Check("my current speed and my turn speed read the vehicle state",
+                Math.Abs(readContext.ReadMy("current speed").AsNumber() - 2.25) < 1e-9 &&
+                Math.Abs(readContext.ReadMy("turn speed").AsNumber() + 60.0) < 1e-9 &&
+                new EventContext { Sheet = new SheetInstance() }.ReadMy("current speed").AsNumber() == 0);
+        }
+        {
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
             // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must
             // still come up with the sheets from the embedded copies. Point the manager at a
