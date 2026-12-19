@@ -2683,6 +2683,114 @@ Already covered elsewhere, no new work filed here: `set portrait of` and `@voice
 - [ ] Play pass in one scene: player moves (WASD/jump/sprint) under the orbit camera; shoots and combos with damage landing at the animation marker; grabs (enemy parented, both anims in sync), throws (enemy launches at the `release` hit, lands hurt); enemy patrols, spots, chases, fires at range, melees in Short range, blocks, flees at low health, dies; player blocks, takes damage, respawns. **Not done (2026-12-19):** no Play pass was run, so none of this is checked on screen. A static wiring check was run instead (scene sheets exist, scene asset paths exist, every `play sound` bank actor exists with its clip, every `play anim` state exists in the actor's controller, Player has a CharacterController, HUD/Crosshair/Checkpoint/Pistol actors exist) and reported no problems after one false hit (`Grabbed` is on the Enemy controller; the check read the space in `on nearest Enemy` as the target name).
 - [x] Files: new `GameFiles/Player.events`, `GameFiles/PlayerCombat.events`, `GameFiles/OniEnemy.events`, `GameFiles/CameraRig.events`; rows in `GameFiles/EnemyTypes.events`; `Actions.cs` (throw verb + parent parse), `EventRuntime.Execute.cs` (throw), `Parser/WordRegistry.cs` (throw row); `Assets/Scripts/ThirdPersonCamera.cs`; test scene wiring (Player/Enemy `CharacterController` + colliders + Animators, Waypoints, Checkpoint, sound banks). **Done 2026-12-19 — actual files:** the player sheet is `GameFiles/TPSPlayer.events` (the scene's Player already used that name; the shared `Player.events` is untouched). New sheets: `TPSPlayer.events`, `PlayerCombat.events`, `PlayerGrab.events`, `PlayerBlock.events`, `OniEnemy.events`, `EnemyReaction.events`, `CameraRig.events`, `Crosshair.events`. Changed: `GameFiles/EnemyTypes.events`, `Actions.cs` (throw verb, parent/unparent parse, nearest/random coverage), `EventRuntime.Execute.cs` (throw), `Parser/WordRegistry.cs` (throw row and reach override), `Conditions.cs` (range reach), `GameFilesEmbedded.cs`. New scripts: `Assets/Scripts/ThirdPersonCamera.cs`, `Assets/Scripts/Crosshair.cs`. New runtime C# in 66g: `FightSpacing.cs`, `ContactTable.cs`, `EventRuntime.Fight.cs`. New assets in `Assets/anim/tps/`: controllers `Player.controller` and `Enemy.controller`, clips `Attack`, `Block`, `BlockStun`, `Die`, `Grab`, `Grabbed`, `Hurt`, `Idle`, `Punch1..3`, `Shoot`, `Throw`, `Thrown`, `Walk`, `Run`, `Jump`, `Alert` with `.meta` files. Scene `TPS_Demo_test.scene`: Player `CharacterController` + capsule, Enemy dynamic Rigidbody, Animators, HUD Canvas with `HealthBar` and `ComboLabel`, `Checkpoint`, three `Waypoint` actors (added in 66i at (-4, 0.5, 10), (4, 0.5, 12), (0, 0.5, 14)), `Pistol`, `footstep`, `attack`, `pain`, `death`, `alert`, `Rifle` and `Magnum` sound banks. Open gaps: the scene has one Enemy, so multi-enemy fight spacing is untested; and it has no `Explosion` actor for `ExplosionDeath` types.
 
+### 67. Vehicle motion — acceleration, drag, momentum and time-based steering (Tanks demo + ships)
+
+**Status: TODO (2026-12-19).** Proposal from the Tanks demo review. `Tanks_Player.events` currently drives Tank1 with `move forward/back speed my Speed` (an instant step each tick) and `turn left/right degrees 2` (2° per frame — about 120°/s at 60 fps and 288°/s at 144 fps), so the tank has no acceleration, coasting, drag, momentum or turn rate. Tank1 is a `CharacterController` with no `Rigidbody`; Tank2 is a `NavMeshAgent` (already `acceleration: 8`, `angular_speed: 120`, `auto_braking: true`). This task adds an opt-in vehicle motion model and keyword family that improves the tanks and is reusable by ships later; existing `move`/`turn` sheets stay unchanged.
+
+**Tanks demo check (2026-12-19)**
+- `My project/Assets/EventManager/GameFiles/Tanks_Player.events` lines 14–24: W/S `move` at `my Speed` 3; A/D `turn ... degrees 2` per held frame. `turn` is a direct `transform.Rotate` in `EventRuntime.Execute.cs` and is not `deltaTime`-scaled.
+- `My project/Assets/Scenes/Tanks_demo.scene`: `Tank1` has a `Character Controller` and no `Rigidbody`; `Tank2` has a `Nav Mesh Agent` plus a trigger `Box Collider` and no `Rigidbody`. Tank-to-tank collisions are not physical, so mass/ramming is out of scope here (it would need a dynamic Rigidbody and solid colliders).
+- `move` already reuses `TerrainBlocksStep` / `WalkHeading` / `StepBody` (`EventRuntime.Execute.cs` / `EventRuntime.Body.cs`); the vehicle tick must keep that path so walls still stop Tank1.
+- `Tanks_Turret.events` re-aims with `look at there from camera` every 0.02 s (no traverse speed). Optional polish, not required for this task.
+
+**Design**
+- New engine-free `VehicleMotion.cs` (`namespace Game`, like `AirMotion.cs` / `Wanderer.cs`): per-actor state `Speed` (signed m/s), `YawSpeed` (signed deg/s), `ThrottleRequest`, `SteerRequest`; one `Step(...)` integrator using `deltaTime`: throttle ramps speed toward `speed * throttle` at `accel`, no throttle drags speed to 0, steer ramps yaw rate toward `turnSpeed` at `turnAccel` (with drag), both clamped to max speed / turn speed; output is displacement + yaw delta.
+- `SheetInstance` holds the `VehicleState` (like `GrabState` / `ClimbState`).
+- `EventRuntime.Vehicle.cs`: `TickVehicle(delta)` runs each tick near `TickWander` / `TickFalls`; integrates speed and yaw, computes `forward * Speed * dt`, reuses `TerrainBlocksStep`, `WalkHeading` and `StepBody`, rotates the hull, and lets drag coast on key release. Clear state on `stop moving`, `still`, `teleport`, `respawn` and destroy. The existing `move`/`turn` words are untouched.
+- Keywords are opt-in so old sheets do not change:
+  - `drive forward|back speed <n|my X> [accel <n|my X>] [drag <n|my X>]` — throttle request for this tick; when the line stops running, drag coasts the tank to a stop.
+  - `steer left|right speed <n|my X> [accel <n|my X>] [drag <n|my X>]` — target yaw rate in degrees per second, `deltaTime`-scaled.
+  - `coast` / `brake` optional; `stop moving` also zeroes the vehicle state.
+  - Readbacks: `my current speed` (actual m/s) and optionally `my turn speed`; do not add `my speed` — it collides with the existing `my Speed` (case-insensitive).
+- Ships later reuse the same model (thrust/turn/drag) under ship words (`sail`/`rudder` or the same `drive`/`steer`); buoyancy, wave height and the sea shader are a separate task. `Tank2`'s `NavMeshAgent` stays as is unless deliberately migrated (both own the body; do not mix them on one actor).
+
+**Proposed Tanks sheet**
+```events
+when me appears
+  set my Speed to 3
+  set my Accel to 5
+  set my Drag to 3
+  set my TurnSpeed to 120
+  set my TurnAccel to 360
+
+when W is held
+  drive forward speed my Speed accel my Accel drag my Drag
+
+when S is held
+  drive back speed my Speed accel my Accel drag my Drag
+
+when A is held
+  steer left speed my TurnSpeed accel my TurnAccel
+
+when D is held
+  steer right speed my TurnSpeed accel my TurnAccel
+```
+
+**Tasks**
+- [ ] `VehicleMotion.cs`: pure integration math (`Step`, speed clamp, drag coast, turn ramp/clamp) plus headless checks in `Tools/EventHarness/Program.cs` (accel ramp, max-speed cap, coast to zero, dt independence at 30/60/144 fps, turn-rate ramp).
+- [ ] `SheetInstance.cs`: `VehicleState` field; `EventRuntime.Vehicle.cs`: `TickVehicle(delta)` hooked in `EventRuntime.cs` near `TickWander`, reusing `TerrainBlocksStep` / `WalkHeading` / `StepBody`; clear state on `stop moving` / `still` / `teleport` / `respawn` / destroy.
+- [ ] `Actions.cs`: add `ActionVerb.Drive`, `Steer`, optional `Coast` / `Brake`; parse `speed` / `accel` / `drag` qualifiers in any order, each numeric or `my X`; keep `move` and `turn` semantics unchanged.
+- [ ] Readbacks if needed: `my current speed` (and optional `my turn speed`); confirm `me is moving` still works through displacement tracking (no new condition needed).
+- [ ] `Parser/WordRegistry.cs` rows for every new word; regenerate `doc/` with `Tools/KeywordsGenerator` and `GameFilesEmbedded.cs`; `SheetSweep` clean.
+- [ ] Update `GameFiles/Tanks_Player.events` to the vehicle words and the Drive section of `doc/tank-tutorial.html` (remove/correct the "degrees-per-tick" note).
+- [ ] Play test Tanks demo: W ramps to 3 m/s (~0.6 s at accel 5) and coasts to rest (~1 s at drag 3); A/D turns at 120°/s at any FPS; walls still stop Tank1; Tank2, enemies and weapons unchanged.
+- [ ] Ships follow-up: expose the same motion model under ship words (or reuse `drive` / `steer`) when the ship/water task lands; buoyancy, wave height and the sea shader are not part of this task.
+
+**Files**
+- New: `My project/Assets/EventManager/VehicleMotion.cs`, `My project/Assets/EventManager/EventRuntime.Vehicle.cs`, `GameFiles/VehicleTest.events` (acceptance sheet, if useful).
+- Changed: `Actions.cs`, `SheetInstance.cs`, `EventRuntime.cs`, `Parser/WordRegistry.cs`, `doc/` (regenerated), `GameFiles/Tanks_Player.events`, `doc/tank-tutorial.html`, `Tools/EventHarness/Program.cs`, `GameFilesEmbedded.cs` (generated).
+
+**Acceptance**
+- EventHarness `ALL OK` with the new pure-motion checks; `SheetSweep` clean; docs regenerated.
+- Tanks demo Play: momentum/coast feel on W/S, dt-correct A/D turning, walls still block; old sheets using `move`/`turn` behave exactly as before.
+- No `my speed` name collision; readback names and registry rows match the implementation.
+
+### 68. Draggable inventory items — mouse drag-and-drop for the 2-D inventory grid
+
+**Status: TODO (2026-12-19).** The 2-D inventory already moves items click-then-click (§59i: `when any slot of grid ... is clicked` → `hold inventory slot my ClickedSlotIndex`, then `move held item to slot my ClickedSlotIndex`). This task adds a real mouse drag: press on a filled cell, drag a ghost icon under the pointer, release over a destination cell to move, release outside/invalid cancels, Escape while dragging cancels. It is buildable with the existing C# API — `Input.mousePosition` / `Input.GetMouseButtonDown/Up`, camera projection, and the same `GridInventory` hold/move machinery — so the "engine-API blocked" note in §59i is superseded for the drag itself. UI pointer events / `RectTransform` (asked of the dev 2026-12-09, §62h) remain the cleaner path for hover feedback and layout-accurate rects, but are not required to ship drag.
+
+**Design**
+- **Hit-test from projected slot boxes** (same method as Focus navigation, `EventRuntime.Focus.cs:76–104`): each slot actor's screen box is its projected centre ± half-scale along the camera's right/up axes. `InventorySlotAt(screenPoint)` walks the active grid's slot actors (from `FindSlotActor`) and returns the 1-based cell under the pointer, else 0. Works with the current UI because slots are ordinary actors; caveat: this is a transform-projection box, not a `RectTransform` layout rect (rotated or non-axis-aligned controls are not considered).
+- **Drag state** (runtime, per owner): `dragActive`, `dragSlot` (source cell), optional `dragGhost` actor, pointer-down position, and a promoted-to-drag flag. Start on `GetMouseButtonDown(0)` over a filled cell; the ghost is the item's `Icon<Name>` template clone (reusing the icon pool / `ReconcileIconPool` machinery) moved each tick to `camera.ScreenToWorldPoint(mouse at overlay depth)` — the cursor plate's rule (`EventRuntime.CursorArt.cs:112–119`).
+- **Click vs drag threshold**: a press-release that stays on the start cell (movement under ~6 px) keeps today's click behavior (inspect + hold), so click-then-click and drag coexist. Moving past the threshold promotes to drag; `when any slot of grid ... is clicked` stays the release-edge click trigger.
+- **Drop** on `GetMouseButtonUp(0)`: hit-test `InventorySlotAt(mouse)`. Valid cell → run the same internal move as `move held item to slot` (`GridInventory.Move`), clear held state and hide the ghost. In-grid refusal → warn once, cancel, keep the item where it was. Release outside the grid and Escape while dragging → cancel (clear held state, hide ghost, repaint). `my HeldCell` mirrors the drag throughout, so sheets can gate on it.
+- **No new words required for the core drag** — it reuses `heldCells` and `GridInventory.Move`, so existing sheets (`InventoryGridDemo.events`) keep working unchanged. Optional sheet-facing words only if authors need hooks:
+  - triggers: `when slot <n> of grid <thing> starts being dragged`, `when slot <n> of grid <thing> is dropped on slot <m> of grid <thing>` (or `when any slot of grid <thing> is dropped` with `my DraggedSlot` / `my DropSlot`), pushed like `GridSlotClicked`;
+  - readbacks: `my DraggedSlot` / `my DragActive` (or rely on `my HeldCell`).
+- **Engine pointer events stay optional**: hover highlight during a drag, press/release callbacks and true rects need the `IPointerDown/Up/Enter/Exit`, `IBeginDrag/IDrag/IEndDrag/IDrop`, `PointerEventData` and `RectTransform` API from §62h; once that lands the runtime can switch its drag source from polling to those handlers without changing sheet words.
+
+**Proposed behaviour** (existing click-then-click sheet stays the reference; drag is automatic on the authored grid):
+```events
+# InventoryGridDemo.events unchanged:
+when any slot of grid InventoryGrid is clicked
+  if my HeldCell is greater than 0
+    move held item to slot my ClickedSlotIndex
+  otherwise
+    hold inventory slot my ClickedSlotIndex
+
+# Optional hooks if the sheet-facing triggers are added:
+when any slot of grid InventoryGrid is dropped
+  print "dropped at slot " + my DropSlot
+```
+
+**Tasks**
+- [ ] `EventRuntime.InventoryDrag.cs` (new partial): per-owner drag state, `InventorySlotAt` projected-box hit test, ghost show/move/hide, press/drag/release/Escape handling, click-vs-drag pixel threshold; reuse `heldCells` and `GridInventory.Move`.
+- [ ] Hook the drag tick in `EventRuntime.cs` (near the selection/minimap input ticks; skip when the pointer is over unrelated UI or the panel is hidden).
+- [ ] Ghost actor: reuse the `Icon<Name>` template pool (`ReconcileIconPool`) or an optional `DragGhost` actor; follow `ScreenToWorldPoint` at the cursor plate's overlay depth.
+- [ ] Optional keywords only if requested: `starts being dragged` / `is dropped` triggers, `my DraggedSlot` / `my DropSlot`; parser + `TriggerTypes`/`Triggers` + registry rows + `doc/` regenerated.
+- [ ] Harness checks for the pure parts: projected slot-box hit test (edges, off-screen, hidden panel), drag-vs-click threshold, drop resolution (valid / refused / outside), Escape cancel, ghost position helper; `SheetSweep` clean.
+- [ ] Acceptance sheet/scene: `InventoryGridDemo` or new `DragInventoryTest.events` in `Inventory_demo` — drag Sword to an empty cell moves it, drop on a blocked cell refuses and keeps the item, release outside cancels, click-click still works, `my HeldCell` reads 0 after drop/cancel, 2x2 Crate moves as one footprint.
+- [ ] Play test in `Inventory_demo`: ghost follows the pointer, no stuck ghost after drop/cancel/close (I/Escape), panel repaints after move.
+- [ ] Update registry notes for `hold inventory slot <n>` / `move held item to slot <n>` to mention drag as the second gesture; update the §59i / §62h cross-references.
+
+**Files**
+- New: `My project/Assets/EventManager/EventRuntime.InventoryDrag.cs` (and a pure `InventoryDrag.cs` if the math is split out), optional `GameFiles/DragInventoryTest.events`.
+- Changed: `EventRuntime.cs` (tick hook), `EventRuntime.Lists.cs` / `EventRuntime.Items.cs` (share the hold/move seam), `SheetInstance.cs` (drag state if stored there), optional `Triggers.cs` / `TriggerTypes.cs` / `Actions.cs` if keywords are added, `Parser/WordRegistry.cs`, `doc/` (regenerated), `GameFilesEmbedded.cs` (generated), `Tools/EventHarness/Program.cs`.
+
+**Acceptance**
+- EventHarness `ALL OK`, `SheetSweep` clean.
+- Play: press-drag-release moves grid items with a pointer-following ghost; click-then-click (`hold inventory slot` + `move held item to slot`) unchanged; invalid drop refuses and keeps the item; release outside cancels; `my HeldCell` is 0 after drop/cancel; no stuck ghost after closing the panel (I/Escape).
+
 ## Open notes
 
 - **Porting fidelity (read the source first):** these are ports of the Flax EventManager. Before implementing a verb/trigger/condition, read the original source under `C:\Users\plame\Documents\akira\New\EventManager\EventManager\Source\Game\` (esp. `Runtime\*.cs` and `Bridge\FlaxActions\*.cs`) **and** the originating task doc so the semantics match the original, not a guess:
