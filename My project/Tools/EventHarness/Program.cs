@@ -184,6 +184,59 @@ public static class Program
         Check("a trigger with no by keeps no distance",
             !TriggerClassifier.Classify(Triggers("me stops seeing Player")).HasDistance);
 
+        // ---- `me is touching any <tag>` condition (the condition half of `when me touches any`) ----
+        ConditionNode touchAny = Conditions.Parse(Cond("me is touching any Grass"));
+        Check("me is touching any Grass parses as a tag touch",
+            touchAny.Kind == ConditionKind.TouchingAny && touchAny.Tag == "Grass" &&
+            touchAny.Subject == "me" && !touchAny.Negated && !touchAny.HasDistance);
+        ConditionNode touchAnyNot = Conditions.Parse(Cond("me is not touching any Grass"));
+        Check("me is not touching any Grass negates",
+            touchAnyNot.Kind == ConditionKind.TouchingAny && touchAnyNot.Negated &&
+            touchAnyNot.Tag == "Grass");
+        ConditionNode touchAnyQuoted = Conditions.Parse(Cond("me is touching any \"blocks_to_destroy\""));
+        Check("a quoted tag names the same touch condition",
+            touchAnyQuoted.Kind == ConditionKind.TouchingAny &&
+            touchAnyQuoted.Tag == "blocks_to_destroy");
+        ConditionNode touchAnyReach = Conditions.Parse(Cond("me is touching any Grass by 2"));
+        Check("touching any takes an optional by reach",
+            touchAnyReach.Kind == ConditionKind.TouchingAny && touchAnyReach.Tag == "Grass" &&
+            touchAnyReach.HasDistance && touchAnyReach.Right != null);
+        ConditionNode touchNamed = Conditions.Parse(Cond("me is touching Player"));
+        Check("me is touching Player is still the named-actor touch",
+            touchNamed.Kind == ConditionKind.Touching && touchNamed.Thing == "Player");
+        Check("me is touching wall is still its own state",
+            Conditions.Parse(Cond("me is touching wall")).Kind == ConditionKind.TouchingWall);
+
+        var touchWorld = new TouchTagWorld();
+        touchWorld.Add("Player", "Grass", 0, 0);
+        object touchGrass = touchWorld.Add("Grass1", "Grass", 6, 0);
+        touchWorld.Add("Metal1", "Metal", 0.1, 0);
+        var touchRuntime = new EventRuntime(touchWorld);
+        var touchContext = new EventContext
+        {
+            Runtime = touchRuntime,
+            Sheet = new SheetInstance { Variables = new EventVariables() },
+            Me = null,
+        };
+        ConditionNode touchPlayerAny = Conditions.Parse(Cond("Player is touching any Grass"));
+        ConditionNode touchPlayerNot = Conditions.Parse(Cond("Player is not touching any Grass"));
+        Check("a tagged actor far away is not touched, and the subject's own tag does not count",
+            !Conditions.Evaluate(touchPlayerAny, touchContext) &&
+            Conditions.Evaluate(touchPlayerNot, touchContext));
+        touchWorld.Place(touchGrass, 0.3, 0);
+        Check("Player is touching any Grass turns true within 0.5 m",
+            Conditions.Evaluate(touchPlayerAny, touchContext));
+        Check("Player is not touching any Grass turns false within reach",
+            !Conditions.Evaluate(touchPlayerNot, touchContext));
+        touchWorld.Place(touchGrass, 6, 0);
+        ConditionNode touchPlayerReach = Conditions.Parse(Cond("Player is touching any Grass by 7"));
+        Check("by 7 reaches a tagged actor 6 m away",
+            Conditions.Evaluate(touchPlayerReach, touchContext) &&
+            !Conditions.Evaluate(touchPlayerAny, touchContext));
+        Check("a different tag is answered on its own actors",
+            Conditions.Evaluate(Conditions.Parse(Cond("Player is touching any Metal")), touchContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("Player is touching any Metal by 0.05")), touchContext));
+
         // ---- 13.7a: the selection set (pure) ----
         var runtime = new EventRuntime(new NullEventWorld());
         global::Selection selection = runtime.Selection;
@@ -7320,6 +7373,74 @@ public static class Program
             double dx = a[0] - b[0];
             double dz = a[1] - b[1];
             return Math.Sqrt(dx * dx + dz * dz);
+        }
+    }
+
+    /// <summary>A world of name/tag actors on the XZ plane for the `me is touching any <tag>`
+    /// checks: `IsTouching` is the game world's 0.5 m 2-D reach, and a `by <d>` reach reads
+    /// `Distance2D`.</summary>
+    private sealed class TouchTagWorld : NullEventWorld, IEventWorld
+    {
+        private readonly Dictionary<string, object> byName = new Dictionary<string, object>();
+        private readonly List<object> actors = new List<object>();
+        private readonly Dictionary<object, string> tags = new Dictionary<object, string>();
+        private readonly Dictionary<object, double[]> spots = new Dictionary<object, double[]>();
+
+        public object Add(string name, string tag, double x, double z)
+        {
+            var actor = new object();
+            byName[name] = actor;
+            actors.Add(actor);
+            tags[actor] = tag ?? "";
+            spots[actor] = new[] { x, z };
+            return actor;
+        }
+
+        public void Place(object actor, double x, double z)
+        {
+            if (actor != null)
+                spots[actor] = new[] { x, z };
+        }
+
+        public new object FindActor(string name)
+        {
+            object actor;
+            return name != null && byName.TryGetValue(name, out actor) ? actor : null;
+        }
+
+        public new IReadOnlyList<object> Actors()
+        {
+            return actors;
+        }
+
+        public new IReadOnlyList<object> ActorsWithTag(string tag)
+        {
+            var found = new List<object>();
+            for (int i = 0; i < actors.Count; i++)
+                if (string.Equals(tags[actors[i]], tag ?? "", StringComparison.OrdinalIgnoreCase))
+                    found.Add(actors[i]);
+            return found;
+        }
+
+        public new bool HasTag(object target, string tag)
+        {
+            return target != null && tags.ContainsKey(target) &&
+                   string.Equals(tags[target], tag ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public new double Distance2D(object from, object to)
+        {
+            double[] a, b;
+            if (from == null || to == null || !spots.TryGetValue(from, out a) || !spots.TryGetValue(to, out b))
+                return double.MaxValue;
+            double dx = a[0] - b[0];
+            double dz = a[1] - b[1];
+            return Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        public new bool IsTouching(object a, object b)
+        {
+            return Distance2D(a, b) < 0.5;
         }
     }
 

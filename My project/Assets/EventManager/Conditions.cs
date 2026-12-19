@@ -144,6 +144,10 @@ public enum ConditionKind
     /// and its parented children against the world grid occupancy; `me does not fit …` is
     /// the negation.</summary>
     Fits,
+    /// <summary>`me is touching any &lt;tag&gt;` / `&lt;subject&gt; is touching any &lt;tag&gt;` — any actor
+    /// carrying the tag is in contact, the condition half of `when me touches any &lt;tag&gt;`.
+    /// `me is not touching any &lt;tag&gt;` is the negation; `by &lt;dist&gt;` overrides the 0.5 m reach.</summary>
+    TouchingAny,
 }
 
 public class ConditionNode
@@ -1255,6 +1259,37 @@ public static class Conditions
             node.Kind = ConditionKind.InRange;
             return node;
         }
+        // `me is touching any <tag>` — any actor carrying the tag is in contact, the condition half
+        // of `when me touches any <tag>`. Before the generic `touching <thing>` branch, which would
+        // look for an actor literally named "any <tag>".
+        if (opIndex + 2 < toExclusive && words[opIndex].Text == "touching" &&
+            words[opIndex + 1].Text == "any")
+        {
+            int tagIndex = opIndex + 2;
+            int anyByIndex = -1;
+            for (int i = tagIndex + 1; i < toExclusive; i++)
+            {
+                if (words[i].Text == "by")
+                {
+                    anyByIndex = i;
+                    break;
+                }
+            }
+            string tag = Join(words, tagIndex, anyByIndex >= 0 ? anyByIndex : toExclusive);
+            if (tag.Length > 0)
+            {
+                node.Kind = ConditionKind.TouchingAny;
+                node.Subject = Join(words, first, isIndex);
+                node.Negated = neg;
+                node.Tag = tag;
+                if (anyByIndex >= 0 && anyByIndex + 1 < toExclusive)
+                {
+                    node.HasDistance = true;
+                    node.Right = ReadValue(words, anyByIndex + 1, toExclusive);
+                }
+                return node;
+            }
+        }
         if (opIndex < toExclusive && (words[opIndex].Text == "near" || words[opIndex].Text == "above" || words[opIndex].Text == "touching"))
         {
             node.Subject = Join(words, first, isIndex);
@@ -1424,6 +1459,35 @@ public static class Conditions
                 object subject = ResolveSubject(node.Subject, context);
                 object target = context.Runtime.World.FindActor(node.Thing);
                 bool touching = context.Runtime.World.IsTouching(subject, target);
+                return node.Negated ? !touching : touching;
+            }
+            case ConditionKind.TouchingAny:
+            {
+                object subject = ResolveSubject(node.Subject, context);
+                bool touching = false;
+                if (subject != null && context.Runtime != null && context.Runtime.World != null)
+                {
+                    double reach = node.HasDistance
+                        ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber()
+                        : 0.0;
+                    IReadOnlyList<object> candidates = context.Runtime.World.ActorsWithTag(node.Tag);
+                    for (int c = 0; c < candidates.Count; c++)
+                    {
+                        object candidate = candidates[c];
+                        if (candidate == null)
+                            continue;
+                        bool contact = node.HasDistance
+                            ? context.Runtime.World.Distance2D(subject, candidate) <= reach
+                            : context.Runtime.World.IsTouching(subject, candidate);
+                        if (!contact)
+                            continue;
+                        // A prefab may tag its own child parts; touching yourself is not contact.
+                        if (candidate == subject || context.Runtime.World.IsDescendantOf(candidate, subject))
+                            continue;
+                        touching = true;
+                        break;
+                    }
+                }
                 return node.Negated ? !touching : touching;
             }
             case ConditionKind.BagHas:
