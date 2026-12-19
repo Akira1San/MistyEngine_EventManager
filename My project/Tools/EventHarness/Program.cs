@@ -6790,6 +6790,58 @@ public static class Program
                 printedCount != null && printedCount.Owner == "" && printedCount.Name == "count of Block");
             Check("print keeps `my cell x` whole",
                 printedCell != null && printedCell.Owner == "my" && printedCell.Name == "cell x");
+
+            // ---- Task 65.3: piece rotation (Tetris) ----
+            ActionSpec turnGrid = Actions.Parse(Raw("turn by 90 on grid"));
+            Check("turn by 90 on grid parses as a grid quarter turn",
+                turnGrid.Verb == ActionVerb.Turn && turnGrid.Dir == "by" && turnGrid.HasNumber &&
+                turnGrid.Number == 90 && turnGrid.OnGrid);
+            ActionSpec turnNeg = Actions.Parse(Raw("turn by -90"));
+            Check("turn by -90 parses as a plain relative turn",
+                turnNeg.Verb == ActionVerb.Turn && turnNeg.Dir == "by" && turnNeg.Number == -90 &&
+                !turnNeg.OnGrid);
+            ActionSpec turnLeft = Actions.Parse(Raw("turn left degrees 90"));
+            Check("turn left degrees 90 is unchanged",
+                turnLeft.Verb == ActionVerb.Turn && turnLeft.Dir == "left" && turnLeft.Number == 90 &&
+                !turnLeft.OnGrid);
+            Check("turn by with no number stays unknown", Actions.Parse(Raw("turn by")).Verb == ActionVerb.Unknown);
+            Check("quarter-turn yaw lands on exact multiples of 90",
+                EventRuntime.QuarterTurnYaw(0, 90) == 90 && EventRuntime.QuarterTurnYaw(90, 90) == 180 &&
+                EventRuntime.QuarterTurnYaw(270, 90) == 0 && EventRuntime.QuarterTurnYaw(0, -90) == 270 &&
+                EventRuntime.QuarterTurnYaw(30, 90) == 90 && EventRuntime.QuarterTurnYaw(46, 90) == 180 &&
+                EventRuntime.QuarterTurnYaw(350, 180) == 180 && EventRuntime.QuarterTurnYaw(360, 90) == 90);
+
+            var tFootprint = new List<(long DX, long DZ)> { (0, 0), (1, 0), (2, 0), (0, 1) };
+            var tOccupied = new List<(long X, long Z)> { (3, 0), (0, 4) };
+            Check("me fits: the T piece fits on an empty part of the board",
+                EventRuntime.FitsCore(tOccupied, tFootprint, 0, 0, 10, 10));
+            Check("me fits: blocked when a footprint cell is taken",
+                !EventRuntime.FitsCore(tOccupied, tFootprint, 2, 0, 10, 10));
+            Check("me fits: blocked at the right wall",
+                !EventRuntime.FitsCore(tOccupied, tFootprint, 8, 0, 10, 10));
+            Check("me fits: blocked past the left wall",
+                !EventRuntime.FitsCore(tOccupied, tFootprint, -1, 0, 10, 10));
+            Check("me fits: a depth bound blocks a footprint sticking out the back",
+                !EventRuntime.FitsCore(tOccupied, tFootprint, 4, 9, 10, 10));
+            Check("me fits: no bounds leaves negative cells open when free",
+                EventRuntime.FitsCore(tOccupied, tFootprint, -5, 0, 0, 0));
+            Check("me fits: an empty footprint never fits",
+                !EventRuntime.FitsCore(tOccupied, new List<(long DX, long DZ)>(), 0, 0, 10, 10));
+            ConditionNode fitNow = Conditions.Parse(Cond("me fits"));
+            Check("me fits parses as a footprint trial at the current cell",
+                fitNow.Kind == ConditionKind.Fits && !fitNow.HasTargetCell && !fitNow.Negated);
+            ConditionNode fitAt = Conditions.Parse(Cond("me fits at cell 2, 3"));
+            Check("me fits at cell 2, 3 parses with its target cell",
+                fitAt.Kind == ConditionKind.Fits && fitAt.HasTargetCell && !fitAt.Negated &&
+                fitAt.CellX is NumberValue fitX && fitX.Value == 2 &&
+                fitAt.CellZ is NumberValue fitZ && fitZ.Value == 3);
+            ConditionNode fitNot = Conditions.Parse(Cond("me does not fit at cell my X + 1, my Z"));
+            Check("me does not fit at cell reads variables and arithmetic",
+                fitNot.Kind == ConditionKind.Fits && fitNot.Negated && fitNot.HasTargetCell &&
+                fitNot.CellX is ExpressionValue && fitNot.CellZ is VariableValue);
+            Check("a malformed me fits stays unknown",
+                Conditions.Parse(Cond("if me fits at cell 2")).Kind == ConditionKind.Unknown &&
+                Conditions.Parse(Cond("if me fits somewhere")).Kind == ConditionKind.Unknown);
         }
         {
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----

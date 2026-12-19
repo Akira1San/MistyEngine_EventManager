@@ -559,4 +559,142 @@ public partial class EventRuntime
         if (sheet != null)
             ClearWander(sheet);
     }
+
+    // ---- Task 65.3: piece rotation (Tetris) ----
+
+    /// <summary>Wraps a yaw angle into [0, 360).</summary>
+    public static double NormalizeYaw(double yaw)
+    {
+        double wrapped = yaw % 360.0;
+        return wrapped < 0 ? wrapped + 360.0 : wrapped;
+    }
+
+    /// <summary>The exact yaw `turn by &lt;degrees&gt; on grid` lands on: the current yaw
+    /// rounded to its nearest quarter turn plus the turn rounded to whole quarter turns
+    /// (positive = right / clockwise from above). Always a multiple of 90 in [0, 360).</summary>
+    public static double QuarterTurnYaw(double currentYaw, double degrees)
+    {
+        long current = (long)Math.Round(NormalizeYaw(currentYaw) / 90.0, MidpointRounding.AwayFromZero);
+        long turn = (long)Math.Round(degrees / 90.0, MidpointRounding.AwayFromZero);
+        long target = ((current + turn) % 4 + 4) % 4;
+        return target * 90.0;
+    }
+
+    /// <summary>Settles one actor onto the centre of the cell it stands in, keeping its
+    /// height — the body of `snap to grid`, shared with the piece turn.</summary>
+    private static void SnapActorToCell(GameObject go, double size)
+    {
+        Vector3 pos = go.transform.position;
+        go.transform.position = new Vector3(
+            (float)ConstructionManager.SnapToGrid(pos.x, size), pos.y,
+            (float)ConstructionManager.SnapToGrid(pos.z, size));
+    }
+
+    /// <summary>`turn by &lt;degrees&gt; on grid` (Task 65.3): turns this actor to an exact
+    /// quarter-turn yaw (its parented children ride along) and snaps every child onto the
+    /// centre of the cell it lands in, so a piece made of blocks stays cell-aligned.</summary>
+    private void TurnOnGrid(EventContext context, ActionSpec spec)
+    {
+        GameObject go = context.Me;
+        if (go == null)
+            return;
+        double size = ArcadeCellSize(context.Variables, go);
+        double yaw = QuarterTurnYaw(go.transform.eulerAngles.y, spec.Number);
+        go.transform.rotation = Quaternion.Euler(0f, (float)yaw, 0f);
+        SnapActorToCell(go, size);
+        var stack = new Stack<Transform>();
+        for (int i = 0; i < go.transform.childCount; i++)
+            stack.Push(go.transform.GetChild(i));
+        while (stack.Count > 0)
+        {
+            Transform child = stack.Pop();
+            SnapActorToCell(child.gameObject, size);
+            for (int i = 0; i < child.childCount; i++)
+                stack.Push(child.GetChild(i));
+        }
+    }
+
+    /// <summary>Whether a footprint fits with its pivot at a cell: every footprint offset
+    /// lands inside the board (when <paramref name="gridWidth"/> / <paramref name="gridDepth"/>
+    /// are above 0 — 0 means that axis is unbounded) and on a cell no other actor occupies.
+    /// <paramref name="occupied"/> holds only the other actors' cells. Plain data in and out,
+    /// so the rule can be checked headlessly, like <see cref="CellOccupiedCore"/>.</summary>
+    public static bool FitsCore(IEnumerable<(long X, long Z)> occupied,
+        IReadOnlyList<(long DX, long DZ)> footprint, long cellX, long cellZ,
+        int gridWidth, int gridDepth)
+    {
+        if (footprint == null || footprint.Count == 0)
+            return false;
+        var taken = new HashSet<(long X, long Z)>();
+        if (occupied != null)
+            foreach ((long X, long Z) cell in occupied)
+                taken.Add(cell);
+        var tested = new HashSet<(long X, long Z)>();
+        foreach ((long DX, long DZ) offset in footprint)
+        {
+            long x = cellX + offset.DX;
+            long z = cellZ + offset.DZ;
+            if (!tested.Add((x, z)))
+                continue;
+            if (gridWidth > 0 && (x < 0 || x >= gridWidth))
+                return false;
+            if (gridDepth > 0 && (z < 0 || z >= gridDepth))
+                return false;
+            if (taken.Contains((x, z)))
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>A board bound read from a global (`GridWidth` along X, `GridDepth` along Z):
+    /// a positive value limits that axis, anything else leaves it unbounded (0).</summary>
+    public static int GridBound(EventVariables variables, string name)
+    {
+        if (variables == null || !variables.HasGlobal(name))
+            return 0;
+        double value = variables.GetGlobal(name).AsNumber();
+        if (value <= 0)
+            return 0;
+        return (int)Math.Round(value);
+    }
+
+    /// <summary>Whether this actor and its parented children fit with the actor's pivot put
+    /// at the given cell: every actor in the piece must land in bounds and on a cell no
+    /// other actor occupies (the piece's own actors never block it).</summary>
+    public bool FitsAt(EventVariables variables, GameObject me, long cellX, long cellZ, double size)
+    {
+        if (me == null || World == null)
+            return false;
+        var group = new HashSet<GameObject> { me };
+        var stack = new Stack<Transform>();
+        for (int i = 0; i < me.transform.childCount; i++)
+            stack.Push(me.transform.GetChild(i));
+        while (stack.Count > 0)
+        {
+            Transform child = stack.Pop();
+            group.Add(child.gameObject);
+            for (int i = 0; i < child.childCount; i++)
+                stack.Push(child.GetChild(i));
+        }
+        Vector3 mePos = me.transform.position;
+        long homeX = CellIndexOf(mePos.x, size);
+        long homeZ = CellIndexOf(mePos.z, size);
+        var footprint = new List<(long DX, long DZ)>();
+        foreach (GameObject part in group)
+        {
+            Vector3 pos = part.transform.position;
+            footprint.Add((CellIndexOf(pos.x, size) - homeX, CellIndexOf(pos.z, size) - homeZ));
+        }
+        var occupied = new List<(long X, long Z)>();
+        foreach (object actor in World.Actors())
+        {
+            GameObject go = actor as GameObject;
+            if (go == null || group.Contains(go))
+                continue;
+            Vector3 pos = go.transform.position;
+            occupied.Add((CellIndexOf(pos.x, size), CellIndexOf(pos.z, size)));
+        }
+        return FitsCore(occupied, footprint, cellX, cellZ,
+            GridBound(variables, "GridWidth"), GridBound(variables, "GridDepth"));
+    }
 }

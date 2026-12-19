@@ -1378,6 +1378,24 @@ public static class Actions
                 break;
 
             case "turn":
+            {
+                // `turn by <degrees> [on grid]` (Task 65.3): an exact relative turn for a
+                // falling piece. Positive degrees turn right (like `turn right`); `on grid`
+                // rounds the yaw to a quarter turn and snaps the actor and its children onto
+                // cell centres. Any other `turn by …` stays Unknown and warns once.
+                if (IsWord(words, 1, "by"))
+                {
+                    if (words.Count >= 3 && words[2].Type == TokenType.Number)
+                    {
+                        spec.Verb = ActionVerb.Turn;
+                        spec.Dir = "by";
+                        spec.Number = words[2].Number;
+                        spec.HasNumber = true;
+                        if (IsWord(words, 3, "on") && IsWord(words, 4, "grid"))
+                            spec.OnGrid = true;
+                    }
+                    break;
+                }
                 spec.Verb = ActionVerb.Turn;
                 if (words.Count >= 2)
                     spec.Dir = words[1].Text;
@@ -1387,6 +1405,7 @@ public static class Actions
                     spec.HasNumber = true;
                 }
                 break;
+            }
 
             case "look":
                 if (IsWord(words, 1, "at") && words.Count >= 3)

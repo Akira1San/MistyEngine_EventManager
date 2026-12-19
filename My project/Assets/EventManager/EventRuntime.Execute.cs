@@ -182,6 +182,20 @@ public partial class EventRuntime
                 break;
             case ActionVerb.Turn:
             {
+                // `turn by <degrees> [on grid]` (Task 65.3): the piece turn; `on grid` adds
+                // the quarter-turn yaw and the per-child cell snap.
+                if (spec.Dir == "by")
+                {
+                    if (spec.OnGrid)
+                        TurnOnGrid(context, spec);
+                    else
+                    {
+                        GameObject turned = ResolveActor(context, spec.Thing);
+                        if (turned != null)
+                            turned.transform.Rotate(0, (float)spec.Number, 0);
+                    }
+                    break;
+                }
                 GameObject go = ResolveActor(context, spec.Thing);
                 if (go == null)
                     break;

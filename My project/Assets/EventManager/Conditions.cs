@@ -140,6 +140,10 @@ public enum ConditionKind
     /// <summary>`cell &lt;x&gt;,&lt;z&gt; is occupied [by &lt;thing|any&gt;]` / `cell &lt;x&gt;,&lt;z&gt; is free`
     /// (Task 65.1) — a grid-cell occupancy query; `is free` is the negated form.
     CellOccupied,
+    /// <summary>`me fits [at cell &lt;x&gt;,&lt;z&gt;]` (Task 65.3) — footprint trial of this actor
+    /// and its parented children against the world grid occupancy; `me does not fit …` is
+    /// the negation.</summary>
+    Fits,
 }
 
 public class ConditionNode
@@ -164,6 +168,9 @@ public class ConditionNode
     /// reads; the optional `by &lt;thing&gt;` filter rides in <see cref="Thing"/> (empty = any).</summary>
     public ValueNode CellX = new NumberValue();
     public ValueNode CellZ = new NumberValue();
+    /// <summary>`me fits at cell &lt;x&gt;,&lt;z&gt;` (Task 65.3): true when the condition names a
+    /// target cell; false tests the piece where it stands.</summary>
+    public bool HasTargetCell;
 }
 
 public static class Conditions
@@ -397,6 +404,52 @@ public static class Conditions
                 (words[first + 1].Type == TokenType.Number || words[first + 1].Text.Contains(",") ||
                  words[first + 1].Text == "my"))
                 return new ConditionNode();
+        }
+
+        // `me fits [at cell <x>,<z>]` (Task 65.3): footprint trial of this actor and its
+        // parented children against the world grid occupancy, read before the generic `is`
+        // comparison. `me does not fit …` / `me doesn't fit …` is the negation.
+        if (words[first].Text == "me" && first + 1 < toExclusive)
+        {
+            int afterFit = -1;
+            bool fitNegated = false;
+            if (words[first + 1].Text == "fits")
+                afterFit = first + 2;
+            else if (first + 3 < toExclusive && words[first + 1].Text == "does" &&
+                     words[first + 2].Text == "not" && words[first + 3].Text == "fit")
+            {
+                afterFit = first + 4;
+                fitNegated = true;
+            }
+            else if (first + 2 < toExclusive && words[first + 1].Text == "doesn't" &&
+                     words[first + 2].Text == "fit")
+            {
+                afterFit = first + 3;
+                fitNegated = true;
+            }
+            if (afterFit > 0)
+            {
+                node.Negated = fitNegated;
+                if (afterFit == toExclusive)
+                {
+                    node.Kind = ConditionKind.Fits;
+                    return node;
+                }
+                if (toExclusive - afterFit >= 3 && words[afterFit].Text == "at" &&
+                    words[afterFit + 1].Text == "cell" &&
+                    EventRuntime.TryReadCellPairToEnd(words, afterFit + 2,
+                        out ValueNode fitX, out ValueNode fitZ))
+                {
+                    node.Kind = ConditionKind.Fits;
+                    node.CellX = fitX;
+                    node.CellZ = fitZ;
+                    node.HasTargetCell = true;
+                    return node;
+                }
+                // `me fits somewhere` / `me fits at cell 2` (no pair) is malformed, not a
+                // variable comparison: unknown, so the loader names the line.
+                return new ConditionNode();
+            }
         }
 
         if (words[first].Text == "capturing")
@@ -1416,6 +1469,21 @@ public static class Conditions
                 long cz = EventRuntime.CellCoordinate(node.CellZ, context);
                 bool occupied = context.Runtime.CellOccupiedAt(cx, cz, node.Thing, context.Me, size);
                 return node.Negated ? !occupied : occupied;
+            }
+            case ConditionKind.Fits:
+            {
+                if (context.Runtime == null || context.Runtime.World == null || context.Me == null)
+                    return false;
+                EventVariables fitVars = context.Variables ?? context.Runtime.Variables;
+                double size = EventRuntime.ArcadeCellSize(fitVars, context.Me);
+                long cx = node.HasTargetCell
+                    ? EventRuntime.CellCoordinate(node.CellX, context)
+                    : EventRuntime.CellIndexOf(context.Me.transform.position.x, size);
+                long cz = node.HasTargetCell
+                    ? EventRuntime.CellCoordinate(node.CellZ, context)
+                    : EventRuntime.CellIndexOf(context.Me.transform.position.z, size);
+                bool fits = context.Runtime.FitsAt(fitVars, context.Me, cx, cz, size);
+                return node.Negated ? !fits : fits;
             }
             case ConditionKind.Capturing:
                 return EventRuntime.Capturing;

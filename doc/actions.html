@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Actions</h1>
-    <div class="subtitle">Misty port | 262 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 263 words | <a href="index.html">Index</a></div>
   </header>
   <p>Verbs that run inside a block when its trigger fires and its conditions pass.</p>
   <table>
@@ -127,6 +127,7 @@
       <tr><td><span class="kw">set</span></td><td><span class="example">set ammo Pistol to 12</span></td><td></td></tr>
       <tr><td><span class="kw">add</span></td><td><span class="example">add -1 to ammo Pistol</span></td><td></td></tr>
       <tr><td><span class="kw">turn</span></td><td><span class="example">turn left degrees 90</span></td><td></td></tr>
+      <tr><td><span class="kw">turn by &lt;degrees&gt;</span></td><td><span class="example">turn by 90 on grid</span></td><td><code>turn by &lt;degrees&gt; [on grid]</code> (Task 65.3): turns the acting actor about Y by that many degrees — positive turns right (clockwise seen from above), negative turns left — and parented children ride along · <code>on grid</code> rounds the result to an exact quarter turn and snaps the actor and every parented child (children, grandchildren …) onto the centre of the cell it lands in, so a piece made of blocks stays cell-aligned · plain <code>turn by 90</code> rotates without rounding or snapping · combine with <code>me fits</code> to author rotation and wall kicks</td></tr>
       <tr><td><span class="kw">goto</span></td><td><span class="example">goto Player</span></td><td>a unit that wrote no <code>speed</code> walks at <code>my Speed</code> (else <code>my MoveSpeed</code>, else 100) · a route the NavMesh refutes stops the unit and raises <code>when path blocked</code>; a level with no baked mesh, a mesh still building or a click off it walks the straight line instead · on a unit that has orders, <code>goto</code> drops the current order and the queue, because the scripted walk takes the body over</td></tr>
       <tr><td><span class="kw">goto</span></td><td><span class="example">goto there</span></td><td></td></tr>
       <tr><td><span class="kw">goto</span></td><td><span class="example">goto Player facing forward</span></td><td>the body is turned onto its walk heading when the order is given, and an actor with a NavMeshAgent keeps turning itself along the route it pathfinds — <code>goto &lt;thing&gt; by 70 facing forward speed 40</code> reads its qualifiers in any order</td></tr>

@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Turret", "TechTest", "Test", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -5316,6 +5316,52 @@ when 4 is pressed
 " },
         { "Test", @"when scene starts
   set my health to 100
+" },
+        { "TetrisTest", @"# TetrisTest.events (Task 65.3 smoke sheet) — attach to the ""Piece"" actor.
+# Scene contract (see TetrisTest.scene): cell size 1 m (default). ""Piece"" is a cube at
+# cell (4, 5) with two parented child cubes: ""Wing"" at local offset (1, 0, 0) = cell
+# (5, 5) and ""Tail"" at local offset (0, 0, -2) = cell (4, 3). Child scene positions are
+# local to the parent; keep every scale at 1. Both children carry an EventSheet (blank
+# EventFile is enough). One ""Block"" cube with an EventSheet sits at cell (4, 4) as the
+# blocker. The sheet sets the board bounds `GridWidth` 10 and `GridDepth` 10.
+# Expected console lines: the piece fits at start and at cell (0, 5), and is refused at
+# cell (0, 0) (below the board); after `turn by 90 on grid` Wing sits on cell (4, 4)
+# (the blocker's cell), so `me fits` is false there and Tail sits on cell (2, 5); after
+# `turn by -90 on grid` the piece is home again, fits, and Wing/Tail are back on
+# cells (5, 5) and (4, 3).
+# Note: the sheet language gates plain lines after an `if` on that condition, so every
+# action or print below sits inside an `if` body that is true at that point.
+
+when scene starts
+  set GridWidth to 10
+  set GridDepth to 10
+  print ""start: me at "" + my cell x + "", "" + my cell z
+  if me fits
+    print ""start: piece fits at its cell""
+  if me fits at cell 4, 5
+    print ""start: fits at cell 4, 5""
+  if me fits at cell 0, 5
+    print ""start: fits at cell 0, 5""
+  if me does not fit at cell 0, 0
+    print ""start: cell 0, 0 refused (below the board)""
+  if me fits at cell 0, 5
+    turn by 90 on grid
+    print ""after turn 90: turned""
+  if cell 4, 4 is occupied by Wing
+    print ""after turn 90: Wing sits on cell 4, 4""
+  if cell 2, 5 is occupied by Tail
+    print ""after turn 90: Tail sits on cell 2, 5""
+  if me does not fit
+    print ""after turn 90: blocked in place""
+  if cell 2, 5 is occupied by Tail
+    turn by -90 on grid
+    print ""after turn -90: turned back""
+  if me fits
+    print ""after turn -90: fits in place""
+  if cell 5, 5 is occupied by Wing
+    print ""after turn -90: Wing is back on cell 5, 5""
+  if cell 4, 3 is occupied by Tail
+    print ""after turn -90: Tail is back on cell 4, 3""
 " },
         { "TimeScaleTest", @"when scene starts
   set my ts to 0
