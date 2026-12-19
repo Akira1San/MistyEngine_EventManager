@@ -138,6 +138,13 @@ public partial class EventRuntime
         // chain already ran: `elif` and a chain's `otherwise` stay shut after it. `chainElif`
         // marks a chain that used `elif`, which is the only case that reads `chainTaken` for
         // `otherwise`; a plain `if`/`otherwise` keeps its old rule byte for byte.
+        //
+        // These locals are not carried across a `wait`, and they do not need to be: a `wait`
+        // suspends only when its own gate is true, so a wait line at chain level sits after a
+        // taken `if`/`elif` (ConditionGate true) or after a taken `otherwise`; then the resumed
+        // `otherwise` gets `!conditionGate` = false, a second `otherwise` is a load error, and
+        // a `wait` between `if` and `elif` is a load error. A wait inside a branch resumes that
+        // branch's own body, where no sibling chain lines of the outer level exist.
         bool bodyGate = gate;
         bool chainTaken = false;
         bool chainElif = false;

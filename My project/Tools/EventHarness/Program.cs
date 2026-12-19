@@ -446,6 +446,128 @@ when scene starts
         Check("the first numeric case runs for its own value",
             branchSheetVars.GetGlobal("WantedState").AsText() == "clear");
 
+        // ---- `wait` at chain level: resume must not let a branch run twice ----
+        System.Reflection.MethodInfo resumeWaitsMethod = typeof(EventRuntime).GetMethod("ResumeWaits",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Action<ProgramFile> runWaitBranch = program =>
+        {
+            branchSheet.Program = program;
+            branchSheet.Waiting.Clear();
+            branchRuntime.Time = 0;
+            var branchContext = new EventContext
+            {
+                Runtime = branchRuntime,
+                Sheet = branchSheet,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            bool suspended = (bool)runBodyMethod.Invoke(branchRuntime,
+                new object[] { branchSheet, 0, program.Events[0].Body, 0, true, true, branchContext });
+            if (suspended)
+            {
+                branchRuntime.Time = 10;
+                resumeWaitsMethod.Invoke(branchRuntime, new object[] { branchSheet });
+            }
+        };
+
+        ProgramFile waitIfOtherwise = Parse(@"
+when scene starts
+  if Flag is 1
+    set Step to Step + 1
+  wait 1 seconds
+  otherwise
+    set Step to Step + 10");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(1));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        runWaitBranch(waitIfOtherwise);
+        Check("wait between if and otherwise: a taken if keeps otherwise shut after resume",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 1);
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        runWaitBranch(waitIfOtherwise);
+        Check("wait between if and otherwise: a false if runs otherwise once in the same pass",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 10);
+
+        ProgramFile waitElifOtherwise = Parse(@"
+when scene starts
+  if Flag is 1
+    set Step to Step + 1
+  elif Flag is 2
+    set Step to Step + 2
+  wait 1 seconds
+  otherwise
+    set Step to Step + 10");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(2));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        runWaitBranch(waitElifOtherwise);
+        Check("wait between elif and otherwise: a taken elif keeps otherwise shut after resume",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 2);
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(6));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        runWaitBranch(waitElifOtherwise);
+        Check("wait between elif and otherwise: no matching branch runs otherwise once",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 10);
+
+        ProgramFile waitInBranch = Parse(@"
+when scene starts
+  if Flag is 1
+    set Step to Step + 1
+    wait 1 seconds
+    set Tail to Tail + 1
+  elif Flag is 2
+    set Step to Step + 2
+  otherwise
+    set Step to Step + 10");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(1));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runWaitBranch(waitInBranch);
+        Check("wait inside an if branch: the branch rest runs and later branches stay shut",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 1 &&
+            branchSheetVars.GetGlobal("Tail").AsNumber() == 1);
+
+        ProgramFile waitInsideElse = Parse(@"
+when scene starts
+  if Flag is 1
+    set Step to Step + 1
+  otherwise
+    set Step to Step + 10
+    wait 1 seconds
+    set Tail to Tail + 1");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runWaitBranch(waitInsideElse);
+        Check("wait inside otherwise: the branch rest runs, once",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 10 &&
+            branchSheetVars.GetGlobal("Tail").AsNumber() == 1);
+
+        bool waitBeforeElif = false;
+        try
+        {
+            Parse("when scene starts\n  if Flag is 1\n    print \"a\"\n  wait 1 seconds\n  elif Flag is 2\n    print \"b\"\n");
+        }
+        catch (ParseException) { waitBeforeElif = true; }
+        Check("a wait at chain level between if and elif fails at load", waitBeforeElif);
+
+        ProgramFile waitCaseBranch = Parse(@"
+when scene starts
+  switch Flag
+    case 1
+      set Step to Step + 1
+      wait 1 seconds
+      set Tail to Tail + 1
+    case 2
+      set Step to Step + 10
+    otherwise
+      set Step to Step + 100");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(1));
+        branchSheetVars.SetGlobal("Step", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runWaitBranch(waitCaseBranch);
+        Check("wait inside a switch case: the case rest runs and no later case runs",
+            branchSheetVars.GetGlobal("Step").AsNumber() == 1 &&
+            branchSheetVars.GetGlobal("Tail").AsNumber() == 1);
+
         // ---- 13.7a: the selection set (pure) ----
         var runtime = new EventRuntime(new NullEventWorld());
         global::Selection selection = runtime.Selection;
