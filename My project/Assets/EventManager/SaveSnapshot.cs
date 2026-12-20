@@ -131,6 +131,11 @@ namespace Game
             names.Sort(StringComparer.Ordinal);
             foreach (string name in names)
                 saved.Add(SaveVariable.FromBox(name, variables.GetGlobal(name)));
+            // Global keyed tables (GTA2 language upgrade 1) are saved beside the plain globals.
+            var tableNames = new List<string>(variables.GlobalTableNames);
+            tableNames.Sort(StringComparer.Ordinal);
+            foreach (string name in tableNames)
+                saved.Add(SaveVariable.FromTable(name, variables.CopyGlobalTable(name)));
             return saved;
         }
 
@@ -220,6 +225,10 @@ namespace Game
             var values = new List<ValueBox>(names.Count);
             foreach (string name in names)
                 values.Add(ValueBox.Copy(source.GetGlobal(name)));
+            var tableNames = new List<string>(source.GlobalTableNames);
+            var tableValues = new List<List<KeyValuePair<string, ValueBox>>>(tableNames.Count);
+            foreach (string name in tableNames)
+                tableValues.Add(source.CopyGlobalTable(name));
 
             foreach (EventVariables target in targets)
             {
@@ -228,6 +237,8 @@ namespace Game
                 target.WipeGlobals();
                 for (int i = 0; i < names.Count; i++)
                     target.SetGlobal(names[i], values[i]);
+                for (int i = 0; i < tableNames.Count; i++)
+                    target.SetGlobalTable(tableNames[i], tableValues[i]);
             }
         }
 
@@ -250,7 +261,10 @@ namespace Game
             {
                 if (saved == null || string.IsNullOrEmpty(saved.Name))
                     continue;
-                variables.SetGlobal(saved.Name, saved.ToBox());
+                if (string.Equals((saved.Kind ?? "").Trim(), "table", StringComparison.OrdinalIgnoreCase))
+                    variables.SetGlobalTable(saved.Name, saved.ToTableEntries());
+                else
+                    variables.SetGlobal(saved.Name, saved.ToBox());
             }
 
             string levelName = data.Scene.LevelName ?? "";

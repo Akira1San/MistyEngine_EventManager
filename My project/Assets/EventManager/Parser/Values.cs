@@ -46,6 +46,26 @@ namespace Game
         public string Field = "";
     }
 
+    /// <summary>
+    /// <c>[my] Respect key &lt;key&gt;</c> — one value read out of a keyed table
+    /// (GTA2 language upgrade 1). The key is any plain value, so <c>Respect key "Zaibatsu"</c>,
+    /// <c>Respect key 3</c> and <c>Respect key my Gang</c> all work.
+    /// </summary>
+    public class TableKeyValue : ValueNode
+    {
+        public VariableValue Table = new VariableValue();
+        public ValueNode Key = new NumberValue();
+    }
+
+    /// <summary>
+    /// <c>random key of [my] &lt;table&gt;</c> — one key out of a keyed table, as text
+    /// (GTA2 language upgrade 1). Empty text when the table is missing or has no keys.
+    /// </summary>
+    public class RandomTableKeyValue : ValueNode
+    {
+        public VariableValue Table = new VariableValue();
+    }
+
     /// <summary>Which numeric helper a <see cref="HelperValue"/> is (Task 29 Part B).</summary>
     public enum ValueHelper
     {
@@ -141,6 +161,193 @@ namespace Game
     {
         public string Template = "";
         public List<ValueNode> Args = new List<ValueNode>();
+    }
+
+    /// <summary>
+    /// The parser shared by the three value readers and the table statements for keyed tables
+    /// (GTA2 language upgrade 1): <c>[my] &lt;table&gt; key &lt;key&gt;</c> and
+    /// <c>random key of [my] &lt;table&gt;</c>. A table name is one word; a global table name
+    /// starts with a capital letter, the same as any global variable.
+    /// </summary>
+    public static class TableValues
+    {
+        public const string KeyShape =
+            "`Respect key \"Zaibatsu\"` reads one table key — the table name, then `key`, then the key";
+        public const string RandomKeyShape =
+            "`random key of` reads one table key at random — like `random key of Respect`";
+
+        /// <summary>
+        /// Reads the table name at <paramref name="index"/>: an optional owner (<c>my</c>,
+        /// <c>me</c>, <c>global</c>, <c>other's</c>) and one word. Advances past it.
+        /// </summary>
+        public static bool TryReadTableRef(List<Token> words, ref int index, int end,
+            out VariableValue table, out string error)
+        {
+            table = null;
+            error = null;
+            if (words == null || index >= end)
+            {
+                error = "a table name is missing \u2014 " + KeyShape;
+                return false;
+            }
+            string owner = "";
+            Token first = words[index];
+            if (first.Type == TokenType.Word && (first.Text == "my" || first.Text == "me"))
+            {
+                owner = "my";
+                index++;
+            }
+            else if (first.Type == TokenType.Word && first.Text == "global")
+            {
+                owner = "";
+                index++;
+            }
+            else if (first.Type == TokenType.Word && first.Text == "other's")
+            {
+                owner = "other";
+                index++;
+            }
+            if (index >= end || words[index].Type != TokenType.Word)
+            {
+                error = "a table name is missing \u2014 " + KeyShape;
+                return false;
+            }
+            string name = words[index].Text;
+            if (name.Length == 0 || IsReservedTableWord(name) ||
+                (owner.Length == 0 && !char.IsUpper(name[0])))
+            {
+                error = "\u201C" + name + "\u201D is not a table name \u2014 a global table starts with a capital letter, like `Respect`, or use `my` for a per-object table";
+                return false;
+            }
+            index++;
+            table = new VariableValue { Line = first.Line, Owner = owner, Name = name };
+            return true;
+        }
+
+        /// <summary>
+        /// Tries one table key read starting at <paramref name="start"/>
+        /// (<c>[my] &lt;table&gt; key &lt;key&gt;</c>) within <paramref name="end"/>. True with the
+        /// node and <paramref name="next"/> after the key; false with error null when the words
+        /// do not have that shape, and false with a message when they look like it but are wrong.
+        /// </summary>
+        public static bool TryParseKeyRead(List<Token> words, int start, int end,
+            out TableKeyValue node, out int next, out string error)
+        {
+            node = null;
+            next = start;
+            error = null;
+            if (words == null || start >= end || words[start].Type != TokenType.Word)
+                return false;
+            // Spot the shape before reading anything, so an ordinary `my Health` is left alone.
+            int scan = start;
+            if (words[scan].Text == "my" || words[scan].Text == "me" ||
+                words[scan].Text == "global" || words[scan].Text == "other's")
+                scan++;
+            if (scan + 1 >= end || words[scan].Type != TokenType.Word ||
+                words[scan + 1].Type != TokenType.Word || words[scan + 1].Text != "key")
+                return false;
+            int i = start;
+            if (!TryReadTableRef(words, ref i, end, out VariableValue table, out error))
+                return false;
+            i++; // `key`
+            if (!TryReadKeyOperand(words, ref i, end, out ValueNode key, out error))
+                return false;
+            node = new TableKeyValue { Line = words[start].Line, Table = table, Key = key };
+            next = i;
+            return true;
+        }
+
+        /// <summary>
+        /// Tries <c>random key of [my] &lt;table&gt;</c> starting at <paramref name="start"/>.
+        /// False with error null when the words are not that shape.
+        /// </summary>
+        public static bool TryParseRandomKey(List<Token> words, int start, int end,
+            out RandomTableKeyValue node, out int next, out string error)
+        {
+            node = null;
+            next = start;
+            error = null;
+            if (words == null || start + 2 >= end || words[start].Type != TokenType.Word ||
+                words[start].Text != "random" || words[start + 1].Type != TokenType.Word ||
+                words[start + 1].Text != "key" || words[start + 2].Type != TokenType.Word ||
+                words[start + 2].Text != "of")
+                return false;
+            int i = start + 3;
+            if (!TryReadTableRef(words, ref i, end, out VariableValue table, out error))
+            {
+                error = error ?? RandomKeyShape;
+                return false;
+            }
+            node = new RandomTableKeyValue { Line = words[start].Line, Table = table };
+            next = i;
+            return true;
+        }
+
+        /// <summary>Reads one key: a number, quoted text, true/false or a variable.</summary>
+        public static bool TryReadKeyOperand(List<Token> words, ref int index, int end,
+            out ValueNode key, out string error)
+        {
+            key = null;
+            error = null;
+            if (words == null || index >= end)
+            {
+                error = "`key` needs a key after it \u2014 like `Respect key \"Zaibatsu\"`";
+                return false;
+            }
+            Token t = words[index];
+            if (t.Type == TokenType.Number)
+            {
+                // The lexer keeps a signed number (`3` here; `-3` is its own token text).
+                double number;
+                if (!double.TryParse(t.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number))
+                    number = t.Number;
+                index++;
+                key = new NumberValue { Line = t.Line, Value = number };
+                return true;
+            }
+            if (t.Type == TokenType.Str)
+            {
+                index++;
+                key = new TextValue { Line = t.Line, Text = t.Text };
+                return true;
+            }
+            if (t.Type == TokenType.Word)
+            {
+                if (t.Text == "true" || t.Text == "false")
+                {
+                    index++;
+                    key = new BooleanValue { Line = t.Line, Value = t.Text == "true" };
+                    return true;
+                }
+                if (t.Text == "my" || t.Text == "me" || t.Text == "other's" || t.Text == "global")
+                {
+                    string owner = t.Text == "my" || t.Text == "me" ? "my" : t.Text == "other's" ? "other" : "";
+                    if (index + 1 >= end || words[index + 1].Type != TokenType.Word)
+                    {
+                        error = "`" + t.Text + "` in a table key needs a variable name after it \u2014 like `Respect key my Gang`";
+                        return false;
+                    }
+                    key = new VariableValue { Line = t.Line, Owner = owner, Name = words[index + 1].Text };
+                    index += 2;
+                    return true;
+                }
+                if (char.IsUpper(t.Text[0]))
+                {
+                    index++;
+                    key = new VariableValue { Line = t.Line, Name = t.Text };
+                    return true;
+                }
+            }
+            error = "a table key is a number, quoted text or a variable \u2014 like `Respect key \"Zaibatsu\"`";
+            return false;
+        }
+
+        private static bool IsReservedTableWord(string word)
+        {
+            return word == "key" || word == "of" || word == "in" || word == "from" ||
+                   word == "to" || word == "has" || word == "does" || word == "not" ||
+                   word == "is" || word == "and";
+        }
     }
 
     /// <summary>
@@ -673,6 +880,13 @@ namespace Game
             }
         }
 
+        private static string TableRef(VariableValue table)
+        {
+            if (table == null)
+                return "";
+            return table.Owner.Length == 0 ? table.Name : table.Owner + " " + table.Name;
+        }
+
         public static string Describe(ValueNode value)
         {
             switch (value)
@@ -699,6 +913,10 @@ namespace Game
                     return DescribeHelper(h);
                 case FieldValue f:
                     return $"field \"{f.Field}\" of \"{f.Row}\" in \"{f.Table}\"";
+                case TableKeyValue tk:
+                    return TableRef(tk.Table) + " key " + Describe(tk.Key);
+                case RandomTableKeyValue rk:
+                    return "random key of " + TableRef(rk.Table);
                 case RunValue run:
                 {
                     var text = "run \"" + run.Name + "\"";

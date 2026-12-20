@@ -18,6 +18,9 @@ public enum ConditionKind
     Moving,
     OnGround,
     HasTag,
+    /// <summary>`[my] &lt;table&gt; has key &lt;key&gt;` — one key of a keyed table is set
+    /// (GTA2 language upgrade 1). `does not have key` is the negation.</summary>
+    TableHasKey,
     Near,
     Above,
     Touching,
@@ -308,6 +311,17 @@ public static class Conditions
             return new BooleanValue { Line = t.Line, Value = true };
         if (t.Text == "false")
             return new BooleanValue { Line = t.Line, Value = false };
+        // `random key of [my] <table>` and `[my] <table> key <key>` (GTA2 language upgrade 1);
+        // a malformed shape falls through to the variable read.
+        if (t.Type == TokenType.Word)
+        {
+            if (TableValues.TryParseRandomKey(words, from, toExclusive, out RandomTableKeyValue randomKeyNode,
+                    out int randomKeyNext, out _) && randomKeyNext == toExclusive)
+                return randomKeyNode;
+            if (TableValues.TryParseKeyRead(words, from, toExclusive, out TableKeyValue tableKeyNode,
+                    out int tableKeyNext, out _) && tableKeyNext == toExclusive)
+                return tableKeyNode;
+        }
         // `random from "a, b"` / `random row in "<table>" [weighted by "<field>"]`
         // (GTA2 language upgrade 6); a malformed shape falls through to the variable read.
         if (t.Type == TokenType.Word && t.Text == "random" &&
@@ -349,6 +363,47 @@ public static class Conditions
         var node = new ConditionNode();
         if (toExclusive - first < 1)
             return node;
+
+        // `[my] <table> has key <key>` / `... does not have key <key>` (GTA2 language upgrade 1).
+        {
+            int tableIndex = first;
+            string tableOwner = "";
+            if (tableIndex < toExclusive && words[tableIndex].Type == TokenType.Word &&
+                (words[tableIndex].Text == "my" || words[tableIndex].Text == "me" ||
+                 words[tableIndex].Text == "global" || words[tableIndex].Text == "other's"))
+            {
+                tableOwner = words[tableIndex].Text == "my" || words[tableIndex].Text == "me" ? "my" :
+                             words[tableIndex].Text == "other's" ? "other" : "";
+                tableIndex++;
+            }
+            if (tableIndex + 2 < toExclusive && words[tableIndex].Type == TokenType.Word)
+            {
+                string tableName = words[tableIndex].Text;
+                bool tableNameOk = tableName.Length > 0 && tableName != "key" && tableName != "of" &&
+                                   (tableOwner.Length > 0 || char.IsUpper(tableName[0]));
+                bool affirmative = tableNameOk && words[tableIndex + 1].Type == TokenType.Word &&
+                                   words[tableIndex + 1].Text == "has" &&
+                                   words[tableIndex + 2].Type == TokenType.Word &&
+                                   words[tableIndex + 2].Text == "key";
+                bool negative = tableNameOk && tableIndex + 4 < toExclusive &&
+                                words[tableIndex + 1].Text == "does" &&
+                                words[tableIndex + 2].Text == "not" &&
+                                words[tableIndex + 3].Text == "have" &&
+                                words[tableIndex + 4].Type == TokenType.Word &&
+                                words[tableIndex + 4].Text == "key";
+                if (affirmative || negative)
+                {
+                    int keyFrom = tableIndex + (affirmative ? 3 : 5);
+                    if (keyFrom >= toExclusive)
+                        throw new ParseException("`has key` needs a key after it — like `if Respect has key \"Zaibatsu\"`", words[tableIndex].Line);
+                    node.Kind = ConditionKind.TableHasKey;
+                    node.Target = new VariableValue { Line = words[tableIndex].Line, Owner = tableOwner, Name = tableName };
+                    node.Right = ReadValue(words, keyFrom, toExclusive);
+                    node.Negated = negative;
+                    return node;
+                }
+            }
+        }
 
         if (words[first].Text == "chance" && first + 1 < toExclusive)
         {
@@ -1431,6 +1486,11 @@ public static class Conditions
             }
             case ConditionKind.HasTag:
                 return context.Runtime.World.HasTag(context.Me, node.Tag);
+            case ConditionKind.TableHasKey:
+            {
+                bool hasKey = context.HasTableKey(node.Target, context.Evaluate(node.Right));
+                return node.Negated ? !hasKey : hasKey;
+            }
             case ConditionKind.Near:
             {
                 object subject = ResolveSubject(node.Subject, context);

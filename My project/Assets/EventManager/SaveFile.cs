@@ -340,6 +340,20 @@ namespace Game
             value.Set("number", JsonValue.Of(variable.Number));
             value.Set("text", JsonValue.Of(variable.Text));
             value.Set("boolean", JsonValue.Of(variable.Boolean));
+            // Only keyed tables write `entries`, so every older save keeps its exact bytes.
+            if (string.Equals(variable.Kind, "table", StringComparison.OrdinalIgnoreCase))
+            {
+                var entries = JsonValue.NewArray();
+                if (variable.Entries != null)
+                {
+                    foreach (SaveVariable entry in variable.Entries)
+                    {
+                        if (entry != null)
+                            entries.Add(VariableToJson(entry));
+                    }
+                }
+                value.Set("entries", entries);
+            }
             return value;
         }
 
@@ -567,7 +581,7 @@ namespace Game
 
         private static SaveVariable VariableFromJson(JsonValue value)
         {
-            return new SaveVariable
+            var saved = new SaveVariable
             {
                 Name = Text(value.At("name")),
                 Kind = Text(value.At("kind"), "none"),
@@ -575,6 +589,10 @@ namespace Game
                 Text = Text(value.At("text")),
                 Boolean = Boolean(value.At("boolean")),
             };
+            foreach (JsonValue entry in value.At("entries").Items)
+                saved.Entries.Add(VariableFromJson(entry));
+            saved.EnsureSections();
+            return saved;
         }
 
         private static SaveTransform TransformFromJson(JsonValue value)
@@ -724,6 +742,44 @@ namespace Game
         public double Number;
         public string Text = "";
         public bool Boolean;
+        /// <summary>For <c>kind = "table"</c> (GTA2 language upgrade 1): one record per key,
+        /// with the key in <see cref="Name"/> and the value in the usual fields. Sorted by key
+        /// so the file is stable.</summary>
+        public List<SaveVariable> Entries = new List<SaveVariable>();
+
+        /// <summary>One keyed table as a save record: <c>kind = "table"</c> plus its keys.</summary>
+        public static SaveVariable FromTable(string name, IEnumerable<KeyValuePair<string, ValueBox>> entries)
+        {
+            var saved = new SaveVariable { Name = name ?? "", Kind = "table" };
+            var sorted = new List<KeyValuePair<string, ValueBox>>();
+            if (entries != null)
+            {
+                foreach (var pair in entries)
+                    sorted.Add(pair);
+            }
+            sorted.Sort((left, right) => string.CompareOrdinal(left.Key ?? "", right.Key ?? ""));
+            foreach (var pair in sorted)
+            {
+                SaveVariable entry = FromBox(pair.Key ?? "", pair.Value);
+                saved.Entries.Add(entry);
+            }
+            return saved;
+        }
+
+        /// <summary>The table's keys and values, for restoring it into a sheet's store.</summary>
+        public List<KeyValuePair<string, ValueBox>> ToTableEntries()
+        {
+            var entries = new List<KeyValuePair<string, ValueBox>>();
+            if (Entries == null)
+                return entries;
+            foreach (SaveVariable entry in Entries)
+            {
+                if (entry == null || entry.Name == null)
+                    continue;
+                entries.Add(new KeyValuePair<string, ValueBox>(entry.Name, entry.ToBox()));
+            }
+            return entries;
+        }
 
         public static SaveVariable FromBox(string name, ValueBox value)
         {
@@ -775,6 +831,10 @@ namespace Game
                 Text = "";
             if (Kind == null)
                 Kind = "none";
+            if (Entries == null)
+                Entries = new List<SaveVariable>();
+            foreach (SaveVariable entry in Entries)
+                entry?.EnsureSections();
         }
     }
 

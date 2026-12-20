@@ -986,6 +986,18 @@ namespace Game
                 line.Statement = new ClearGridNode { Line = line.Line, Thing = line.Words[2].Text };
                 return;
             }
+            // `clear <table>` / `clear my <table>` — empty a keyed table (GTA2 language upgrade 1).
+            // `clear orders` and other lowercase words stay action words, so only a capitalised
+            // global table or a `my`/`global` form is read here.
+            if (first.Text == "clear")
+            {
+                StatementNode clearTable = TryParseClearTable(line);
+                if (clearTable != null)
+                {
+                    line.Statement = clearTable;
+                    return;
+                }
+            }
             // `fill list <thing> from my bag` — the one fill word (Task 34 Part A): the runtime
             // turns the bag's stacks into rows, so a bag window needs no line per item.
             if (first.Text == "fill" && line.Words.Count >= 2 &&
@@ -1268,6 +1280,29 @@ namespace Game
             {
                 index++;
                 return new BooleanValue { Line = t.Line, Value = t.Text == "true" };
+            }
+            if (t.Type == TokenType.Word)
+            {
+                // `random key of [my] <table>` and `[my] <table> key <key>` (GTA2 language
+                // upgrade 1). The table shape is spotted before the plain variable read.
+                if (TableValues.TryParseRandomKey(words, index, words.Count, out RandomTableKeyValue randomKeyNode,
+                        out int randomKeyNext, out string randomKeyError))
+                {
+                    index = randomKeyNext;
+                    return randomKeyNode;
+                }
+                if (randomKeyError != null ||
+                    (t.Text == "random" && index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
+                     words[index + 1].Text == "key"))
+                    throw new ParseException(randomKeyError ?? TableValues.RandomKeyShape, flagLine);
+                if (TableValues.TryParseKeyRead(words, index, words.Count, out TableKeyValue tableKeyNode,
+                        out int tableKeyNext, out string tableKeyError))
+                {
+                    index = tableKeyNext;
+                    return tableKeyNode;
+                }
+                if (tableKeyError != null)
+                    throw new ParseException(tableKeyError, flagLine);
             }
             if (t.Type == TokenType.Word && t.Text == "run")
             {
@@ -2516,6 +2551,22 @@ namespace Game
             {
                 node.Target = ReadVariable(words, ref index, line.Line, "`set`");
             }
+            // `set <var> key <key> to <value>` — a keyed table write (GTA2 language upgrade 1).
+            if (index < words.Count && words[index].Type == TokenType.Word && words[index].Text == "key")
+            {
+                index++;
+                if (!TableValues.TryReadKeyOperand(words, ref index, words.Count, out ValueNode tableKey, out string tableKeyError))
+                    throw new ParseException(tableKeyError, line.Line);
+                if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
+                    throw new ParseException("a `set … key` line joins the key and the value with `to` — `set Respect key \"Zaibatsu\" to 10`", line.Line);
+                index++;
+                var tableNode = new SetTableKeyNode { Line = line.Line, Target = node.Target, Key = tableKey };
+                tableNode.Value = ReadExpressionValue(words, ref index, line.Line);
+                CheckEndOfLine(words, index, line.Line, node.Target.Owner.Length == 0
+                    ? $"set {node.Target.Name} key <key> to <value>"
+                    : $"set my {node.Target.Name} key <key> to <value>");
+                return tableNode;
+            }
             if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
                 throw new ParseException("a `set` line joins a variable and a value with `to` — `set Score to 0`", line.Line);
             index++;
@@ -2560,6 +2611,36 @@ namespace Game
                 ? $"set {node.Target.Name} to <value>"
                 : $"set my {node.Target.Name} to <value>");
             return node;
+        }
+
+        /// <summary>
+        /// Reads <c>clear &lt;table&gt;</c> / <c>clear my &lt;table&gt;</c> (GTA2 language upgrade 1).
+        /// Returns null when the line is not that shape, so <c>clear orders</c> and the list and
+        /// grid forms keep their own paths.
+        /// </summary>
+        private StatementNode TryParseClearTable(BodyLineNode line)
+        {
+            var words = line.Words;
+            string owner = "";
+            int nameIndex = 1;
+            if (words.Count == 3 && words[1].Type == TokenType.Word &&
+                (words[1].Text == "my" || words[1].Text == "me" || words[1].Text == "global"))
+            {
+                owner = words[1].Text == "global" ? "" : "my";
+                nameIndex = 2;
+            }
+            if (words.Count != nameIndex + 1 || words[nameIndex].Type != TokenType.Word)
+                return null;
+            string name = words[nameIndex].Text;
+            if (owner.Length == 0 && (name.Length == 0 || !char.IsUpper(name[0])))
+                return null;
+            if (name == "key" || name == "of")
+                return null;
+            return new ClearTableNode
+            {
+                Line = line.Line,
+                Target = new VariableValue { Line = words[nameIndex].Line, Owner = owner, Name = name },
+            };
         }
 
         /// <summary><c>set build time to &lt;n&gt; [seconds]</c> and the optional
@@ -3259,6 +3340,17 @@ namespace Game
             {
                 node.Target = ReadVariable(words, ref index, line.Line, "`add`");
             }
+            // `add <amount> to <table> key <key>` (GTA2 language upgrade 1).
+            if (index < words.Count && words[index].Type == TokenType.Word && words[index].Text == "key")
+            {
+                index++;
+                if (!TableValues.TryReadKeyOperand(words, ref index, words.Count, out ValueNode addKey, out string addKeyError))
+                    throw new ParseException(addKeyError, line.Line);
+                CheckEndOfLine(words, index, line.Line, node.Target.Owner.Length == 0
+                    ? $"add <amount> to {node.Target.Name} key <key>"
+                    : $"add <amount> to my {node.Target.Name} key <key>");
+                return new AddTableKeyNode { Line = line.Line, Target = node.Target, Key = addKey, Amount = node.Amount };
+            }
             CheckEndOfLine(words, index, line.Line, node.Target.Owner.Length == 0
                 ? $"add 1 to {node.Target.Name}"
                 : $"add 1 to my {node.Target.Name}");
@@ -3588,6 +3680,19 @@ namespace Game
         {
             var words = line.Words;
             int index = 1;
+            // `remove key "<key>" from <table>` — drop one keyed table key (GTA2 language upgrade 1).
+            if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "key")
+            {
+                int keyIndex = 2;
+                if (!TableValues.TryReadKeyOperand(words, ref keyIndex, words.Count, out ValueNode removeKey, out string removeKeyError))
+                    throw new ParseException(removeKeyError, line.Line);
+                if (keyIndex >= words.Count || words[keyIndex].Type != TokenType.Word || words[keyIndex].Text != "from")
+                    throw new ParseException("`remove key` joins the key and the table with `from` — `remove key \"Zaibatsu\" from Respect`", line.Line);
+                keyIndex++;
+                VariableValue removeTarget = ReadVariable(words, ref keyIndex, line.Line, "`remove key`");
+                CheckEndOfLine(words, keyIndex, line.Line, "remove key \"Zaibatsu\" from Respect");
+                return new RemoveTableKeyNode { Line = line.Line, Target = removeTarget, Key = removeKey };
+            }
             // `remove buff "stim" from me` ends a buff (Task 38c).
             if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "buff")
                 return ParseBuff(line, true);

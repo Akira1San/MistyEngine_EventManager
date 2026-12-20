@@ -172,9 +172,23 @@ public class EventContext
         }
         else if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&
                  variable.Name.StartsWith(EventRuntime.CountPrefix, System.StringComparison.OrdinalIgnoreCase))
+        {
             // `count of <thing> [in row <n> | in column <n>]` (Task 65.1) — how many live actors
-            // match that name or tag now, optionally on one grid row or column.
-            box = Runtime != null ? Runtime.CountOfValue(this, variable.Name) : ValueBox.OfNumber(0);
+            // match that name or tag now, optionally on one grid row or column. When the name is
+            // a keyed table (`count of Respect` / `count of my Inventory`), it counts that table's
+            // keys instead (GTA2 language upgrade 1).
+            string countThing = variable.Name.Substring(EventRuntime.CountPrefix.Length).Trim();
+            VariableValue countTable = null;
+            if (countThing.StartsWith("my ", System.StringComparison.OrdinalIgnoreCase) ||
+                countThing.StartsWith("me ", System.StringComparison.OrdinalIgnoreCase))
+                countTable = new VariableValue { Line = variable.Line, Owner = "my", Name = countThing.Substring(3).Trim() };
+            else if (countThing.Length > 0)
+                countTable = new VariableValue { Line = variable.Line, Name = countThing };
+            if (countTable != null && HasTable(countTable))
+                box = ValueBox.OfNumber(TableCount(countTable));
+            else
+                box = Runtime != null ? Runtime.CountOfValue(this, variable.Name) : ValueBox.OfNumber(0);
+        }
         else if (ResourceManager.TryReadAt(Sheet.Variables, variable.Name, out ValueBox resource))
             // A declared resource (`Minerals`, `Supply Used`, …) is an ordinary global that reads
             // 0 before it is ever set, and every spelling reaches the one canonical name (13.7b).
@@ -198,7 +212,7 @@ public class EventContext
     /// </summary>
     public ValueBox Evaluate(ValueNode node)
     {
-        return ValueEvaluator.Evaluate(node, Resolve, ResolveField, ResolveRun);
+        return ValueEvaluator.Evaluate(node, Resolve, ResolveField, ResolveRun, ResolveTable);
     }
 
     /// <summary>Runs one value-form <c>run "name" with …</c> (GTA2 language upgrade 5) through
@@ -223,6 +237,191 @@ public class EventContext
         if (!found && warning != null && Runtime != null)
             Runtime.WarnOnce("field:" + field.Table + ":" + field.Row + ":" + field.Field, warning);
         return value;
+    }
+
+    /// <summary>
+    /// Reads one keyed table (GTA2 language upgrade 1): <c>Respect key "Zaibatsu"</c> or
+    /// <c>random key of Respect</c>. A missing key warns once through the runtime and reads
+    /// 0 / "" / false, the same as a missing variable. A random key of a missing or empty table
+    /// reads empty text.
+    /// </summary>
+    public ValueBox ResolveTable(VariableValue table, ValueBox key, TableReadKind kind)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return kind == TableReadKind.RandomKey ? ValueBox.OfText("") : new ValueBox();
+        if (kind == TableReadKind.RandomKey)
+        {
+            string[] keys = TableKeys(table);
+            if (keys.Length == 0)
+                return ValueBox.OfText("");
+            int pick = (int)Math.Floor(Rng.NextDouble() * keys.Length);
+            if (pick < 0)
+                pick = 0;
+            if (pick >= keys.Length)
+                pick = keys.Length - 1;
+            return ValueBox.OfText(keys[pick]);
+        }
+        bool local = IsLocalOwner(table.Owner);
+        object host = table.Owner == "other" ? Other : Me;
+        string keyText = key != null ? key.AsText() : "";
+        ValueBox value;
+        bool found = local
+            ? Sheet.Variables.TryGetLocalKey(host, table.Name, keyText, out value)
+            : Sheet.Variables.TryGetGlobalKey(table.Name, keyText, out value);
+        if (!found)
+        {
+            if (Runtime != null)
+            {
+                bool plainVariable = local
+                    ? Sheet.Variables.HasLocalScalar(host, table.Name)
+                    : Sheet.Variables.HasGlobalScalar(table.Name);
+                if (plainVariable)
+                    Runtime.WarnOnce("table-scalar:" + table.Name,
+                        "\u201C" + table.Name + "\u201D is a plain variable, not a table — reading a key of it gives 0 / \"\" / false");
+                else
+                    Runtime.WarnOnce("table:" + (local ? (host == null ? "" : host.ToString()) : "") + ":" +
+                        table.Name + ":" + keyText,
+                        "the key \u201C" + keyText + "\u201D of table \u201C" + table.Name +
+                        "\u201D was read before it was ever set — it counts as 0 / \"\" / false");
+            }
+            return new ValueBox();
+        }
+        return value;
+    }
+
+    private static bool IsLocalOwner(string owner)
+    {
+        return owner == "my" || owner == "me" || owner == "other";
+    }
+
+    /// <summary>True when that name holds a keyed table for its owner.</summary>
+    public bool HasTable(VariableValue table)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return false;
+        if (table.Owner == "my" || table.Owner == "me")
+            return Sheet.Variables.HasLocalTable(Me, table.Name);
+        if (table.Owner == "other")
+            return Sheet.Variables.HasLocalTable(Other, table.Name);
+        return Sheet.Variables.HasGlobalTable(table.Name);
+    }
+
+    public bool HasTableKey(VariableValue table, ValueBox key)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return false;
+        string keyText = key != null ? key.AsText() : "";
+        if (table.Owner == "my" || table.Owner == "me")
+            return Sheet.Variables.HasLocalKey(Me, table.Name, keyText);
+        if (table.Owner == "other")
+            return Sheet.Variables.HasLocalKey(Other, table.Name, keyText);
+        return Sheet.Variables.HasGlobalKey(table.Name, keyText);
+    }
+
+    public int TableCount(VariableValue table)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return 0;
+        if (table.Owner == "my" || table.Owner == "me")
+            return Sheet.Variables.LocalKeyCount(Me, table.Name);
+        if (table.Owner == "other")
+            return Sheet.Variables.LocalKeyCount(Other, table.Name);
+        return Sheet.Variables.GlobalKeyCount(table.Name);
+    }
+
+    /// <summary>The table's keys, sorted, for <c>random key of</c>.</summary>
+    public string[] TableKeys(VariableValue table)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return Array.Empty<string>();
+        var keys = new List<string>();
+        if (table.Owner == "my" || table.Owner == "me")
+        {
+            foreach (var pair in Sheet.Variables.CopyLocalTable(Me, table.Name))
+                keys.Add(pair.Key);
+        }
+        else if (table.Owner == "other")
+        {
+            foreach (var pair in Sheet.Variables.CopyLocalTable(Other, table.Name))
+                keys.Add(pair.Key);
+        }
+        else
+        {
+            foreach (var pair in Sheet.Variables.CopyGlobalTable(table.Name))
+                keys.Add(pair.Key);
+        }
+        keys.Sort(StringComparer.Ordinal);
+        return keys.ToArray();
+    }
+
+    /// <summary><c>set [my] &lt;table&gt; key &lt;key&gt; to &lt;value&gt;</c> (GTA2 language upgrade 1).</summary>
+    public void WriteTableKey(VariableValue table, ValueBox key, ValueBox value)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return;
+        string keyText = key != null ? key.AsText() : "";
+        if (table.Owner == "my" || table.Owner == "me")
+            Sheet.Variables.SetLocalKey(Me, table.Name, keyText, value);
+        else if (table.Owner == "other")
+            Sheet.Variables.SetLocalKey(Other, table.Name, keyText, value);
+        else
+            Sheet.Variables.SetGlobalKey(table.Name, keyText, value);
+    }
+
+    /// <summary><c>add &lt;amount&gt; to [my] &lt;table&gt; key &lt;key&gt;</c>: a missing key starts at 0.</summary>
+    public void AddTableKey(VariableValue table, ValueBox key, double amount)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return;
+        string keyText = key != null ? key.AsText() : "";
+        double current = 0;
+        ValueBox stored;
+        bool local = table.Owner == "my" || table.Owner == "me" || table.Owner == "other";
+        object host = table.Owner == "other" ? Other : Me;
+        if (local)
+        {
+            if (Sheet.Variables.TryGetLocalKey(host, table.Name, keyText, out stored))
+                current = stored.AsNumber();
+        }
+        else if (Sheet.Variables.TryGetGlobalKey(table.Name, keyText, out stored))
+            current = stored.AsNumber();
+        WriteTableKey(table, key, ValueBox.OfNumber(current + amount));
+    }
+
+    /// <summary><c>remove key &lt;key&gt; from [my] &lt;table&gt;</c> (GTA2 language upgrade 1).</summary>
+    public void RemoveTableKey(VariableValue table, ValueBox key)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return;
+        string keyText = key != null ? key.AsText() : "";
+        if (table.Owner == "my" || table.Owner == "me")
+            Sheet.Variables.RemoveLocalKey(Me, table.Name, keyText);
+        else if (table.Owner == "other")
+            Sheet.Variables.RemoveLocalKey(Other, table.Name, keyText);
+        else
+            Sheet.Variables.RemoveGlobalKey(table.Name, keyText);
+    }
+
+    /// <summary><c>clear [my] &lt;table&gt;</c> (GTA2 language upgrade 1).</summary>
+    public void ClearTable(VariableValue table)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return;
+        if (table.Owner == "my" || table.Owner == "me")
+            Sheet.Variables.ClearLocalTable(Me, table.Name);
+        else if (table.Owner == "other")
+            Sheet.Variables.ClearLocalTable(Other, table.Name);
+        else
+            Sheet.Variables.ClearGlobalTable(table.Name);
     }
 
     public ValueBox ReadMy(string name)

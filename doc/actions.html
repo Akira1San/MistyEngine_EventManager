@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Actions</h1>
-    <div class="subtitle">Misty port | 269 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 273 words | <a href="index.html">Index</a></div>
   </header>
   <p>Verbs that run inside a block when its trigger fires and its conditions pass.</p>
   <table>
@@ -248,7 +248,11 @@
       <tr><td><span class="kw">send</span></td><td><span class="example">send message "die"</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set Score to 0</span></td><td></td></tr>
       <tr><td><span class="kw">set game file to "&lt;name&gt;"</span></td><td><span class="example">set game file to "rpg_game"</span></td><td>names the scene-wide global sheet: the file that runs on every scene and answers <code>me</code> · <code>Game.events</code> is the default and the <code>.events</code> suffix is optional · the name is written as the <code>GameFile</code> global on every sheet, and a blank name falls back to <code>Game</code> · this engine attaches a sheet to the actor that carries it, so the name does not move a sheet by itself · read it back with <code>my game file</code></td></tr>
-      <tr><td><span class="kw">set &lt;var&gt; to &lt;a&gt; op &lt;b&gt; op &lt;c&gt;</span></td><td><span class="example">set my Damage to my Strength * 2 + 5</span></td><td>two or three operators on one line, <code>* /</code> before <code>+ -</code> · no parentheses, and a fourth operator asks you to split the line</td></tr>
+      <tr><td><span class="kw">set &lt;var&gt; to &lt;a&gt; op &lt;b&gt; op &lt;c&gt;</span></td><td><span class="example">set my Damage to my Strength * 2 + 5</span></td><td>two or three operators on one line, <code>* /</code> before <code>+ -</code> · parentheses group a value expression like <code>(A + B) * 2</code> (GTA2 language upgrade 7); without them a fourth operator asks you to split the line</td></tr>
+      <tr><td><span class="kw">set &lt;table&gt; key &lt;key&gt; to &lt;value&gt;</span></td><td><span class="example">set Respect key "Zaibatsu" to 10</span></td><td>writes one key of a global keyed table; <code>set my Respect key "Zaibatsu" to 10</code> writes one actor's own table (GTA2 language upgrade 1) · the key may be a number, quoted text or a variable and the value may use arithmetic (<code>set Respect key my Gang to Score + 5</code>) · writing a key to a name that held a plain variable turns it into a table · read it back with <code>Respect key "Zaibatsu"</code></td></tr>
+      <tr><td><span class="kw">add &lt;amount&gt; to &lt;table&gt; key &lt;key&gt;</span></td><td><span class="example">add 5 to Respect key "Zaibatsu"</span></td><td>adds to one numeric key of a keyed table (GTA2 language upgrade 1) · a key that was never set counts as 0 first · <code>add 5 to my Respect key "Zaibatsu"</code> writes one actor's own table</td></tr>
+      <tr><td><span class="kw">remove key &lt;key&gt; from &lt;table&gt;</span></td><td><span class="example">remove key "Zaibatsu" from Respect</span></td><td>drops one key of a keyed table (GTA2 language upgrade 1) · a missing key is a silent no-op · <code>remove key "Zaibatsu" from my Respect</code> drops it from one actor's own table</td></tr>
+      <tr><td><span class="kw">clear &lt;table&gt;</span></td><td><span class="example">clear Respect</span></td><td>drops every key of a keyed table (GTA2 language upgrade 1), so <code>count of Respect</code> reads 0 and <code>Respect has key</code> answers false · <code>clear my Respect</code> clears one actor's own table · <code>clear orders</code>, <code>clear list</code> and <code>clear grid</code> keep their own meanings</td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set text of ScoreLabel to Score</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set my control group to 1</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set light intensity to 2</span></td><td></td></tr>

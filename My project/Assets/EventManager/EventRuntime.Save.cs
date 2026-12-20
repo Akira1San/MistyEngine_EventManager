@@ -566,6 +566,8 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                 continue;
             foreach (string name in new List<string>(sheet.Variables.GlobalNames))
                 merged.SetGlobal(name, sheet.Variables.GetGlobal(name));
+            foreach (string name in new List<string>(sheet.Variables.GlobalTableNames))
+                merged.SetGlobalTable(name, sheet.Variables.CopyGlobalTable(name));
         }
         return merged;
     }

@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Conditions</h1>
-    <div class="subtitle">Misty port | 77 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 78 words | <a href="index.html">Index</a></div>
   </header>
   <p>Tests used on <code>if</code> and <code>unless</code> lines (and after <code>repeat while</code>). <code>is not</code> inverts most <code>is</code> conditions; an unset variable reads as none.</p>
   <table>
@@ -108,6 +108,7 @@
       <tr><td><span class="kw">chance &lt;n&gt;%</span></td><td><span class="example">chance 20%</span></td><td></td></tr>
       <tr><td><span class="kw">&lt;thing&gt; is/has tag &lt;tag&gt;</span></td><td><span class="example">other has tag Enemy</span></td><td></td></tr>
       <tr><td><span class="kw">my bag has &lt;thing&gt;</span></td><td><span class="example">my bag has Sword</span></td><td></td></tr>
+      <tr><td><span class="kw">&lt;table&gt; has key &lt;key&gt;</span></td><td><span class="example">if Respect has key "Zaibatsu"</span></td><td>true while that key is set in the keyed table (GTA2 language upgrade 1) · the key may be a number, quoted text or a variable, like <code>Respect key</code> reads · <code>my Respect has key "Zaibatsu"</code> asks one actor's table; <code>&lt;table&gt; does not have key &lt;key&gt;</code> inverts it</td></tr>
       <tr><td><span class="kw">progress of &lt;thing&gt; is &lt;value&gt;</span></td><td><span class="example">progress of HealthBar is 1</span></td><td><code>is not</code> inverts it · reads the filled Image's fill amount (0–1) on the named actor or a child · a value above 1 counts as a percentage, like <code>set progress of</code>, so <code>is 50</code> matches a half-filled bar · a name with no Image answers false</td></tr>
       <tr><td><span class="kw">slider &lt;thing&gt; is &lt;value&gt;</span></td><td><span class="example">slider HealthBar is 50</span></td><td><code>is not</code> inverts it · reads <code>Slider.value</code> (0–100) on the named actor or a child · <code>set slider &lt;thing&gt; to &lt;n&gt;</code> writes the same number · a name with no Slider answers false</td></tr>
       <tr><td><span class="kw">&lt;actor&gt; anim "&lt;name&gt;" is &lt;value&gt;</span></td><td><span class="example">my anim "Speed" is 1.5</span></td><td><code>is not</code> inverts it · the subject is <code>me</code> / <code>my</code>, <code>other</code> or a named actor, and the parameter is read from that actor's Animator (<code>GetFloat</code>, <code>GetInteger</code> or <code>GetBool</code>) · the line names no kind, so an <code>on</code> / <code>off</code> / <code>true</code> / <code>false</code> value reads the bool first and anything else the float · a parameter name the controller does not have warns once and reads as not matching, so a typo cannot crash the event · <code>set anim float|bool|integer|trigger</code> writes the same parameter</td></tr>

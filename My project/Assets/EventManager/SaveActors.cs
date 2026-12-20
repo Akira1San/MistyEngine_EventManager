@@ -135,7 +135,12 @@ namespace Game
             if (variables != null && view.Host != null)
             {
                 foreach (string name in variables.LocalNames(view.Host))
-                    saved.Variables.Add(SaveVariable.FromBox(name, variables.GetLocal(view.Host, name)));
+                {
+                    if (variables.HasLocalTable(view.Host, name))
+                        saved.Variables.Add(SaveVariable.FromTable(name, variables.CopyLocalTable(view.Host, name)));
+                    else
+                        saved.Variables.Add(SaveVariable.FromBox(name, variables.GetLocal(view.Host, name)));
+                }
             }
 
             if (view.Bag != null)
@@ -207,7 +212,10 @@ namespace Game
                 {
                     if (variable == null || string.IsNullOrEmpty(variable.Name))
                         continue;
-                    variables.SetLocal(actor, variable.Name, variable.ToBox());
+                    if (string.Equals((variable.Kind ?? "").Trim(), "table", StringComparison.OrdinalIgnoreCase))
+                        variables.SetLocalTable(actor, variable.Name, variable.ToTableEntries());
+                    else
+                        variables.SetLocal(actor, variable.Name, variable.ToBox());
                 }
 
                 // The bag and the equipment are replaced: what the actor carried is not merged.

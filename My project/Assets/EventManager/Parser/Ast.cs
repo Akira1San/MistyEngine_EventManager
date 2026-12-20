@@ -124,6 +124,39 @@ namespace Game
         public bool RandomIconItem;
     }
 
+    /// <summary><c>set [my] &lt;table&gt; key &lt;key&gt; to &lt;value&gt;</c> — one keyed table write
+    /// (GTA2 language upgrade 1).</summary>
+    public class SetTableKeyNode : StatementNode
+    {
+        public VariableValue Target = new VariableValue();
+        public ValueNode Key = new TextValue();
+        public ValueNode Value = new NumberValue();
+    }
+
+    /// <summary><c>add &lt;amount&gt; to [my] &lt;table&gt; key &lt;key&gt;</c> — adds to a numeric key
+    /// of a keyed table (GTA2 language upgrade 1). A missing key counts as 0 first.</summary>
+    public class AddTableKeyNode : StatementNode
+    {
+        public VariableValue Target = new VariableValue();
+        public ValueNode Key = new TextValue();
+        public ValueNode Amount = new NumberValue();
+    }
+
+    /// <summary><c>remove key &lt;key&gt; from [my] &lt;table&gt;</c> — drops one keyed table key
+    /// (GTA2 language upgrade 1). Missing key is a silent no-op.</summary>
+    public class RemoveTableKeyNode : StatementNode
+    {
+        public VariableValue Target = new VariableValue();
+        public ValueNode Key = new TextValue();
+    }
+
+    /// <summary><c>clear [my] &lt;table&gt;</c> — drops every key of a keyed table
+    /// (GTA2 language upgrade 1).</summary>
+    public class ClearTableNode : StatementNode
+    {
+        public VariableValue Target = new VariableValue();
+    }
+
     /// <summary><c>deduct &lt;n&gt; from &lt;resource&gt;</c>: subtracts, clamping at 0.</summary>
     public class DeductNode : StatementNode
     {

@@ -17,9 +17,9 @@ This file documents porting GTA 2 features to the **Misty Engine 0.5.3 EventMana
 ## Sandbox conventions for every snippet below
 
 - Events start with `when`; bodies are indented **2 spaces**. Top level allows only `when`, `var`, `const`, `include`, `bind`, and named blocks (`== name ==`). Bare `set` lines at top level are a load error; wrap setup in `when game starts` or `when scene starts`.
-- Variables are **single-word names**. `my <name>` is per-actor; a capitalized bare name (e.g. `RespectZaibatsu`, `WantedLevel`, `Score`) is a shared global. Globals live in one shared `EventVariables` store that every live sheet reads (`EventRuntime.cs:363,573-576`). There are no arrays or quoted/indexed variables: use one variable per gang/district.
+- Variables are **single-word names**. `my <name>` is per-actor; a capitalized bare name (e.g. `WantedLevel`, `Score`) is a shared global. Globals live in one shared `EventVariables` store that every live sheet reads (`EventRuntime.cs:363,573-576`). **Keyed tables** (language upgrade 1) hold per-gang/district values in one name: `set Respect key "Zaibatsu" to 10`, read with `Respect key "Zaibatsu"`.
 - Writes are `set <var> to <value>`; `set my <name> to <value>`. `add <plain value> to <var>` takes one plain value — do arithmetic in a `set` line (`set Score to Score + 100 * ScoreMultiplier`); `add` rejects expressions at parse time.
-- Numeric helpers are words, not calls: `clamp <value> to <min> and <max>`, `min <a> and <b>`, `max <a> and <b>`, `round <value>`, `abs <value>`, `10% of <value>`. An operand is one value, so compute first if it needs `+`/`-` (e.g. `add 1 to WantedLevel` then `set WantedLevel to clamp WantedLevel to 0 and 6`).
+- Numeric helpers work as words or calls: `clamp <value> to <min> and <max>`, `min <a> and <b>`, `max <a> and <b>`, `round <value>`, `abs <value>`, `10% of <value>`, and `clamp(value, min, max)`, `min(a, b)`, `max(a, b)`, `round/floor/ceil/abs(value)`. Operands and arguments take inline arithmetic (`clamp WantedLevel + 1 to 0 and 6`; the last word-form operand takes the operators after it), and parentheses group a value expression like `(A + B) * 2`. Helpers and grouping stay out of conditions, trigger values and `run` arguments.
 - Conditions use words: `is`, `is not`, `is higher than`, `is lower than`, `is greater than`, `is less than`; `>=`, `<=`, `>`, `<` are not syntax. `elif <condition>` chains onto the `if` above it, and `switch <value>` with `case <label>` blocks (and optional `otherwise`) is lowered by the parser to the same `if`/`elif`/`otherwise` chain.
 - `when <var> becomes <value>` fires when the value arrives at **that exact value**; it is not a threshold. To watch a threshold, use `when <var> changes` and test with `if <var> is higher than <n>`, guarded by a flag/state if the action must fire once.
 - Triggers validate at load time. `<thing>` in a trigger is an unquoted actor name (one or more words, no quotes). `touches`/`overlaps` take a **single unquoted token** (`TokenGTA2`) or `touches any <tag>`; spawn targets are single actor names. Rename actors with underscores (`Payphone_Green1`, `Church_JesusSaves`, `PaynSpray`) and tag reusable things.
@@ -46,7 +46,7 @@ This file documents porting GTA 2 features to the **Misty Engine 0.5.3 EventMana
 ### 1. Faction & Respect System (GTA 2 Core)
 - **Goal:** Replicate 7 gangs across 3 districts with mutual rivalry and respect meters.
 - **TK equivalent:** Gang states, respect-based mission gating.
-- **Status:** **SHEET** — no faction engine; shared globals + messages. No arrays, so one variable per gang.
+- **Status:** **SHEET** — no faction engine; shared globals, keyed tables (`Respect key "Zaibatsu"`) and messages.
 - **EventManager equivalent:**
 
 ```events
@@ -112,7 +112,7 @@ when me touches PaynSpray by 3
 ```
 
 - **Notes:**
-  - `clamp(...)` call syntax is invalid (`set WantedLevel to clamp(...)` is a parse error); helpers are `clamp <value> to <min> and <max>` and take one value each.
+  - `clamp` takes two forms: `clamp <value> to <min> and <max>` and `clamp(value, min, max)`. Both accept expressions, so `set WantedLevel to clamp(WantedLevel + 1, 0, 6)` and `set WantedLevel to clamp WantedLevel + 1 to 0 and 6` work.
   - `spawn PoliceCar "Patrol" at Waypoint "NearPlayer"` is invalid: the shape is `spawn <template> at <spot>` with single actor names and no inline clone names. Stage the template `PoliceCar` and waypoint `NearPlayer` in the scene; `at nearest player` also works. Clones get the template sheet, so guard template movement/lifecycle with `my IsClone is true`.
   - `when me enters Respawn "Pay'n'Spray"` is invalid (`enters` is not a trigger; quoted tokens fail trigger shapes). Use `when me touches PaynSpray by 3` or `when me is near PaynSpray by 2`.
   - `when WantedLevel becomes N` fires only when the value lands exactly on N; incrementing by 1 keeps the tiers working. For jumping levels use `when WantedLevel changes` + `if WantedLevel is higher than ...`.
@@ -274,7 +274,7 @@ when every 5 seconds
 
 - **Notes:**
   - `add 100 * my Multiplier to my Score` is rejected by the parser ("`add` takes one plain value — do the math in a `set` line instead"). Use `set Score to Score + 100 * ScoreMultiplier` (up to 3 operators).
-  - `clamp(my Multiplier + 0.1, 1, 3)` is invalid; helper operands take one value, so `add 0.1 to ScoreMultiplier` then `clamp ScoreMultiplier to 1 and 3`.
+  - `clamp(my Multiplier + 0.1, 1, 3)` is valid now, and so is `set ScoreMultiplier to clamp ScoreMultiplier + 0.1 to 1 and 3`; the two-line `add 0.1 to ScoreMultiplier` then `clamp ScoreMultiplier to 1 and 3` shown above still works.
   - `when me destroys car` is not a trigger; `when me completes mission` is not a trigger (use objectives/messages).
   - `every 5 seconds` at body/top level is a load error; write `when every 5 seconds`.
   - `me is in vehicle` is not a condition (no vehicle system yet); use `my InVehicle is true/false` (see §7) or wait for the vehicle extension.
@@ -355,7 +355,7 @@ when TokenCount becomes 50
 
 - **Notes:**
   - `every 1 second` is a load error on two counts (missing `when`, singular `second`); use `when every 1 seconds`.
-  - `clamp(my FrenzyTimer - 1, 0, 60)` is invalid; `add -1 to my FrenzyTimer` then `set my FrenzyTimer to clamp my FrenzyTimer to 0 and 60`.
+  - `clamp(my FrenzyTimer - 1, 0, 60)` is valid now, and so is `set my FrenzyTimer to clamp my FrenzyTimer - 1 to 0 and 60`; the `add -1 to my FrenzyTimer` then `clamp` shown above still works.
   - `when me kills pedestrian and my FrenzyTimer > 0` is invalid (unknown trigger, no `>` in conditions); use a message/death edge and `if my FrenzyTimer is higher than 0`.
   - `if my FrenzyCount >= 20` is invalid; use `if my FrenzyCount is higher than 19`.
   - `when my FrenzyTimer becomes 0` is valid (exact arrival at 0).
@@ -559,7 +559,7 @@ when my Health becomes 0
 
 | GTA 2 system | Misty EventManager status / what to add |
 |---|---|
-| Faction/Respect System | **SHEET**: shared globals + messages; no class. Optional `Factions.events` data table only if designers want it; variables are single-token, no arrays. |
+| Faction/Respect System | **SHEET**: shared globals + keyed tables (`Respect key "Zaibatsu"`) + messages; no class. Optional `Factions.events` data table only if designers want it. |
 | Wanted Level | **SHEET**: global `WantedLevel` + `clamp` + `spawn <template> at <spot>`; exact `becomes` edges. |
 | District Streaming | **READY/SHEET**: districts are scenes (`load scene`, `next level`, `restart scene`, `when level starts/completes`); score gates in sheets; no DistrictManager. |
 | Mission Manager | **READY/SHEET**: objectives (`set/complete/fail objective`, completion/failure edges, `when all objectives are completed`, `ObjectiveList` HUD); gating flags/states; no Mission class needed. |
@@ -610,11 +610,9 @@ These are proposed EventManager language/runtime upgrades gathered while porting
 
 ### Language upgrades useful for GTA2 and other game types
 
-- [ ] **Arrays / tables / dictionaries** (high general value; optional for GTA2)
-  - Goal: keyed collections usable in expressions and writes, e.g. `Respect["Zaibatsu"]`, `Stations[3]`, `Kills["Loonies"]`, per-gang respect tables, radio playlists, wave/mission/weapon tables, RPG status lists, roguelike maps, card decks.
-  - Preferred design: **word-based table/list API** to avoid new punctuation in the lexer, e.g. `set Respect key "Zaibatsu" to 10`, `add 5 to Respect key "Zaibatsu"`, `get Respect key "Zaibatsu"`, `count of`, `clear`, `random key of`, `repeat for each key in ...`. Bracket syntax (`set Respect["Zaibatsu"] to 10`) can be sugar later but needs lexer/parser punctuation handling.
-  - Needs: parser nodes, `EventVariables` storage (shared globals + per-actor locals), value evaluation, `SaveFile`/`SaveSnapshot` serialization, `wipe game variables` / hot-reload carry, docs and harness tests.
-  - Existing partial covers: runtime **lists/grids** (`add row to list`, `row 1 of list`, `set row n of list`, `clear list`, `fill list/grid from my bag`) are UI/string-backed and tied to authored row/slot actors, not general numeric tables; static **data tables** are `*.events` globals plus `field "<field>" of "<row>" in "<table>"` lookups (`ItemData`, `EnemyTypes`, `WeaponData`, `Loot`, `RecipeData`, `VendorData`, `SkillTree`, `SpellData`, `AffixData`); actor collections use `repeat for each <thing>`, `nearest`/`random <thing>`, tags.
+- [x] **Arrays / tables / dictionaries** (high general value; optional for GTA2) — **done 2026-12-20 (word-based keyed tables).** One name holds keys mapped to values, as a shared global (`Respect`) or per actor (`my Respect`). Write a key: `set Respect key "Zaibatsu" to 10` · `set my Inventory key "Sword" to 1`. Add to a numeric key: `add 5 to Respect key "Zaibatsu"` (a missing key starts at 0). Read a key as a value: `Respect key "Zaibatsu"` (also `my Respect key my Gang`, so the key can be a variable). Count keys: `count of Respect` (tables win over actor counts for that name). Pick a key at random: `random key of Respect`. Remove or empty: `remove key "Zaibatsu" from Respect`, `clear Respect`. Test a key: `if Respect has key "Zaibatsu"` / `does not have key`. Keys are numbers, quoted text or variables; values keep number / text / boolean kinds. A missing key reads 0 / `""` / false and warns once. Writing a key to a scalar name turns it into a table. A table name and a scalar name share one namespace. Save: `SaveVariable` gains `kind = "table"` with sorted `entries` (old saves keep their bytes); `SaveSnapshot` capture/restore/ShareGlobals, actor locals, `wipe game variables`, `save/load stats` and hot-reload carry all copy tables. Implemented in `Parser/EventVariables.cs` (table stores + methods), `Parser/Values.cs` (`TableKeyValue`, `RandomTableKeyValue`, `TableValues`), `Parser/ValueEvaluator.cs` (`TableReadResolver`), `Parser/Ast.cs` (`SetTableKeyNode`, `AddTableKeyNode`, `RemoveTableKeyNode`, `ClearTableNode`), `Parser/EventParser.cs` (`ReadValue`, `ParseSet`, `ParseAdd`, `ParseRemove`, `TryParseClearTable`), `Conditions.cs` (`TableHasKey` + `ReadValue`) and `Triggers.cs` (`ReadValue`), `EventRuntime.cs` (`EventContext` table helpers + `count of` table check), `EventRuntime.Statements.cs`, `SaveFile.cs`, `SaveSnapshot.cs`, `SaveActors.cs` and `EventRuntime.Save.cs`. No lexer change. EventHarness `ALL OK` (parse shapes, load errors, headless `RunBody` set/get/add/count/has-key/remove/clear/random key, missing-key warning once, local table store, save round trip, capture/restore/share/carry/stats/wipe, condition and value evaluation); SheetSweep clean; docs regenerated (537 words). Not watched in Play.
+  - Still open: `repeat for each key in ...` loops and the bracket sugar `Respect["Zaibatsu"]`.
+  - Existing other collections stay as they were: runtime **lists/grids** (`add row to list`, `row 1 of list`, `set row n of list`, `clear list`, `fill list/grid from my bag`) are UI/string-backed and tied to authored row/slot actors; static **data tables** are `*.events` globals plus `field "<field>" of "<row>" in "<table>"` lookups (`ItemData`, `EnemyTypes`, `WeaponData`, `Loot`, `RecipeData`, `VendorData`, `SkillTree`, `SpellData`, `AffixData`); actor collections use `repeat for each <thing>`, `nearest`/`random <thing>`, tags.
 - [ ] **`or` conditions and grouping** (high value across all genres)
   - Today conditions are single expressions with `is not`/`unless` negation; `when` triggers accept `and`-joined extra conditions, but there is no `or` and no grouping.
   - Desired: `if WantedLevel is higher than 3 or AlarmRaised is true`, plus optional parentheses/`any of ...`.
@@ -630,7 +628,7 @@ These are proposed EventManager language/runtime upgrades gathered while porting
   - Needs: `Ast.cs` block signature/arguments/return, `EventParser.cs` header/call shapes, `EventRuntime.Statements.cs` call frame (including `PendingRun` when a block waits), `NamedBlockAudit.cs` arity checks.
   - Proposed examples and today's variable workaround: see [Design examples → Parameterized subroutines](#parameterized-subroutines).
 - [x] **Random helpers** (low-medium) — **done 2026-12-20 (quoted-list and data-table picks).** Two value forms work wherever a value does (`set`/`add`, conditions, trigger values): `random from "a, b, c"` picks one item of a quoted comma list as text (reuses `AudioMix.SplitChoices`/`PickChoice`), and `random row in "<table>" [weighted by "<field>"]` picks one row name of a loaded data table in file order, evenly or by a numeric field (`RandomTable.cs`; every `DataTable` registers under its `FileName`, so `EnemyTypes`, `ItemData`, `WeaponData`, `Loot`, `RecipeData`, `VendorData`, `AffixData`, `SpellData`, `SkillTree` are reachable). A weighted pick reads the data file's weights; rows with weight 0 or less, or no such field, never win. Unknown table, unknown field or no weight gives empty text. The existing `random <low> to <high>`, `random <thing>` actor pick, `play music random from` and `Loot` rolls are unchanged. EventHarness `ALL OK`; SheetSweep clean; docs regenerated. Not watched in Play.
-  - Still open: `random key of` for general keyed tables waits for item 1 (arrays / tables); data-table row names are covered by `random row in "<table>"`.
+  - `random key of` for general keyed tables landed with item 1 (`random key of Respect`); data-table row names are covered by `random row in "<table>"`.
   - Example: `set my Gang to random from "Zaibatsu, Loonies, Rednecks"` · `set my NextEnemy to random row in "EnemyTypes" weighted by "Weight"`.
 - [x] **Helper/expression call sugar** (low; convenience only) — **done 2026-12-20.** Helpers take inline arithmetic in their operands (`clamp WantedLevel + 1 to 0 and 6`, `min my A * 2 and my B + 1`) with the same precedence as `set` lines; each operand stops at the helper's own words (`to`, `and`, `of`, `)`, `,`). The last word-form operand takes the arithmetic after it (`clamp X to 0 and 6 + 1` clamps to 6 + 1). Function-call style works too: `clamp(value, min, max)`, `min(a, b)`, `max(a, b)`, `round/floor/ceil/abs(value)`, with arguments that are full expressions and nest. Grouping parentheses work in value expressions (`(A + B) * 2`). No lexer change: the value reader splits `(`, `)`, `,` off adjacent tokens only in value positions, so names, text and `cell 0,3` are unchanged. Missing `)`, empty values, wrong value counts, `,` outside a call and unmatched `)` are load errors. Helpers stay out of `run` arguments and conditions/triggers, as before. Implemented in `Parser/EventParser.cs` (`ReadOperandExpression`, `ReadHelperCall`, `ReadParenthesized`, `SplitValuePunctuation`) and `Parser/Values.cs` (run-argument guard); no runtime change. EventHarness `ALL OK`; SheetSweep clean; docs regenerated. Not watched in Play.
 - [ ] **Dynamic variable/field lookup** (low; overlaps tables)

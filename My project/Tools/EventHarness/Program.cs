@@ -7963,6 +7963,238 @@ when scene starts
                 Math.Abs(readContext.ReadMy("turn speed").AsNumber() + 60.0) < 1e-9 &&
                 new EventContext { Sheet = new SheetInstance() }.ReadMy("current speed").AsNumber() == 0);
         }
+        // ---- GTA2 language upgrade 1: keyed tables (arrays / tables / dictionaries) ----
+        {
+            StatementNode tableSet = Body("when scene starts\n  set Respect key \"Zaibatsu\" to 10")[0].Statement;
+            Check("`set Respect key ... to ...` parses as a table key write",
+                tableSet is SetTableKeyNode tableSetNode &&
+                tableSetNode.Target.Owner == "" && tableSetNode.Target.Name == "Respect" &&
+                tableSetNode.Key is TextValue tableSetKey && tableSetKey.Text == "Zaibatsu" &&
+                tableSetNode.Value is NumberValue tableSetValue && tableSetValue.Value == 10);
+            StatementNode localTableSet = Body("when scene starts\n  set my Respect key \"Zaibatsu\" to 10")[0].Statement;
+            Check("`set my Respect key ...` parses as a local table key write",
+                localTableSet is SetTableKeyNode localSet && localSet.Target.Owner == "my" &&
+                localSet.Target.Name == "Respect");
+            StatementNode tableAdd = Body("when scene starts\n  add 5 to Respect key \"Zaibatsu\"")[0].Statement;
+            Check("`add 5 to Respect key ...` parses as a table key add",
+                tableAdd is AddTableKeyNode addTable && addTable.Target.Name == "Respect" &&
+                addTable.Key is TextValue addKey && addKey.Text == "Zaibatsu" &&
+                addTable.Amount is NumberValue addAmount && addAmount.Value == 5);
+            StatementNode tableRemove = Body("when scene starts\n  remove key \"Zaibatsu\" from Respect")[0].Statement;
+            Check("`remove key ... from ...` parses as a table key removal",
+                tableRemove is RemoveTableKeyNode removeTable && removeTable.Target.Name == "Respect" &&
+                removeTable.Key is TextValue removeKey && removeKey.Text == "Zaibatsu");
+            StatementNode tableClear = Body("when scene starts\n  clear Respect")[0].Statement;
+            Check("`clear Respect` parses as a table clear",
+                tableClear is ClearTableNode clearTable && clearTable.Target.Name == "Respect");
+            Check("`clear orders` stays an ordinary action",
+                Body("when scene starts\n  clear orders")[0].Statement is RawActionNode);
+            SetNode tableRead = FirstSet("when scene starts\n  set Total to Respect key \"Zaibatsu\"");
+            Check("a table key read parses as a value",
+                tableRead != null && tableRead.Value is TableKeyValue tableReadNode &&
+                tableReadNode.Table.Name == "Respect" && tableReadNode.Key is TextValue readKey &&
+                readKey.Text == "Zaibatsu");
+            SetNode dynamicKeyRead = FirstSet("when scene starts\n  set Total to my Respect key my Gang");
+            Check("a table key read takes a variable key and a local table",
+                dynamicKeyRead != null && dynamicKeyRead.Value is TableKeyValue dynamicTableNode &&
+                dynamicTableNode.Table.Owner == "my" && dynamicTableNode.Table.Name == "Respect" &&
+                dynamicTableNode.Key is VariableValue dynamicKey && dynamicKey.Owner == "my" &&
+                dynamicKey.Name == "Gang");
+            SetNode tablePickSet = FirstSet("when scene starts\n  set GangPick to random key of Respect");
+            Check("`random key of Respect` parses as a value",
+                tablePickSet != null && tablePickSet.Value is RandomTableKeyValue pickNode &&
+                pickNode.Table.Name == "Respect");
+            ConditionNode tableHas = Conditions.Parse(Cond("Respect has key \"Zaibatsu\""));
+            Check("`Respect has key ...` parses as a condition",
+                tableHas.Kind == ConditionKind.TableHasKey && tableHas.Target.Name == "Respect" &&
+                !tableHas.Negated && tableHas.Right is TextValue hasKey && hasKey.Text == "Zaibatsu");
+            ConditionNode tableNotHas = Conditions.Parse(Cond("Respect does not have key \"Zaibatsu\""));
+            Check("`does not have key` negates the table key condition",
+                tableNotHas.Kind == ConditionKind.TableHasKey && tableNotHas.Negated);
+            ConditionNode tableCountCond = Conditions.Parse(Cond("count of Respect is higher than 1"));
+            Check("count of a table parses as an ordinary condition",
+                tableCountCond.Kind == ConditionKind.Higher);
+
+            bool tableSetNoTo = false;
+            try { Parse("when scene starts\n  set Respect key \"Zaibatsu\" 10"); }
+            catch (ParseException) { tableSetNoTo = true; }
+            Check("a table key write without `to` fails at load", tableSetNoTo);
+            bool tableSetNoKey = false;
+            try { Parse("when scene starts\n  set Respect key to 10"); }
+            catch (ParseException) { tableSetNoKey = true; }
+            Check("a table key write with no key fails at load", tableSetNoKey);
+            bool tableRemoveNoFrom = false;
+            try { Parse("when scene starts\n  remove key \"Zaibatsu\" Respect"); }
+            catch (ParseException) { tableRemoveNoFrom = true; }
+            Check("`remove key` without `from` fails at load", tableRemoveNoFrom);
+            bool tableReadLowerName = false;
+            try { Parse("when scene starts\n  set Total to respect key \"x\""); }
+            catch (ParseException) { tableReadLowerName = true; }
+            Check("a lowercase word is not a global table", tableReadLowerName);
+
+            System.Reflection.MethodInfo tableRunBody = typeof(EventRuntime).GetMethod("RunBody",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var tableLog = new List<string>();
+            var tableRuntime = new EventRuntime(new NullEventWorld()) { CapturedWarnings = tableLog };
+            var tableVars = new EventVariables();
+            var tableSheet = new SheetInstance { Variables = tableVars };
+            ProgramFile tableProgram = Parse(@"
+when scene starts
+  set Respect key ""Zaibatsu"" to 10
+  set Total to Respect key ""Zaibatsu""
+  set PickName to random key of Respect
+  add 5 to Respect key ""Zaibatsu""
+  add 2 to Respect key ""Loonies""
+  set TotalAfterAdd to Respect key ""Zaibatsu""
+  set LooniesAfterAdd to Respect key ""Loonies""
+  set CountAfterAdd to count of Respect
+  if Respect has key ""Loonies""
+    set HasLoonies to 1
+  if Respect does not have key ""Rednecks""
+    set NoRednecks to 1
+  set MissingKey to Respect key ""Rednecks""
+  set MissingKeyAgain to Respect key ""Rednecks""
+  remove key ""Loonies"" from Respect
+  set CountAfterRemove to count of Respect
+  clear Respect
+  set CountAfterClear to count of Respect
+  if Respect has key ""Zaibatsu""
+    set StillThere to 1");
+            tableSheet.Program = tableProgram;
+            var tableContext = new EventContext
+            {
+                Runtime = tableRuntime,
+                Sheet = tableSheet,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            tableRunBody.Invoke(tableRuntime,
+                new object[] { tableSheet, 0, tableProgram.Events[0].Body, 0, true, true, tableContext });
+            Check("headless: set, get, add, count, has-key, remove and clear run on a table",
+                tableVars.GetGlobal("Total").AsNumber() == 10 &&
+                tableVars.GetGlobal("TotalAfterAdd").AsNumber() == 15 &&
+                tableVars.GetGlobal("LooniesAfterAdd").AsNumber() == 2 &&
+                tableVars.GetGlobal("CountAfterAdd").AsNumber() == 2 &&
+                tableVars.GetGlobal("HasLoonies").AsNumber() == 1 &&
+                tableVars.GetGlobal("NoRednecks").AsNumber() == 1 &&
+                tableVars.GetGlobal("MissingKey").AsNumber() == 0 &&
+                tableVars.GetGlobal("MissingKeyAgain").AsNumber() == 0 &&
+                tableVars.GetGlobal("CountAfterRemove").AsNumber() == 1 &&
+                tableVars.GetGlobal("CountAfterClear").AsNumber() == 0 &&
+                !tableVars.HasGlobal("StillThere") &&
+                tableVars.GetGlobal("PickName").AsText() == "Zaibatsu");
+            Check("headless: a missing table key warns once",
+                tableLog.Count == 1 && tableLog[0].Contains("Rednecks"));
+            var scalarTableLog = new List<string>();
+            var scalarTableVars = new EventVariables();
+            scalarTableVars.SetGlobal("Plain", ValueBox.OfNumber(5));
+            var scalarTableContext = new EventContext
+            {
+                Runtime = new EventRuntime(new NullEventWorld()) { CapturedWarnings = scalarTableLog },
+                Sheet = new SheetInstance { Variables = scalarTableVars },
+            };
+            scalarTableContext.Evaluate(new TableKeyValue
+            {
+                Table = new VariableValue { Name = "Plain" },
+                Key = new TextValue { Text = "K" },
+            });
+            scalarTableContext.Evaluate(new TableKeyValue
+            {
+                Table = new VariableValue { Name = "Plain" },
+                Key = new TextValue { Text = "K" },
+            });
+            Check("reading a plain variable as a table warns once",
+                scalarTableLog.Count == 1 && scalarTableLog[0].Contains("plain variable"));
+
+            var localTableVars = new EventVariables();
+            var localHost = new object();
+            localTableVars.SetLocalKey(localHost, "Inventory", "Sword", ValueBox.OfNumber(2));
+            localTableVars.SetLocalKey(localHost, "Inventory", "Shield", ValueBox.OfText("Wood"));
+            Check("local table keys set and read per host",
+                localTableVars.TryGetLocalKey(localHost, "Inventory", "Sword", out ValueBox swordBox) && swordBox.AsNumber() == 2 &&
+                localTableVars.TryGetLocalKey(localHost, "Inventory", "Shield", out ValueBox shieldBox) && shieldBox.AsText() == "Wood" &&
+                localTableVars.LocalKeyCount(localHost, "Inventory") == 2 &&
+                localTableVars.HasLocalTable(localHost, "Inventory"));
+            localTableVars.SetLocal(localHost, "Health", ValueBox.OfNumber(50));
+            var localNames = new List<string>(localTableVars.LocalNames(localHost));
+            Check("a save's local name list includes tables and plain locals",
+                localNames.Contains("Health") && localNames.Contains("Inventory"));
+            localTableVars.SetLocalKey(localHost, "Health", "Max", ValueBox.OfNumber(100));
+            Check("writing a key to a plain local turns it into a table",
+                !localTableVars.HasLocal(localHost, "Health") && localTableVars.HasLocalTable(localHost, "Health"));
+            localTableVars.RemoveLocalKey(localHost, "Inventory", "Sword");
+            Check("remove key drops one local key",
+                localTableVars.LocalKeyCount(localHost, "Inventory") == 1 &&
+                !localTableVars.HasLocalKey(localHost, "Inventory", "Sword"));
+            localTableVars.ClearLocalTable(localHost, "Inventory");
+            Check("clear drops a local table",
+                !localTableVars.HasLocalTable(localHost, "Inventory") &&
+                localTableVars.LocalKeyCount(localHost, "Inventory") == 0);
+
+            var warnVars = new EventVariables();
+            var warnMessages = new List<string>();
+            warnVars.OnWarning += message => warnMessages.Add(message);
+            warnVars.GetGlobalKey("Respect", "Missing");
+            warnVars.GetGlobalKey("Respect", "Missing");
+            Check("a missing key warns once through the variable store",
+                warnMessages.Count == 1 && warnMessages[0].Contains("Missing"));
+
+            var saveTableVars = new EventVariables();
+            saveTableVars.SetGlobal("Score", ValueBox.OfNumber(7));
+            saveTableVars.SetGlobalKey("Respect", "Zaibatsu", ValueBox.OfNumber(10));
+            saveTableVars.SetGlobalKey("Respect", "Loonies", ValueBox.OfNumber(-5));
+            var tableSave = SaveSnapshot.Capture(saveTableVars, new SaveScene { Name = "" });
+            SaveVariable savedTableVar = Saved(tableSave, "Respect");
+            Check("capture saves a global table with its keys sorted",
+                savedTableVar != null && savedTableVar.Kind == "table" &&
+                savedTableVar.Entries.Count == 2 && savedTableVar.Entries[0].Name == "Loonies" &&
+                savedTableVar.Entries[1].Name == "Zaibatsu");
+            string tableTemp = Path.Combine(Path.GetTempPath(),
+                "table-save-" + Guid.NewGuid().ToString("N") + ".json");
+            SaveFile.WritePath(tableTemp, tableSave);
+            SaveFileResult tableReadBack = SaveFile.TryReadPath(tableTemp);
+            string tableJson = File.Exists(tableTemp) ? File.ReadAllText(tableTemp) : "";
+            try { if (File.Exists(tableTemp)) File.Delete(tableTemp); } catch { }
+            SaveVariable readTableVar = tableReadBack.Data != null ? Saved(tableReadBack.Data, "Respect") : null;
+            Check("a table survives the save file round trip",
+                tableReadBack.Loaded && readTableVar != null && readTableVar.Kind == "table" &&
+                readTableVar.Entries.Count == 2 && tableJson.Contains("\"entries\""));
+            var restoredVars = new EventVariables();
+            SaveSnapshot.RestoreGlobals(restoredVars, tableSave);
+            Check("restoring globals puts a table back",
+                restoredVars.TryGetGlobalKey("Respect", "Zaibatsu", out ValueBox restoredZ) && restoredZ.AsNumber() == 10 &&
+                restoredVars.TryGetGlobalKey("Respect", "Loonies", out ValueBox restoredL) && restoredL.AsNumber() == -5 &&
+                !restoredVars.HasGlobal("Respect") && restoredVars.GetGlobal("Score").AsNumber() == 7);
+            var shareTarget = new EventVariables();
+            SaveSnapshot.ShareGlobals(saveTableVars, new[] { shareTarget });
+            Check("ShareGlobals copies tables to every sheet store",
+                shareTarget.TryGetGlobalKey("Respect", "Zaibatsu", out ValueBox sharedZ) && sharedZ.AsNumber() == 10);
+            var carryVars = new EventVariables();
+            carryVars.CarryValuesFrom(saveTableVars, name => name == "Respect");
+            Check("hot reload carry copies a surviving table",
+                carryVars.HasGlobalTable("Respect") && carryVars.GlobalKeyCount("Respect") == 2 &&
+                !carryVars.HasGlobal("Score"));
+            saveTableVars.SaveStats();
+            saveTableVars.SetGlobalKey("Respect", "Zaibatsu", ValueBox.OfNumber(99));
+            saveTableVars.LoadStats();
+            Check("save stats / load stats restores tables",
+                saveTableVars.TryGetGlobalKey("Respect", "Zaibatsu", out ValueBox statsZ) && statsZ.AsNumber() == 10);
+            saveTableVars.WipeGlobals();
+            Check("wipe game variables clears tables",
+                !saveTableVars.HasGlobalTable("Respect") && saveTableVars.GlobalKeyCount("Respect") == 0);
+
+            var condVars = new EventVariables();
+            condVars.SetGlobalKey("Respect", "Zaibatsu", ValueBox.OfNumber(1));
+            var condContext = new EventContext { Sheet = new SheetInstance { Variables = condVars } };
+            Check("the table has-key condition evaluates true and false",
+                Conditions.Evaluate(Conditions.Parse(Cond("Respect has key \"Zaibatsu\"")), condContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("Respect has key \"Loonies\"")), condContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Respect does not have key \"Loonies\"")), condContext));
+            Check("a table key value evaluates through the context",
+                condContext.Evaluate(new TableKeyValue { Table = new VariableValue { Name = "Respect" }, Key = new TextValue { Text = "Zaibatsu" } }).AsNumber() == 1 &&
+                condContext.Evaluate(new RandomTableKeyValue { Table = new VariableValue { Name = "Respect" } }).AsText() == "Zaibatsu" &&
+                condContext.Evaluate(new TableKeyValue { Table = new VariableValue { Name = "Respect" }, Key = new TextValue { Text = "Missing" } }).AsNumber() == 0);
+        }
+
         {
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
             // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must

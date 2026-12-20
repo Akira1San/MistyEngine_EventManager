@@ -635,6 +635,29 @@ public partial class EventRuntime
             SetImageOf(image.Thing, image.Sprite);
             return false;
         }
+        // Keyed tables (GTA2 language upgrade 1).
+        if (statement is SetTableKeyNode setTableKey)
+        {
+            context.WriteTableKey(setTableKey.Target, context.Evaluate(setTableKey.Key),
+                context.Evaluate(setTableKey.Value));
+            return false;
+        }
+        if (statement is AddTableKeyNode addTableKey)
+        {
+            context.AddTableKey(addTableKey.Target, context.Evaluate(addTableKey.Key),
+                context.Evaluate(addTableKey.Amount).AsNumber());
+            return false;
+        }
+        if (statement is RemoveTableKeyNode removeTableKey)
+        {
+            context.RemoveTableKey(removeTableKey.Target, context.Evaluate(removeTableKey.Key));
+            return false;
+        }
+        if (statement is ClearTableNode clearTable)
+        {
+            context.ClearTable(clearTable.Target);
+            return false;
+        }
         if (statement is SetNode set)
         {
             ValueBox value = context.Evaluate(set.Value);
