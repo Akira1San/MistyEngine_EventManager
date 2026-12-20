@@ -621,11 +621,9 @@ These are proposed EventManager language/runtime upgrades gathered while porting
   - Needs: condition grammar in `Conditions.cs` and trigger extra-condition splitting in `EventParser.cs`; no new lexer token if `or` stays a word.
 - [x] **`elif` / `switch`** (medium; parser-only sugar) — **done 2026-12-20.** `elif <condition>` continues the `if`/`elif` chain (tested only while no branch has run; never reopens an enclosing false block). `switch <value>` with `case <label>` blocks and an optional `otherwise` is lowered by the parser to `if`/`elif`/`otherwise` (`ExpandSwitch` in `EventParser.cs`), so the runtime only gained the `elif` branch (`EventRuntime.Statements.cs`). Labels compare like `is`; empty stacked `case` labels share the next non-empty case's block; no fallthrough. No lexer change. EventHarness `ALL OK` (parse, load errors, lowered AST, headless `RunBody` checks for elif chains, nested false branch, text/numeric switch and grouped cases); SheetSweep clean; docs regenerated. Not watched in Play.
   - Examples: see [Design examples → `elif` / `switch`](#elif--switch) — the proposed syntax now parses.
-- [ ] **Parameterized messages / events** (medium)
-  - Message patterns currently capture **numbers only** (`when message "damage <amount>" arrives` -> `my DamageTaken`); string slots are matched literally.
-  - Desired: string/text slots (e.g. `when message "killed <gang> <amount>" arrives` -> `my gang` text and `my amount` number) or a typed event word (`send event "respect" to Player1 with gang "Loonies" and amount 5`), so faction/bounty/mission events carry a name and a number.
-  - Needs: message pattern/model (`MessagePattern.cs`), push signal payload, `EventContext` reads, `EventRuntime.Matching.cs`, capture binding in `EventRuntime.Extras.cs`.
-  - Proposed examples and today's `other` workaround: see [Design examples → Parameterized messages / events](#parameterized-messages--events).
+- [x] **Parameterized messages / events** (medium) — **done 2026-12-20 (text slots; typed `send event` form still open).** Message patterns take typed slots: a plain `<name>` or `<name:number>` is a strict number slot (existing sheets unchanged), and `<name:text>` captures one word as text. `when message "killed <gang:text> <amount>" arrives` sets `my gang` to text `"Loonies"` and `my amount` to a number; `my DamageTaken` keeps the last number slot (left alone when the pattern has no number slot). An unknown type suffix (like `<gang:word>`) is a load error. Implemented in `MessagePattern.cs` (typed captures `ValueBox`, `Validate`), `EventParser.ValidateTrigger` (load error) and `EventRuntime.Extras.cs` (`WriteMessageCaptures`). EventHarness `ALL OK`; SheetSweep clean; docs regenerated. Not watched in Play.
+  - Still open: the optional typed event word `send event "respect" to Player1 with gang "Loonies" and amount 5` (needs a new action, trigger and `PushSignal` payload). Today `send message "killed Loonies 5" to Player1` with the text-slot receiver covers it.
+  - Examples and the old `other` workaround: see [Design examples → Parameterized messages / events](#parameterized-messages--events).
 - [ ] **Parameterized subroutines / macros** (low-medium)
   - Named blocks (`== cleanup ==` + `run "cleanup"`) and `include` exist, but `run` takes no arguments and returns nothing.
   - Desired: `run "award respect" with "Zaibatsu" and 5`, optional return value; useful for shared score/respect/spawn/reward routines.
@@ -844,9 +842,9 @@ Implementation: parser/block-structure only — `EventParser.ParseBody` accepts 
 
 #### Parameterized messages / events
 
-Today a message pattern captures **numbers only** (`MessagePattern.cs:28-45`): `when message "damage <amount>" arrives` sets `my amount` and last-slot `my DamageTaken`; literal words must match exactly (case-insensitive). `send message "respect Loonies 5" to Player1` can be sent today, but the receiver cannot pull `"Loonies"` into a variable.
+**Supported now (2026-12-20):** a message pattern slot is typed. A plain `<name>` and `<name:number>` capture one number (strict: any other word fails the match, so existing `damage <amount>` sheets are unchanged). `<name:text>` captures one word as text. Literal words must match exactly (case-insensitive). An unknown type suffix (`<name:word>`) is a load error. `send message "respect Loonies 5" to Player1` sends the text; the receiver below pulls `"Loonies"` and `5` out of it.
 
-**Proposed: text + numeric slots in message patterns** — one block handles every gang instead of one per gang:
+**Text + numeric slots** — one block handles every gang instead of one per gang:
 
 ```events
 # Sender: the victim/kill actor sends a single message with a name and a number
@@ -854,8 +852,8 @@ when my Health becomes 0
   send message "killed Loonies 5" to Player1
   destroy me
 
-# Proposed receiver: <gang> captures text ("Loonies"), <amount> captures the number (5)
-when message "killed <gang> <amount>" arrives
+# Receiver: <gang:text> captures text ("Loonies"), <amount> captures the number (5)
+when message "killed <gang:text> <amount>" arrives
   add my amount to Respect key my gang      # needs tables (other TODO)
   play sound "respect"
 ```
@@ -872,7 +870,7 @@ when message "killed <gang> <amount>" arrives
     add my amount to RespectRednecks
 ```
 
-**Proposed: typed event form (optional alternative):**
+**Still open: typed event form (optional alternative):**
 
 ```events
 send event "respect" to Player1 with gang "Loonies" and amount 5
@@ -901,7 +899,7 @@ when message "respect <amount>" arrives
 
 Another workaround is one message name per value (`send message "killed Loonies" to Player1` plus separate `when message "killed Loonies" arrives` blocks).
 
-Implementation: `MessagePattern.cs` allows a slot to capture either a number or text (try number parse, else text) and returns typed captures instead of `List<KeyValuePair<string, double>>`; `EventRuntime.Extras.cs` `BindMessageCaptures` writes `my <slot>` as `ValueBox.OfText` or `OfNumber` (keeping the last-slot numeric `my DamageTaken` alias); `EventContext` reads already handle text/number locals and the save format is unchanged. No sender change is needed for string slots (`send message` already sends arbitrary text); a typed `send event ... with ...` is a separate `Actions.cs`/`PushSignal` addition.
+Implementation (text slots, done 2026-12-20): `MessagePattern.cs` reads a slot as `<name>`, `<name:number>` or `<name:text>` and returns typed captures (`List<KeyValuePair<string, ValueBox>>`); a number slot is strict, a text slot takes one word. `EventParser.ValidateTrigger` calls `MessagePattern.Validate` so an unknown type suffix fails at load. `EventRuntime.Extras.cs` `WriteMessageCaptures` writes `my <slot>` as text or number and sets `my DamageTaken` to the last number slot only (not written when the pattern has no number slot). `EventContext` reads already handle text/number locals and the save format is unchanged. No sender change is needed (`send message` already sends arbitrary text); the typed `send event ... with ...` form is still open as a separate `Actions.cs`/`PushSignal` addition.
 
 #### Parameterized subroutines
 
@@ -1197,7 +1195,7 @@ Implementation notes for this group:
 - Numeric helpers: `clamp`, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `N% of <value>`; health/mana auto-clamp and resistance 0..100 clamp.
 - Math: `set` with up to 3 operators (`+ - * /`); `add`, `deduct`, `increase`; comparisons `is` / `is not` / `is higher than` / `is lower than` / `is greater than` / `is less than`; `if` / `unless` / `elif` / `otherwise`; `switch <value>` with `case <label>` blocks (lowered to `if`/`elif`/`otherwise`); trigger `and` extra conditions; `becomes` / `changes` edges.
 - Flow: `wait` (with random ranges), `when every <n|value> seconds`, `put "<name>" on cooldown for <s> seconds` + `when "<name>" is ready`, `repeat <n> times`, `repeat while`, `repeat for each <thing>`, `set local`, top-of-file `var`/`const`, named blocks `run "<name>"`, `include "<file>"`.
-- State/data: sheet states (`set state`, `when state is`, `state <name>` gate), messages with numeric pattern captures, `my` locals + shared globals, `*.events` data tables + `field ... of ... in ...`, enemy types, objectives, inventory/bag/grid/vendor/crafting/skills/research, dialogue trees, save/load/checkpoint/slots, scene loads/additive/unload, local 2-player slots, dialogue/trading/crafting systems.
+- State/data: sheet states (`set state`, `when state is`, `state <name>` gate), messages with numeric and text pattern captures (`<slot>`, `<slot:number>`, `<slot:text>`), `my` locals + shared globals, `*.events` data tables + `field ... of ... in ...`, enemy types, objectives, inventory/bag/grid/vendor/crafting/skills/research, dialogue trees, save/load/checkpoint/slots, scene loads/additive/unload, local 2-player slots, dialogue/trading/crafting systems.
 - World/feedback: movement/wander/goto/NavMesh/steering, `sees`/`hears`/stealth/security-camera cone, damage/health/armor/shield/resistances, projectiles (`spawn`/`bounce`/`explode`/`damage area`), particles/lights/tweens, audio bank actors + music words, animation/parameters/markers, UI labels/buttons/sliders/progress/image swaps/focus navigation, selection/groups/fog of war/world-space minimap, camera rigs.
 
 ### Extension touchpoints (where a new word lands)

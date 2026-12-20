@@ -255,7 +255,8 @@ public static class TriggerClassifier
             {
                 Kind = TriggerKind.MessageArrives,
                 RequireName = trigger[1].Text,
-                // `"damage <amount>"` is a template: its slots capture numbers on the sheet (38a).
+                // `"damage <amount>"` is a template: `<name>` / `<name:number>` capture a
+                // number and `<name:text>` one word of text on the sheet (38a, upgrade 4).
                 MessagePattern = MessagePattern.IsPattern(trigger[1].Text),
             };
 

@@ -4703,15 +4703,77 @@ when scene starts
 
             Check("a message template is recognised", MessagePattern.IsPattern("damage <amount>"));
             Check("a bare message name is not a template", !MessagePattern.IsPattern("damage"));
-            Check("a template captures the number",
-                MessagePattern.TryMatch("damage <amount>", "damage 12", out List<KeyValuePair<string, double>> messageCaptures) &&
-                messageCaptures.Count == 1 && messageCaptures[0].Key == "amount" && messageCaptures[0].Value == 12);
+            Check("a plain slot captures the number",
+                MessagePattern.TryMatch("damage <amount>", "damage 12", out List<KeyValuePair<string, ValueBox>> messageCaptures) &&
+                messageCaptures.Count == 1 && messageCaptures[0].Key == "amount" &&
+                messageCaptures[0].Value.Kind == ValueKind.Number && messageCaptures[0].Value.Number == 12);
+            Check("a typed number slot captures the number",
+                MessagePattern.TryMatch("damage <amount:number>", "damage 7", out List<KeyValuePair<string, ValueBox>> typedNumberCaptures) &&
+                typedNumberCaptures.Count == 1 && typedNumberCaptures[0].Key == "amount" &&
+                typedNumberCaptures[0].Value.Kind == ValueKind.Number && typedNumberCaptures[0].Value.Number == 7);
             Check("a mismatched literal does not match",
                 !MessagePattern.TryMatch("damage <amount>", "hit 12", out _));
-            Check("a non-number slot fails", !MessagePattern.TryMatch("damage <amount>", "damage hard", out _));
+            Check("a plain slot stays a strict number slot",
+                !MessagePattern.TryMatch("damage <amount>", "damage hard", out _) &&
+                !MessagePattern.TryMatch("damage <amount:number>", "damage hard", out _));
+            Check("a text slot captures one word as text next to a number slot",
+                MessagePattern.TryMatch("killed <gang:text> <amount:number>", "killed Loonies 5",
+                    out List<KeyValuePair<string, ValueBox>> mixedCaptures) &&
+                mixedCaptures.Count == 2 &&
+                mixedCaptures[0].Key == "gang" && mixedCaptures[0].Value.Kind == ValueKind.Text &&
+                mixedCaptures[0].Value.Text == "Loonies" &&
+                mixedCaptures[1].Key == "amount" && mixedCaptures[1].Value.Kind == ValueKind.Number &&
+                mixedCaptures[1].Value.Number == 5);
+            Check("a text slot takes a number-looking word as text",
+                MessagePattern.TryMatch("killed <gang:text> <amount> <amount>", "killed 42 1 2", out List<KeyValuePair<string, ValueBox>> numberAsTextCaptures) &&
+                numberAsTextCaptures[0].Value.Kind == ValueKind.Text && numberAsTextCaptures[0].Value.Text == "42");
+            Check("a text slot still needs the literal words",
+                !MessagePattern.TryMatch("killed <gang:text> <amount>", "died Loonies 5", out _));
+            Check("a text slot takes one word only",
+                !MessagePattern.TryMatch("killed <gang:text>", "killed Loonie boys", out _));
+            bool messageBadType = false;
+            try { Parse("when message \"killed <gang:word> 5\" arrives\n  print \"x\"\n"); }
+            catch (ParseException) { messageBadType = true; }
+            Check("a message slot with an unknown type fails at load", messageBadType);
+            bool messageEmptyName = false;
+            try { Parse("when message \"killed <:text> 5\" arrives\n  print \"x\"\n"); }
+            catch (ParseException) { messageEmptyName = true; }
+            Check("a message slot with no name fails at load", messageEmptyName);
+            var messageVars = new EventVariables();
+            var messageActor = new object();
+            messageVars.SetLocal(messageActor, "DamageTaken", ValueBox.OfNumber(99));
+            MessagePattern.TryMatch("killed <gang:text> <amount> <amount>", "killed Loonies 3 5",
+                out List<KeyValuePair<string, ValueBox>> boundTextAfterNumber);
+            EventRuntime.WriteMessageCaptures(messageVars, messageActor, boundTextAfterNumber);
+            Check("a text slot lands as a text local and a number slot as a number local",
+                messageVars.GetLocal(messageActor, "gang").Kind == ValueKind.Text &&
+                messageVars.GetLocal(messageActor, "gang").AsText() == "Loonies" &&
+                messageVars.GetLocal(messageActor, "amount").Kind == ValueKind.Number &&
+                messageVars.GetLocal(messageActor, "amount").Number == 5);
+            Check("DamageTaken keeps the last number slot, even before a later text slot",
+                messageVars.GetLocal(messageActor, "DamageTaken").Kind == ValueKind.Number &&
+                messageVars.GetLocal(messageActor, "DamageTaken").Number == 5);
+            var textOnlyVars = new EventVariables();
+            var textOnlyActor = new object();
+            textOnlyVars.SetLocal(textOnlyActor, "DamageTaken", ValueBox.OfNumber(99));
+            MessagePattern.TryMatch("killed <gang:text>", "killed Loonies",
+                out List<KeyValuePair<string, ValueBox>> textOnlyCaptures);
+            EventRuntime.WriteMessageCaptures(textOnlyVars, textOnlyActor, textOnlyCaptures);
+            Check("a text-only pattern leaves DamageTaken alone",
+                textOnlyVars.GetLocal(textOnlyActor, "DamageTaken").Number == 99 &&
+                textOnlyVars.GetLocal(textOnlyActor, "gang").AsText() == "Loonies");
+            ConditionNode capturedGangCondition = Conditions.Parse(Cond("my gang is \"Loonies\""));
+            Check("a captured text local compares with a quoted word",
+                capturedGangCondition.Kind == ConditionKind.Equal &&
+                capturedGangCondition.Target.Name == "gang" &&
+                capturedGangCondition.Target.Owner == "my" &&
+                capturedGangCondition.Right is TextValue capturedGangText && capturedGangText.Text == "Loonies");
             TriggerDescriptor patternTrigger = TriggerClassifier.Classify(Triggers("message \"damage <amount>\" arrives"));
             Check("the message trigger keeps the template flag",
                 patternTrigger.Kind == TriggerKind.MessageArrives && patternTrigger.MessagePattern);
+            TriggerDescriptor typedPatternTrigger = TriggerClassifier.Classify(Triggers("message \"killed <gang:text> <amount:number>\" arrives"));
+            Check("a typed-slot message keeps the template flag",
+                typedPatternTrigger.Kind == TriggerKind.MessageArrives && typedPatternTrigger.MessagePattern);
 
             Check("a non-Level stat is not a runeword stat",
                 ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);

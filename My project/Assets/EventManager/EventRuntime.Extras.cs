@@ -481,21 +481,37 @@ public partial class EventRuntime
 
     /// <summary>
     /// Writes a message template's captures onto the receiving sheet: each `<slot>` becomes
-    /// `my <slot>`, and the last one also becomes `my DamageTaken` (Task 18 Part G).
+    /// `my <slot>`, and the last number slot also becomes `my DamageTaken` (Task 18 Part G,
+    /// GTA2 language upgrade 4). A text slot writes text, a number slot writes a number.
     /// </summary>
     internal void BindMessageCaptures(SheetInstance sheet, TriggerDescriptor descriptor, PushSignal signal)
     {
         if (sheet == null || descriptor == null || signal == null || sheet.Actor == null)
             return;
-        if (!MessagePattern.TryMatch(descriptor.RequireName, signal.Name, out List<KeyValuePair<string, double>> captures) ||
+        if (!MessagePattern.TryMatch(descriptor.RequireName, signal.Name, out List<KeyValuePair<string, ValueBox>> captures) ||
             captures.Count == 0)
             return;
-        double last = 0;
+        WriteMessageCaptures(sheet.Variables, sheet.Actor, captures);
+    }
+
+    /// <summary>
+    /// Writes typed captures as locals: `my <slot>` gets the value it captured (text or number).
+    /// `my DamageTaken` gets the last number slot only, so a pattern with no number slot leaves
+    /// it alone and a trailing text slot does not overwrite it.
+    /// </summary>
+    internal static void WriteMessageCaptures(EventVariables variables, object actor, List<KeyValuePair<string, ValueBox>> captures)
+    {
+        if (variables == null || actor == null || captures == null)
+            return;
+        ValueBox lastNumber = null;
         for (int i = 0; i < captures.Count; i++)
         {
-            last = captures[i].Value;
-            sheet.Variables.SetLocal(sheet.Actor, captures[i].Key, ValueBox.OfNumber(captures[i].Value));
+            ValueBox value = captures[i].Value;
+            variables.SetLocal(actor, captures[i].Key, value);
+            if (value != null && value.Kind == ValueKind.Number)
+                lastNumber = value;
         }
-        sheet.Variables.SetLocal(sheet.Actor, "DamageTaken", ValueBox.OfNumber(last));
+        if (lastNumber != null)
+            variables.SetLocal(actor, "DamageTaken", ValueBox.OfNumber(lastNumber.Number));
     }
 }

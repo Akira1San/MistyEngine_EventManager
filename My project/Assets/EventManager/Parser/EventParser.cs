@@ -228,7 +228,15 @@ namespace Game
             foreach (var shape in TriggerShapes)
             {
                 if (TryMatchShape(shape, 0, basePart, 0))
+                {
+                    // `when message "killed <gang:text> <amount>" arrives` (GTA2 language
+                    // upgrade 4): check each slot's type suffix at load, so `<gang:word>` is
+                    // a load error and not a template that silently never fires.
+                    if (basePart.Count >= 3 && basePart[1].Type == TokenType.Word && basePart[1].Text == "message" &&
+                        basePart[2].Type == TokenType.Str)
+                        MessagePattern.Validate(basePart[2].Text, basePart[2].Line);
                     return;
+                }
             }
             var text = new System.Text.StringBuilder();
             for (int i = 0; i < full.Count; i++)

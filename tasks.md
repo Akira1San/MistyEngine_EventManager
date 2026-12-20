@@ -2845,3 +2845,13 @@ when any slot of grid InventoryGrid is dropped
 - **Checks:** EventHarness `ALL OK` (parse, load errors, lowered AST, reflection `RunBody` checks for elif chains, nested false block, text and numeric switch, grouped cases, otherwise); SheetSweep 146 sheets, 0 unreadable, exit 0. Not run in Play.
 
 **Audit 2026-12-20 (wait between chain lines):** checked the `wait` cases. A `wait` at chain level between `if` and `elif` is a load error; between `if`/`elif` and `otherwise` it parses, and on resume the reset chain state cannot run a branch twice (a resumed `otherwise` sees `ConditionGate` true from the taken branch, so it stays shut; no matching branch skips the wait and runs `otherwise` once in the same pass). A `wait` inside an `if`/`elif`/`otherwise`/switch case branch resumes that branch's body only, so later branches stay shut. EventHarness checks added for all these cases; `ALL OK`. No runtime change needed (comment added in `RunBody`). Known pre-existing limit, not changed here: a `wait` inside a branch ends the event body at that level, so lines after the chain at the outer indent do not run after resume.
+
+### 70. Language upgrade 4 — typed message slots (GTA2 porting, language upgrades)
+
+**Status: DONE (code and headless checks) 2026-12-20 — not watched in Play.**
+
+- `MessagePattern.cs`: slots are typed. `<name>` and `<name:number>` are strict number slots (unchanged); `<name:text>` captures one word as text. `TryMatch` returns typed captures (`List<KeyValuePair<string, ValueBox>>`); `Validate` rejects an unknown type suffix or empty slot name with `ParseException`.
+- `Parser/EventParser.cs`: `ValidateTrigger` calls `MessagePattern.Validate` for `when message "…" arrives`, so `<gang:word>` is a load error.
+- `EventRuntime.Extras.cs`: `BindMessageCaptures` calls the new static `WriteMessageCaptures`, which writes `my <slot>` as text or number and sets `my DamageTaken` to the last number slot only (left alone when the pattern has no number slot).
+- `WordRegistry.cs` trigger row updated; `doc/` regenerated. Porting doc item 4 ticked (typed `send event … with …` form left open), design examples and already-supported list updated.
+- **Checks:** EventHarness `ALL OK` (plain/typed number slot, strict number fail, text capture next to a number, number-looking word as text, one-word text slot, unknown type and empty name load errors, local write types, `DamageTaken` keeps last number slot and is left alone by a text-only pattern, `my gang is "Loonies"` parse, typed trigger flag); SheetSweep 146 sheets, 0 unreadable, exit 0; KeywordsGenerator regenerated docs. Not run in Play.
