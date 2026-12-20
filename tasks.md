@@ -2855,3 +2855,14 @@ when any slot of grid InventoryGrid is dropped
 - `EventRuntime.Extras.cs`: `BindMessageCaptures` calls the new static `WriteMessageCaptures`, which writes `my <slot>` as text or number and sets `my DamageTaken` to the last number slot only (left alone when the pattern has no number slot).
 - `WordRegistry.cs` trigger row updated; `doc/` regenerated. Porting doc item 4 ticked (typed `send event … with …` form left open), design examples and already-supported list updated.
 - **Checks:** EventHarness `ALL OK` (plain/typed number slot, strict number fail, text capture next to a number, number-looking word as text, one-word text slot, unknown type and empty name load errors, local write types, `DamageTaken` keeps last number slot and is left alone by a text-only pattern, `my gang is "Loonies"` parse, typed trigger flag); SheetSweep 146 sheets, 0 unreadable, exit 0; KeywordsGenerator regenerated docs. Not run in Play.
+
+### 71. Language upgrade 6 — random helpers (GTA2 porting, language upgrades)
+
+**Status: DONE (code and headless checks) 2026-12-20 — not watched in Play.**
+
+- `Parser/Values.cs`: `RandomFromValue` (`random from "a, b, c"`), `RandomRowValue` (`random row in "<table>" [weighted by "<field>"]`), `Values.Describe` cases, and `RandomValues.TryParse` shared by the three value readers.
+- `Parser/EventParser.cs`, `Conditions.cs`, `Triggers.cs`: value readers accept the two pick shapes (`EventParser` throws `ParseException` on a malformed pick; conditions and triggers fall through to a variable read on a malformed one, as before). The existing `random <low> to <high>` range is unchanged.
+- `RandomTable.cs` (new): registry of `DataTable` by `FileName` (`Register` called from the `DataTable` constructor), `Rows`, `Pick` (even or weighted, roll 0..1, file order, weights read from the data file) with `RandomRowOutcome` (Picked / UnknownTable / EmptyTable / NoWeight).
+- `Parser/ValueEvaluator.cs`: evaluates `RandomFromValue` (via `AudioMix.SplitChoices`/`PickChoice`) and `RandomRowValue` (via `RandomTable.Pick`) to text.
+- `Parser/WordRegistry.cs`: new value rows for `random <low> to <high>`, `random from "<a, b, c>"` and `random row in "<table>"`. Porting doc item 6 ticked with the deferred `random key of` note; already-supported list updated; `doc/` regenerated.
+- **Checks:** EventHarness `ALL OK` (parse of both forms, condition value, range unchanged, malformed-shape load errors, describe, evaluation in list / empty list / single choice, table registry + row order + even and weighted picks + zero weights + missing field + unknown table); SheetSweep 146 sheets, 0 unreadable; KeywordsGenerator regenerated docs. Not run in Play.

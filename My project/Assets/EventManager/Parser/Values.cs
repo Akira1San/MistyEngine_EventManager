@@ -81,6 +81,26 @@ namespace Game
         public ValueNode Max = new NumberValue();
     }
 
+    /// <summary>
+    /// <c>random from "a, b, c"</c> (GTA2 language upgrade 6): one choice out of a quoted
+    /// comma list, as text. The choices are split and trimmed when the line is parsed.
+    /// </summary>
+    public class RandomFromValue : ValueNode
+    {
+        public List<string> Choices = new List<string>();
+    }
+
+    /// <summary>
+    /// <c>random row in "&lt;table&gt;" [weighted by "&lt;field&gt;"]</c> (GTA2 language upgrade 6):
+    /// one row name out of a loaded data table, in file order, optionally by a numeric weight
+    /// field. Evaluates to empty text when the table is unknown or nothing can win.
+    /// </summary>
+    public class RandomRowValue : ValueNode
+    {
+        public string Table = "";
+        public string WeightField = "";
+    }
+
     public class MathValue : ValueNode
     {
         public ValueNode Left = new NumberValue();
@@ -110,6 +130,104 @@ namespace Game
     {
         public string Template = "";
         public List<ValueNode> Args = new List<ValueNode>();
+    }
+
+    /// <summary>
+    /// The parser shared by the three value readers (set lines, conditions and triggers) for
+    /// the random pick values (GTA2 language upgrade 6): <c>random from "a, b, c"</c> and
+    /// <c>random row in "&lt;table&gt;" [weighted by "&lt;field&gt;"]</c>. The number range
+    /// <c>random &lt;low&gt; to &lt;high&gt;</c> is left to the caller.
+    /// </summary>
+    public static class RandomValues
+    {
+        public const string FromShape =
+            "`random from` reads a quoted comma list — like `random from \"Zaibatsu, Loonies\"`";
+        public const string RowShape =
+            "`random row` reads `random row in \"<table>\"` or `random row in \"<table>\" weighted by \"<field>\"` — like `random row in \"EnemyTypes\" weighted by \"Weight\"`";
+
+        /// <summary>
+        /// Tries one pick value starting at <paramref name="start"/> (the <c>random</c> word)
+        /// and ending at <paramref name="end"/>. Returns true with the node when a pick parsed
+        /// (it always consumes to <paramref name="end"/>); returns false with
+        /// <paramref name="error"/> null when the words are not a pick (a number range or a
+        /// variable), and false with a message when they look like a pick but are malformed.
+        /// </summary>
+        public static bool TryParse(List<Token> words, int start, int end, out ValueNode node, out string error)
+        {
+            node = null;
+            error = null;
+            if (words == null || start < 0 || start + 1 >= end ||
+                words[start].Type != TokenType.Word || words[start].Text != "random")
+                return false;
+            Token kind = words[start + 1];
+            if (kind.Type != TokenType.Word || (kind.Text != "from" && kind.Text != "row"))
+                return false;
+
+            if (kind.Text == "from")
+            {
+                if (start + 2 >= end || words[start + 2].Type != TokenType.Str)
+                {
+                    error = FromShape;
+                    return false;
+                }
+                if (start + 3 != end)
+                {
+                    error = "`random from` takes one quoted comma list and nothing after it — like `random from \"Zaibatsu, Loonies\"`";
+                    return false;
+                }
+                node = new RandomFromValue
+                {
+                    Line = words[start].Line,
+                    Choices = AudioMix.SplitChoices(words[start + 2].Text),
+                };
+                return true;
+            }
+
+            // `random row in "<table>" [weighted by "<field>"]`
+            int i = start + 2;
+            if (i >= end || words[i].Type != TokenType.Word || words[i].Text != "in")
+            {
+                error = RowShape;
+                return false;
+            }
+            i++;
+            if (i >= end || words[i].Type != TokenType.Str)
+            {
+                error = "after `random row in` comes a quoted table name — like `random row in \"EnemyTypes\"`";
+                return false;
+            }
+            var row = new RandomRowValue { Line = words[start].Line, Table = words[i].Text.Trim() };
+            if (row.Table.Length == 0)
+            {
+                error = "the table name inside `random row in` is empty — like `random row in \"EnemyTypes\"`";
+                return false;
+            }
+            i++;
+            if (i < end)
+            {
+                if (i + 2 >= end || words[i].Type != TokenType.Word || words[i].Text != "weighted" ||
+                    words[i + 1].Type != TokenType.Word || words[i + 1].Text != "by" ||
+                    words[i + 2].Type != TokenType.Str)
+                {
+                    error = RowShape;
+                    return false;
+                }
+                row.WeightField = words[i + 2].Text.Trim();
+                if (row.WeightField.Length == 0)
+                {
+                    error = "the field name inside `weighted by` is empty — like `weighted by \"Weight\"`";
+                    return false;
+                }
+                i += 3;
+                if (i != end)
+                {
+                    error = "nothing comes after `weighted by \"<field>\"` — like `random row in \"EnemyTypes\" weighted by \"Weight\"`";
+                    return false;
+                }
+            }
+            node = row;
+            return true;
+        }
     }
 
     public static class WordDistance
@@ -190,6 +308,12 @@ namespace Game
                     return var.Owner.Length == 0 ? var.Name : $"{var.Owner} {var.Name}";
                 case RandomRangeValue r:
                     return $"random {Describe(r.Min)} to {Describe(r.Max)}";
+                case RandomFromValue r:
+                    return $"random from \"{string.Join(", ", r.Choices)}\"";
+                case RandomRowValue r:
+                    return r.WeightField.Length == 0
+                        ? $"random row in \"{r.Table}\""
+                        : $"random row in \"{r.Table}\" weighted by \"{r.WeightField}\"";
                 case MathValue m:
                     return $"{Describe(m.Left)} {m.Op} {Describe(m.Right)}";
                 case HelperValue h:

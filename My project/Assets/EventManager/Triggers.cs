@@ -93,6 +93,11 @@ public static class TriggerClassifier
             return new BooleanValue { Line = t.Line, Value = true };
         if (t.Text == "false")
             return new BooleanValue { Line = t.Line, Value = false };
+        // `random from "a, b"` / `random row in "<table>" [weighted by "<field>"]`
+        // (GTA2 language upgrade 6); a malformed shape falls through to the variable read.
+        if (t.Type == TokenType.Word && t.Text == "random" &&
+            RandomValues.TryParse(tokens, from, tokens.Count, out ValueNode pick, out _))
+            return pick;
         return ReadVariable(tokens, from, tokens.Count);
     }
 

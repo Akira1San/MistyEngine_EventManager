@@ -46,6 +46,9 @@ namespace Game
         {
             FileName = fileName ?? "";
             Fields = fields ?? new string[0];
+            // `random row in "<table>"` (GTA2 language upgrade 6) looks a data table up by its
+            // file name, so every table is reachable from any sheet once it is built.
+            RandomTable.Register(this);
         }
 
         /// <summary>The data file's name, like <c>WeaponData</c>.</summary>

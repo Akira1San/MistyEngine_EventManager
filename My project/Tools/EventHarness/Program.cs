@@ -4701,6 +4701,98 @@ when scene starts
             Check("roll parses its rarity and table",
                 rollSpec.Verb == ActionVerb.RollLoot && rollSpec.Rarity == "Rare" && rollSpec.Thing == "Loot");
 
+            // ---- GTA2 language upgrade 6: random helpers ----
+            SetNode randomFromSet = FirstSet("when scene starts\n  set GangPick to random from \"Zaibatsu, Loonies , Rednecks\"");
+            RandomFromValue fromPick = randomFromSet != null ? randomFromSet.Value as RandomFromValue : null;
+            Check("random from parses a trimmed comma list",
+                fromPick != null && fromPick.Choices.Count == 3 && fromPick.Choices[0] == "Zaibatsu" &&
+                fromPick.Choices[1] == "Loonies" && fromPick.Choices[2] == "Rednecks");
+            SetNode randomRowSet = FirstSet("when scene starts\n  set EnemyPick to random row in \"EnemyTypes\"");
+            RandomRowValue rowPick = randomRowSet != null ? randomRowSet.Value as RandomRowValue : null;
+            Check("random row parses a table with no weight field",
+                rowPick != null && rowPick.Table == "EnemyTypes" && rowPick.WeightField == "");
+            SetNode randomWeightedSet = FirstSet("when scene starts\n  set EnemyPick to random row in \"EnemyTypes\" weighted by \"Weight\"");
+            RandomRowValue weightedPick = randomWeightedSet != null ? randomWeightedSet.Value as RandomRowValue : null;
+            Check("random row parses a weight field",
+                weightedPick != null && weightedPick.Table == "EnemyTypes" && weightedPick.WeightField == "Weight");
+            ConditionNode randomCondition = Conditions.Parse(Cond("my Gang is random from \"A, B\""));
+            RandomFromValue conditionPick = randomCondition.Right as RandomFromValue;
+            Check("random from works as a condition value",
+                randomCondition.Kind == ConditionKind.Equal && randomCondition.Target.Name == "Gang" &&
+                conditionPick != null && conditionPick.Choices.Count == 2 && conditionPick.Choices[1] == "B");
+            SetNode randomRangeSet = FirstSet("when scene starts\n  set SpeedPick to random 1 to 4");
+            Check("the random number range still parses as before",
+                randomRangeSet != null && randomRangeSet.Value is RandomRangeValue);
+            bool randomFromNoChoices = false;
+            try { Parse("when scene starts\n  set X to random from 1\n"); }
+            catch (ParseException) { randomFromNoChoices = true; }
+            Check("random from needs quoted choices", randomFromNoChoices);
+            bool randomFromTrailing = false;
+            try { Parse("when scene starts\n  set X to random from \"a, b\" extra\n"); }
+            catch (ParseException) { randomFromTrailing = true; }
+            Check("random from takes nothing after the list", randomFromTrailing);
+            bool randomRowMissingIn = false;
+            try { Parse("when scene starts\n  set X to random row \"EnemyTypes\"\n"); }
+            catch (ParseException) { randomRowMissingIn = true; }
+            Check("random row needs `in` and a quoted table", randomRowMissingIn);
+            bool randomRowEmptyTable = false;
+            try { Parse("when scene starts\n  set X to random row in \"\"\n"); }
+            catch (ParseException) { randomRowEmptyTable = true; }
+            Check("random row refuses an empty table name", randomRowEmptyTable);
+            bool randomRowBadWeight = false;
+            try { Parse("when scene starts\n  set X to random row in \"EnemyTypes\" weighted \"Weight\"\n"); }
+            catch (ParseException) { randomRowBadWeight = true; }
+            Check("random row weighted needs `by` and a quoted field", randomRowBadWeight);
+            bool randomRowTrailing = false;
+            try { Parse("when scene starts\n  set X to random row in \"EnemyTypes\" weighted by \"Weight\" extra\n"); }
+            catch (ParseException) { randomRowTrailing = true; }
+            Check("random row takes nothing after its shape", randomRowTrailing);
+            Check("random pick values describe themselves",
+                Values.Describe(fromPick) == "random from \"Zaibatsu, Loonies, Rednecks\"" &&
+                Values.Describe(rowPick) == "random row in \"EnemyTypes\"" &&
+                Values.Describe(weightedPick) == "random row in \"EnemyTypes\" weighted by \"Weight\"");
+            Check("random from with one choice always picks it",
+                ValueEvaluator.Evaluate(new RandomFromValue { Choices = AudioMix.SplitChoices("solo") }, null).AsText() == "solo");
+            Check("random from with an empty list picks nothing",
+                ValueEvaluator.Evaluate(new RandomFromValue(), null).AsText() == "");
+            bool randomFromInList = true;
+            var choiceValue = new RandomFromValue { Choices = AudioMix.SplitChoices("red, green, blue") };
+            for (int i = 0; i < 20; i++)
+            {
+                string pickedChoice = ValueEvaluator.Evaluate(choiceValue, null).AsText();
+                if (pickedChoice != "red" && pickedChoice != "green" && pickedChoice != "blue")
+                    randomFromInList = false;
+            }
+            Check("random from returns one of its choices", randomFromInList);
+            DataTable pickTable = new DataTable("PickTest", "Weight", "Label");
+            pickTable.LoadData(Parse("when game starts\n  set AlphaWeight to 1\n  set AlphaLabel to \"a\"\n" +
+                "  set BetaWeight to 3\n  set BetaLabel to \"b\"\n  set GammaWeight to 0\n  set GammaLabel to \"c\"\n"));
+            Check("a built data table registers by its file name",
+                RandomTable.TryFind("PickTest", out DataTable registeredPickTable) && ReferenceEquals(registeredPickTable, pickTable) &&
+                RandomTable.TryFind("picktest", out _));
+            Check("random row lists rows in file order",
+                RandomTable.Rows("PickTest").Count == 3 && RandomTable.Rows("PickTest")[0] == "Alpha" &&
+                RandomTable.Rows("PickTest")[2] == "Gamma");
+            Check("an unweighted random row covers every row evenly",
+                RandomTable.Pick("PickTest", "", 0.0, out RandomRowOutcome evenOutcome) == "Alpha" &&
+                evenOutcome == RandomRowOutcome.Picked &&
+                RandomTable.Pick("PickTest", "", 0.5, out _) == "Beta" &&
+                RandomTable.Pick("PickTest", "", 0.99, out _) == "Gamma");
+            Check("a weighted random row follows the weights and skips zero weights",
+                RandomTable.Pick("PickTest", "Weight", 0.0, out _) == "Alpha" &&
+                RandomTable.Pick("PickTest", "Weight", 0.2, out _) == "Alpha" &&
+                RandomTable.Pick("PickTest", "Weight", 0.25, out _) == "Beta" &&
+                RandomTable.Pick("PickTest", "Weight", 0.999, out _) == "Beta" &&
+                RandomTable.Pick("PickTest", "Weight", 1.0, out _) == "Beta");
+            Check("a weighted random row with no positive weight returns nothing",
+                RandomTable.Pick("PickTest", "Missing", 0.5, out RandomRowOutcome noWeightOutcome) == "" &&
+                noWeightOutcome == RandomRowOutcome.NoWeight);
+            Check("an unknown random row table returns nothing and says so",
+                RandomTable.Pick("PickTestMissing", "", 0.5, out RandomRowOutcome unknownTableOutcome) == "" &&
+                unknownTableOutcome == RandomRowOutcome.UnknownTable);
+            string pickedRow = ValueEvaluator.Evaluate(new RandomRowValue { Table = "PickTest", WeightField = "Weight" }, null).AsText();
+            Check("random row evaluates to a picked row name", pickedRow == "Alpha" || pickedRow == "Beta");
+
             Check("a message template is recognised", MessagePattern.IsPattern("damage <amount>"));
             Check("a bare message name is not a template", !MessagePattern.IsPattern("damage"));
             Check("a plain slot captures the number",

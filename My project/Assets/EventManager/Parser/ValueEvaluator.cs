@@ -43,6 +43,10 @@ namespace Game
                         return new ValueBox();
                     return resolve(variable);
                 }
+                case RandomFromValue pick:
+                    return ValueBox.OfText(AudioMix.PickChoice(pick.Choices, Rng.NextDouble()));
+                case RandomRowValue row:
+                    return ValueBox.OfText(RandomTable.Pick(row.Table, row.WeightField, Rng.NextDouble(), out _));
                 case RandomRangeValue range:
                 {
                     double min = Evaluate(range.Min, resolve, fieldLookup).AsNumber();

@@ -1208,6 +1208,15 @@ namespace Game
             }
             if (t.Type == TokenType.Word && t.Text == "random")
             {
+                // `random from "a, b"` / `random row in "<table>" weighted by "<field>"`
+                // (GTA2 language upgrade 6); the range `random <low> to <high>` follows below.
+                if (RandomValues.TryParse(words, index, words.Count, out ValueNode pick, out string pickError))
+                {
+                    index = words.Count;
+                    return pick;
+                }
+                if (pickError != null)
+                    throw new ParseException(pickError, flagLine);
                 index++;
                 var min = ReadRangeBound(words, ref index, flagLine);
                 if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
