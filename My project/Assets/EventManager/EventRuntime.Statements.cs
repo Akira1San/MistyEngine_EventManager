@@ -109,7 +109,7 @@ public partial class EventRuntime
     private bool EvaluateConditionLine(BodyLineNode line, EventContext context)
     {
         ConditionNode condition = Conditions.Parse(line.Words);
-        if (condition.Kind == ConditionKind.Unknown && line.Words.Count > 1)
+        if (Conditions.HasUnknown(condition) && line.Words.Count > 1)
         {
             // The whole condition, not just its second word: the word that failed is often
             // further in (`me is climbing` fails on "climbing"), and "is" says nothing

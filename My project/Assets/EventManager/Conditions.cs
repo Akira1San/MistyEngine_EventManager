@@ -151,6 +151,9 @@ public enum ConditionKind
     /// carrying the tag is in contact, the condition half of `when me touches any &lt;tag&gt;`.
     /// `me is not touching any &lt;tag&gt;` is the negation; `by &lt;dist&gt;` overrides the 0.5 m reach.</summary>
     TouchingAny,
+    /// <summary>`A or B`, `A and B`, `(A or B) and C` — a grouped condition (GTA2 language upgrade 2).
+    /// The parts live in <see cref="ConditionNode.Children"/>; <see cref="ConditionNode.IsAny"/> picks `or` over `and`.</summary>
+    Group,
 }
 
 public class ConditionNode
@@ -182,6 +185,11 @@ public class ConditionNode
     /// <summary>`me fits at cell &lt;x&gt;,&lt;z&gt;` (Task 65.3): true when the condition names a
     /// target cell; false tests the piece where it stands.</summary>
     public bool HasTargetCell;
+    /// <summary>For <see cref="ConditionKind.Group"/> (GTA2 language upgrade 2): the `or` terms or
+    /// `and` parts in written order. Null for an ordinary leaf condition.</summary>
+    public List<ConditionNode> Children;
+    /// <summary>For a group: true for `or` (any part true), false for `and` (all parts true).</summary>
+    public bool IsAny;
 }
 
 public static class Conditions
@@ -364,12 +372,267 @@ public static class Conditions
         // false — and it would have hidden the `me is <state>` words below.
         int first = words.Count > 0 && (words[0].Text == "if" || words[0].Text == "unless" ||
                                         words[0].Text == "elif") ? 1 : 0;
-        return ParseRange(words, first, words.Count);
+        return ParseCondition(words, first, words.Count, false);
     }
 
     public static ConditionNode Parse(List<Token> words, int from, int toExclusive)
     {
-        return ParseRange(words, from, toExclusive);
+        return ParseCondition(words, from, toExclusive, false);
+    }
+
+    /// <summary>
+    /// Checks only the grouping of a condition (parentheses, `and`, `or`) at load time
+    /// (GTA2 language upgrade 2). Leaf shapes are left alone, so unknown leaves still warn at
+    /// run time as before. Throws <see cref="ParseException"/> on a missing or unmatched
+    /// parenthesis, empty parentheses, or an empty side of `and`/`or`.
+    /// </summary>
+    public static void ValidateGrouping(List<Token> words)
+    {
+        int first = words.Count > 0 && (words[0].Text == "if" || words[0].Text == "unless" ||
+                                        words[0].Text == "elif") ? 1 : 0;
+        ValidateGrouping(words, first, words.Count);
+    }
+
+    public static void ValidateGrouping(List<Token> words, int from, int toExclusive)
+    {
+        if (toExclusive <= from)
+            return;
+        ParseCondition(words, from, toExclusive, true);
+    }
+
+    /// <summary>Walks every leaf condition: a group passes its children, a leaf passes itself.</summary>
+    public static void ForEachLeaf(ConditionNode node, Action<ConditionNode> action)
+    {
+        if (node == null)
+            return;
+        if (node.Kind == ConditionKind.Group && node.Children != null)
+        {
+            for (int i = 0; i < node.Children.Count; i++)
+                ForEachLeaf(node.Children[i], action);
+            return;
+        }
+        action(node);
+    }
+
+    /// <summary>True when the condition or any leaf inside a group is unknown.</summary>
+    public static bool HasUnknown(ConditionNode node)
+    {
+        bool unknown = false;
+        ForEachLeaf(node, leaf =>
+        {
+            if (leaf.Kind == ConditionKind.Unknown)
+                unknown = true;
+        });
+        return unknown;
+    }
+
+    // ---- `and` / `or` / parentheses (GTA2 language upgrade 2) --------------------------------
+    // `and` binds tighter than `or`; parentheses group. The condition is read in a copy of the
+    // words with `(` and `)` split off adjacent tokens, so the lexer stays a plain whitespace
+    // splitter and quoted text is untouched.
+
+    private static ConditionNode ParseCondition(List<Token> words, int from, int toExclusive, bool structureOnly)
+    {
+        List<Token> copy = SplitConditionTokens(words, from, toExclusive);
+        return ParseOr(copy, 0, copy.Count, structureOnly);
+    }
+
+    private static List<Token> SplitConditionTokens(List<Token> words, int from, int toExclusive)
+    {
+        var result = new List<Token>();
+        for (int i = from; i < toExclusive; i++)
+        {
+            Token t = words[i];
+            if ((t.Type != TokenType.Word && t.Type != TokenType.Number) || string.IsNullOrEmpty(t.Text) ||
+                (t.Text.IndexOf('(') < 0 && t.Text.IndexOf(')') < 0))
+            {
+                result.Add(t);
+                continue;
+            }
+            var buffer = new System.Text.StringBuilder();
+            for (int c = 0; c < t.Text.Length; c++)
+            {
+                char ch = t.Text[c];
+                if (ch == '(' || ch == ')')
+                {
+                    AddConditionPiece(result, buffer, t.Line);
+                    result.Add(new Token { Type = TokenType.Word, Text = ch.ToString(), Line = t.Line });
+                }
+                else
+                {
+                    buffer.Append(ch);
+                }
+            }
+            AddConditionPiece(result, buffer, t.Line);
+        }
+        return result;
+    }
+
+    private static void AddConditionPiece(List<Token> pieces, System.Text.StringBuilder buffer, int line)
+    {
+        if (buffer.Length == 0)
+            return;
+        string text = buffer.ToString();
+        buffer.Length = 0;
+        if (double.TryParse(text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double number))
+            pieces.Add(new Token { Type = TokenType.Number, Number = number, Text = text, Line = line });
+        else
+            pieces.Add(new Token { Type = TokenType.Word, Text = text, Line = line });
+    }
+
+    private static bool IsConditionWord(Token token, string word)
+    {
+        return token.Type == TokenType.Word && token.Text == word;
+    }
+
+    /// <summary>Reads top-level `or` terms: `A or B and C` is `A or (B and C)`.</summary>
+    private static ConditionNode ParseOr(List<Token> words, int from, int toExclusive, bool structureOnly)
+    {
+        var starts = new List<int>();
+        var ends = new List<int>();
+        var separatorLines = new List<int>();
+        int start = from;
+        int depth = 0;
+        for (int i = from; i < toExclusive; i++)
+        {
+            Token t = words[i];
+            if (IsConditionWord(t, "("))
+            {
+                depth++;
+                continue;
+            }
+            if (IsConditionWord(t, ")"))
+            {
+                depth--;
+                if (depth < 0)
+                    throw new ParseException("there is a `)` with no `(` before it in this condition", t.Line);
+                continue;
+            }
+            if (depth == 0 && IsConditionWord(t, "or"))
+            {
+                starts.Add(start);
+                ends.Add(i);
+                separatorLines.Add(t.Line);
+                start = i + 1;
+            }
+        }
+        if (depth != 0)
+        {
+            Token at = words[toExclusive - 1];
+            throw new ParseException("a `(` needs a matching `)` in this condition", at.Line);
+        }
+        starts.Add(start);
+        ends.Add(toExclusive);
+        if (starts.Count == 1)
+            return ParseAnd(words, from, toExclusive, structureOnly);
+        var group = new ConditionNode { Kind = ConditionKind.Group, IsAny = true, Children = new List<ConditionNode>() };
+        for (int p = 0; p < starts.Count; p++)
+        {
+            if (starts[p] >= ends[p])
+            {
+                int lineAt = separatorLines[p < separatorLines.Count ? p : separatorLines.Count - 1];
+                throw new ParseException("`or` needs a condition on both sides — like `if A is 1 or B is 2`", lineAt);
+            }
+            if (structureOnly)
+            {
+                ParseAnd(words, starts[p], ends[p], true);
+                group.Children.Add(new ConditionNode());
+            }
+            else
+            {
+                group.Children.Add(ParseAnd(words, starts[p], ends[p], false));
+            }
+        }
+        return group;
+    }
+
+    private static ConditionNode ParseAnd(List<Token> words, int from, int toExclusive, bool structureOnly)
+    {
+        if (from >= toExclusive)
+            return new ConditionNode();
+        if (IsConditionWord(words[from], "("))
+        {
+            // A fully wrapped term: `(A or B)`. `ParseOr` already checked the parentheses balance,
+            // so a `(` here is either this whole term or a malformed shape like `(A) (B)`.
+            int match = MatchingClose(words, from, toExclusive);
+            if (match == toExclusive - 1)
+            {
+                if (from + 1 >= match)
+                    throw new ParseException("`()` is empty — put a condition inside the parentheses", words[from].Line);
+                return ParseOr(words, from + 1, match, structureOnly);
+            }
+        }
+        var starts = new List<int>();
+        var ends = new List<int>();
+        var separatorLines = new List<int>();
+        int start = from;
+        int depth = 0;
+        for (int i = from; i < toExclusive; i++)
+        {
+            Token t = words[i];
+            if (IsConditionWord(t, "("))
+            {
+                depth++;
+                continue;
+            }
+            if (IsConditionWord(t, ")"))
+            {
+                depth--;
+                continue;
+            }
+            if (depth == 0 && IsConditionWord(t, "and"))
+            {
+                starts.Add(start);
+                ends.Add(i);
+                separatorLines.Add(t.Line);
+                start = i + 1;
+            }
+        }
+        starts.Add(start);
+        ends.Add(toExclusive);
+        if (starts.Count == 1)
+        {
+            if (structureOnly)
+                return new ConditionNode();
+            return ParseRange(words, from, toExclusive);
+        }
+        var group = new ConditionNode { Kind = ConditionKind.Group, IsAny = false, Children = new List<ConditionNode>() };
+        for (int p = 0; p < starts.Count; p++)
+        {
+            if (starts[p] >= ends[p])
+            {
+                int lineAt = separatorLines[p < separatorLines.Count ? p : separatorLines.Count - 1];
+                throw new ParseException("`and` needs a condition on both sides — like `if A is 1 and B is 2`", lineAt);
+            }
+            if (structureOnly)
+            {
+                ParseAnd(words, starts[p], ends[p], true);
+                group.Children.Add(new ConditionNode());
+            }
+            else
+            {
+                group.Children.Add(ParseAnd(words, starts[p], ends[p], false));
+            }
+        }
+        return group;
+    }
+
+    private static int MatchingClose(List<Token> words, int openIndex, int toExclusive)
+    {
+        int depth = 0;
+        for (int i = openIndex; i < toExclusive; i++)
+        {
+            if (IsConditionWord(words[i], "("))
+                depth++;
+            else if (IsConditionWord(words[i], ")"))
+            {
+                depth--;
+                if (depth == 0)
+                    return i;
+            }
+        }
+        return -1;
     }
 
     private static ConditionNode ParseRange(List<Token> words, int first, int toExclusive)
@@ -1484,6 +1747,22 @@ public static class Conditions
 
     public static bool Evaluate(ConditionNode node, EventContext context)
     {
+        if (node == null)
+            return false;
+        if (node.Kind == ConditionKind.Group && node.Children != null)
+        {
+            if (node.IsAny)
+            {
+                for (int i = 0; i < node.Children.Count; i++)
+                    if (Evaluate(node.Children[i], context))
+                        return true;
+                return false;
+            }
+            for (int i = 0; i < node.Children.Count; i++)
+                if (!Evaluate(node.Children[i], context))
+                    return false;
+            return true;
+        }
         switch (node.Kind)
         {
             case ConditionKind.Equal:

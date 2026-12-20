@@ -317,7 +317,7 @@ public static class Program
             {
                 conditions++;
                 ConditionNode node = Conditions.Parse(line.Words);
-                if (node.Kind == ConditionKind.Unknown)
+                if (Conditions.HasUnknown(node))
                     findings.Add(new Finding
                     {
                         File = file,

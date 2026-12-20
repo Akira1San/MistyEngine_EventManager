@@ -66,13 +66,14 @@
 <div class="container">
   <header>
     <h1>Event Manager - Structural words</h1>
-    <div class="subtitle">Misty port | 14 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 15 words | <a href="index.html">Index</a></div>
   </header>
   <p>Block structure: <code>if</code> and <code>otherwise</code>, named blocks (<code>== name ==</code> and <code>run</code>), top-of-file declarations (<code>var</code> / <code>const</code>), and <code>repeat</code> loops.</p>
   <table>
     <thead><tr><th style="width:34%">Keyword shape</th><th style="width:22%">Example</th><th style="width:44%">Notes</th></tr></thead>
     <tbody>
       <tr><td><span class="kw">if</span></td><td><span class="example">if Score is 0</span></td><td></td></tr>
+      <tr><td><span class="kw">if &lt;condition&gt; or &lt;condition&gt;</span></td><td><span class="example">if WantedLevel is higher than 3 or AlarmRaised is true</span></td><td><code>and</code> and <code>or</code> combine conditions inside one condition (GTA2 language upgrade 2): <code>and</code> binds tighter than <code>or</code>, so <code>A or B and C</code> is <code>A or (B and C)</code>; use parentheses to group, like <code>if (A is 1 or B is 2) and C is 3</code> · works in <code>if</code>/<code>elif</code>/<code>unless</code>, bare condition lines, <code>repeat while</code>, <code>expect</code>, dialogue gates and trigger extra conditions · <code>unless</code> negates the whole condition · a missing or unmatched parenthesis, empty parentheses, or an empty side of <code>and</code>/<code>or</code> is a load error</td></tr>
       <tr><td><span class="kw">otherwise</span></td><td><span class="example">otherwise</span></td><td></td></tr>
       <tr><td><span class="kw">elif &lt;condition&gt;</span></td><td><span class="example">elif WantedLevel is higher than 3</span></td><td>continues the <code>if</code> right above it: tested only while no earlier branch of the chain has run, and a chain runs at most one block · must follow an <code>if</code> or another <code>elif</code> at the same indent; an optional <code>otherwise</code> after the last <code>elif</code> runs when no branch matched · same condition grammar as <code>if</code> (GTA2 language upgrade 3)</td></tr>
       <tr><td><span class="kw">switch &lt;value&gt;</span></td><td><span class="example">switch RadioStation</span></td><td>compares a value (variable, <code>my X</code>, literal) against its <code>case</code> labels and runs only the first matching case's block (implicit break, no fallthrough) · <code>case &lt;label&gt;</code> lines are indented under it, each owns its own indented block; an optional <code>otherwise</code> last runs when nothing matches · empty stacked <code>case</code> labels share the next non-empty case's body (<code>case 1</code> / <code>case 2</code> / <code>case 3</code> above one block) · labels compare like <code>is</code> (text, numbers) · the parser lowers it to <code>if</code>/<code>elif</code>/<code>otherwise</code>, so no new runtime word (GTA2 language upgrade 3)</td></tr>

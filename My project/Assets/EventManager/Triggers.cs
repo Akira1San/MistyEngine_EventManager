@@ -170,16 +170,11 @@ public static class TriggerClassifier
 
         if (andIndex >= 0)
         {
+            // Everything after the trigger's first `and` is one condition (GTA2 language upgrade 2):
+            // it may carry its own `and`, `or` and parentheses, like `and A or B` or `and (A or B)`.
             int start = andIndex + 1;
-            for (int i = andIndex + 1; i <= trigger.Count; i++)
-            {
-                if (i == trigger.Count || (trigger[i].Type == TokenType.Word && trigger[i].Text == "and"))
-                {
-                    if (i > start)
-                        descriptor.ExtraConditions.Add(Conditions.Parse(trigger, start, i));
-                    start = i + 1;
-                }
-            }
+            if (start < trigger.Count)
+                descriptor.ExtraConditions.Add(Conditions.Parse(trigger, start, trigger.Count));
         }
         return descriptor;
     }

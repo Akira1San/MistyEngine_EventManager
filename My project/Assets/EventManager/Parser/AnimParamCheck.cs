@@ -71,8 +71,11 @@ namespace Game
                 if (line.IsCondition)
                 {
                     ConditionNode node = Conditions.Parse(line.Words);
-                    if (node.Kind == ConditionKind.AnimIs)
-                        name = node.Thing;
+                    Conditions.ForEachLeaf(node, leaf =>
+                    {
+                        if (leaf.Kind == ConditionKind.AnimIs)
+                            name = leaf.Thing;
+                    });
                 }
                 else if (line.Statement is RawActionNode raw)
                 {

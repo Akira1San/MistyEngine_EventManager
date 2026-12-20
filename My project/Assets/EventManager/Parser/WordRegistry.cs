@@ -556,6 +556,7 @@ namespace Game
             new WordEntry { Kind = "action", Word = "combine <thing> with <thing> [into <thing>]", Example = "combine Blade with Hilt into Sword" },
             new WordEntry { Kind = "action", Word = "debug", Example = "debug \"health low\"", AltShape = "the print alias: literal text only (`debug \"hp \" + my Health` logs just `hp `) — the `+` substitution belongs to `print` · the overlay shapes are the other `debug` row (`debug sight …` / `debug post …` / `debug off`)" },
             new WordEntry { Kind = "structural", Word = "if", Example = "if Score is 0" },
+            new WordEntry { Kind = "structural", Word = "if <condition> or <condition>", Example = "if WantedLevel is higher than 3 or AlarmRaised is true", AltShape = "`and` and `or` combine conditions inside one condition (GTA2 language upgrade 2): `and` binds tighter than `or`, so `A or B and C` is `A or (B and C)`; use parentheses to group, like `if (A is 1 or B is 2) and C is 3` · works in `if`/`elif`/`unless`, bare condition lines, `repeat while`, `expect`, dialogue gates and trigger extra conditions · `unless` negates the whole condition · a missing or unmatched parenthesis, empty parentheses, or an empty side of `and`/`or` is a load error" },
             new WordEntry { Kind = "structural", Word = "otherwise", Example = "otherwise" },
             new WordEntry { Kind = "structural", Word = "elif <condition>", Example = "elif WantedLevel is higher than 3", AltShape = "continues the `if` right above it: tested only while no earlier branch of the chain has run, and a chain runs at most one block · must follow an `if` or another `elif` at the same indent; an optional `otherwise` after the last `elif` runs when no branch matched · same condition grammar as `if` (GTA2 language upgrade 3)" },
             new WordEntry { Kind = "structural", Word = "switch <value>", Example = "switch RadioStation", AltShape = "compares a value (variable, `my X`, literal) against its `case` labels and runs only the first matching case's block (implicit break, no fallthrough) · `case <label>` lines are indented under it, each owns its own indented block; an optional `otherwise` last runs when nothing matches · empty stacked `case` labels share the next non-empty case's body (`case 1` / `case 2` / `case 3` above one block) · labels compare like `is` (text, numbers) · the parser lowers it to `if`/`elif`/`otherwise`, so no new runtime word (GTA2 language upgrade 3)" },
@@ -602,7 +603,7 @@ namespace Game
         {
             var words = new List<string>
             {
-                "when", "unless", "if", "otherwise", "else", "and", "not", "my", "me", "other", "to", "state", "bind",
+                "when", "unless", "if", "otherwise", "else", "and", "or", "not", "my", "me", "other", "to", "state", "bind",
             };
             foreach (var word in ActionWords)
                 words.Add(word);

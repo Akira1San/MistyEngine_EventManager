@@ -487,7 +487,7 @@ namespace Game
             {
                 throw Error(line, $"I can't read the condition \u201C{text}\u201D — {e.Message}");
             }
-            if (condition.Kind == ConditionKind.Unknown)
+            if (Conditions.HasUnknown(condition))
                 throw Error(line,
                     $"I don't know the condition \u201C{text}\u201D — a gate is any ordinary condition, like `@if my RentedRoom is true` or `@if my Gold is higher than 2`");
             return condition;

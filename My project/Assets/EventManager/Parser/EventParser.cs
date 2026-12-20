@@ -216,6 +216,7 @@ namespace Game
             var full = new List<Token> { whenToken };
             full.AddRange(trigger);
             var basePart = full;
+            int extraFrom = -1;
             for (int i = 1; i < full.Count; i++)
             {
                 if (full[i].Type == TokenType.Word && full[i].Text == "and")
@@ -223,6 +224,7 @@ namespace Game
                     if (i == full.Count - 1)
                         throw new ParseException("`and` joins conditions — it needs something after it, like `when me overlaps Enemy and other is a Player`", full[i].Line);
                     basePart = full.GetRange(0, i);
+                    extraFrom = i + 1;
                     break;
                 }
             }
@@ -236,6 +238,10 @@ namespace Game
                     if (basePart.Count >= 3 && basePart[1].Type == TokenType.Word && basePart[1].Text == "message" &&
                         basePart[2].Type == TokenType.Str)
                         MessagePattern.Validate(basePart[2].Text, basePart[2].Line);
+                    // Extra trigger conditions take `and`/`or`/parentheses (GTA2 language upgrade 2):
+                    // validate their grouping at load, like an `if` line.
+                    if (extraFrom >= 0)
+                        Conditions.ValidateGrouping(full, extraFrom, full.Count);
                     return;
                 }
             }
@@ -619,6 +625,8 @@ namespace Game
                    (tokens[pos].Type == TokenType.Word || tokens[pos].Type == TokenType.Number || tokens[pos].Type == TokenType.Str))
                 line.Words.Add(tokens[pos++]);
             Classify(line);
+            if (line.IsCondition)
+                Conditions.ValidateGrouping(line.Words);
             if (pos < tokens.Count && tokens[pos].Type == TokenType.NewLine)
                 pos++;
             return line;
@@ -793,6 +801,7 @@ namespace Game
             {
                 if (words.Count < 3)
                     throw new ParseException("`repeat while` needs a condition after it — like `repeat while my Health is higher than 0`", line.Line);
+                Conditions.ValidateGrouping(words, 2, words.Count);
                 return;
             }
             int last = words.Count - 1;
@@ -1082,6 +1091,7 @@ namespace Game
                     expect.Words.Add(line.Words[i]);
                 if (expect.Words.Count == 0)
                     throw new ParseException("`expect` needs a condition — like `expect my Health is 3`", line.Line);
+                Conditions.ValidateGrouping(expect.Words);
                 var parts = new List<string>();
                 foreach (Token word in expect.Words)
                     parts.Add(word.Text);

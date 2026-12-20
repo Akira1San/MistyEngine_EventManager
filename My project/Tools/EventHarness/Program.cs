@@ -5025,6 +5025,142 @@ when scene starts
             ProgramFile eventBodyProgram = Parse("when event \"respect\" arrives\n  set Seen to 1");
             Check("the event body parses", eventBodyProgram.Events[0].Body.Count == 1);
 
+            // ---- GTA2 language upgrade 2: `or` conditions and grouping ----
+            ConditionNode orNode = Conditions.Parse(Cond("WantedLevel is higher than 3 or AlarmRaised is true"));
+            Check("a condition with `or` parses as an or group",
+                orNode.Kind == ConditionKind.Group && orNode.IsAny && orNode.Children != null &&
+                orNode.Children.Count == 2 &&
+                orNode.Children[0].Kind == ConditionKind.Higher &&
+                orNode.Children[1].Kind == ConditionKind.Equal);
+            ConditionNode precedenceNode = Conditions.Parse(Cond("FlagA is 1 or FlagB is 2 and FlagC is 3"));
+            Check("`and` binds tighter than `or`",
+                precedenceNode.Kind == ConditionKind.Group && precedenceNode.IsAny &&
+                precedenceNode.Children.Count == 2 &&
+                precedenceNode.Children[0].Kind == ConditionKind.Equal &&
+                precedenceNode.Children[1].Kind == ConditionKind.Group && !precedenceNode.Children[1].IsAny &&
+                precedenceNode.Children[1].Children.Count == 2);
+            ConditionNode parenNode = Conditions.Parse(Cond("(FlagA is 1 or FlagB is 2) and FlagC is 3"));
+            Check("parentheses group an or inside an and",
+                parenNode.Kind == ConditionKind.Group && !parenNode.IsAny && parenNode.Children.Count == 2 &&
+                parenNode.Children[0].Kind == ConditionKind.Group && parenNode.Children[0].IsAny &&
+                parenNode.Children[0].Children.Count == 2 &&
+                parenNode.Children[1].Kind == ConditionKind.Equal);
+            ConditionNode nestedParen = Conditions.Parse(Cond("((FlagA is 1 or FlagB is 2)) and FlagC is 3"));
+            Check("double parentheses unwrap",
+                nestedParen.Kind == ConditionKind.Group && !nestedParen.IsAny &&
+                nestedParen.Children[0].Kind == ConditionKind.Group && nestedParen.Children[0].IsAny);
+            ConditionNode singleParen = Conditions.Parse(Cond("(FlagA is 1)"));
+            Check("a single condition in parentheses reads as that condition",
+                singleParen.Kind == ConditionKind.Equal && singleParen.Target.Name == "FlagA");
+
+            var groupVars = new EventVariables();
+            var groupContext = new EventContext { Sheet = new SheetInstance { Variables = groupVars } };
+            groupVars.SetGlobal("FlagA", ValueBox.OfNumber(1));
+            groupVars.SetGlobal("FlagB", ValueBox.OfNumber(2));
+            groupVars.SetGlobal("FlagC", ValueBox.OfNumber(3));
+            Func<string, bool> evalCond = source => Conditions.Evaluate(Conditions.Parse(Cond(source)), groupContext);
+            Check("or is true when either side is true",
+                evalCond("FlagA is 1 or FlagB is 9") && evalCond("FlagA is 9 or FlagB is 2") &&
+                evalCond("FlagA is 1 or FlagB is 2") && !evalCond("FlagA is 9 or FlagB is 8"));
+            Check("and is true only when both sides are true",
+                evalCond("FlagA is 1 and FlagB is 2") && !evalCond("FlagA is 1 and FlagB is 8") &&
+                !evalCond("FlagA is 9 and FlagB is 2"));
+            Check("A or B and C reads as A or (B and C)",
+                evalCond("FlagA is 1 or FlagB is 2 and FlagC is 8") &&
+                !evalCond("FlagA is 9 or FlagB is 2 and FlagC is 8") &&
+                evalCond("FlagA is 1 or FlagB is 8 and FlagC is 3"));
+            Check("parentheses change the grouping",
+                !evalCond("(FlagA is 9 or FlagB is 2) and FlagC is 8") &&
+                evalCond("(FlagA is 9 or FlagB is 2) and FlagC is 3") &&
+                evalCond("(FlagA is 1) and (FlagB is 2 or FlagC is 8)"));
+            Check("nested groups evaluate",
+                evalCond("((FlagA is 1 or FlagB is 8) and (FlagC is 3 or FlagC is 9))"));
+            var unknownLeaf = new ConditionNode { Kind = ConditionKind.Unknown };
+            var unknownGroup = new ConditionNode
+            {
+                Kind = ConditionKind.Group,
+                IsAny = true,
+                Children = new List<ConditionNode> { unknownLeaf },
+            };
+            Check("an unknown leaf inside a group is found and evaluates false",
+                Conditions.HasUnknown(unknownGroup) && !Conditions.Evaluate(unknownGroup, groupContext));
+
+            ProgramFile orIfFile = Parse(@"
+when scene starts
+  if FlagA is 9 or FlagB is 2
+    set BranchResult to 2
+  otherwise
+    set BranchResult to 0");
+            branchSheetVars.SetGlobal("FlagA", ValueBox.OfNumber(9));
+            branchSheetVars.SetGlobal("FlagB", ValueBox.OfNumber(2));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(orIfFile);
+            Check("an if with or runs its block when one side is true", branchResult() == 2);
+            branchSheetVars.SetGlobal("FlagA", ValueBox.OfNumber(8));
+            branchSheetVars.SetGlobal("FlagB", ValueBox.OfNumber(8));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(orIfFile);
+            Check("an if with or falls through when both sides are false", branchResult() == 0);
+            ProgramFile unlessOrFile = Parse(@"
+when scene starts
+  unless FlagA is 1 or FlagB is 2
+    set BranchResult to 1");
+            branchSheetVars.SetGlobal("FlagA", ValueBox.OfNumber(1));
+            branchSheetVars.SetGlobal("FlagB", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(unlessOrFile);
+            Check("unless negates the whole or condition (false when one side is true)", branchResult() == -1);
+            branchSheetVars.SetGlobal("FlagA", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("FlagB", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(unlessOrFile);
+            Check("unless negates the whole or condition (true when both are false)", branchResult() == 1);
+            ProgramFile repeatOrFile = Parse(@"
+when scene starts
+  set LoopCount to 0
+  repeat while LoopCount is lower than 2 or FlagA is 1
+    add 1 to LoopCount");
+            branchSheetVars.SetGlobal("LoopCount", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("FlagA", ValueBox.OfNumber(0));
+            runBranch(repeatOrFile);
+            Check("repeat while takes an or condition and stops when it goes false",
+                branchSheetVars.GetGlobal("LoopCount").AsNumber() == 2);
+            ProgramFile expectOrFile = Parse("when scene starts\n  expect FlagA is 1 or FlagB is 2");
+            Check("expect takes a grouped condition",
+                expectOrFile.Events[0].Body[0].Statement is ExpectNode);
+            ProgramFile bareOrFile = Parse("when scene starts\n  FlagA is 1 or FlagB is 2\n  print \"x\"");
+            Check("a bare condition with or is still a condition line",
+                bareOrFile.Events[0].Body[0].IsCondition);
+            TriggerDescriptor orExtra = TriggerClassifier.Classify(Triggers("me overlaps Enemy and FlagA is 1 or FlagB is 2"));
+            Check("a trigger extra condition keeps or as one condition",
+                orExtra.Kind != TriggerKind.Unknown && orExtra.ExtraConditions.Count == 1 &&
+                orExtra.ExtraConditions[0].Kind == ConditionKind.Group && orExtra.ExtraConditions[0].IsAny &&
+                orExtra.ExtraConditions[0].Children.Count == 2 &&
+                Conditions.Evaluate(orExtra.ExtraConditions[0], groupContext));
+            TriggerDescriptor parenExtra = TriggerClassifier.Classify(Triggers("me overlaps Enemy and (FlagA is 9 or FlagB is 2)"));
+            Check("a trigger extra condition groups with parentheses",
+                parenExtra.Kind != TriggerKind.Unknown && parenExtra.ExtraConditions.Count == 1 &&
+                parenExtra.ExtraConditions[0].Kind == ConditionKind.Group && parenExtra.ExtraConditions[0].IsAny &&
+                Conditions.Evaluate(parenExtra.ExtraConditions[0], groupContext));
+            Check("a missing closing parenthesis fails at load",
+                ParseFails("when scene starts\n  if (FlagA is 1 or FlagB is 2\n    set X to 1"));
+            Check("an unmatched closing parenthesis fails at load",
+                ParseFails("when scene starts\n  if FlagA is 1 or FlagB is 2)\n    set X to 1"));
+            Check("empty parentheses fail at load",
+                ParseFails("when scene starts\n  if ()\n    set X to 1"));
+            Check("a leading or fails at load",
+                ParseFails("when scene starts\n  if or FlagA is 1\n    set X to 1"));
+            Check("a trailing or fails at load",
+                ParseFails("when scene starts\n  if FlagA is 1 or\n    set X to 1"));
+            Check("a double and fails at load",
+                ParseFails("when scene starts\n  if FlagA is 1 and and FlagB is 2\n    set X to 1"));
+            Check("bad grouping in expect fails at load",
+                ParseFails("when scene starts\n  expect (FlagA is 1 or FlagB is 2"));
+            Check("bad grouping in repeat while fails at load",
+                ParseFails("when scene starts\n  repeat while (FlagA is 1 or FlagB is 2\n    set X to 1"));
+            Check("bad grouping in a trigger extra condition fails at load",
+                ParseFails("when me overlaps Enemy and (FlagA is 1 or FlagB is 2\n  print \"x\"\n"));
+
             Check("a non-Level stat is not a runeword stat",
                 ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);
             Check("a runeword stat needs a known skill",
@@ -8472,6 +8608,19 @@ when scene starts
     private static ProgramFile Parse(string source)
     {
         return new EventParser().Parse(source);
+    }
+
+    private static bool ParseFails(string source)
+    {
+        try
+        {
+            Parse(source);
+            return false;
+        }
+        catch (ParseException)
+        {
+            return true;
+        }
     }
 
     private static List<BodyLineNode> Body(string source)
