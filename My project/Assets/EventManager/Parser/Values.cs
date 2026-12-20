@@ -101,6 +101,17 @@ namespace Game
         public string WeightField = "";
     }
 
+    /// <summary>
+    /// <c>run "&lt;name&gt;" [with &lt;v1&gt; and &lt;v2&gt;]</c> as a value (GTA2 language upgrade 5):
+    /// runs the block and evaluates to its <c>return</c> value. Evaluated by the runtime through
+    /// the run resolver, because running a block needs the sheet context.
+    /// </summary>
+    public class RunValue : ValueNode
+    {
+        public string Name = "";
+        public List<ValueNode> Args = new List<ValueNode>();
+    }
+
     public class MathValue : ValueNode
     {
         public ValueNode Left = new NumberValue();
@@ -309,6 +320,283 @@ namespace Game
         }
     }
 
+    /// <summary>
+    /// The parser shared by the three value readers and the `run` statement for parameterized
+    /// subroutine calls (GTA2 language upgrade 5): <c>run "&lt;name&gt;" [with &lt;v1&gt; and &lt;v2&gt;]</c>.
+    /// Each argument is one plain value (number, quoted text, boolean, variable, `field`, `random`).
+    /// `and` separates arguments; compute helpers or arithmetic in a variable first, because a
+    /// helper like `min a and b` also uses `and`.
+    /// </summary>
+    public static class RunValues
+    {
+        public const string Shape =
+            "`run` takes a block name, then optional arguments: `run \"cleanup\"` or `run \"award respect\" with gang and 5`";
+
+        /// <summary>
+        /// Tries one run call starting at <paramref name="start"/> (the <c>run</c> word) within
+        /// <paramref name="end"/>. True with the block name and argument values; false with error
+        /// null when the words do not start with <c>run</c>, and false with a message when the
+        /// call is malformed.
+        /// </summary>
+        public static bool TryParseCall(List<Token> words, int start, int end, out string name,
+            out List<ValueNode> args, out string error)
+        {
+            name = "";
+            args = new List<ValueNode>();
+            error = null;
+            if (words == null || start < 0 || start >= end || words[start].Type != TokenType.Word ||
+                words[start].Text != "run")
+                return false;
+            int withIndex = -1;
+            for (int i = start + 1; i < end; i++)
+            {
+                if (words[i].Type == TokenType.Word && words[i].Text == "with")
+                {
+                    withIndex = i;
+                    break;
+                }
+            }
+            int nameEnd = withIndex < 0 ? end : withIndex;
+            int nameStart = start + 1;
+            if (nameStart >= nameEnd)
+            {
+                error = "`run` needs a block name — `run \"cleanup\"`";
+                return false;
+            }
+            if (nameEnd - nameStart == 1 && words[nameStart].Type == TokenType.Str)
+            {
+                name = words[nameStart].Text;
+            }
+            else
+            {
+                for (int i = nameStart; i < nameEnd; i++)
+                {
+                    if (words[i].Type != TokenType.Word && words[i].Type != TokenType.Str)
+                    {
+                        error = "`run` takes a block name — `run \"cleanup\"`";
+                        return false;
+                    }
+                    if (name.Length > 0)
+                        name += " ";
+                    name += words[i].Text;
+                }
+            }
+            if (name.Trim().Length == 0)
+            {
+                error = "`run` needs a block name — `run \"cleanup\"`";
+                return false;
+            }
+            if (withIndex < 0)
+                return true;
+            int argStart = withIndex + 1;
+            if (argStart >= end)
+            {
+                error = "`with` needs an argument after it — like `run \"award respect\" with 5`";
+                return false;
+            }
+            int segmentStart = argStart;
+            for (int i = argStart; i <= end; i++)
+            {
+                bool atAnd = i < end && words[i].Type == TokenType.Word && words[i].Text == "and";
+                if (i == end || atAnd)
+                {
+                    if (i == segmentStart)
+                    {
+                        error = i == argStart
+                            ? "`with` needs an argument after it — like `run \"award respect\" with 5`"
+                            : "`and` needs an argument after it — like `with gang and 5`";
+                        return false;
+                    }
+                    if (!TryParseArg(words, segmentStart, i, out ValueNode arg, out string argError))
+                    {
+                        error = argError ?? Shape;
+                        return false;
+                    }
+                    args.Add(arg);
+                    segmentStart = i + 1;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Reads one argument: exactly one plain value. Trailing words that are not
+        /// part of a `field` or `random` value are a variable name, so `my X` and a bare global
+        /// work; arithmetic and helpers are refused with a hint to use a variable first.</summary>
+        public static bool TryParseArg(List<Token> words, int from, int toExclusive,
+            out ValueNode node, out string error)
+        {
+            node = null;
+            error = null;
+            if (from >= toExclusive)
+            {
+                error = "an argument is missing";
+                return false;
+            }
+            Token first = words[from];
+            if (first.Type == TokenType.Number)
+            {
+                if (from + 1 != toExclusive)
+                {
+                    error = "an argument is one value — work out the arithmetic in a variable first, then pass the variable";
+                    return false;
+                }
+                node = new NumberValue { Line = first.Line, Value = first.Number };
+                return true;
+            }
+            if (first.Type == TokenType.Str)
+            {
+                if (from + 1 != toExclusive)
+                {
+                    error = "an argument is one value — quoted text stands alone";
+                    return false;
+                }
+                node = new TextValue { Line = first.Line, Text = first.Text };
+                return true;
+            }
+            if (first.Type != TokenType.Word)
+            {
+                error = "an argument is one value — a number, quoted text, or a variable";
+                return false;
+            }
+            if (toExclusive - from == 1 && (first.Text == "true" || first.Text == "false"))
+            {
+                node = new BooleanValue { Line = first.Line, Value = first.Text == "true" };
+                return true;
+            }
+            if (first.Text == "field")
+            {
+                if (FieldValues.TryParse(words, from, toExclusive, out FieldValue field, out int next, out string fieldError) &&
+                    next == toExclusive)
+                {
+                    node = field;
+                    return true;
+                }
+                error = fieldError ?? FieldValues.Shape;
+                return false;
+            }
+            if (first.Text == "random")
+            {
+                if (RandomValues.TryParse(words, from, toExclusive, out ValueNode pick, out string randomError))
+                {
+                    node = pick;
+                    return true;
+                }
+                if (randomError != null)
+                {
+                    error = randomError;
+                    return false;
+                }
+                int toIndex = -1;
+                for (int i = from + 1; i < toExclusive; i++)
+                {
+                    if (words[i].Type == TokenType.Word && words[i].Text == "to")
+                    {
+                        toIndex = i;
+                        break;
+                    }
+                }
+                if (toIndex < 0 || toIndex == from + 1 || toIndex + 1 >= toExclusive ||
+                    !TryParseArg(words, from + 1, toIndex, out ValueNode low, out _) ||
+                    !TryParseArg(words, toIndex + 1, toExclusive, out ValueNode high, out _))
+                {
+                    error = "`random` needs a range in the shape `random <low> to <high>` — like `random 1 to 4`";
+                    return false;
+                }
+                node = new RandomRangeValue { Line = first.Line, Min = low, Max = high };
+                return true;
+            }
+            if (first.Text == "run")
+            {
+                error = "`run` cannot be an argument of another `run` — set a variable to the inner `run` first";
+                return false;
+            }
+            if (IsValueHelperWord(first))
+            {
+                error = "an argument is one plain value — work out the helper in a variable first, then pass the variable";
+                return false;
+            }
+            var variable = new VariableValue { Line = first.Line };
+            int nameFrom = from;
+            if (first.Text == "my" || first.Text == "me")
+            {
+                variable.Owner = "my";
+                nameFrom = from + 1;
+            }
+            else if (first.Text == "global")
+            {
+                variable.Owner = "global";
+                nameFrom = from + 1;
+            }
+            else if (first.Text == "other's")
+            {
+                variable.Owner = "other";
+                nameFrom = from + 1;
+            }
+            else if (first.Text.Length > 1 && first.Text[0] == '-' && !char.IsDigit(first.Text[1]))
+            {
+                string stripped = first.Text.Substring(1);
+                variable.Negated = true;
+                if (stripped == "my" || stripped == "me")
+                {
+                    variable.Owner = "my";
+                    nameFrom = from + 1;
+                }
+                else if (stripped == "other's")
+                {
+                    variable.Owner = "other";
+                    nameFrom = from + 1;
+                }
+                else if (char.IsLetter(stripped[0]) && char.IsUpper(stripped[0]))
+                {
+                    variable.Name = stripped;
+                    node = variable;
+                    return true;
+                }
+                else
+                {
+                    error = "an argument is one value — a number, quoted text, or a variable";
+                    return false;
+                }
+            }
+            if (nameFrom >= toExclusive)
+            {
+                error = "an argument is missing";
+                return false;
+            }
+            var parts = new List<string>();
+            for (int i = nameFrom; i < toExclusive; i++)
+            {
+                if (words[i].Type != TokenType.Word)
+                {
+                    error = "an argument is one value — a number, quoted text, or a variable";
+                    return false;
+                }
+                parts.Add(words[i].Text);
+            }
+            variable.Name = string.Join(" ", parts);
+            node = variable;
+            return true;
+        }
+
+        private static bool IsValueHelperWord(Token token)
+        {
+            if (token.Type != TokenType.Word)
+                return false;
+            switch (token.Text)
+            {
+                case "clamp":
+                case "min":
+                case "max":
+                case "round":
+                case "floor":
+                case "ceil":
+                case "abs":
+                    return true;
+            }
+            return token.Text.Length > 1 && token.Text[token.Text.Length - 1] == '%';
+        }
+    }
+
     public static class WordDistance
     {
         public static int Between(string a, string b)
@@ -399,6 +687,21 @@ namespace Game
                     return DescribeHelper(h);
                 case FieldValue f:
                     return $"field \"{f.Field}\" of \"{f.Row}\" in \"{f.Table}\"";
+                case RunValue run:
+                {
+                    var text = "run \"" + run.Name + "\"";
+                    if (run.Args.Count > 0)
+                    {
+                        text += " with ";
+                        for (int i = 0; i < run.Args.Count; i++)
+                        {
+                            if (i > 0)
+                                text += " and ";
+                            text += Describe(run.Args[i]);
+                        }
+                    }
+                    return text;
+                }
                 case ExpressionValue e:
                 {
                     var text = new System.Text.StringBuilder();

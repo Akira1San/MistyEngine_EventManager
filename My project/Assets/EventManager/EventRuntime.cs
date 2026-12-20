@@ -17,6 +17,16 @@ public class EventContext
     /// `wait` so a resumed block keeps its scratch. Null outside sheet event runs.</summary>
     public Dictionary<string, ValueBox> Scratch;
 
+    /// <summary>How many value-form <c>run</c> calls are running on this context (GTA2 language
+    /// upgrade 5): above zero, `wait` and `stop this event` inside the block are refused with a
+    /// warning and the call gives 0, because a value must be ready at once.</summary>
+    public int ValueRunDepth;
+
+    /// <summary>Set by <c>return &lt;value&gt;</c> inside a named block (GTA2 language upgrade 5):
+    /// the block body stops and <see cref="ReturnValue"/> is what a value-form <c>run</c> gives back.</summary>
+    public bool HasReturn;
+    public ValueBox ReturnValue;
+
     /// <summary>Scratch keys ignore spacing and case the way the parser's variable names do
     /// (`Star Count` reads/writes the same slot as `StarCount`).</summary>
     internal static string ScratchKey(string name)
@@ -183,7 +193,14 @@ public class EventContext
     /// </summary>
     public ValueBox Evaluate(ValueNode node)
     {
-        return ValueEvaluator.Evaluate(node, Resolve, ResolveField);
+        return ValueEvaluator.Evaluate(node, Resolve, ResolveField, ResolveRun);
+    }
+
+    /// <summary>Runs one value-form <c>run "name" with …</c> (GTA2 language upgrade 5) through
+    /// the runtime, which owns the named blocks and the sheet state.</summary>
+    public ValueBox ResolveRun(RunValue call)
+    {
+        return Runtime != null ? Runtime.EvaluateRunBlock(call, this) : new ValueBox();
     }
 
     /// <summary>

@@ -313,6 +313,11 @@ public static class Conditions
         if (t.Type == TokenType.Word && t.Text == "random" &&
             RandomValues.TryParse(words, from, toExclusive, out ValueNode pick, out _))
             return pick;
+        // `run "<name>" [with <v1> and <v2>]` as a value (GTA2 language upgrade 5); a malformed
+        // shape falls through to the variable read.
+        if (t.Type == TokenType.Word && t.Text == "run" &&
+            RunValues.TryParseCall(words, from, toExclusive, out string runName, out List<ValueNode> runArgs, out _))
+            return new RunValue { Line = t.Line, Name = runName, Args = runArgs };
         // `field "<field>" of "<row>" in "<table>"` (Task 29 Part C fix): accepted when it fills
         // the value range; a malformed shape falls through to the variable read.
         if (t.Type == TokenType.Word && t.Text == "field" &&

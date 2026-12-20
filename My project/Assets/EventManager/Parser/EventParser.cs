@@ -71,6 +71,7 @@ namespace Game
                     throw new ParseException("a line can't start with quoted text — lines start with a word, and events start with `when`", t.Line);
                 throw UnknownWord(t);
             }
+            NamedBlockAudit.Validate(file);
             return file;
         }
 
@@ -439,9 +440,10 @@ namespace Game
             };
         }
 
-        /// <summary>`== name ==` plus its indented block (round 2 §9.4): the label a
-        /// `run "name"` line jumps to. The name is words (or one quoted string) between the
-        /// two `==` markers; a second block with the same name (any case) is a load error.</summary>
+        /// <summary>`== name ==` / `== name with p1 and p2 ==` plus its indented block (round 2
+        /// §9.4; parameters GTA2 language upgrade 5): the label a `run "name"` line jumps to.
+        /// The name is words (or one quoted string) between the two `==` markers; a bare `with`
+        /// starts the parameter list. A second block with the same name (any case) is a load error.</summary>
         private void ParseNamedBlock(ProgramFile file)
         {
             var start = tokens[pos];
@@ -453,15 +455,26 @@ namespace Game
                 pos++;
             if (words.Count < 3 || words[words.Count - 1].Text != "==")
                 throw new ParseException("a named block opens and closes with `==` — like `== cleanup ==`", start.Line);
+            int headerEnd = words.Count - 1;
+            int withIndex = -1;
+            for (int i = 1; i < headerEnd; i++)
+            {
+                if (words[i].Type == TokenType.Word && words[i].Text == "with")
+                {
+                    withIndex = i;
+                    break;
+                }
+            }
+            int nameEnd = withIndex < 0 ? headerEnd : withIndex;
             string name;
-            if (words.Count == 3 && words[1].Type == TokenType.Str)
+            if (nameEnd - 1 == 1 && words[1].Type == TokenType.Str)
             {
                 name = words[1].Text;
             }
             else
             {
                 name = "";
-                for (int i = 1; i < words.Count - 1; i++)
+                for (int i = 1; i < nameEnd; i++)
                 {
                     if (words[i].Type != TokenType.Word && words[i].Type != TokenType.Str)
                         throw new ParseException("a block name is words — like `== cleanup ==`", words[i].Line);
@@ -474,6 +487,32 @@ namespace Game
                 throw new ParseException("a named block needs a name between the `==` markers — like `== cleanup ==`", start.Line);
             if (file.NamedBlocks.ContainsKey(name))
                 throw new ParseException("two blocks named \"" + name + "\" — a `run` could not tell them apart", start.Line);
+            var block = new NamedBlock { Name = name };
+            if (withIndex >= 0)
+            {
+                int i = withIndex + 1;
+                if (i >= headerEnd)
+                    throw new ParseException("`with` needs at least one parameter name — like `== award respect with gang and amount ==`", start.Line);
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                while (i < headerEnd)
+                {
+                    if (words[i].Type != TokenType.Word)
+                        throw new ParseException("a block parameter is one word — like `with amount`", words[i].Line);
+                    string parameter = words[i].Text;
+                    if (!seen.Add(parameter))
+                        throw new ParseException("the parameter \"" + parameter + "\" is named twice in this block header", words[i].Line);
+                    block.Parameters.Add(parameter);
+                    i++;
+                    if (i < headerEnd)
+                    {
+                        if (words[i].Type != TokenType.Word || words[i].Text != "and")
+                            throw new ParseException("block parameters are separated by `and` — like `== award respect with gang and amount ==`", words[i].Line);
+                        i++;
+                        if (i >= headerEnd)
+                            throw new ParseException("`and` needs another parameter name after it — like `with gang and amount`", words[i - 1].Line);
+                    }
+                }
+            }
             if (pos >= tokens.Count || tokens[pos].Type != TokenType.Indent)
             {
                 int anchorLine = pos < tokens.Count ? tokens[pos].Line : start.Line;
@@ -482,7 +521,8 @@ namespace Game
             pos++;
             var body = new List<BodyLineNode>();
             ParseBody(body);
-            file.NamedBlocks[name] = body;
+            block.Body = body;
+            file.NamedBlocks[name] = block;
         }
 
         /// <summary>
@@ -908,28 +948,23 @@ namespace Game
             // before the action-word table so `run` is never read as an action verb.
             if (first.Text == "run")
             {
+                if (!RunValues.TryParseCall(line.Words, 0, line.Words.Count, out string runName,
+                        out List<ValueNode> runArgs, out string runError))
+                    throw new ParseException(runError ?? "`run` needs a block name — `run \"cleanup\"`", first.Line);
+                line.Statement = new RunBlockNode { Line = line.Line, Name = runName, Args = runArgs };
+                return;
+            }
+            // `return <value>` (GTA2 language upgrade 5): ends a named block and gives the value
+            // to a value-form `run`. Only valid inside a named block; NamedBlockAudit checks that.
+            if (first.Text == "return")
+            {
                 if (line.Words.Count < 2)
-                    throw new ParseException("`run` needs a block name — `run \"cleanup\"`", first.Line);
-                string runName;
-                if (line.Words.Count == 2 && line.Words[1].Type == TokenType.Str)
-                {
-                    runName = line.Words[1].Text;
-                }
-                else
-                {
-                    runName = "";
-                    for (int i = 1; i < line.Words.Count; i++)
-                    {
-                        if (line.Words[i].Type != TokenType.Word && line.Words[i].Type != TokenType.Str)
-                            throw new ParseException("`run` takes a block name — `run \"cleanup\"`", line.Words[i].Line);
-                        if (runName.Length > 0)
-                            runName += " ";
-                        runName += line.Words[i].Text;
-                    }
-                }
-                if (runName.Length == 0)
-                    throw new ParseException("`run` needs a block name — `run \"cleanup\"`", first.Line);
-                line.Statement = new RunBlockNode { Line = line.Line, Name = runName };
+                    throw new ParseException("`return` needs a value — like `return 500 * my Multiplier`", first.Line);
+                var returnNode = new ReturnNode { Line = line.Line };
+                int returnIndex = 1;
+                returnNode.Value = ReadExpressionValue(line.Words, ref returnIndex, line.Line);
+                CheckEndOfLine(line.Words, returnIndex, line.Line, "return <value>");
+                line.Statement = returnNode;
                 return;
             }
             if (first.Text == "clear" && line.Words.Count >= 2 &&
@@ -1186,6 +1221,33 @@ namespace Game
             throw new ParseException($"I can't read the rest of this line — it should look like `{shape}`, but {DescribeWord(left)} comes after the value", left.Line);
         }
 
+        /// <summary>Reads one value plus an optional arithmetic tail (`500 * my multiplier`), the
+        /// shape `return <value>` accepts (GTA2 language upgrade 5).</summary>
+        private ValueNode ReadExpressionValue(List<Token> words, ref int index, int flagLine)
+        {
+            ValueNode first = ReadValue(words, ref index, flagLine);
+            var ops = new List<char>();
+            var values = new List<ValueNode>();
+            while (index < words.Count && words[index].Type == TokenType.Word &&
+                   words[index].Text.Length == 1 && Array.IndexOf(MathOps, words[index].Text) >= 0)
+            {
+                if (ops.Count >= MaxSetOperators)
+                    throw new ParseException($"this line does more than {MaxSetOperators} calculations — split it in two: work out the first part on a line above, like `set result to {Values.Describe(first)} {ops[0]} {Values.Describe(values[0])}`, then return the variable", words[index].Line);
+                ops.Add(words[index].Text[0]);
+                index++;
+                values.Add(ReadValue(words, ref index, flagLine));
+            }
+            if (ops.Count == 0)
+                return first;
+            if (ops.Count == 1)
+                return new MathValue { Line = flagLine, Left = first, Op = ops[0], Right = values[0] };
+            var expression = new ExpressionValue { Line = flagLine };
+            expression.Parts.Add(first);
+            expression.Parts.AddRange(values);
+            expression.Ops.AddRange(ops);
+            return expression;
+        }
+
         private ValueNode ReadValue(List<Token> words, ref int index, int flagLine)
         {
             if (index >= words.Count)
@@ -1205,6 +1267,15 @@ namespace Game
             {
                 index++;
                 return new BooleanValue { Line = t.Line, Value = t.Text == "true" };
+            }
+            if (t.Type == TokenType.Word && t.Text == "run")
+            {
+                // `run "<name>" [with <v1> and <v2>]` as a value (GTA2 language upgrade 5).
+                if (!RunValues.TryParseCall(words, index, words.Count, out string runName,
+                        out List<ValueNode> runArgs, out string runError))
+                    throw new ParseException(runError ?? "`run` needs a block name — `run \"cleanup\"`", flagLine);
+                index = words.Count;
+                return new RunValue { Line = t.Line, Name = runName, Args = runArgs };
             }
             if (t.Type == TokenType.Word && t.Text == "random")
             {

@@ -7,17 +7,37 @@ namespace Game
         public List<EventNode> Events = new List<EventNode>();
         /// <summary>Top-of-file `var`/`const` declarations (round 2 §12.1), in file order.</summary>
         public List<Declaration> Declarations = new List<Declaration>();
-        /// <summary>Named blocks (round 2 §9.4): `== name ==` labels to their indented bodies,
-        /// jumped to by `run "name"`. Names match case-insensitively, dialogue-label style.</summary>
-        public Dictionary<string, List<BodyLineNode>> NamedBlocks =
-            new Dictionary<string, List<BodyLineNode>>(System.StringComparer.OrdinalIgnoreCase);
+        /// <summary>Named blocks (round 2 §9.4; parameters GTA2 language upgrade 5): `== name ==`
+        /// or `== name with p1 and p2 ==` labels to their indented bodies, jumped to by
+        /// `run "name"` or `run "name" with v1 and v2`. Names match case-insensitively,
+        /// dialogue-label style.</summary>
+        public Dictionary<string, NamedBlock> NamedBlocks =
+            new Dictionary<string, NamedBlock>(System.StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary><c>run "&lt;name&gt;"</c> (round 2 §9.4) — execute a named block inline, then
-    /// continue where the `run` left off.</summary>
+    /// <summary>One top-level named block: its name, its parameter names (in header order,
+    /// empty when it takes none) and its indented body.</summary>
+    public class NamedBlock
+    {
+        public string Name = "";
+        public List<string> Parameters = new List<string>();
+        public List<BodyLineNode> Body = new List<BodyLineNode>();
+    }
+
+    /// <summary><c>run "&lt;name&gt;" [with &lt;v1&gt; and &lt;v2&gt;]</c> (round 2 §9.4; arguments GTA2
+    /// language upgrade 5) — execute a named block inline, then continue where the `run` left off.</summary>
     public class RunBlockNode : StatementNode
     {
         public string Name = "";
+        public List<ValueNode> Args = new List<ValueNode>();
+    }
+
+    /// <summary><c>return &lt;value&gt;</c> (GTA2 language upgrade 5): ends a named block and gives
+    /// the value back to a value-form <c>run</c>; a statement <c>run</c> discards it. Only valid
+    /// inside a named block (a load error in an event body).</summary>
+    public class ReturnNode : StatementNode
+    {
+        public ValueNode Value;
     }
 
     /// <summary>One `var &lt;name&gt; = &lt;value&gt;` / `const &lt;name&gt; = &lt;value&gt;` line (round 2

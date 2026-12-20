@@ -8,6 +8,10 @@ namespace Game
     /// this so a lookup can warn and suggest; evaluation itself stays pure.</summary>
     public delegate ValueBox FieldResolver(FieldValue field);
 
+    /// <summary>Runs one value-form <c>run "name" with …</c> (GTA2 language upgrade 5). The runtime
+    /// supplies this, because running a named block needs the sheet context.</summary>
+    public delegate ValueBox RunResolver(RunValue call);
+
     public static class Rng
     {
         private static Random random = new Random();
@@ -25,7 +29,8 @@ namespace Game
 
     public static class ValueEvaluator
     {
-        public static ValueBox Evaluate(ValueNode node, VariableResolver resolve, FieldResolver fieldLookup = null)
+        public static ValueBox Evaluate(ValueNode node, VariableResolver resolve, FieldResolver fieldLookup = null,
+            RunResolver runLookup = null)
         {
             switch (node)
             {
@@ -37,6 +42,8 @@ namespace Game
                     return ValueBox.OfBoolean(boolean.Value);
                 case FieldValue field:
                     return fieldLookup == null ? new ValueBox() : fieldLookup(field);
+                case RunValue run:
+                    return runLookup == null ? new ValueBox() : runLookup(run);
                 case VariableValue variable:
                 {
                     if (resolve == null)
@@ -49,8 +56,8 @@ namespace Game
                     return ValueBox.OfText(RandomTable.Pick(row.Table, row.WeightField, Rng.NextDouble(), out _));
                 case RandomRangeValue range:
                 {
-                    double min = Evaluate(range.Min, resolve, fieldLookup).AsNumber();
-                    double max = Evaluate(range.Max, resolve, fieldLookup).AsNumber();
+                    double min = Evaluate(range.Min, resolve, fieldLookup, runLookup).AsNumber();
+                    double max = Evaluate(range.Max, resolve, fieldLookup, runLookup).AsNumber();
                     if (min > max)
                     {
                         double swap = min;
@@ -69,8 +76,8 @@ namespace Game
                 }
                 case MathValue math:
                 {
-                    double left = Evaluate(math.Left, resolve, fieldLookup).AsNumber();
-                    double right = Evaluate(math.Right, resolve, fieldLookup).AsNumber();
+                    double left = Evaluate(math.Left, resolve, fieldLookup, runLookup).AsNumber();
+                    double right = Evaluate(math.Right, resolve, fieldLookup, runLookup).AsNumber();
                     switch (math.Op)
                     {
                         case '+':
@@ -87,11 +94,11 @@ namespace Game
                 }
                 case ExpressionValue expression:
                 {
-                    ValueBox box = Expressions.Fold(expression, part => Evaluate(part, resolve, fieldLookup));
+                    ValueBox box = Expressions.Fold(expression, part => Evaluate(part, resolve, fieldLookup, runLookup));
                     return box;
                 }
                 case HelperValue helper:
-                    return EvaluateHelper(helper, resolve, fieldLookup);
+                    return EvaluateHelper(helper, resolve, fieldLookup, runLookup);
                 case FormatValue format:
                 {
                     // `format "Health: {0}/{1}"` — numbered placeholders filled from the args.
@@ -105,7 +112,7 @@ namespace Game
                             if (end > i + 1 && int.TryParse(format.Template.Substring(i + 1, end - i - 1), out int argIndex) &&
                                 argIndex >= 0 && argIndex < format.Args.Count)
                             {
-                                text.Append(Evaluate(format.Args[argIndex], resolve, fieldLookup).AsText());
+                                text.Append(Evaluate(format.Args[argIndex], resolve, fieldLookup, runLookup).AsText());
                                 i = end;
                                 continue;
                             }
@@ -126,15 +133,16 @@ namespace Game
         /// or damage expects the bigger number; and <c>10% of X</c> is plain X times 0.1, left
         /// unrounded so a caller can decide with <c>round</c>.
         /// </summary>
-        private static ValueBox EvaluateHelper(HelperValue helper, VariableResolver resolve, FieldResolver fieldLookup)
+        private static ValueBox EvaluateHelper(HelperValue helper, VariableResolver resolve, FieldResolver fieldLookup,
+            RunResolver runLookup)
         {
-            double first = Evaluate(helper.First, resolve, fieldLookup).AsNumber();
+            double first = Evaluate(helper.First, resolve, fieldLookup, runLookup).AsNumber();
             switch (helper.Kind)
             {
                 case ValueHelper.Clamp:
                 {
-                    double low = Evaluate(helper.Second, resolve, fieldLookup).AsNumber();
-                    double high = Evaluate(helper.Third, resolve, fieldLookup).AsNumber();
+                    double low = Evaluate(helper.Second, resolve, fieldLookup, runLookup).AsNumber();
+                    double high = Evaluate(helper.Third, resolve, fieldLookup, runLookup).AsNumber();
                     if (low > high)
                     {
                         double swap = low;
@@ -149,12 +157,12 @@ namespace Game
                 }
                 case ValueHelper.Min:
                 {
-                    double other = Evaluate(helper.Second, resolve, fieldLookup).AsNumber();
+                    double other = Evaluate(helper.Second, resolve, fieldLookup, runLookup).AsNumber();
                     return ValueBox.OfNumber(first < other ? first : other);
                 }
                 case ValueHelper.Max:
                 {
-                    double other = Evaluate(helper.Second, resolve, fieldLookup).AsNumber();
+                    double other = Evaluate(helper.Second, resolve, fieldLookup, runLookup).AsNumber();
                     return ValueBox.OfNumber(first > other ? first : other);
                 }
                 case ValueHelper.Round:
@@ -166,7 +174,7 @@ namespace Game
                 case ValueHelper.Abs:
                     return ValueBox.OfNumber(Math.Abs(first));
                 case ValueHelper.PercentOf:
-                    return ValueBox.OfNumber(first * Evaluate(helper.Second, resolve, fieldLookup).AsNumber() / 100.0);
+                    return ValueBox.OfNumber(first * Evaluate(helper.Second, resolve, fieldLookup, runLookup).AsNumber() / 100.0);
                 default:
                     return ValueBox.OfNumber(0);
             }

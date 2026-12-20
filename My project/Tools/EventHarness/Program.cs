@@ -6829,8 +6829,8 @@ when scene starts
             ProgramFile blocks = Parse(
                 "when scene starts\n  run \"cleanup\"\n\n== cleanup ==\n  print \"done\"\n");
             Check("a named block parses under its label, and `run` names it",
-                blocks.NamedBlocks.TryGetValue("cleanup", out List<BodyLineNode> cleanupBody) &&
-                cleanupBody.Count == 1 &&
+                blocks.NamedBlocks.TryGetValue("cleanup", out NamedBlock cleanupBlock) &&
+                cleanupBlock.Body.Count == 1 &&
                 blocks.Events[0].Body[0].Statement is RunBlockNode runNode && runNode.Name == "cleanup");
 
             bool dupLabel = false;
@@ -6857,6 +6857,155 @@ when scene starts
                 "when scene starts\n  run \"a\"\n\n== a ==\n  print \"x\"\n  run \"b\"\n\n== b ==\n  print \"y\"\n");
             Check("a clean run chain audits clean",
                 NamedBlockAudit.Cycles(clean).Count == 0 && NamedBlockAudit.Unreachable(clean).Count == 0);
+        }
+
+        // ---- GTA2 language upgrade 5: parameterized subroutines ----
+        {
+            ProgramFile paramParse = Parse(
+                "when scene starts\n  run \"award respect\" with \"Zaibatsu\" and 5\n\n== award respect with gang and amount ==\n  add my amount to RespectZaibatsu\n");
+            Check("a block header with parameters parses its parameter names",
+                paramParse.NamedBlocks.TryGetValue("award respect", out NamedBlock awardBlock) &&
+                awardBlock.Parameters.Count == 2 && awardBlock.Parameters[0] == "gang" &&
+                awardBlock.Parameters[1] == "amount");
+            Check("a `run ... with ... and ...` line parses its argument values",
+                paramParse.Events[0].Body[0].Statement is RunBlockNode awardCall &&
+                awardCall.Name == "award respect" && awardCall.Args.Count == 2 &&
+                awardCall.Args[0] is TextValue gangText && gangText.Text == "Zaibatsu" &&
+                awardCall.Args[1] is NumberValue amountValue && amountValue.Value == 5);
+
+            ProgramFile valueCall = Parse(
+                "when scene starts\n  set Bonus to run \"bonus\" with my Multiplier\n\n== bonus with m ==\n  return 500 * my m\n");
+            Check("value-form `run` parses as a value node with its argument",
+                valueCall.Events[0].Body[0].Statement is SetNode setBonus &&
+                setBonus.Value is RunValue bonusRun && bonusRun.Name == "bonus" && bonusRun.Args.Count == 1 &&
+                bonusRun.Args[0] is VariableValue bonusArg && bonusArg.Owner == "my" && bonusArg.Name == "Multiplier");
+            Check("`return <value>` parses with its arithmetic",
+                valueCall.NamedBlocks.TryGetValue("bonus", out NamedBlock bonusBlock) &&
+                bonusBlock.Body[0].Statement is ReturnNode bonusReturn &&
+                bonusReturn.Value is MathValue returnMath && returnMath.Op == '*' &&
+                returnMath.Left is NumberValue returnLeft && returnLeft.Value == 500 &&
+                returnMath.Right is VariableValue returnVar && returnVar.Owner == "my" && returnVar.Name == "m");
+
+            bool returnOutside = false;
+            try { Parse("when scene starts\n  return 5\n"); }
+            catch (ParseException) { returnOutside = true; }
+            Check("`return` outside a named block fails at load", returnOutside);
+
+            bool returnNoValue = false;
+            try { Parse("== cleanup ==\n  return\n"); }
+            catch (ParseException) { returnNoValue = true; }
+            Check("`return` with no value fails at load", returnNoValue);
+
+            bool arityFew = false;
+            try { Parse("when scene starts\n  run \"a\" with 1\n\n== a with x and y ==\n  print \"x\"\n"); }
+            catch (ParseException) { arityFew = true; }
+            Check("a call with too few values fails at load", arityFew);
+
+            bool arityMany = false;
+            try { Parse("when scene starts\n  run \"a\" with 1 and 2 and 3\n\n== a with x and y ==\n  print \"x\"\n"); }
+            catch (ParseException) { arityMany = true; }
+            Check("a call with too many values fails at load", arityMany);
+
+            bool valueArity = false;
+            try { Parse("when scene starts\n  set X to run \"a\" with 1\n\n== a with x and y ==\n  return 1\n"); }
+            catch (ParseException) { valueArity = true; }
+            Check("a value-form call with the wrong value count fails at load", valueArity);
+
+            bool dupParam = false;
+            try { Parse("== a with x and x ==\n  print \"x\"\n"); }
+            catch (ParseException) { dupParam = true; }
+            Check("a block header naming a parameter twice fails at load", dupParam);
+
+            bool missingAnd = false;
+            try { Parse("== a with x y ==\n  print \"x\"\n"); }
+            catch (ParseException) { missingAnd = true; }
+            Check("block parameters need `and` between them", missingAnd);
+
+            bool helperArg = false;
+            try { Parse("when scene starts\n  run \"a\" with min 1 and 2\n\n== a with x and y ==\n  print \"x\"\n"); }
+            catch (ParseException) { helperArg = true; }
+            Check("a helper word in an argument is refused with a hint", helperArg);
+
+            System.Reflection.MethodInfo runBodyCheck = typeof(EventRuntime).GetMethod("RunBody",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var namedVars = new EventVariables();
+            var namedRuntime = new EventRuntime(new NullEventWorld());
+            var namedSheet = new SheetInstance { Variables = namedVars };
+            Func<ProgramFile, EventContext> runNamedProgram = program =>
+            {
+                namedSheet.Program = program;
+                var namedContext = new EventContext
+                {
+                    Runtime = namedRuntime,
+                    Sheet = namedSheet,
+                    Scratch = new Dictionary<string, ValueBox>(),
+                };
+                runBodyCheck.Invoke(namedRuntime,
+                    new object[] { namedSheet, 0, program.Events[0].Body, 0, true, true, namedContext });
+                return namedContext;
+            };
+
+            ProgramFile addProgram = Parse(
+                "when scene starts\n  run \"award\" with 5 and 2\n\n== award with amount and other ==\n  set Total to Total + my amount * my other\n");
+            namedVars.SetGlobal("Total", ValueBox.OfNumber(1));
+            runNamedProgram(addProgram);
+            Check("a parameterized call binds its arguments as block params",
+                namedVars.GetGlobal("Total").AsNumber() == 11);
+
+            namedSheet.Program = addProgram;
+            var restoreContext = new EventContext
+            {
+                Runtime = namedRuntime,
+                Sheet = namedSheet,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            restoreContext.Scratch[EventContext.ScratchKey("amount")] = ValueBox.OfNumber(99);
+            namedVars.SetGlobal("Total", ValueBox.OfNumber(1));
+            runBodyCheck.Invoke(namedRuntime,
+                new object[] { namedSheet, 0, addProgram.Events[0].Body, 0, true, true, restoreContext });
+            Check("a call restores the caller's own scratch entry for a parameter name",
+                restoreContext.Scratch.TryGetValue(EventContext.ScratchKey("amount"), out ValueBox restored) &&
+                restored.AsNumber() == 99 && namedVars.GetGlobal("Total").AsNumber() == 11);
+
+            ProgramFile bonusProgram = Parse(
+                "when scene starts\n  set Result to run \"bonus\" with 4\n\n== bonus with base ==\n  set my base to my base + 1\n  return my base * 10\n");
+            namedVars.SetGlobal("Result", ValueBox.OfNumber(-1));
+            runNamedProgram(bonusProgram);
+            Check("a value-form `run` returns the block's `return` value and params are writable",
+                namedVars.GetGlobal("Result").AsNumber() == 50);
+
+            ProgramFile shadowProgram = Parse(
+                "when scene starts\n  set Base to 3\n  set Result to run \"double\" with Base\n\n== double with Base ==\n  return my Base * 2\n");
+            namedVars.SetGlobal("Base", ValueBox.OfNumber(3));
+            namedVars.SetGlobal("Result", ValueBox.OfNumber(-1));
+            runNamedProgram(shadowProgram);
+            Check("a call reads the caller's variable before its param shadows the name",
+                namedVars.GetGlobal("Result").AsNumber() == 6 &&
+                namedVars.GetGlobal("Base").AsNumber() == 3);
+
+            ProgramFile noReturn = Parse(
+                "when scene starts\n  set Result to run \"nothing\"\n\n== nothing ==\n  set Side to 7\n");
+            namedVars.SetGlobal("Side", ValueBox.OfNumber(0));
+            namedVars.SetGlobal("Result", ValueBox.OfNumber(-1));
+            runNamedProgram(noReturn);
+            Check("a value-form `run` of a block with no `return` gives 0",
+                namedVars.GetGlobal("Result").AsNumber() == 0 && namedVars.GetGlobal("Side").AsNumber() == 7);
+
+            ProgramFile discard = Parse(
+                "when scene starts\n  run \"early\"\n  set After to 1\n\n== early ==\n  return 5\n");
+            namedVars.SetGlobal("After", ValueBox.OfNumber(0));
+            runNamedProgram(discard);
+            Check("a statement `run` discards `return` and the caller continues",
+                namedVars.GetGlobal("After").AsNumber() == 1);
+
+            ProgramFile valueAudit = Parse(
+                "when scene starts\n  set X to run \"helper\"\n\n== helper ==\n  return 1\n");
+            Check("a block called only as a value is reachable for the audit",
+                NamedBlockAudit.Unreachable(valueAudit).Count == 0);
+
+            Check("the value-form wait/stop warnings say the call gives 0",
+                EventRuntime.RunValueWaitWarning.Contains("wait") && EventRuntime.RunValueWaitWarning.Contains("0") &&
+                EventRuntime.RunValueStopWarning.Contains("stop this event") && EventRuntime.RunValueStopWarning.Contains("0"));
         }
 
         // ---- round 2 §10.5: parameterised camera follow (`at height`, `depth`) ----

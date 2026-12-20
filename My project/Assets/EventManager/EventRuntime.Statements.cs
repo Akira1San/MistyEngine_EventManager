@@ -386,28 +386,55 @@ public partial class EventRuntime
             RemoveListRow(context, removeRow.Thing, value.AsText());
             return false;
         }
+        if (statement is ReturnNode returnNode)
+        {
+            // `return <value>` (GTA2 language upgrade 5): ends the named block. The flag is read
+            // by the `run` that called the block; a statement `run` discards the value.
+            context.ReturnValue = context.Evaluate(returnNode.Value);
+            context.HasReturn = true;
+            return true;
+        }
         if (statement is RunBlockNode runBlock)
         {
-            // `run "<name>"` (round 2 §9.4): execute the named block inline with this run's
-            // context, then continue after the `run`. A wait inside the block suspends on the
-            // block's own body like any nested block; the depth cap is what a run cycle hits.
-            const int maxRunDepth = 64;
+            // `run "<name>" [with ...]` (round 2 §9.4; arguments GTA2 language upgrade 5): execute
+            // the named block inline with this run's context, then continue after the `run`.
+            // Parameters live in the `set local` scratch table, so `my <param>` reads and writes
+            // them and the scratch rides a `wait` inside the block. A wait inside the block
+            // suspends on the block's own body like any nested block; the depth cap is what a
+            // run cycle hits.
             if (sheet.Program == null ||
-                !sheet.Program.NamedBlocks.TryGetValue(runBlock.Name, out List<BodyLineNode> target))
+                !sheet.Program.NamedBlocks.TryGetValue(runBlock.Name, out NamedBlock block))
             {
                 WarnOnce("run-block:" + runBlock.Name,
                     "this sheet has no block named \"" + runBlock.Name + "\" for `run` to jump to — define one with `== " + runBlock.Name + " ==`");
                 return false;
             }
-            if (sheet.RunBlockDepth >= maxRunDepth)
+            if (!ArityMatches(block, runBlock.Args.Count))
+            {
+                WarnOnce("run-block-arity:" + runBlock.Name + ":" + runBlock.Args.Count, ArityWarning(block, runBlock.Args.Count));
+                return false;
+            }
+            if (sheet.RunBlockDepth >= MaxRunDepth)
             {
                 WarnOnce("run-block-depth",
-                    "`run` nested " + maxRunDepth + " blocks deep — a run cycle? (blocks that run each other need an exit condition)");
+                    "`run` nested " + MaxRunDepth + " blocks deep — a run cycle? (blocks that run each other need an exit condition)");
                 return true;
             }
+            List<ValueBox> values = EvaluateRunArgs(runBlock.Args, context);
+            List<ScratchSlot> saved = BindParameters(block, values, context);
+            int waitingBefore = sheet.Waiting.Count;
             sheet.RunBlockDepth++;
-            bool stopped = RunBody(sheet, eventIndex, target, 0, true, true, context);
+            bool stopped = RunBody(sheet, eventIndex, block.Body, 0, true, true, context);
             sheet.RunBlockDepth--;
+            if (sheet.Waiting.Count == waitingBefore)
+                RestoreParameters(saved, context);
+            if (context.HasReturn)
+            {
+                // A statement `run` discards the return value and continues after the line.
+                context.HasReturn = false;
+                context.ReturnValue = default;
+                stopped = false;
+            }
             return stopped;
         }
         if (statement is FillGridNode fillGrid)
@@ -801,6 +828,13 @@ public partial class EventRuntime
             ActionSpec spec = Actions.Parse(raw.Words);
             if (spec.Verb == ActionVerb.Wait)
             {
+                // A value-form `run` must give its value back at once, so `wait` inside it is
+                // refused with a warning and the call gives 0 (GTA2 language upgrade 5).
+                if (context.ValueRunDepth > 0)
+                {
+                    WarnOnce("run-value-wait", RunValueWaitWarning);
+                    return false;
+                }
                 // `wait random <a> to <b> seconds` rolls its range here, at run time (Flax
                 // TryReadWaitSeconds), so each execution waits a fresh time in the range.
                 double seconds = spec.WaitNode != null
@@ -819,7 +853,14 @@ public partial class EventRuntime
                 return true;
             }
             if (spec.Verb == ActionVerb.StopEvent)
+            {
+                if (context.ValueRunDepth > 0)
+                {
+                    WarnOnce("run-value-stop", RunValueStopWarning);
+                    return true;
+                }
                 return true;
+            }
             if (spec.Verb == ActionVerb.StopRepeat)
             {
                 // `stop repeating`: ask the innermost loop to leave (it reads the flag when
@@ -834,5 +875,128 @@ public partial class EventRuntime
         if (warnedActions.Add(statement.GetType().Name))
             Debug.Log("EventRuntime: action not supported yet: " + statement.GetType().Name);
         return false;
+    }
+
+    /// <summary>Deepest `run` nesting allowed (round 2 §9.4): a run cycle stops here with a warning.</summary>
+    private const int MaxRunDepth = 64;
+
+    internal const string RunValueWaitWarning =
+        "`wait` inside a value-form `run` is not allowed — the block gives 0; use a statement `run` when the block needs a wait";
+    internal const string RunValueStopWarning =
+        "`stop this event` inside a value-form `run` is not allowed — the block gives 0; use a statement `run` when the block stops the event";
+
+    /// <summary>One caller scratch entry saved around a parameterized call, so the caller's
+    /// `set local` value (or its absence) comes back when the block ends.</summary>
+    private struct ScratchSlot
+    {
+        public string Key;
+        public bool Had;
+        public ValueBox Value;
+    }
+
+    private static bool ArityMatches(NamedBlock block, int count)
+    {
+        return block.Parameters.Count == count;
+    }
+
+    private static string ArityWarning(NamedBlock block, int count)
+    {
+        string takes = block.Parameters.Count == 0
+            ? "takes no values"
+            : "takes " + block.Parameters.Count + " value" + (block.Parameters.Count == 1 ? "" : "s") +
+              " (" + string.Join(" and ", block.Parameters) + ")";
+        return "`run \"" + block.Name + "\"` got " + count + " value" + (count == 1 ? "" : "s") +
+               " but the block " + takes;
+    }
+
+    private static List<ValueBox> EvaluateRunArgs(List<ValueNode> args, EventContext context)
+    {
+        var values = new List<ValueBox>();
+        if (args == null)
+            return values;
+        for (int i = 0; i < args.Count; i++)
+            values.Add(ValueBox.Copy(context.Evaluate(args[i])));
+        return values;
+    }
+
+    private static List<ScratchSlot> BindParameters(NamedBlock block, List<ValueBox> values, EventContext context)
+    {
+        var saved = new List<ScratchSlot>();
+        if (block.Parameters.Count == 0)
+            return saved;
+        if (context.Scratch == null)
+            context.Scratch = new Dictionary<string, ValueBox>();
+        for (int i = 0; i < block.Parameters.Count; i++)
+        {
+            string key = EventContext.ScratchKey(block.Parameters[i]);
+            if (context.Scratch.TryGetValue(key, out ValueBox old))
+                saved.Add(new ScratchSlot { Key = key, Had = true, Value = old });
+            else
+                saved.Add(new ScratchSlot { Key = key, Had = false, Value = default });
+            context.Scratch[key] = i < values.Count ? values[i] : new ValueBox();
+        }
+        return saved;
+    }
+
+    private static void RestoreParameters(List<ScratchSlot> saved, EventContext context)
+    {
+        if (saved == null || saved.Count == 0 || context.Scratch == null)
+            return;
+        for (int i = 0; i < saved.Count; i++)
+        {
+            if (saved[i].Had)
+                context.Scratch[saved[i].Key] = saved[i].Value;
+            else
+                context.Scratch.Remove(saved[i].Key);
+        }
+    }
+
+    /// <summary>
+    /// Runs one value-form <c>run "name" with …</c> (GTA2 language upgrade 5) and returns the
+    /// block's <c>return</c> value. A block that falls off its end, is missing, has the wrong
+    /// argument count, or hits the depth cap gives number 0. A value call never suspends: `wait`
+    /// and `stop this event` inside it are refused with a warning by <see cref="RunStatement"/>.
+    /// </summary>
+    public ValueBox EvaluateRunBlock(RunValue call, EventContext context)
+    {
+        if (call == null || context == null || context.Sheet == null)
+            return ValueBox.OfNumber(0);
+        SheetInstance sheet = context.Sheet;
+        if (sheet.Program == null ||
+            !sheet.Program.NamedBlocks.TryGetValue(call.Name, out NamedBlock block))
+        {
+            WarnOnce("run-block:" + call.Name,
+                "this sheet has no block named \"" + call.Name + "\" for `run` to jump to — define one with `== " + call.Name + " ==`");
+            return ValueBox.OfNumber(0);
+        }
+        if (!ArityMatches(block, call.Args.Count))
+        {
+            WarnOnce("run-block-arity:" + call.Name + ":" + call.Args.Count, ArityWarning(block, call.Args.Count));
+            return ValueBox.OfNumber(0);
+        }
+        if (sheet.RunBlockDepth >= MaxRunDepth)
+        {
+            WarnOnce("run-block-depth",
+                "`run` nested " + MaxRunDepth + " blocks deep — a run cycle? (blocks that run each other need an exit condition)");
+            return ValueBox.OfNumber(0);
+        }
+        List<ValueBox> values = EvaluateRunArgs(call.Args, context);
+        List<ScratchSlot> saved = BindParameters(block, values, context);
+        bool outerHasReturn = context.HasReturn;
+        ValueBox outerReturn = context.ReturnValue;
+        context.HasReturn = false;
+        context.ReturnValue = default;
+        context.ValueRunDepth++;
+        sheet.RunBlockDepth++;
+        RunBody(sheet, 0, block.Body, 0, true, true, context);
+        sheet.RunBlockDepth--;
+        context.ValueRunDepth--;
+        ValueBox result = context.HasReturn && context.ReturnValue != null
+            ? context.ReturnValue
+            : ValueBox.OfNumber(0);
+        context.HasReturn = outerHasReturn;
+        context.ReturnValue = outerReturn;
+        RestoreParameters(saved, context);
+        return result;
     }
 }
