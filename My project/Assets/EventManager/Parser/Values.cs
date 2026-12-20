@@ -510,7 +510,8 @@ namespace Game
                 error = "`run` cannot be an argument of another `run` — set a variable to the inner `run` first";
                 return false;
             }
-            if (IsValueHelperWord(first))
+            if (IsValueHelperWord(first) || first.Text.IndexOf('(') >= 0 ||
+                first.Text.IndexOf(')') >= 0 || first.Text.IndexOf(',') >= 0)
             {
                 error = "an argument is one plain value — work out the helper in a variable first, then pass the variable";
                 return false;
@@ -574,6 +575,12 @@ namespace Game
                 if (words[i].Text.Length == 1 && "+-*/".IndexOf(words[i].Text[0]) >= 0)
                 {
                     error = "an argument is one value — work out the arithmetic in a variable first, then pass the variable";
+                    return false;
+                }
+                if (words[i].Text.IndexOf('(') >= 0 || words[i].Text.IndexOf(')') >= 0 ||
+                    words[i].Text.IndexOf(',') >= 0)
+                {
+                    error = "an argument is one plain value — work out the helper in a variable first, then pass the variable";
                     return false;
                 }
                 parts.Add(words[i].Text);

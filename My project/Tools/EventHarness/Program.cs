@@ -7089,6 +7089,87 @@ when scene starts
                 stopSheet.Variables.GetGlobal("After").AsNumber() == 1 && stopLog.Count == 1);
         }
 
+        // ---- GTA2 language upgrade 7: helper/expression call sugar ----
+        {
+            Func<string, ValueNode> setLineValue = line =>
+            {
+                ProgramFile file = Parse("when scene starts\n  " + line + "\n");
+                var set = (SetNode)file.Events[0].Body[0].Statement;
+                if (set.Op != '\0')
+                    return new MathValue { Line = set.Line, Left = set.Value, Op = set.Op, Right = set.Right };
+                return set.Value;
+            };
+            VariableResolver helperResolve = v =>
+            {
+                switch (v.Name)
+                {
+                    case "A": return ValueBox.OfNumber(10);
+                    case "B": return ValueBox.OfNumber(20);
+                    case "WantedLevel": return ValueBox.OfNumber(5);
+                    case "TextA": return ValueBox.OfText("Gold: ");
+                }
+                return ValueBox.OfNumber(0);
+            };
+            Func<string, ValueBox> evalSetLine = line =>
+                ValueEvaluator.Evaluate(setLineValue(line), helperResolve);
+            Func<string, double> evalSetNumber = line => evalSetLine(line).AsNumber();
+            Func<string, bool> badSetLine = line =>
+            {
+                try
+                {
+                    setLineValue(line);
+                    return false;
+                }
+                catch (ParseException)
+                {
+                    return true;
+                }
+            };
+
+            Check("word helper operands take inline arithmetic",
+                evalSetNumber("set X to clamp WantedLevel + 1 to 0 and 4") == 4 &&
+                evalSetNumber("set X to min A + 5 and B * 2") == 15 &&
+                evalSetNumber("set X to max A * 3 and B + 1") == 30);
+            Check("inline arithmetic in a helper operand keeps `*` before `+`",
+                evalSetNumber("set X to round A + B * 2") == 50);
+            Check("word helpers still nest with arithmetic operands",
+                evalSetNumber("set X to clamp min A + 5 and B to 0 and 12") == 12 &&
+                evalSetNumber("set X to clamp max(A, B) + 1 to 0 and 100") == 21);
+            Check("the last word-helper operand takes the arithmetic after it",
+                evalSetNumber("set X to clamp WantedLevel to 0 and 6 + 1") == 5);
+
+            Check("function-call helper syntax parses and evaluates",
+                evalSetNumber("set X to clamp(WantedLevel + 1, 0, 4)") == 4 &&
+                evalSetNumber("set X to min(A, B)") == 10 &&
+                evalSetNumber("set X to max(A, B)") == 20 &&
+                evalSetNumber("set X to round(A / 4)") == 3 &&
+                evalSetNumber("set X to floor(A / 4)") == 2 &&
+                evalSetNumber("set X to ceil(A / 4)") == 3 &&
+                evalSetNumber("set X to abs(0 - 7)") == 7);
+            Check("call helpers nest and allow spaces around the parentheses",
+                evalSetNumber("set X to clamp(min(A + 15, B), 0, 12)") == 12 &&
+                evalSetNumber("set X to clamp ( A + 1 , 0 , 4 )") == 4);
+            Check("parentheses group a whole value expression",
+                evalSetNumber("set X to (A + B) * 2") == 60 &&
+                evalSetNumber("set X to ((A + B)) * 2") == 60 &&
+                evalSetNumber("set X to (A + B) * (B - A)") == 300);
+            Check("a grouped `+` still joins text", evalSetLine("set X to (TextA + \"done\")").AsText() == "Gold: done");
+
+            Check("a call helper with too few values fails at load", badSetLine("set X to clamp(1, 2)"));
+            Check("a call helper with too many values fails at load", badSetLine("set X to clamp(1, 2, 3, 4)"));
+            Check("a call helper with an empty value after a comma fails at load", badSetLine("set X to min(A, )"));
+            Check("a call helper missing its `)` fails at load", badSetLine("set X to clamp(A, 0, 6"));
+            Check("a grouping `(` that never closes fails at load", badSetLine("set X to (A + 1"));
+            Check("a comma inside grouping parentheses fails at load", badSetLine("set X to (A, B)"));
+            Check("a `)` with no `(` fails at load", badSetLine("set X to )"));
+            Check("more than three operators in a helper operand fails at load",
+                badSetLine("set X to min A + 1 + 2 + 3 + 4 and B"));
+            bool callHelperInRunArg = false;
+            try { Parse("when scene starts\n  run \"a\" with clamp(1, 0, 2)\n\n== a with x ==\n  print \"x\"\n"); }
+            catch (ParseException) { callHelperInRunArg = true; }
+            Check("a call helper in a `run` argument fails at load", callHelperInRunArg);
+        }
+
         // ---- round 2 §10.5: parameterised camera follow (`at height`, `depth`) ----
         {
             ActionSpec heightDepth = Actions.Parse(Raw("camera follow me at height 2 depth 7"));

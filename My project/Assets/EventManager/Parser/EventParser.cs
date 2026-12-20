@@ -1252,6 +1252,7 @@ namespace Game
         {
             if (index >= words.Count)
                 throw new ParseException("the value is missing — this line ends where a number, quoted text, or a variable was expected", flagLine);
+            SplitValuePunctuation(words, index);
             var t = words[index];
             if (t.Type == TokenType.Number)
             {
@@ -1296,8 +1297,20 @@ namespace Game
                 var max = ReadRangeBound(words, ref index, flagLine);
                 return new RandomRangeValue { Line = t.Line, Min = min, Max = max };
             }
+            if (t.Type == TokenType.Word && t.Text == "(")
+                return ReadParenthesized(words, ref index, flagLine);
+            if (t.Type == TokenType.Word && t.Text == ")")
+                throw new ParseException("this `)` has no `(` before it — put the opening `(` in front of the value", t.Line);
             if (IsHelperWord(t))
+            {
+                // Function-call sugar: `clamp(X, 0, 6)` (GTA2 language upgrade 7). The
+                // whitespace lexer left `clamp(` as one word, so `SplitValuePunctuation`
+                // already separated the helper name and the `(`.
+                if (HelperCallArity(t.Text) >= 0 && index + 1 < words.Count &&
+                    words[index + 1].Type == TokenType.Word && words[index + 1].Text == "(")
+                    return ReadHelperCall(words, ref index, flagLine);
                 return ReadHelper(words, ref index, flagLine);
+            }
             if (t.Type == TokenType.Word && t.Text == "field")
                 return ReadFieldValue(words, ref index, flagLine);
             if (t.Type == TokenType.Word)
@@ -1385,30 +1398,30 @@ namespace Game
                 helper.Kind = ValueHelper.PercentOf;
                 helper.First = new NumberValue { Line = token.Line, Value = percent };
                 ExpectWord(words, ref index, "of", token.Line, $"`{word}` reads like `10% of my Gold`");
-                helper.Second = ReadValue(words, ref index, flagLine);
+                helper.Second = ReadOperandExpression(words, ref index, flagLine);
                 return helper;
             }
 
             if (word == "clamp")
             {
                 helper.Kind = ValueHelper.Clamp;
-                helper.First = ReadValue(words, ref index, flagLine);
+                helper.First = ReadOperandExpression(words, ref index, flagLine);
                 ExpectWord(words, ref index, "to", token.Line,
                            "`clamp` reads `clamp <value> to <min> and <max>`, like `clamp my Mana to 0 and my MaxMana`");
-                helper.Second = ReadValue(words, ref index, flagLine);
+                helper.Second = ReadOperandExpression(words, ref index, flagLine);
                 ExpectWord(words, ref index, "and", token.Line,
                            "`clamp` reads `clamp <value> to <min> and <max>`, like `clamp my Mana to 0 and my MaxMana`");
-                helper.Third = ReadValue(words, ref index, flagLine);
+                helper.Third = ReadOperandExpression(words, ref index, flagLine);
                 return helper;
             }
 
             if (word == "min" || word == "max")
             {
                 helper.Kind = word == "min" ? ValueHelper.Min : ValueHelper.Max;
-                helper.First = ReadValue(words, ref index, flagLine);
+                helper.First = ReadOperandExpression(words, ref index, flagLine);
                 ExpectWord(words, ref index, "and", token.Line,
                            $"`{word}` reads `{word} <a> and <b>`, like `{word} my BaseSpeed and 10`");
-                helper.Second = ReadValue(words, ref index, flagLine);
+                helper.Second = ReadOperandExpression(words, ref index, flagLine);
                 return helper;
             }
 
@@ -1421,8 +1434,225 @@ namespace Game
             }
             if (index >= words.Count)
                 throw new ParseException($"`{word}` needs a value after it — like `{word} my Gold`", token.Line);
-            helper.First = ReadValue(words, ref index, flagLine);
+            helper.First = ReadOperandExpression(words, ref index, flagLine);
             return helper;
+        }
+
+        /// <summary>Whether a token is one of the arithmetic operators a value expression
+        /// accepts (GTA2 language upgrade 7).</summary>
+        private static bool IsArithmeticOperator(Token token)
+        {
+            return token != null && token.Type == TokenType.Word && token.Text.Length == 1 &&
+                   "+-*/".IndexOf(token.Text[0]) >= 0;
+        }
+
+        /// <summary>
+        /// One helper operand or call argument as an expression (GTA2 language upgrade 7): a
+        /// value followed by up to three arithmetic operators, folded with the same precedence
+        /// as `set` lines. It stops at the next word that is not an operator, so `to`, `and`,
+        /// `,` and `)` end the operand for the caller.
+        /// </summary>
+        private ValueNode ReadOperandExpression(List<Token> words, ref int index, int flagLine)
+        {
+            ValueNode first = ReadValue(words, ref index, flagLine);
+            return ReadOperandTail(words, ref index, flagLine, first);
+        }
+
+        private ValueNode ReadOperandTail(List<Token> words, ref int index, int flagLine, ValueNode first)
+        {
+            var ops = new List<char>();
+            var values = new List<ValueNode>();
+            while (index < words.Count && IsArithmeticOperator(words[index]))
+            {
+                if (ops.Count >= MaxSetOperators)
+                    throw new ParseException(
+                        $"this calculation has more than {MaxSetOperators} operators — split it in two: work out the first part in a variable, then use the variable",
+                        words[index].Line);
+                ops.Add(words[index].Text[0]);
+                index++;
+                values.Add(ReadValue(words, ref index, flagLine));
+            }
+            if (ops.Count == 0)
+                return first;
+            // Always an ExpressionValue, even for one operator, so operand arithmetic uses
+            // `Expressions.Fold`: `* /` before `+ -` and text `+` joins text.
+            var expression = new ExpressionValue { Line = flagLine };
+            expression.Parts.Add(first);
+            expression.Parts.AddRange(values);
+            expression.Ops.AddRange(ops);
+            return expression;
+        }
+
+        /// <summary>
+        /// How many values one function-call helper takes: `clamp` 3, `min`/`max` 2, the rest 1;
+        /// -1 when the word is not a call-style helper (GTA2 language upgrade 7).</summary>
+        private static int HelperCallArity(string word)
+        {
+            switch (word)
+            {
+                case "clamp": return 3;
+                case "min":
+                case "max": return 2;
+                case "round":
+                case "floor":
+                case "ceil":
+                case "abs": return 1;
+                default: return -1;
+            }
+        }
+
+        private static string HelperCallExample(string word)
+        {
+            switch (word)
+            {
+                case "clamp": return "clamp(my Health, 0, 100)";
+                case "min": return "min(my Speed, 10)";
+                case "max": return "max(my Speed, 10)";
+                case "round": return "round(my X)";
+                case "floor": return "floor(my X)";
+                case "ceil": return "ceil(my X)";
+                default: return "abs(my X)";
+            }
+        }
+
+        /// <summary>
+        /// Function-call helper: <c>clamp(&lt;value&gt;, &lt;min&gt;, &lt;max&gt;)</c>, <c>min(&lt;a&gt;, &lt;b&gt;)</c>,
+        /// <c>max(&lt;a&gt;, &lt;b&gt;)</c>, <c>round/floor/ceil/abs(&lt;value&gt;)</c> (GTA2 language upgrade 7).
+        /// Arguments are full expressions, so calls nest and take arithmetic.
+        /// </summary>
+        private ValueNode ReadHelperCall(List<Token> words, ref int index, int flagLine)
+        {
+            Token nameToken = words[index];
+            string word = nameToken.Text;
+            int expected = HelperCallArity(word);
+            if (expected < 0)
+                throw new ParseException(
+                    $"`{word}(` is not a helper call — the helpers are `clamp`, `min`, `max`, `round`, `floor`, `ceil` and `abs`",
+                    nameToken.Line);
+            index += 2; // the helper name and `(`
+            var args = new List<ValueNode>();
+            if (index >= words.Count || (words[index].Type == TokenType.Word && words[index].Text == ")"))
+                throw new ParseException(
+                    $"`{word}(` needs {expected} value{(expected == 1 ? "" : "s")} — like `{HelperCallExample(word)}`",
+                    nameToken.Line);
+            while (true)
+            {
+                args.Add(ReadOperandExpression(words, ref index, flagLine));
+                if (index < words.Count && words[index].Type == TokenType.Word && words[index].Text == ",")
+                {
+                    index++;
+                    if (index >= words.Count || (words[index].Type == TokenType.Word && words[index].Text == ")"))
+                        throw new ParseException(
+                            $"`,` needs another value after it — like `{HelperCallExample(word)}`", nameToken.Line);
+                    continue;
+                }
+                if (index < words.Count && words[index].Type == TokenType.Word && words[index].Text == ")")
+                {
+                    index++;
+                    break;
+                }
+                throw new ParseException(
+                    $"`{word}(` needs a `)` after its values — like `{HelperCallExample(word)}`", nameToken.Line);
+            }
+            if (args.Count != expected)
+                throw new ParseException(
+                    $"`{word}(` takes {expected} value{(expected == 1 ? "" : "s")}, not {args.Count} — like `{HelperCallExample(word)}`",
+                    nameToken.Line);
+            var helper = new HelperValue { Line = nameToken.Line };
+            switch (word)
+            {
+                case "clamp":
+                    helper.Kind = ValueHelper.Clamp;
+                    helper.First = args[0];
+                    helper.Second = args[1];
+                    helper.Third = args[2];
+                    break;
+                case "min":
+                    helper.Kind = ValueHelper.Min;
+                    helper.First = args[0];
+                    helper.Second = args[1];
+                    break;
+                case "max":
+                    helper.Kind = ValueHelper.Max;
+                    helper.First = args[0];
+                    helper.Second = args[1];
+                    break;
+                case "round": helper.Kind = ValueHelper.Round; helper.First = args[0]; break;
+                case "floor": helper.Kind = ValueHelper.Floor; helper.First = args[0]; break;
+                case "ceil": helper.Kind = ValueHelper.Ceil; helper.First = args[0]; break;
+                default: helper.Kind = ValueHelper.Abs; helper.First = args[0]; break;
+            }
+            return helper;
+        }
+
+        /// <summary>Grouping parentheses in a value expression (GTA2 language upgrade 7):
+        /// `(A + B) * 2`. Returns the inner expression; the caller's own operator loop reads
+        /// whatever follows the `)`.</summary>
+        private ValueNode ReadParenthesized(List<Token> words, ref int index, int flagLine)
+        {
+            Token open = words[index];
+            index++;
+            if (index >= words.Count || (words[index].Type == TokenType.Word && words[index].Text == ")"))
+                throw new ParseException("`(` needs a value inside it — like `(A + B) * 2`", open.Line);
+            ValueNode inner = ReadOperandExpression(words, ref index, flagLine);
+            if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != ")")
+            {
+                if (index < words.Count && words[index].Type == TokenType.Word && words[index].Text == ",")
+                    throw new ParseException("`,` only separates values inside a helper call — like `clamp(my X, 0, 6)`", words[index].Line);
+                throw new ParseException("this `(` never closes — add a `)` after the value", open.Line);
+            }
+            index++;
+            return inner;
+        }
+
+        /// <summary>
+        /// Splits `(`, `)` and `,` out of adjacent tokens in a value position (GTA2 language
+        /// upgrade 7): the whitespace lexer reads `clamp(X,` as one word, so the value reader
+        /// breaks it into `clamp`, `(`, `X`, `,` before parsing. Only called from `ReadValue`,
+        /// so names, quoted text and `cell 0,3` are untouched.
+        /// </summary>
+        private static void SplitValuePunctuation(List<Token> words, int from)
+        {
+            for (int i = from; i < words.Count; i++)
+            {
+                Token t = words[i];
+                if ((t.Type != TokenType.Word && t.Type != TokenType.Number) || string.IsNullOrEmpty(t.Text))
+                    continue;
+                if (t.Text.IndexOf('(') < 0 && t.Text.IndexOf(')') < 0 && t.Text.IndexOf(',') < 0)
+                    continue;
+                var pieces = new List<Token>();
+                var buffer = new System.Text.StringBuilder();
+                for (int c = 0; c < t.Text.Length; c++)
+                {
+                    char ch = t.Text[c];
+                    if (ch == '(' || ch == ')' || ch == ',')
+                    {
+                        AddValuePiece(pieces, buffer, t.Line);
+                        pieces.Add(new Token { Type = TokenType.Word, Text = ch.ToString(), Line = t.Line });
+                    }
+                    else
+                    {
+                        buffer.Append(ch);
+                    }
+                }
+                AddValuePiece(pieces, buffer, t.Line);
+                words.RemoveAt(i);
+                words.InsertRange(i, pieces);
+                i += pieces.Count - 1;
+            }
+        }
+
+        private static void AddValuePiece(List<Token> pieces, System.Text.StringBuilder buffer, int line)
+        {
+            if (buffer.Length == 0)
+                return;
+            string text = buffer.ToString();
+            buffer.Length = 0;
+            if (double.TryParse(text, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out double number))
+                pieces.Add(new Token { Type = TokenType.Number, Number = number, Text = text, Line = line });
+            else
+                pieces.Add(new Token { Type = TokenType.Word, Text = text, Line = line });
         }
 
         /// <summary>Consumes one expected word, or explains the shape the line should have.</summary>
