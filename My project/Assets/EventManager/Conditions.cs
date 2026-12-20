@@ -509,6 +509,15 @@ public static class Conditions
                     throw new ParseException("there is a `)` with no `(` before it in this condition", t.Line);
                 continue;
             }
+            if (depth == 0 && IsConditionWord(t, "run"))
+            {
+                int runEnd = RunCallEnd(words, i, toExclusive);
+                if (runEnd > i + 1)
+                {
+                    i = runEnd - 1;
+                    continue;
+                }
+            }
             if (depth == 0 && IsConditionWord(t, "or"))
             {
                 starts.Add(start);
@@ -581,6 +590,15 @@ public static class Conditions
                 depth--;
                 continue;
             }
+            if (depth == 0 && IsConditionWord(t, "run"))
+            {
+                int runEnd = RunCallEnd(words, i, toExclusive);
+                if (runEnd > i + 1)
+                {
+                    i = runEnd - 1;
+                    continue;
+                }
+            }
             if (depth == 0 && IsConditionWord(t, "and"))
             {
                 starts.Add(start);
@@ -633,6 +651,91 @@ public static class Conditions
             }
         }
         return -1;
+    }
+
+    /// <summary>
+    /// The index just after a top-level value-form `run "<name>" [with ...]` that starts at
+    /// <paramref name="runIndex"/>, or 0 when the word does not start a run call with arguments.
+    /// The `and` between two arguments belongs to the run call, not to the condition
+    /// (GTA2 language upgrade 2 fix): the call ends at the first `or`, at the first `and` whose
+    /// next part looks like a condition (`is`, `has`, ...), or at the end of the range.
+    /// </summary>
+    private static int RunCallEnd(List<Token> words, int runIndex, int toExclusive)
+    {
+        if (words[runIndex].Type != TokenType.Word || words[runIndex].Text != "run")
+            return 0;
+        int depth = 0;
+        int withAt = -1;
+        for (int i = runIndex + 1; i < toExclusive; i++)
+        {
+            Token t = words[i];
+            if (IsConditionWord(t, "("))
+            {
+                depth++;
+                continue;
+            }
+            if (IsConditionWord(t, ")"))
+            {
+                depth--;
+                continue;
+            }
+            if (depth != 0)
+                continue;
+            if (IsConditionWord(t, "with"))
+            {
+                withAt = i;
+                break;
+            }
+            if (IsConditionWord(t, "and") || IsConditionWord(t, "or") || IsConditionWord(t, "is"))
+                break;
+        }
+        if (withAt < 0)
+            return 0;
+        int lastValid = 0;
+        for (int i = withAt + 1; i <= toExclusive; i++)
+        {
+            bool atEnd = i == toExclusive;
+            bool atAnd = i < toExclusive && IsConditionWord(words[i], "and");
+            bool atOr = i < toExclusive && IsConditionWord(words[i], "or");
+            if (!atEnd && !atAnd && !atOr)
+                continue;
+            if (!RunValues.TryParseCall(words, runIndex, i, out _, out _, out _))
+                continue;
+            lastValid = i;
+            if (atOr)
+                return i;
+            if (atAnd && NextPartLooksLikeCondition(words, i + 1, toExclusive))
+                return i;
+        }
+        return lastValid;
+    }
+
+    /// <summary>
+    /// True when the part after a run call's `and` reads like the next condition, not another
+    /// argument: the tokens up to the next top-level `and`/`or` carry a condition mark like `is`.
+    /// </summary>
+    private static bool NextPartLooksLikeCondition(List<Token> words, int from, int toExclusive)
+    {
+        int depth = 0;
+        for (int i = from; i < toExclusive; i++)
+        {
+            Token t = words[i];
+            if (IsConditionWord(t, "("))
+            {
+                depth++;
+                continue;
+            }
+            if (IsConditionWord(t, ")"))
+            {
+                depth--;
+                continue;
+            }
+            if (depth == 0 && (IsConditionWord(t, "and") || IsConditionWord(t, "or")))
+                break;
+            if (t.Type == TokenType.Word && Array.IndexOf(WordRegistry.ConditionMarks, t.Text) >= 0)
+                return true;
+        }
+        return false;
     }
 
     private static ConditionNode ParseRange(List<Token> words, int first, int toExclusive)

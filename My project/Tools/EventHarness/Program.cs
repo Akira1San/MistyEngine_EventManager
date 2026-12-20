@@ -5160,6 +5160,31 @@ when scene starts
                 ParseFails("when scene starts\n  repeat while (FlagA is 1 or FlagB is 2\n    set X to 1"));
             Check("bad grouping in a trigger extra condition fails at load",
                 ParseFails("when me overlaps Enemy and (FlagA is 1 or FlagB is 2\n  print \"x\"\n"));
+            ConditionNode runCond = Conditions.Parse(Cond("my Score is run \"bonus\" with FlagA and FlagB"));
+            Check("a value-form run with and keeps its arguments in a condition",
+                runCond.Kind == ConditionKind.Equal && runCond.Right is RunValue runCondValue &&
+                runCondValue.Name == "bonus" && runCondValue.Args != null && runCondValue.Args.Count == 2);
+            ConditionNode runOrCond = Conditions.Parse(Cond("my Score is run \"bonus\" with FlagA and FlagB or my Score is 0"));
+            Check("a value-form run stays whole before a condition or",
+                runOrCond.Kind == ConditionKind.Group && runOrCond.IsAny && runOrCond.Children.Count == 2 &&
+                runOrCond.Children[0].Kind == ConditionKind.Equal &&
+                runOrCond.Children[0].Right is RunValue runOrValue && runOrValue.Args.Count == 2);
+            ConditionNode runAndCond = Conditions.Parse(Cond("my Score is run \"bonus\" with FlagA and FlagB and FlagC is 1"));
+            Check("a condition and after a value-form run is a connector",
+                runAndCond.Kind == ConditionKind.Group && !runAndCond.IsAny && runAndCond.Children.Count == 2 &&
+                runAndCond.Children[0].Right is RunValue runAndValue && runAndValue.Args.Count == 2 &&
+                runAndCond.Children[1].Kind == ConditionKind.Equal && runAndCond.Children[1].Target.Name == "FlagC");
+            ProgramFile runCondFile = Parse("when scene starts\n  if Score is run \"check\" with FlagA and FlagB\n    set BranchResult to 1\n  otherwise\n    set BranchResult to 0\n\n== check with a and b ==\n  return my a + my b");
+            branchSheetVars.SetGlobal("Score", ValueBox.OfNumber(3));
+            branchSheetVars.SetGlobal("FlagA", ValueBox.OfNumber(1));
+            branchSheetVars.SetGlobal("FlagB", ValueBox.OfNumber(2));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(runCondFile);
+            Check("a condition with a value-form run and and arguments runs", branchResult() == 1);
+            branchSheetVars.SetGlobal("Score", ValueBox.OfNumber(99));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            runBranch(runCondFile);
+            Check("the run value in a condition compares false when the block gives another value", branchResult() == 0);
 
             Check("a non-Level stat is not a runeword stat",
                 ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);
