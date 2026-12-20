@@ -97,6 +97,16 @@ public static class TriggerClassifier
         // a malformed shape falls through to the variable read.
         if (t.Type == TokenType.Word)
         {
+            // `get variable named <name>` / `variable named <name>` / `my variable named <name>`
+            // (GTA2 language upgrade 8).
+            int namedFrom = from;
+            if (DynamicNames.TryReadPrefix(tokens, ref namedFrom, tokens.Count, out string namedOwner))
+            {
+                ValueNode namedName = namedFrom < tokens.Count
+                    ? ReadValue(tokens, namedFrom)
+                    : new TextValue();
+                return new VariableNamedValue { Line = t.Line, Owner = namedOwner, Name = namedName };
+            }
             if (TableValues.TryParseRandomKey(tokens, from, tokens.Count, out RandomTableKeyValue randomKeyNode,
                     out int randomKeyNext, out _) && randomKeyNext == tokens.Count)
                 return randomKeyNode;

@@ -1283,6 +1283,17 @@ namespace Game
             }
             if (t.Type == TokenType.Word)
             {
+                // `get variable named <name>` / `variable named <name>` / `my variable named <name>`
+                // (GTA2 language upgrade 8): read a variable whose name comes from text.
+                int namedIndex = index;
+                if (DynamicNames.TryReadPrefix(words, ref namedIndex, words.Count, out string namedOwner))
+                {
+                    if (namedIndex >= words.Count)
+                        throw new ParseException("`variable named` needs a name after it \u2014 like `get variable named my StatName`", flagLine);
+                    index = namedIndex;
+                    ValueNode namedValue = ReadValue(words, ref index, flagLine);
+                    return new VariableNamedValue { Line = t.Line, Owner = namedOwner, Name = namedValue };
+                }
                 // `random key of [my] <table>` and `[my] <table> key <key>` (GTA2 language
                 // upgrade 1). The table shape is spotted before the plain variable read.
                 if (TableValues.TryParseRandomKey(words, index, words.Count, out RandomTableKeyValue randomKeyNode,
@@ -2541,6 +2552,22 @@ namespace Game
             }
             var node = new SetNode { Line = line.Line };
             int index = 1;
+            // `set variable named <name> to <value>` / `set my variable named <name> to <value>`
+            // — write a variable whose name comes from text (GTA2 language upgrade 8).
+            if (DynamicNames.TryReadPrefix(words, ref index, words.Count, out string namedSetOwner))
+            {
+                if (index >= words.Count)
+                    throw new ParseException("`set variable named` needs a name after it \u2014 like `set variable named my StatName to 5`", line.Line);
+                ValueNode setNamedName = ReadValue(words, ref index, line.Line);
+                if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
+                    throw new ParseException("a `set variable named` line joins the name and the value with `to` \u2014 `set variable named my StatName to 5`", line.Line);
+                index++;
+                var setNamedNode = new SetVariableNamedNode { Line = line.Line, Owner = namedSetOwner, Name = setNamedName };
+                setNamedNode.Value = ReadExpressionValue(words, ref index, line.Line);
+                CheckEndOfLine(words, index, line.Line,
+                    namedSetOwner == "my" ? "set my variable named <name> to <value>" : "set variable named <name> to <value>");
+                return setNamedNode;
+            }
             // `set Supply Used to 5` / `set Minerals to 500`: resources may be multiword.
             if (TryReadResourcePrefix(words, index, "to", out VariableValue resourceTarget, out int toIndex))
             {
@@ -3298,6 +3325,20 @@ namespace Game
             if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
                 throw new ParseException("an `add` line joins a value and a variable with `to` — `add 1 to Score`", line.Line);
             index++;
+            // `add <amount> to variable named <name>` / `add <amount> to my variable named <name>`
+            // — add to a variable whose name comes from text (GTA2 language upgrade 8).
+            {
+                int addNamedIndex = index;
+                if (DynamicNames.TryReadPrefix(words, ref addNamedIndex, words.Count, out string addNamedOwner))
+                {
+                    if (addNamedIndex >= words.Count)
+                        throw new ParseException("`add ... to variable named` needs a name after it \u2014 like `add 1 to variable named my StatName`", line.Line);
+                    int addNamedNameIndex = addNamedIndex;
+                    ValueNode addNamedName = ReadValue(words, ref addNamedNameIndex, line.Line);
+                    CheckEndOfLine(words, addNamedNameIndex, line.Line, "add <amount> to variable named <name>");
+                    return new AddVariableNamedNode { Line = line.Line, Owner = addNamedOwner, Name = addNamedName, Amount = node.Amount };
+                }
+            }
             // `add Sword to my inventory [at 2,3]` — the 2-D grid (Task_FPS Phase 6 Part B). The
             // item name is what the amount slot read as a bare word, exactly like
             // `add Sword to my bag`; the optional point must be a cell, not a variable.

@@ -212,7 +212,7 @@ public class EventContext
     /// </summary>
     public ValueBox Evaluate(ValueNode node)
     {
-        return ValueEvaluator.Evaluate(node, Resolve, ResolveField, ResolveRun, ResolveTable);
+        return ValueEvaluator.Evaluate(node, Resolve, ResolveField, ResolveRun, ResolveTable, ResolveVariableByName);
     }
 
     /// <summary>Runs one value-form <c>run "name" with …</c> (GTA2 language upgrade 5) through
@@ -293,6 +293,114 @@ public class EventContext
     private static bool IsLocalOwner(string owner)
     {
         return owner == "my" || owner == "me" || owner == "other";
+    }
+
+    /// <summary>
+    /// Reads a variable whose name came from text (GTA2 language upgrade 8):
+    /// <c>get variable named my StatName</c>. A shared name matches an existing global exactly
+    /// then without case; a <c>my</c> name matches this actor's locals or a <c>set local</c>
+    /// scratch slot. A missing or empty name warns once and reads 0 / "" / false.
+    /// </summary>
+    public ValueBox ResolveVariableByName(string owner, string name)
+    {
+        owner = NormalizeOwner(owner);
+        string wanted = (name ?? "").Trim();
+        if (wanted.Length == 0)
+        {
+            WarnDynamic("variable-named-empty",
+                "a `variable named` read has an empty name — it gives 0 / \"\" / false");
+            return new ValueBox();
+        }
+        string actual = FindVariableName(owner, wanted);
+        if (actual == null)
+        {
+            WarnDynamic("dynvar:" + owner + ":" + wanted.ToLowerInvariant(),
+                "no variable is named \u201C" + wanted + "\u201D — a `variable named` read gives 0 / \"\" / false");
+            return new ValueBox();
+        }
+        return Read(new VariableValue { Owner = owner, Name = actual });
+    }
+
+    /// <summary>
+    /// Writes a variable whose name came from text (GTA2 language upgrade 8):
+    /// <c>set variable named my StatName to 5</c>. An existing name keeps its spelling, so
+    /// <c>"score"</c> updates <c>Score</c>; a new name is created as written.
+    /// </summary>
+    public void WriteVariableByName(string owner, string name, ValueBox value)
+    {
+        owner = NormalizeOwner(owner);
+        string wanted = (name ?? "").Trim();
+        if (wanted.Length == 0)
+        {
+            WarnDynamic("variable-named-empty-write",
+                "a `variable named` write has an empty name — nothing was written");
+            return;
+        }
+        string actual = FindVariableName(owner, wanted) ?? wanted;
+        Write(new VariableValue { Owner = owner, Name = actual }, value);
+    }
+
+    /// <summary>
+    /// Adds to a variable whose name came from text (GTA2 language upgrade 8):
+    /// <c>add 5 to variable named my StatName</c>. A missing variable starts at 0 without a
+    /// warning; an empty name warns once and changes nothing.
+    /// </summary>
+    public void AddVariableByName(string owner, string name, double amount)
+    {
+        owner = NormalizeOwner(owner);
+        string wanted = (name ?? "").Trim();
+        if (wanted.Length == 0)
+        {
+            WarnDynamic("variable-named-empty-add",
+                "an `add ... to variable named` has an empty name — nothing was added");
+            return;
+        }
+        string actual = FindVariableName(owner, wanted);
+        double current = 0;
+        if (actual != null)
+            current = Read(new VariableValue { Owner = owner, Name = actual }).AsNumber();
+        else
+            actual = wanted;
+        Write(new VariableValue { Owner = owner, Name = actual }, ValueBox.OfNumber(current + amount));
+    }
+
+    private static string NormalizeOwner(string owner)
+    {
+        if (string.IsNullOrEmpty(owner))
+            return "";
+        if (owner == "me" || owner == "my")
+            return "my";
+        return owner == "other" ? "other" : "";
+    }
+
+    /// <summary>The real name for a dynamic lookup, or null when nothing holds it yet.</summary>
+    private string FindVariableName(string owner, string name)
+    {
+        if (Sheet == null || Sheet.Variables == null)
+            return null;
+        if (owner == "")
+            return Sheet.Variables.FindGlobalName(name);
+        object host = owner == "other" ? Other : Me;
+        if (owner == "my" && Scratch != null && Scratch.ContainsKey(ScratchKey(name)))
+            return name;
+        if (host == null)
+            return null;
+        if (Sheet.Variables.HasLocal(host, name))
+            return name;
+        foreach (string localName in Sheet.Variables.LocalNames(host))
+        {
+            if (Sheet.Variables.HasLocalTable(host, localName))
+                continue;
+            if (string.Equals(localName, name, StringComparison.OrdinalIgnoreCase))
+                return localName;
+        }
+        return null;
+    }
+
+    private void WarnDynamic(string key, string message)
+    {
+        if (Runtime != null)
+            Runtime.WarnOnce(key, message);
     }
 
     /// <summary>True when that name holds a keyed table for its owner.</summary>

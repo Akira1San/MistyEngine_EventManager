@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Conditions</h1>
-    <div class="subtitle">Misty port | 78 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 79 words | <a href="index.html">Index</a></div>
   </header>
   <p>Tests used on <code>if</code> and <code>unless</code> lines (and after <code>repeat while</code>). <code>is not</code> inverts most <code>is</code> conditions; an unset variable reads as none.</p>
   <table>
@@ -147,6 +147,7 @@
       <tr><td><span class="kw">me is visible to enemy</span></td><td><span class="example">me is visible to enemy</span></td><td></td></tr>
       <tr><td><span class="kw">me is hidden</span></td><td><span class="example">me is hidden</span></td><td></td></tr>
       <tr><td><span class="kw">my aim is a unit</span></td><td><span class="example">my aim is a unit</span></td><td>the last <code>aim</code> pick was a unit, not bare ground — branch inside <code>when my aim picks a target</code></td></tr>
+      <tr><td><span class="kw">get variable named &lt;name&gt; is &lt;value&gt;</span></td><td><span class="example">if get variable named my StatName is higher than 3</span></td><td>compares a variable whose name comes from text (GTA2 language upgrade 8) · works on the left or the right of the comparison (<code>if WantedLevel is get variable named my Goal</code>) and with <code>is</code>, <code>is not</code>, <code>is higher than</code> and <code>is lower than</code> · <code>my variable named &lt;name&gt;</code> reads one actor's local</td></tr>
       <tr><td><span class="kw">my "&lt;name&gt;" is ready</span></td><td><span class="example">my "stim" is ready</span></td><td>true when that shared timer has run out (or was never started) · <code>is not ready</code> inverts it</td></tr>
       <tr><td><span class="kw">my "&lt;skill&gt;" is learned</span></td><td><span class="example">my "Fire Mastery" is learned</span></td><td>Task 54 Part E: true once the skill's level is at least 1, so a sheet can branch on a node without reading the number · <code>is not learned</code> inverts it · case and spacing in the skill name do not matter</td></tr>
       <tr><td><span class="kw">my "&lt;skill&gt;" is maxed</span></td><td><span class="example">my "Fireball" is maxed</span></td><td>Task 54 Part E: true when the skill sits at its <code>MaxLevel</code> — the state <code>spend skill point</code> refuses — so a button can grey out instead of firing a silent no-op · <code>is not maxed</code> inverts it · a skill no row defines is never maxed</td></tr>

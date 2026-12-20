@@ -8195,6 +8195,152 @@ when scene starts
                 condContext.Evaluate(new TableKeyValue { Table = new VariableValue { Name = "Respect" }, Key = new TextValue { Text = "Missing" } }).AsNumber() == 0);
         }
 
+        // ---- GTA2 language upgrade 8: variables by text name (dynamic lookup) ----
+        {
+            StatementNode namedSet = Body("when scene starts\n  set variable named my StatName to 5")[0].Statement;
+            Check("`set variable named my StatName to 5` parses as a named write",
+                namedSet is SetVariableNamedNode namedSetNode && namedSetNode.Owner == "" &&
+                namedSetNode.Name is VariableValue namedSetName && namedSetName.Owner == "my" &&
+                namedSetName.Name == "StatName" &&
+                namedSetNode.Value is NumberValue namedSetValue && namedSetValue.Value == 5);
+            StatementNode localNamedSet = Body("when scene starts\n  set my variable named \"Score\" to 5")[0].Statement;
+            Check("`set my variable named ...` parses as a local named write",
+                localNamedSet is SetVariableNamedNode localNamedSetNode &&
+                localNamedSetNode.Owner == "my" && localNamedSetNode.Name is TextValue localNamedName &&
+                localNamedName.Text == "Score");
+            StatementNode namedAdd = Body("when scene starts\n  add 5 to variable named my StatName")[0].Statement;
+            Check("`add 5 to variable named ...` parses as a named add",
+                namedAdd is AddVariableNamedNode namedAddNode && namedAddNode.Owner == "" &&
+                namedAddNode.Name is VariableValue namedAddName && namedAddName.Name == "StatName" &&
+                namedAddNode.Amount is NumberValue namedAddAmount && namedAddAmount.Value == 5);
+            StatementNode localNamedAdd = Body("when scene starts\n  add 5 to my variable named my StatName")[0].Statement;
+            Check("`add ... to my variable named ...` parses as a local named add",
+                localNamedAdd is AddVariableNamedNode localNamedAddNode && localNamedAddNode.Owner == "my");
+            SetNode namedRead = FirstSet("when scene starts\n  set Total to get variable named my StatName");
+            Check("`get variable named ...` parses as a value",
+                namedRead != null && namedRead.Value is VariableNamedValue namedReadNode &&
+                namedReadNode.Owner == "" && namedReadNode.Name is VariableValue namedReadName &&
+                namedReadName.Owner == "my" && namedReadName.Name == "StatName");
+            SetNode bareNamedRead = FirstSet("when scene starts\n  set Total to variable named \"Score\"");
+            Check("`variable named ...` works without `get`",
+                bareNamedRead != null && bareNamedRead.Value is VariableNamedValue bareNamedNode &&
+                bareNamedNode.Name is TextValue bareNamedText && bareNamedText.Text == "Score");
+            SetNode localNamedRead = FirstSet("when scene starts\n  set Total to my variable named my StatName");
+            Check("`my variable named ...` reads one actor's local",
+                localNamedRead != null && localNamedRead.Value is VariableNamedValue localNamedReadNode &&
+                localNamedReadNode.Owner == "my");
+            SetNode joinedNamedRead = FirstSet("when scene starts\n  set Total to get variable named (my Prefix + \"Score\")");
+            Check("a joined name uses parentheses",
+                joinedNamedRead != null && joinedNamedRead.Value is VariableNamedValue joinedNamedNode &&
+                joinedNamedNode.Name is ExpressionValue);
+            ConditionNode namedRightCond = Conditions.Parse(Cond("Score is get variable named my Goal"));
+            Check("a dynamic name works on the right of a condition",
+                namedRightCond.Kind == ConditionKind.Equal && namedRightCond.Right is VariableNamedValue);
+            ConditionNode namedLeftCond = Conditions.Parse(Cond("get variable named my StatName is higher than 3"));
+            Check("a dynamic name works on the left of a condition",
+                namedLeftCond.Kind == ConditionKind.Higher &&
+                namedLeftCond.LeftValue is VariableNamedValue namedLeftNode &&
+                namedLeftNode.Owner == "" && namedLeftNode.Name is VariableValue namedLeftName &&
+                namedLeftName.Name == "StatName");
+            EventRuntime.RepeatSpec namedRepeat = EventRuntime.ParseRepeat(
+                Body("when scene starts\n  repeat get variable named my RepeatCount times")[0].Words);
+            Check("a repeat count accepts a variable named read",
+                namedRepeat.Kind == RepeatKind.Count && namedRepeat.CountNode is VariableNamedValue);
+            List<Token> namedTriggerWords = Body("when scene starts\n  set Score to get variable named my Goal")[0].Words;
+            ValueNode namedTriggerValue = TriggerClassifier.ReadValue(namedTriggerWords, 3);
+            Check("the trigger value reader accepts a variable named read",
+                namedTriggerValue is VariableNamedValue);
+
+            bool namedNoTo = false;
+            try { Parse("when scene starts\n  set variable named my StatName 5"); }
+            catch (ParseException) { namedNoTo = true; }
+            Check("a named write without `to` fails at load", namedNoTo);
+            bool namedNoName = false;
+            try { Parse("when scene starts\n  set variable named to 5"); }
+            catch (ParseException) { namedNoName = true; }
+            Check("a named write with no name fails at load", namedNoName);
+            bool namedReadNoName = false;
+            try { Parse("when scene starts\n  set Total to get variable named"); }
+            catch (ParseException) { namedReadNoName = true; }
+            Check("a named read with no name fails at load", namedReadNoName);
+            bool namedAddNoName = false;
+            try { Parse("when scene starts\n  add 5 to variable named"); }
+            catch (ParseException) { namedAddNoName = true; }
+            Check("a named add with no name fails at load", namedAddNoName);
+
+            System.Reflection.MethodInfo namedRunBody = typeof(EventRuntime).GetMethod("RunBody",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var dynLog = new List<string>();
+            var dynRuntime = new EventRuntime(new NullEventWorld()) { CapturedWarnings = dynLog };
+            var dynVars = new EventVariables();
+            var dynSheet = new SheetInstance { Variables = dynVars };
+            ProgramFile dynProgram = Parse(@"
+when scene starts
+  set StatName to ""Score""
+  set Score to 7
+  set Total to get variable named StatName
+  set variable named StatName to 20
+  add 5 to variable named StatName
+  set variable named ""score"" to 30
+  set TotalLower to get variable named ""score""
+  set MissingTotal to get variable named ""NoSuch""
+  set MissingTotalAgain to get variable named ""NoSuch""
+  set NewName to ""Fresh""
+  set variable named NewName to 9
+  add 2 to variable named NewName
+  set variable named """" to 1");
+            dynSheet.Program = dynProgram;
+            var dynContext = new EventContext
+            {
+                Runtime = dynRuntime,
+                Sheet = dynSheet,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            namedRunBody.Invoke(dynRuntime,
+                new object[] { dynSheet, 0, dynProgram.Events[0].Body, 0, true, true, dynContext });
+            bool sawMissingWarning = false;
+            bool sawEmptyWarning = false;
+            foreach (string warning in dynLog)
+            {
+                if (warning.Contains("NoSuch")) sawMissingWarning = true;
+                if (warning.Contains("empty name")) sawEmptyWarning = true;
+            }
+            Check("headless: named read, write and add run on globals",
+                dynVars.GetGlobal("Total").AsNumber() == 7 &&
+                dynVars.GetGlobal("Score").AsNumber() == 30 &&
+                dynVars.GetGlobal("TotalLower").AsNumber() == 30 &&
+                dynVars.GetGlobal("MissingTotal").AsNumber() == 0 &&
+                dynVars.GetGlobal("MissingTotalAgain").AsNumber() == 0 &&
+                dynVars.GetGlobal("Fresh").AsNumber() == 11 &&
+                !dynVars.HasGlobal(""));
+            Check("headless: a missing or empty named variable warns once each",
+                dynLog.Count == 2 && sawMissingWarning && sawEmptyWarning);
+
+            var condNamedVars = new EventVariables();
+            condNamedVars.SetGlobal("Score", ValueBox.OfNumber(10));
+            condNamedVars.SetGlobal("StatName", ValueBox.OfText("Score"));
+            condNamedVars.SetGlobal("Goal", ValueBox.OfText("Score"));
+            var condNamedContext = new EventContext { Sheet = new SheetInstance { Variables = condNamedVars } };
+            Check("a dynamic name condition compares true and false on the left",
+                Conditions.Evaluate(Conditions.Parse(Cond("get variable named StatName is higher than 3")), condNamedContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("get variable named StatName is higher than 20")), condNamedContext));
+            Check("a dynamic name condition compares on the right",
+                Conditions.Evaluate(Conditions.Parse(Cond("Score is get variable named StatName")), condNamedContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Score is get variable named Goal")), condNamedContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("Score is get variable named NoName")), condNamedContext));
+            Check("a variable named value evaluates through the context",
+                condNamedContext.Evaluate(new VariableNamedValue
+                {
+                    Owner = "",
+                    Name = new TextValue { Text = "score" },
+                }).AsNumber() == 10 &&
+                condNamedContext.Evaluate(new VariableNamedValue
+                {
+                    Owner = "",
+                    Name = new TextValue { Text = "Nosuch" },
+                }).IsNone());
+        }
+
         {
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
             // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must

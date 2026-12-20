@@ -635,6 +635,21 @@ public partial class EventRuntime
             SetImageOf(image.Thing, image.Sprite);
             return false;
         }
+        // Variables by text name (GTA2 language upgrade 8).
+        if (statement is SetVariableNamedNode setVariableNamed)
+        {
+            string setNamed = context.Evaluate(setVariableNamed.Name).AsText();
+            context.WriteVariableByName(setVariableNamed.Owner, setNamed,
+                context.Evaluate(setVariableNamed.Value));
+            return false;
+        }
+        if (statement is AddVariableNamedNode addVariableNamed)
+        {
+            string addNamed = context.Evaluate(addVariableNamed.Name).AsText();
+            context.AddVariableByName(addVariableNamed.Owner, addNamed,
+                context.Evaluate(addVariableNamed.Amount).AsNumber());
+            return false;
+        }
         // Keyed tables (GTA2 language upgrade 1).
         if (statement is SetTableKeyNode setTableKey)
         {

@@ -142,6 +142,24 @@ namespace Game
         public ValueNode Amount = new NumberValue();
     }
 
+    /// <summary><c>set [my] variable named &lt;name&gt; to &lt;value&gt;</c> — writes a variable
+    /// whose name comes from text (GTA2 language upgrade 8).</summary>
+    public class SetVariableNamedNode : StatementNode
+    {
+        public string Owner = "";
+        public ValueNode Name = new TextValue();
+        public ValueNode Value = new NumberValue();
+    }
+
+    /// <summary><c>add &lt;amount&gt; to [my] variable named &lt;name&gt;</c> — adds to a variable
+    /// whose name comes from text (GTA2 language upgrade 8). A missing variable starts at 0.</summary>
+    public class AddVariableNamedNode : StatementNode
+    {
+        public string Owner = "";
+        public ValueNode Name = new TextValue();
+        public ValueNode Amount = new NumberValue();
+    }
+
     /// <summary><c>remove key &lt;key&gt; from [my] &lt;table&gt;</c> — drops one keyed table key
     /// (GTA2 language upgrade 1). Missing key is a silent no-op.</summary>
     public class RemoveTableKeyNode : StatementNode

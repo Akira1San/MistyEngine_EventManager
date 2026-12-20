@@ -156,8 +156,12 @@ public enum ConditionKind
 public class ConditionNode
 {
     public ConditionKind Kind = ConditionKind.Unknown;
-    public VariableValue Target = new VariableValue();
+        public VariableValue Target = new VariableValue();
     public ValueNode Right = new NumberValue();
+    /// <summary>For a comparison whose left side is not a fixed variable name —
+    /// `get variable named my StatName is higher than 3` (GTA2 language upgrade 8). When set,
+    /// <see cref="Compare"/> reads this instead of <see cref="Target"/>.</summary>
+    public ValueNode LeftValue;
     public string Thing = "";
     public double Percent;
     public string Key = "";
@@ -315,6 +319,16 @@ public static class Conditions
         // a malformed shape falls through to the variable read.
         if (t.Type == TokenType.Word)
         {
+            // `get variable named <name>` / `variable named <name>` / `my variable named <name>`
+            // (GTA2 language upgrade 8).
+            int namedFrom = from;
+            if (DynamicNames.TryReadPrefix(words, ref namedFrom, toExclusive, out string namedOwner))
+            {
+                ValueNode namedName = namedFrom < toExclusive
+                    ? ReadValue(words, namedFrom, toExclusive)
+                    : new TextValue();
+                return new VariableNamedValue { Line = t.Line, Owner = namedOwner, Name = namedName };
+            }
             if (TableValues.TryParseRandomKey(words, from, toExclusive, out RandomTableKeyValue randomKeyNode,
                     out int randomKeyNext, out _) && randomKeyNext == toExclusive)
                 return randomKeyNode;
@@ -1298,7 +1312,28 @@ public static class Conditions
         // `Player1 Score is 3` — a per-player counter is two words naming one variable (13.7f),
         // so it is joined here; the single-word reader would take `Player1` alone and compare the
         // actor's name to a number.
-        if (isIndex == first + 2 && words[first].Type == TokenType.Word &&
+        // `get variable named my StatName is higher than 3` (GTA2 language upgrade 8): the
+        // left side is a value read by text name rather than a fixed variable name.
+        bool dynamicLeft = false;
+        {
+            int namedLeft = first;
+            if (DynamicNames.TryReadPrefix(words, ref namedLeft, isIndex, out string leftOwner) && namedLeft < isIndex)
+            {
+                node.LeftValue = new VariableNamedValue
+                {
+                    Line = words[first].Line,
+                    Owner = leftOwner,
+                    Name = ReadValue(words, namedLeft, isIndex),
+                };
+                node.Target = new VariableValue { Line = words[first].Line };
+                dynamicLeft = true;
+            }
+        }
+        if (dynamicLeft)
+        {
+            // The target is a value node now; Compare reads it instead of the empty target.
+        }
+        else if (isIndex == first + 2 && words[first].Type == TokenType.Word &&
             Players.TryReadVariableName(words[first].Text, words[first + 1].Text, out string playerVariable))
             node.Target = new VariableValue { Line = words[first].Line, Name = playerVariable };
         else
@@ -1393,7 +1428,7 @@ public static class Conditions
         // Refuse it as unknown instead, so the loader's "not supported yet" warning names the line.
         // Everything that does read `<me> is <state>` (moving, airborne, crouched, sprinting, on
         // ground, touching wall) has already returned above.
-        if (string.IsNullOrEmpty(node.Target.Name))
+        if (node.LeftValue == null && string.IsNullOrEmpty(node.Target.Name))
             return new ConditionNode();
 
         if (valueIndex < toExclusive && words[valueIndex].Text == "not")
@@ -2031,7 +2066,7 @@ public static class Conditions
 
     private static bool Compare(ConditionNode node, EventContext context, int mode)
     {
-        ValueBox left = context.Read(node.Target);
+        ValueBox left = node.LeftValue != null ? context.Evaluate(node.LeftValue) : context.Read(node.Target);
         ValueBox right = context.Evaluate(node.Right);
         if (left.Kind == ValueKind.Text || right.Kind == ValueKind.Text)
         {

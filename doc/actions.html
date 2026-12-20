@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Actions</h1>
-    <div class="subtitle">Misty port | 273 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 275 words | <a href="index.html">Index</a></div>
   </header>
   <p>Verbs that run inside a block when its trigger fires and its conditions pass.</p>
   <table>
@@ -253,6 +253,8 @@
       <tr><td><span class="kw">add &lt;amount&gt; to &lt;table&gt; key &lt;key&gt;</span></td><td><span class="example">add 5 to Respect key "Zaibatsu"</span></td><td>adds to one numeric key of a keyed table (GTA2 language upgrade 1) · a key that was never set counts as 0 first · <code>add 5 to my Respect key "Zaibatsu"</code> writes one actor's own table</td></tr>
       <tr><td><span class="kw">remove key &lt;key&gt; from &lt;table&gt;</span></td><td><span class="example">remove key "Zaibatsu" from Respect</span></td><td>drops one key of a keyed table (GTA2 language upgrade 1) · a missing key is a silent no-op · <code>remove key "Zaibatsu" from my Respect</code> drops it from one actor's own table</td></tr>
       <tr><td><span class="kw">clear &lt;table&gt;</span></td><td><span class="example">clear Respect</span></td><td>drops every key of a keyed table (GTA2 language upgrade 1), so <code>count of Respect</code> reads 0 and <code>Respect has key</code> answers false · <code>clear my Respect</code> clears one actor's own table · <code>clear orders</code>, <code>clear list</code> and <code>clear grid</code> keep their own meanings</td></tr>
+      <tr><td><span class="kw">set variable named &lt;name&gt; to &lt;value&gt;</span></td><td><span class="example">set variable named my StatName to 5</span></td><td>writes a variable whose name comes from text (GTA2 language upgrade 8) · the name is one value (quoted text, <code>my X</code>, a global or a table key read) and the value may use arithmetic · <code>set my variable named my StatName to 5</code> writes one actor's local · an existing global matches exactly then without case, so <code>"score"</code> updates <code>Score</code>; a new name is created as written · a blank name warns once and writes nothing</td></tr>
+      <tr><td><span class="kw">add &lt;amount&gt; to variable named &lt;name&gt;</span></td><td><span class="example">add 5 to variable named my StatName</span></td><td>adds to a variable whose name comes from text (GTA2 language upgrade 8) · <code>add 5 to my variable named my StatName</code> writes one actor's local · a missing variable starts at 0 without a warning · a blank name warns once and adds nothing</td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set text of ScoreLabel to Score</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set my control group to 1</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set light intensity to 2</span></td><td></td></tr>

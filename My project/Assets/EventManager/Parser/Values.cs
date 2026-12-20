@@ -66,6 +66,18 @@ namespace Game
         public VariableValue Table = new VariableValue();
     }
 
+    /// <summary>
+    /// <c>get variable named &lt;name&gt;</c> / <c>variable named &lt;name&gt;</c> — reads a
+    /// variable by text name (GTA2 language upgrade 8). <see cref="Owner"/> is empty for a
+    /// shared global, <c>my</c> for this actor's local, <c>other</c> for the other actor's local.
+    /// <see cref="Name"/> is a value, so the name may be quoted text, a variable or a table key.
+    /// </summary>
+    public class VariableNamedValue : ValueNode
+    {
+        public string Owner = "";
+        public ValueNode Name = new TextValue();
+    }
+
     /// <summary>Which numeric helper a <see cref="HelperValue"/> is (Task 29 Part B).</summary>
     public enum ValueHelper
     {
@@ -161,6 +173,55 @@ namespace Game
     {
         public string Template = "";
         public List<ValueNode> Args = new List<ValueNode>();
+    }
+
+    /// <summary>
+    /// The prefix shared by the three value readers and the `set` / `add` statements for
+    /// reading or writing a variable by text name (GTA2 language upgrade 8):
+    /// <c>get variable named</c>, <c>variable named</c>, <c>my variable named</c>,
+    /// <c>global variable named</c> and <c>other's variable named</c>.
+    /// </summary>
+    public static class DynamicNames
+    {
+        public const string Shape =
+            "`get variable named <name>` reads a variable by its text name — like `get variable named my StatName`";
+
+        /// <summary>
+        /// Tries the words <c>[get] variable named</c> or <c>[my|me|global|other's] variable named</c>
+        /// at <paramref name="index"/> within <paramref name="end"/>. True with
+        /// <paramref name="index"/> moved past <c>named</c> and <paramref name="owner"/> set
+        /// (empty for a global, <c>my</c> for this actor, <c>other</c> for the other actor).
+        /// False when the words do not have that shape.
+        /// </summary>
+        public static bool TryReadPrefix(List<Token> words, ref int index, int end, out string owner)
+        {
+            owner = "";
+            if (words == null || index >= end || words[index].Type != TokenType.Word)
+                return false;
+            int i = index;
+            string candidateOwner = "";
+            string first = words[i].Text;
+            if (first == "get")
+                i++;
+            else if (first == "my" || first == "me")
+            {
+                candidateOwner = "my";
+                i++;
+            }
+            else if (first == "other's")
+            {
+                candidateOwner = "other";
+                i++;
+            }
+            else if (first == "global")
+                i++;
+            if (i + 1 >= end || words[i].Type != TokenType.Word || words[i].Text != "variable" ||
+                words[i + 1].Type != TokenType.Word || words[i + 1].Text != "named")
+                return false;
+            owner = candidateOwner;
+            index = i + 2;
+            return true;
+        }
     }
 
     /// <summary>
@@ -917,6 +978,8 @@ namespace Game
                     return TableRef(tk.Table) + " key " + Describe(tk.Key);
                 case RandomTableKeyValue rk:
                     return "random key of " + TableRef(rk.Table);
+                case VariableNamedValue vn:
+                    return (vn.Owner.Length == 0 ? "" : vn.Owner + " ") + "variable named " + Describe(vn.Name);
                 case RunValue run:
                 {
                     var text = "run \"" + run.Name + "\"";
