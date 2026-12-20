@@ -164,7 +164,11 @@ public partial class EventRuntime
 
     internal void WarnOnce(string key, string message)
     {
-        if (warnedActions.Add(key))
+        if (!warnedActions.Add(key))
+            return;
+        if (CapturedWarnings != null)
+            CapturedWarnings.Add("EventManager: " + message);
+        else
             Debug.Log("EventManager: " + message);
     }
 

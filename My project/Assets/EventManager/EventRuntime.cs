@@ -27,6 +27,11 @@ public class EventContext
     public bool HasReturn;
     public ValueBox ReturnValue;
 
+    /// <summary>True when a value-form <c>run</c> on this context was refused a `wait` or
+    /// `stop this event` (GTA2 language upgrade 5): the call then gives 0, even if the block
+    /// later reaches a `return`.</summary>
+    public bool ValueRunRefused;
+
     /// <summary>Scratch keys ignore spacing and case the way the parser's variable names do
     /// (`Star Count` reads/writes the same slot as `StarCount`).</summary>
     internal static string ScratchKey(string name)
@@ -453,6 +458,10 @@ public partial class EventRuntime
     public Cooldowns Timers { get { return cooldowns; } }
 
     private readonly HashSet<string> warnedActions = new HashSet<string>();
+    /// <summary>Headless test hook: when non-null, <see cref="WarnOnce"/> collects its messages
+    /// here instead of calling the engine's native <c>Debug.Log</c> (which crashes with no
+    /// engine behind it). Null in normal play.</summary>
+    internal List<string> CapturedWarnings;
     private readonly HashSet<string> warnedTriggers = new HashSet<string>();
     private readonly HashSet<string> warnedConditions = new HashSet<string>();
     /// <summary>Tag groups `show group`/`hide group` have seeded (Task 32a-1). Members are

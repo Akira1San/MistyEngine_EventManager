@@ -6926,6 +6926,21 @@ when scene starts
             catch (ParseException) { helperArg = true; }
             Check("a helper word in an argument is refused with a hint", helperArg);
 
+            bool helperArg2 = false;
+            try { Parse("when scene starts\n  run \"a\" with round 2\n\n== a with x ==\n  print \"x\"\n"); }
+            catch (ParseException) { helperArg2 = true; }
+            Check("a single-word helper call in an argument is refused", helperArg2);
+
+            bool arithmeticArg = false;
+            try { Parse("when scene starts\n  run \"a\" with 1 + 2\n\n== a with x ==\n  print \"x\"\n"); }
+            catch (ParseException) { arithmeticArg = true; }
+            Check("arithmetic inside a number argument fails at load", arithmeticArg);
+
+            bool variableArithmeticArg = false;
+            try { Parse("when scene starts\n  run \"a\" with Base + 1\n\n== a with x ==\n  print \"x\"\n"); }
+            catch (ParseException) { variableArithmeticArg = true; }
+            Check("arithmetic after a variable inside an argument fails at load", variableArithmeticArg);
+
             System.Reflection.MethodInfo runBodyCheck = typeof(EventRuntime).GetMethod("RunBody",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var namedVars = new EventVariables();
@@ -7006,6 +7021,72 @@ when scene starts
             Check("the value-form wait/stop warnings say the call gives 0",
                 EventRuntime.RunValueWaitWarning.Contains("wait") && EventRuntime.RunValueWaitWarning.Contains("0") &&
                 EventRuntime.RunValueStopWarning.Contains("stop this event") && EventRuntime.RunValueStopWarning.Contains("0"));
+
+            // Headless warnings: CapturedWarnings keeps WarnOnce away from the native log, so
+            // the refused wait/stop path runs in the harness without crashing.
+            var waitLog = new List<string>();
+            var waitRuntime = new EventRuntime(new NullEventWorld()) { CapturedWarnings = waitLog };
+            var waitSheet = new SheetInstance { Variables = new EventVariables() };
+            ProgramFile waitProgram = Parse(
+                "when scene starts\n  set Result to run \"pause\"\n  set After to 1\n\n== pause ==\n  wait 1 seconds\n  return 5\n");
+            waitSheet.Program = waitProgram;
+            Func<EventContext> runWaitProgram = () =>
+            {
+                var waitContext = new EventContext
+                {
+                    Runtime = waitRuntime,
+                    Sheet = waitSheet,
+                    Scratch = new Dictionary<string, ValueBox>(),
+                };
+                runBodyCheck.Invoke(waitRuntime,
+                    new object[] { waitSheet, 0, waitProgram.Events[0].Body, 0, true, true, waitContext });
+                return waitContext;
+            };
+            waitSheet.Variables.SetGlobal("Result", ValueBox.OfNumber(-1));
+            waitSheet.Variables.SetGlobal("After", ValueBox.OfNumber(0));
+            runWaitProgram();
+            Check("a value-form `run` with `wait` warns once, gives 0 and the caller continues",
+                waitSheet.Variables.GetGlobal("Result").AsNumber() == 0 &&
+                waitSheet.Variables.GetGlobal("After").AsNumber() == 1 &&
+                waitLog.Count == 1 && waitLog[0].Contains("wait") && waitLog[0].Contains("0"));
+            waitSheet.Variables.SetGlobal("Result", ValueBox.OfNumber(-1));
+            waitSheet.Variables.SetGlobal("After", ValueBox.OfNumber(0));
+            runWaitProgram();
+            Check("a second value-form `run` with `wait` still gives 0 and does not warn again",
+                waitSheet.Variables.GetGlobal("Result").AsNumber() == 0 &&
+                waitSheet.Variables.GetGlobal("After").AsNumber() == 1 && waitLog.Count == 1);
+
+            var stopLog = new List<string>();
+            var stopRuntime = new EventRuntime(new NullEventWorld()) { CapturedWarnings = stopLog };
+            var stopSheet = new SheetInstance { Variables = new EventVariables() };
+            ProgramFile stopProgram = Parse(
+                "when scene starts\n  set Result to run \"halt\"\n  set After to 1\n\n== halt ==\n  stop this event\n  return 5\n");
+            stopSheet.Program = stopProgram;
+            Func<EventContext> runStopProgram = () =>
+            {
+                var stopContext = new EventContext
+                {
+                    Runtime = stopRuntime,
+                    Sheet = stopSheet,
+                    Scratch = new Dictionary<string, ValueBox>(),
+                };
+                runBodyCheck.Invoke(stopRuntime,
+                    new object[] { stopSheet, 0, stopProgram.Events[0].Body, 0, true, true, stopContext });
+                return stopContext;
+            };
+            stopSheet.Variables.SetGlobal("Result", ValueBox.OfNumber(-1));
+            stopSheet.Variables.SetGlobal("After", ValueBox.OfNumber(0));
+            runStopProgram();
+            Check("a value-form `run` with `stop this event` warns once, gives 0 and the caller continues",
+                stopSheet.Variables.GetGlobal("Result").AsNumber() == 0 &&
+                stopSheet.Variables.GetGlobal("After").AsNumber() == 1 &&
+                stopLog.Count == 1 && stopLog[0].Contains("stop this event") && stopLog[0].Contains("0"));
+            stopSheet.Variables.SetGlobal("Result", ValueBox.OfNumber(-1));
+            stopSheet.Variables.SetGlobal("After", ValueBox.OfNumber(0));
+            runStopProgram();
+            Check("a second value-form `run` with `stop this event` still gives 0 and does not warn again",
+                stopSheet.Variables.GetGlobal("Result").AsNumber() == 0 &&
+                stopSheet.Variables.GetGlobal("After").AsNumber() == 1 && stopLog.Count == 1);
         }
 
         // ---- round 2 §10.5: parameterised camera follow (`at height`, `depth`) ----

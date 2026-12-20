@@ -571,6 +571,11 @@ namespace Game
                     error = "an argument is one value — a number, quoted text, or a variable";
                     return false;
                 }
+                if (words[i].Text.Length == 1 && "+-*/".IndexOf(words[i].Text[0]) >= 0)
+                {
+                    error = "an argument is one value — work out the arithmetic in a variable first, then pass the variable";
+                    return false;
+                }
                 parts.Add(words[i].Text);
             }
             variable.Name = string.Join(" ", parts);

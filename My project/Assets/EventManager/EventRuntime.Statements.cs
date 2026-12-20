@@ -832,6 +832,7 @@ public partial class EventRuntime
                 // refused with a warning and the call gives 0 (GTA2 language upgrade 5).
                 if (context.ValueRunDepth > 0)
                 {
+                    context.ValueRunRefused = true;
                     WarnOnce("run-value-wait", RunValueWaitWarning);
                     return false;
                 }
@@ -856,6 +857,7 @@ public partial class EventRuntime
             {
                 if (context.ValueRunDepth > 0)
                 {
+                    context.ValueRunRefused = true;
                     WarnOnce("run-value-stop", RunValueStopWarning);
                     return true;
                 }
@@ -984,18 +986,21 @@ public partial class EventRuntime
         List<ScratchSlot> saved = BindParameters(block, values, context);
         bool outerHasReturn = context.HasReturn;
         ValueBox outerReturn = context.ReturnValue;
+        bool outerRefused = context.ValueRunRefused;
         context.HasReturn = false;
         context.ReturnValue = default;
+        context.ValueRunRefused = false;
         context.ValueRunDepth++;
         sheet.RunBlockDepth++;
         RunBody(sheet, 0, block.Body, 0, true, true, context);
         sheet.RunBlockDepth--;
         context.ValueRunDepth--;
-        ValueBox result = context.HasReturn && context.ReturnValue != null
+        ValueBox result = !context.ValueRunRefused && context.HasReturn && context.ReturnValue != null
             ? context.ReturnValue
             : ValueBox.OfNumber(0);
         context.HasReturn = outerHasReturn;
         context.ReturnValue = outerReturn;
+        context.ValueRunRefused = outerRefused;
         RestoreParameters(saved, context);
         return result;
     }
