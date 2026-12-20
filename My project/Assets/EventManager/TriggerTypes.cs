@@ -12,6 +12,9 @@ public enum TriggerKind
     KeyReleased,
     EverySeconds,
     MessageArrives,
+    /// <summary>`when event "&lt;name&gt;" arrives` — a typed event sent by `send event`
+    /// (GTA2 language upgrade 4, typed form). Its fields ride on <see cref="PushSignal.EventFields"/>.</summary>
+    EventArrives,
     VarBecomes,
     VarChanges,
     StateIs,
@@ -335,6 +338,9 @@ public class PushSignal
     /// is what `when Barracks construction completes` names. The actor itself is the clone, whose
     /// scene name carries a suffix, so the template lives here.</summary>
     public string Material = "";
+    /// <summary>For <see cref="TriggerKind.EventArrives"/>: the typed fields `send event … with`
+    /// carried, bound as `my event_&lt;field&gt;` on the receiving sheet. Null when none were sent.</summary>
+    public List<KeyValuePair<string, ValueBox>> EventFields;
     /// <summary>For equip edges (F9 remainder): the wearer `me` becomes in the item sheet's body,
     /// while the sheet itself still belongs to the item's actor. Null for ordinary pushes.</summary>
     public object MeOverride;

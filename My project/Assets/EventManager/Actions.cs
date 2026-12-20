@@ -28,6 +28,9 @@ public enum ActionVerb
     Spawn,
     Destroy,
     SendMessage,
+    /// <summary>`send event "&lt;name&gt;" [to &lt;target&gt;] [with &lt;field&gt; &lt;value&gt; and …]` — the
+    /// typed event form (GTA2 language upgrade 4). Fields are <see cref="ActionSpec.EventFields"/>.</summary>
+    SendEvent,
     Set,
     Add,
     Hide,
@@ -288,6 +291,9 @@ public class ActionSpec
     public float FollowDepth;
     public bool Random;
     public ValueNode AmountNode;
+    /// <summary>`send event … with &lt;field&gt; &lt;value&gt; and …` — the typed fields in written
+    /// order; each value is read when the event is sent. Null for a plain message or no fields.</summary>
+    public List<KeyValuePair<string, ValueNode>> EventFields;
     /// <summary>`print "…" + &lt;value&gt; + …` — the evaluated parts when the line carries a
     /// top-level `+` (concatenation, each part read live); null keeps the legacy literal print.</summary>
     public List<ValueNode> PrintParts;
@@ -422,6 +428,120 @@ public static class Actions
     private static bool IsStr(List<Token> words, int index)
     {
         return index < words.Count && words[index].Type == TokenType.Str;
+    }
+
+    /// <summary>
+    /// Reads the optional `to <target>` and `with <field> <value> and …` of a `send event` line
+    /// (GTA2 language upgrade 4, typed form). The target takes the same shapes as `send message`;
+    /// a value is one plain value: number, quoted text, `my <name>`, `<other>'s <name>`,
+    /// true/false, or a variable name. False leaves the line unknown.
+    /// </summary>
+    private static bool ReadSendEvent(List<Token> words, ActionSpec spec)
+    {
+        int at = 3;
+        if (IsWord(words, at, "to"))
+        {
+            at++;
+            if (at >= words.Count)
+                return false;
+            if (IsWord(words, at, "player") && IsNumber(words, at + 1))
+            {
+                spec.To = "player " + words[at + 1].Text;
+                at += 2;
+            }
+            else if (IsWord(words, at, "all"))
+            {
+                spec.To = "all";
+                at++;
+                if (IsWord(words, at, "players"))
+                    at++;
+            }
+            else if (IsWord(words, at, "nearest"))
+            {
+                spec.To = "nearest";
+                at++;
+                if (IsWord(words, at, "player"))
+                    at++;
+            }
+            else if (words[at].Type == TokenType.Word)
+            {
+                spec.To = words[at].Text;
+                at++;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        if (at == words.Count)
+            return true;
+        if (!IsWord(words, at, "with") || at + 1 >= words.Count)
+            return false;
+        at++;
+        var fields = new List<KeyValuePair<string, ValueNode>>();
+        while (at < words.Count)
+        {
+            if (words[at].Type != TokenType.Word)
+                return false;
+            string field = words[at].Text;
+            at++;
+            if (at >= words.Count)
+                return false;
+            ValueNode value = ReadEventValue(words, ref at);
+            if (value == null)
+                return false;
+            fields.Add(new KeyValuePair<string, ValueNode>(field, value));
+            if (at == words.Count)
+                break;
+            if (!IsWord(words, at, "and") || at + 1 >= words.Count)
+                return false;
+            at++;
+        }
+        spec.EventFields = fields;
+        return true;
+    }
+
+    /// <summary>Reads one `send event` field value; null when the token cannot start one.</summary>
+    private static ValueNode ReadEventValue(List<Token> words, ref int at)
+    {
+        Token token = words[at];
+        if (token.Type == TokenType.Number)
+        {
+            at++;
+            return new NumberValue { Value = token.Number };
+        }
+        if (token.Type == TokenType.Str)
+        {
+            at++;
+            return new TextValue { Text = token.Text };
+        }
+        if (token.Type != TokenType.Word)
+            return null;
+        if (string.Equals(token.Text, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            at++;
+            return new BooleanValue { Value = true };
+        }
+        if (string.Equals(token.Text, "false", StringComparison.OrdinalIgnoreCase))
+        {
+            at++;
+            return new BooleanValue { Value = false };
+        }
+        if (string.Equals(token.Text, "my", StringComparison.OrdinalIgnoreCase) &&
+            at + 1 < words.Count && words[at + 1].Type == TokenType.Word)
+        {
+            at += 2;
+            return new VariableValue { Owner = "my", Name = words[at - 1].Text };
+        }
+        if (token.Text.EndsWith("'s", StringComparison.Ordinal) &&
+            at + 1 < words.Count && words[at + 1].Type == TokenType.Word)
+        {
+            string owner = token.Text.Substring(0, token.Text.Length - 2);
+            at += 2;
+            return new VariableValue { Owner = owner, Name = words[at - 1].Text };
+        }
+        at++;
+        return new VariableValue { Name = token.Text };
     }
 
     /// <summary>
@@ -1827,6 +1947,16 @@ public static class Actions
                             spec.To = IsWord(words, 5, "player") ? "nearest" : Join(words, 4, words.Count);
                         else
                             spec.To = Join(words, 4, words.Count);
+                    }
+                }
+                else if (IsWord(words, 1, "event") && IsStr(words, 2))
+                {
+                    // `send event "respect" [to <target>] [with gang "Loonies" and amount 5]`
+                    // (GTA2 language upgrade 4, typed form).
+                    if (ReadSendEvent(words, spec))
+                    {
+                        spec.Verb = ActionVerb.SendEvent;
+                        spec.Thing = words[2].Text;
                     }
                 }
                 break;

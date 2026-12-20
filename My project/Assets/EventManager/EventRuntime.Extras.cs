@@ -514,4 +514,17 @@ public partial class EventRuntime
         if (lastNumber != null)
             variables.SetLocal(actor, "DamageTaken", ValueBox.OfNumber(lastNumber.Number));
     }
+
+    /// <summary>
+    /// Writes a typed event's fields as locals on the receiving sheet: each field `x` becomes
+    /// `my event_x`, keeping its number, text or true/false kind (GTA2 language upgrade 4,
+    /// typed form). Does not touch `my DamageTaken`.
+    /// </summary>
+    internal static void WriteEventFields(EventVariables variables, object actor, List<KeyValuePair<string, ValueBox>> fields)
+    {
+        if (variables == null || actor == null || fields == null)
+            return;
+        for (int i = 0; i < fields.Count; i++)
+            variables.SetLocal(actor, "event_" + fields[i].Key, fields[i].Value);
+    }
 }

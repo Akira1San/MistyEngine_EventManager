@@ -608,6 +608,23 @@ public partial class EventRuntime
                 if (TryResolveMessageTarget(context, spec.To, out string messageTarget))
                     SendMessage(spec.Thing, messageTarget, context.Me);
                 break;
+            case ActionVerb.SendEvent:
+            {
+                // `send event "respect" to player 1 with gang "Loonies" and amount 5`
+                // (GTA2 language upgrade 4, typed form). Each field value is read now.
+                if (!TryResolveMessageTarget(context, spec.To, out string eventTarget))
+                    break;
+                List<KeyValuePair<string, ValueBox>> eventFields = null;
+                if (spec.EventFields != null && spec.EventFields.Count > 0)
+                {
+                    eventFields = new List<KeyValuePair<string, ValueBox>>(spec.EventFields.Count);
+                    for (int i = 0; i < spec.EventFields.Count; i++)
+                        eventFields.Add(new KeyValuePair<string, ValueBox>(
+                            spec.EventFields[i].Key, context.Evaluate(spec.EventFields[i].Value)));
+                }
+                SendEvent(spec.Thing, eventTarget, eventFields, context.Me);
+                break;
+            }
             case ActionVerb.PlaySound:
             {
                 GameObject target;

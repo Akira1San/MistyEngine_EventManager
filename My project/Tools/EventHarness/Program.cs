@@ -4951,6 +4951,80 @@ when scene starts
             Check("a typed-slot message keeps the template flag",
                 typedPatternTrigger.Kind == TriggerKind.MessageArrives && typedPatternTrigger.MessagePattern);
 
+            // ---- GTA2 language upgrade 4: typed `send event` / `when event … arrives` ----
+            ActionSpec eventSend = Actions.Parse(Raw("send event \"respect\" to player 1 with gang \"Loonies\" and amount 5"));
+            Check("send event parses the name, target and typed fields",
+                eventSend.Verb == ActionVerb.SendEvent && eventSend.Thing == "respect" && eventSend.To == "player 1" &&
+                eventSend.EventFields != null && eventSend.EventFields.Count == 2 &&
+                eventSend.EventFields[0].Key == "gang" &&
+                eventSend.EventFields[0].Value is TextValue gangField && gangField.Text == "Loonies" &&
+                eventSend.EventFields[1].Key == "amount" &&
+                eventSend.EventFields[1].Value is NumberValue amountField && amountField.Value == 5);
+            ActionSpec eventPing = Actions.Parse(Raw("send event \"ping\""));
+            Check("send event needs no target or fields",
+                eventPing.Verb == ActionVerb.SendEvent && eventPing.Thing == "ping" && eventPing.To == "" &&
+                (eventPing.EventFields == null || eventPing.EventFields.Count == 0));
+            ActionSpec eventVars = Actions.Parse(Raw("send event \"hit\" to other with target my Target and who other's Gang and flag true"));
+            Check("send event field values keep variables and booleans",
+                eventVars.Verb == ActionVerb.SendEvent && eventVars.To == "other" &&
+                eventVars.EventFields != null && eventVars.EventFields.Count == 3 &&
+                eventVars.EventFields[0].Value is VariableValue targetVar && targetVar.Owner == "my" && targetVar.Name == "Target" &&
+                eventVars.EventFields[1].Value is VariableValue whoVar && whoVar.Owner == "other" && whoVar.Name == "Gang" &&
+                eventVars.EventFields[2].Value is BooleanValue flagVar && flagVar.Value);
+            ActionSpec eventAll = Actions.Parse(Raw("send event \"boom\" to all players with amount 3"));
+            Check("send event takes the player targets like send message",
+                eventAll.Verb == ActionVerb.SendEvent && eventAll.To == "all" &&
+                eventAll.EventFields != null && eventAll.EventFields.Count == 1);
+            Check("send event with a field but no value is not an event send",
+                Actions.Parse(Raw("send event \"hit\" with gang")).Verb != ActionVerb.SendEvent);
+            Check("send event with a trailing and is not an event send",
+                Actions.Parse(Raw("send event \"hit\" with gang 1 and")).Verb != ActionVerb.SendEvent);
+            Check("send event with a target and no with is not an event send",
+                Actions.Parse(Raw("send event \"hit\" to player 1 junk")).Verb != ActionVerb.SendEvent);
+            Check("send event needs a quoted name",
+                Actions.Parse(Raw("send event hit to player 1")).Verb != ActionVerb.SendEvent);
+            TriggerDescriptor eventTrigger = TriggerClassifier.Classify(Triggers("event \"respect\" arrives"));
+            Check("the event trigger classifies by name",
+                eventTrigger.Kind == TriggerKind.EventArrives && eventTrigger.RequireName == "respect");
+            ProgramFile eventTrigProgram = Parse("when event \"respect\" arrives\n  set Got to 1");
+            Check("when event arrives parses",
+                eventTrigProgram.Events[0].Trigger.Count == 3 &&
+                eventTrigProgram.Events[0].Trigger[0].Text == "event" &&
+                eventTrigProgram.Events[0].Trigger[1].Text == "respect");
+            TriggerDescriptor eventExtraTrigger = TriggerClassifier.Classify(Triggers("event \"respect\" arrives and my Gang is \"Loonies\""));
+            Check("an event trigger takes an extra condition",
+                eventExtraTrigger.Kind == TriggerKind.EventArrives &&
+                eventExtraTrigger.RequireName == "respect" &&
+                eventExtraTrigger.ExtraConditions.Count == 1);
+            var eventMatchRuntime = new EventRuntime(new NullEventWorld());
+            var eventMatches = typeof(EventRuntime).GetMethod("Matches",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var eventMatchSheet = new SheetInstance();
+            Check("an event trigger matches its name without case and rejects another",
+                (bool)eventMatches.Invoke(eventMatchRuntime, new object[] { eventMatchSheet, eventTrigger, new PushSignal { Kind = TriggerKind.EventArrives, Name = "Respect" } }) &&
+                !(bool)eventMatches.Invoke(eventMatchRuntime, new object[] { eventMatchSheet, eventTrigger, new PushSignal { Kind = TriggerKind.EventArrives, Name = "other" } }) &&
+                !(bool)eventMatches.Invoke(eventMatchRuntime, new object[] { eventMatchSheet, eventTrigger, new PushSignal { Kind = TriggerKind.MessageArrives, Name = "respect" } }));
+            var eventVarsStore = new EventVariables();
+            var eventActor = new object();
+            eventVarsStore.SetLocal(eventActor, "DamageTaken", ValueBox.OfNumber(99));
+            EventRuntime.WriteEventFields(eventVarsStore, eventActor, new List<KeyValuePair<string, ValueBox>>
+            {
+                new KeyValuePair<string, ValueBox>("gang", ValueBox.OfText("Loonies")),
+                new KeyValuePair<string, ValueBox>("amount", ValueBox.OfNumber(5)),
+                new KeyValuePair<string, ValueBox>("loud", ValueBox.OfBoolean(true)),
+            });
+            Check("event fields land as typed event_ locals",
+                eventVarsStore.GetLocal(eventActor, "event_gang").Kind == ValueKind.Text &&
+                eventVarsStore.GetLocal(eventActor, "event_gang").AsText() == "Loonies" &&
+                eventVarsStore.GetLocal(eventActor, "event_amount").Kind == ValueKind.Number &&
+                eventVarsStore.GetLocal(eventActor, "event_amount").Number == 5 &&
+                eventVarsStore.GetLocal(eventActor, "event_loud").Kind == ValueKind.Boolean &&
+                eventVarsStore.GetLocal(eventActor, "event_loud").AsBoolean());
+            Check("event fields leave DamageTaken alone",
+                eventVarsStore.GetLocal(eventActor, "DamageTaken").Number == 99);
+            ProgramFile eventBodyProgram = Parse("when event \"respect\" arrives\n  set Seen to 1");
+            Check("the event body parses", eventBodyProgram.Events[0].Body.Count == 1);
+
             Check("a non-Level stat is not a runeword stat",
                 ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);
             Check("a runeword stat needs a known skill",

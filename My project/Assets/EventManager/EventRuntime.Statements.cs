@@ -77,6 +77,8 @@ public partial class EventRuntime
         TriggerDescriptor descriptor = sheet.Triggers[eventIndex];
         if (signal != null && descriptor.Kind == TriggerKind.MessageArrives && descriptor.MessagePattern)
             BindMessageCaptures(sheet, descriptor, signal);
+        if (signal != null && descriptor.Kind == TriggerKind.EventArrives)
+            WriteEventFields(sheet.Variables, sheet.Actor, signal.EventFields);
         // Self-test bookkeeping (47): the body that carries an `expect` runs as one case.
         CaseRecord caseRecord = null;
         if (sheet.CasesByEvent != null)

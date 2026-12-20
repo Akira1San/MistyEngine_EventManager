@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game;
 using Misty;
 
@@ -31,6 +32,12 @@ public partial class EventRuntime
                         return false;
                     break;
                 }
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.EventArrives:
+                // A typed event (upgrade 4): the name matches without case; the fields ride on the
+                // signal and are bound on the receiving sheet before the body runs.
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
@@ -327,6 +334,30 @@ public partial class EventRuntime
                 Kind = TriggerKind.MessageArrives,
                 Name = name,
                 Other = sender,
+            });
+        }
+    }
+
+    /// <summary>
+    /// Raises typed <c>event "&lt;name&gt;"</c> on the sheets of the matching actors. Same target
+    /// rule as <see cref="SendMessage"/>; the typed fields ride on the signal and become
+    /// `my event_&lt;field&gt;` on the receiving sheet (GTA2 language upgrade 4, typed form).
+    /// </summary>
+    public void SendEvent(string name, string toName, List<KeyValuePair<string, ValueBox>> fields, GameObject sender)
+    {
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!Alive(sheet))
+                continue;
+            if (!string.IsNullOrEmpty(toName) && !string.Equals(sheet.Actor.name, toName, System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            sheet.PushQueue.Enqueue(new PushSignal
+            {
+                Kind = TriggerKind.EventArrives,
+                Name = name,
+                Other = sender,
+                EventFields = fields,
             });
         }
     }

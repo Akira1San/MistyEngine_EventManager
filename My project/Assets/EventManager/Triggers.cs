@@ -297,6 +297,11 @@ public static class TriggerClassifier
                 MessagePattern = MessagePattern.IsPattern(trigger[1].Text),
             };
 
+        // `when event "respect" arrives` (GTA2 language upgrade 4, typed form): the signal
+        // carries typed fields that the body reads as `my event_<field>`.
+        if (baseEnd >= 3 && Is(words, 0, "event") && trigger[1].Type == TokenType.Str && Is(words, baseEnd - 1, "arrives"))
+            return new TriggerDescriptor { Kind = TriggerKind.EventArrives, RequireName = trigger[1].Text };
+
         // `when self test ends` (47) — one summary edge after every case settled.
         if (baseEnd == 3 && Is(words, 0, "self") && Is(words, 1, "test") && Is(words, 2, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.SelfTestEnds };
