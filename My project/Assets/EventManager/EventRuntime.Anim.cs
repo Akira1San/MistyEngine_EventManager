@@ -490,7 +490,7 @@ public partial class EventRuntime
     private static double AnimAmount(EventContext context, ActionSpec spec)
     {
         return spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.HasNumber ? spec.Number : 0;
     }
 

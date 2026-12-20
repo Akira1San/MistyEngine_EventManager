@@ -40,6 +40,15 @@ namespace Game
             tables.Clear();
         }
 
+        /// <summary>A snapshot of every registered data table, for lookups that search them all.</summary>
+        public static List<DataTable> All()
+        {
+            var list = new List<DataTable>(tables.Count);
+            foreach (KeyValuePair<string, DataTable> pair in tables)
+                list.Add(pair.Value);
+            return list;
+        }
+
         /// <summary>Finds a registered data table by file name, ignoring case.</summary>
         public static bool TryFind(string table, out DataTable found)
         {

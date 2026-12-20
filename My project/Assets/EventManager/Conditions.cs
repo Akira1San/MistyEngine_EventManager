@@ -313,6 +313,12 @@ public static class Conditions
         if (t.Type == TokenType.Word && t.Text == "random" &&
             RandomValues.TryParse(words, from, toExclusive, out ValueNode pick, out _))
             return pick;
+        // `field "<field>" of "<row>" in "<table>"` (Task 29 Part C fix): accepted when it fills
+        // the value range; a malformed shape falls through to the variable read.
+        if (t.Type == TokenType.Word && t.Text == "field" &&
+            FieldValues.TryParse(words, from, toExclusive, out FieldValue fieldNode, out int fieldNext, out _) &&
+            fieldNext == toExclusive)
+            return fieldNode;
         return ReadVariable(words, from, toExclusive);
     }
 
@@ -1377,7 +1383,7 @@ public static class Conditions
     private static double Reach(ConditionNode node, EventContext context)
     {
         return node.Right != null
-            ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber()
+            ? context.Evaluate(node.Right).AsNumber()
             : node.Distance;
     }
 
@@ -1426,7 +1432,7 @@ public static class Conditions
                 // `nearest <thing>` / `random <thing>` (66d) pick like `in range of` does, so
                 // `me is near nearest Enemy by 1.6` tests the same enemy the grab takes hold of.
                 object target = ResolveRangeTarget(context, node.Thing);
-                double dist = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 2.0;
+                double dist = node.HasDistance ? context.Evaluate(node.Right).AsNumber() : 2.0;
                 bool near = context.Runtime.World.Distance2D(subject, target) <= dist;
                 return node.Negated ? !near : near;
             }
@@ -1434,7 +1440,7 @@ public static class Conditions
             {
                 object subject = ResolveSubject(node.Subject, context);
                 object target = context.Runtime.World.FindActor(node.Thing);
-                double dist = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 0.0;
+                double dist = node.HasDistance ? context.Evaluate(node.Right).AsNumber() : 0.0;
                 bool above = subject != null && target != null &&
                              context.Runtime.World.Height(subject) - context.Runtime.World.Height(target) >= dist;
                 return node.Negated ? !above : above;
@@ -1452,7 +1458,7 @@ public static class Conditions
                 // the reach is that actor's own sheet, not the asking sheet's: the crosshair
                 // asks about the Player's attack range, so the Player's `my AttackRange` decides.
                 double range = node.HasDistance
-                    ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber()
+                    ? context.Evaluate(node.Right).AsNumber()
                     : ReferenceEquals(subject, context.Me)
                         ? OrderManager.AttackRangeOf(context)
                         : OrderManager.AttackRangeOf(VariablesOf(context, subject), subject);
@@ -1474,7 +1480,7 @@ public static class Conditions
                 if (subject != null && context.Runtime != null && context.Runtime.World != null)
                 {
                     double reach = node.HasDistance
-                        ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber()
+                        ? context.Evaluate(node.Right).AsNumber()
                         : 0.0;
                     IReadOnlyList<object> candidates = context.Runtime.World.ActorsWithTag(node.Tag);
                     for (int c = 0; c < candidates.Count; c++)
@@ -1515,7 +1521,7 @@ public static class Conditions
                 if (context.Me == null)
                     return false;
                 object seen = context.Runtime.World.FindActor(node.Thing);
-                double reach = node.HasDistance ? ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber() : 8.0;
+                double reach = node.HasDistance ? context.Evaluate(node.Right).AsNumber() : 8.0;
                 bool sees = seen != null &&
                             context.Runtime.World.Distance2D(context.Me, seen) <= reach &&
                             EventRuntime.WithinSightFieldOfView(
@@ -1624,7 +1630,7 @@ public static class Conditions
                 if (weapon.StartsWith("my ", System.StringComparison.OrdinalIgnoreCase))
                     weapon = context.ReadMy(weapon.Substring(3)).AsText();
                 double held = WeaponData.ReadAmmo(context, weapon);
-                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                double wanted = context.Evaluate(node.Right).AsNumber();
                 bool same = System.Math.Abs(held - wanted) < 0.0001;
                 return node.Negated ? !same : same;
             }
@@ -1687,7 +1693,7 @@ public static class Conditions
             {
                 string actual = EventRuntime.TextOf(context, node.Thing);
                 bool same = actual != null && string.Equals(actual,
-                    ValueEvaluator.Evaluate(node.Right, context.Resolve).AsText(),
+                    context.Evaluate(node.Right).AsText(),
                     System.StringComparison.Ordinal);
                 return node.Negated ? !same : same;
             }
@@ -1696,7 +1702,7 @@ public static class Conditions
                 double progress;
                 if (!EventRuntime.ProgressOf(context, node.Thing, out progress))
                     return false;
-                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                double wanted = context.Evaluate(node.Right).AsNumber();
                 // `set progress of` reads a value above 1 as a percentage, so the condition does
                 // the same and the write and the read cannot disagree.
                 if (wanted > 1)
@@ -1709,13 +1715,13 @@ public static class Conditions
                 double value;
                 if (!EventRuntime.SliderOf(context, node.Thing, out value))
                     return false;
-                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                double wanted = context.Evaluate(node.Right).AsNumber();
                 bool same = System.Math.Abs(value - wanted) <= 0.0001;
                 return node.Negated ? !same : same;
             }
             case ConditionKind.AnimIs:
             {
-                ValueBox wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve);
+                ValueBox wanted = context.Evaluate(node.Right);
                 ValueBox actual;
                 if (!EventRuntime.AnimParamOf(context, node.Subject, node.Thing, AnimParams.WantsBoolean(wanted), out actual))
                     return false;
@@ -1762,7 +1768,7 @@ public static class Conditions
             {
                 if (context.Runtime == null)
                     return false;
-                double wanted = ValueEvaluator.Evaluate(node.Right, context.Resolve).AsNumber();
+                double wanted = context.Evaluate(node.Right).AsNumber();
                 return context.Runtime.Selection.Count == (int)wanted;
             }
             case ConditionKind.ControlGroupAssigned:
@@ -1961,7 +1967,7 @@ public static class Conditions
     private static bool Compare(ConditionNode node, EventContext context, int mode)
     {
         ValueBox left = context.Read(node.Target);
-        ValueBox right = ValueEvaluator.Evaluate(node.Right, context.Resolve);
+        ValueBox right = context.Evaluate(node.Right);
         if (left.Kind == ValueKind.Text || right.Kind == ValueKind.Text)
         {
             bool equal = string.Equals(left.AsText(), right.AsText(), System.StringComparison.Ordinal);

@@ -229,7 +229,7 @@ public partial class EventRuntime
         if (victim == null)
             return;
         double amount = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.Number;
         ApplyTypedDamage(context, victim, amount, spec.HasType ? spec.Type : "");
     }
@@ -241,10 +241,10 @@ public partial class EventRuntime
     private void ExecuteDamageArea(EventContext context, ActionSpec spec)
     {
         double amount = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.Number;
         double radius = spec.RadiusNode != null
-            ? ValueEvaluator.Evaluate(spec.RadiusNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.RadiusNode).AsNumber()
             : spec.HasRadius ? spec.Radius : DefaultDamageAreaRadius;
         if (radius <= 0)
             radius = DefaultDamageAreaRadius;

@@ -176,6 +176,33 @@ public class EventContext
         return Read(variable);
     }
 
+    /// <summary>
+    /// Evaluates one value node for this sheet: variables through <see cref="Resolve"/> and
+    /// <c>field "..." of "..." in "..."</c> lookups through <see cref="ResolveField"/> (Task 29
+    /// Part C). Every runtime value site calls this, so a `field` read works wherever a value does.
+    /// </summary>
+    public ValueBox Evaluate(ValueNode node)
+    {
+        return ValueEvaluator.Evaluate(node, Resolve, ResolveField);
+    }
+
+    /// <summary>
+    /// Reads <c>field "&lt;field&gt;" of "&lt;row&gt;" in "&lt;table&gt;"</c>: the live
+    /// <c>&lt;Row&gt;&lt;Field&gt;</c> global first, then a loaded data table. A missing row or field
+    /// warns once and reads 0.
+    /// </summary>
+    public ValueBox ResolveField(FieldValue field)
+    {
+        if (field == null)
+            return new ValueBox();
+        EventVariables variables = Sheet != null ? Sheet.Variables : null;
+        bool found = FieldLookup.TryRead(variables, field.Table, field.Row, field.Field,
+            out ValueBox value, out string warning);
+        if (!found && warning != null && Runtime != null)
+            Runtime.WarnOnce("field:" + field.Table + ":" + field.Row + ":" + field.Field, warning);
+        return value;
+    }
+
     public ValueBox ReadMy(string name)
     {
         // `set local` scratch (round 2 §9.2) shadows this sheet's locals for the run: an
@@ -890,10 +917,10 @@ public partial class EventRuntime
         {
             if (declaration.IsConst)
                 sheet.Variables.SetGlobal(declaration.Name,
-                    ValueEvaluator.Evaluate(declaration.Value, context.Resolve));
+                    context.Evaluate(declaration.Value));
             else if (includeVars && sheet.Actor != null)
                 sheet.Variables.SetLocal(sheet.Actor, declaration.Name,
-                    ValueEvaluator.Evaluate(declaration.Value, context.Resolve));
+                    context.Evaluate(declaration.Value));
         }
     }
 

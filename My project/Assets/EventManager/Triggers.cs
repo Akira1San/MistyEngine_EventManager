@@ -98,6 +98,12 @@ public static class TriggerClassifier
         if (t.Type == TokenType.Word && t.Text == "random" &&
             RandomValues.TryParse(tokens, from, tokens.Count, out ValueNode pick, out _))
             return pick;
+        // `field "<field>" of "<row>" in "<table>"` (Task 29 Part C fix): accepted when it fills
+        // the value range; a malformed shape falls through to the variable read.
+        if (t.Type == TokenType.Word && t.Text == "field" &&
+            FieldValues.TryParse(tokens, from, tokens.Count, out FieldValue fieldNode, out int fieldNext, out _) &&
+            fieldNext == tokens.Count)
+            return fieldNode;
         return ReadVariable(tokens, from, tokens.Count);
     }
 

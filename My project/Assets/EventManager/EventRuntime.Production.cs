@@ -50,7 +50,7 @@ public partial class EventRuntime
         GameObject building = ResolveBuildTarget(context, node.Thing, "set build progress");
         if (building == null)
             return false;
-        double value = ValueEvaluator.Evaluate(node.Value, context.Resolve).AsNumber();
+        double value = context.Evaluate(node.Value).AsNumber();
         Construction.SetProgress(VariablesFor(building, context), building, value);
         return false;
     }
@@ -61,7 +61,7 @@ public partial class EventRuntime
         GameObject building = ResolveBuildTarget(context, node.Thing, "add to build progress");
         if (building == null)
             return false;
-        double amount = ValueEvaluator.Evaluate(node.Amount, context.Resolve).AsNumber();
+        double amount = context.Evaluate(node.Amount).AsNumber();
         Construction.AddProgress(VariablesFor(building, context), building, amount);
         return false;
     }
@@ -75,7 +75,7 @@ public partial class EventRuntime
         GameObject building = ResolveBuildTarget(context, node.Thing, "set build time");
         if (building == null)
             return false;
-        double seconds = ValueEvaluator.Evaluate(node.Value, context.Resolve).AsNumber();
+        double seconds = context.Evaluate(node.Value).AsNumber();
         Production.SetBuildTime(VariablesFor(building, context), building, BuildingNameOf(building), seconds);
         return false;
     }

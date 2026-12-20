@@ -79,7 +79,7 @@ public partial class EventRuntime
 
     private static double VehicleSetting(EventContext context, ValueNode node, double fallback)
     {
-        double value = ValueEvaluator.Evaluate(node, context.Resolve).AsNumber();
+        double value = context.Evaluate(node).AsNumber();
         return VehicleMotion.Setting(value, fallback);
     }
 

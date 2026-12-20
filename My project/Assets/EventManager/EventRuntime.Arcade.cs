@@ -410,7 +410,7 @@ public partial class EventRuntime
     {
         if (node == null || context == null)
             return 0;
-        return (long)Math.Round(ValueEvaluator.Evaluate(node, context.Resolve).AsNumber());
+        return (long)Math.Round(context.Evaluate(node).AsNumber());
     }
 
     /// <summary>Whether an actor answers to `&lt;thing&gt;` in a grid query: its name (numbered
@@ -717,7 +717,7 @@ public partial class EventRuntime
             return;
         int cells = spec.FallCells < 1 ? 1 : spec.FallCells;
         double speed = spec.FallSpeedNode != null
-            ? ValueEvaluator.Evaluate(spec.FallSpeedNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.FallSpeedNode).AsNumber()
             : 0.0;
         if (speed > 0)
         {

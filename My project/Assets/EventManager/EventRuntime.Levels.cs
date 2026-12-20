@@ -216,7 +216,7 @@ public partial class EventRuntime
             return;
         }
         string canonical = EnemyTypes.CanonicalFor(store, type) ?? type;
-        double amount = ValueEvaluator.Evaluate(node.Amount, context.Resolve).AsNumber();
+        double amount = context.Evaluate(node.Amount).AsNumber();
         // `add 1 to kills my Type` on a death the runtime already counted is that same kill: the
         // death counts once, whichever place reports it first.
         if (levels.AbsorbsAuthoredKill(context.Me, canonical, amount))
@@ -236,7 +236,7 @@ public partial class EventRuntime
         if (store == null)
             return;
         double number = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.Number;
         levels.SetNumber(number, store);
         LevelsChanged();

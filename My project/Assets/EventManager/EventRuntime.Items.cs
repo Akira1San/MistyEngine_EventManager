@@ -162,7 +162,7 @@ public partial class EventRuntime
         return bag.GridModel;
     }
 
-    private void WarnOnce(string key, string message)
+    internal void WarnOnce(string key, string message)
     {
         if (warnedActions.Add(key))
             Debug.Log("EventManager: " + message);

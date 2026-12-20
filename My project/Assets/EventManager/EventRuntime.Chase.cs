@@ -80,7 +80,7 @@ public partial class EventRuntime
         Vector3 bearing = delta / distance;
 
         double speed = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.HasNumber ? spec.Number
             : context.Read(new VariableValue { Owner = "my", Name = "Speed" }).AsNumber();
         if (speed <= 0.0)

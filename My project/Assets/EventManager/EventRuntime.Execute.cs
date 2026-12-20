@@ -56,7 +56,7 @@ public partial class EventRuntime
                 // The pace may be a literal or a value: `move forward speed my BulletSpeed` lets one
                 // sheet drive every projectile at the speed its weapon stamped on it (Task 38g).
                 double pace = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.Number;
                 Vector3 from = go.transform.position;
                 Vector3 stepTo = from + dir * (float)pace * speedFactor * Misty.Time.deltaTime;
@@ -315,7 +315,7 @@ public partial class EventRuntime
                     ApplyFightSlot(context, me, dest, ref target);
                 }
                 double speed = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.HasNumber ? spec.Number
                     : context.Read(new VariableValue { Owner = "my", Name = "Speed" }).AsNumber();
                 if (speed <= 0)
@@ -522,7 +522,7 @@ public partial class EventRuntime
                     break;
                 }
                 double force = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.Number;
                 Transform frame = context.Me != null ? context.Me.transform : null;
                 Vector3 dir;
@@ -557,7 +557,7 @@ public partial class EventRuntime
                 // `set look sensitivity to <n>` (FPS Phase 1, 62f): degrees of turn per pixel. A
                 // zero or negative number falls back to the default, so the look never freezes.
                 double written = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.Number;
                 WriteLookGlobal(context, MouseLook.SensitivityVariable,
                     ValueBox.OfNumber(MouseLook.Sensitivity(written)));
@@ -933,7 +933,7 @@ public partial class EventRuntime
                     break;
                 GameObject me = context.Me;
                 double blast = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.HasNumber ? spec.Number : context.ReadMy("blast").AsNumber();
                 if (blast <= 0)
                     blast = DefaultBlast;
@@ -1011,7 +1011,7 @@ public partial class EventRuntime
                     break;
                 }
                 double strength = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.HasNumber ? spec.Number : PushDefaultStrength;
                 ApplyPush(target, spec.Dir, strength, Misty.Time.deltaTime);
                 if (spec.Duration > 0.0)
@@ -1050,7 +1050,7 @@ public partial class EventRuntime
                     break;
                 }
                 double climbSpeed = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.HasNumber ? spec.Number : Climb.DefaultSpeed;
                 float ladderY = ladder.transform.position.y;
                 context.Sheet.Climb = new ClimbState
@@ -1146,7 +1146,7 @@ public partial class EventRuntime
                     break;
                 }
                 double speed = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.HasNumber ? spec.Number : Wanderer.DefaultSpeed;
                 context.Sheet.Wander = Wanderer.Start(speed, spec.Duration);
                 // A wander is a real move, so it ends `still` — and it drops any `goto` still in
@@ -1349,7 +1349,7 @@ public partial class EventRuntime
                     // `print "Score " + my Score`: each part read live, concatenated as text.
                     var text = new System.Text.StringBuilder();
                     foreach (ValueNode part in spec.PrintParts)
-                        text.Append(ValueEvaluator.Evaluate(part, context.Resolve).AsText());
+                        text.Append(context.Evaluate(part).AsText());
                     Debug.Log(text.ToString());
                 }
                 else
@@ -1363,7 +1363,7 @@ public partial class EventRuntime
                 // value). The change table lives on the sheet, keyed by the written words,
                 // so identical watch lines share one entry — they read the same value anyway.
                 ValueBox value = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve)
+                    ? context.Evaluate(spec.AmountNode)
                     : ValueBox.OfNumber(spec.Number);
                 Dictionary<string, ValueBox> seen = context.Sheet != null ? context.Sheet.WatchLast : null;
                 bool changed = seen == null || !seen.TryGetValue(spec.Thing, out ValueBox previous) ||
@@ -1380,7 +1380,7 @@ public partial class EventRuntime
                 // write always records (unset best reads as no best yet) and later writes
                 // need to beat it. `when new high score` polls the rise.
                 ValueBox candidate = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve)
+                    ? context.Evaluate(spec.AmountNode)
                     : ValueBox.OfNumber(spec.Number);
                 EventVariables vars = context.Sheet != null ? context.Sheet.Variables : null;
                 if (vars != null)
@@ -1399,7 +1399,7 @@ public partial class EventRuntime
                 // `set local <name> to <value>`: this run's scratch table only — never the
                 // sheet store, so nothing leaks into locals/globals or the save.
                 ValueBox value = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve)
+                    ? context.Evaluate(spec.AmountNode)
                     : ValueBox.OfNumber(spec.Number);
                 if (context.Scratch == null)
                     context.Scratch = new Dictionary<string, ValueBox>();
@@ -1694,7 +1694,7 @@ public partial class EventRuntime
                     break;
                 }
                 double seconds = spec.AmountNode != null
-                    ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
                     : spec.HasNumber ? spec.Number : 0;
                 if (seconds < 0)
                     seconds = 0;

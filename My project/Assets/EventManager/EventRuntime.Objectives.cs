@@ -33,7 +33,7 @@ public partial class EventRuntime
                 Debug.Log("EventRuntime: `set objective \"" + node.Id + "\"` has no usable id — an id needs at least one letter or digit, like `set objective \"reach_lab\" to \"Reach the lab\"`.");
             return;
         }
-        ValueBox value = ValueEvaluator.Evaluate(node.Value, context.Resolve);
+        ValueBox value = context.Evaluate(node.Value);
         Quests.Set(context.Variables, id, value.AsText());
         RefreshObjectives(context);
     }

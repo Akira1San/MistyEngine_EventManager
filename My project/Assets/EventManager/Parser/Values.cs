@@ -230,6 +230,85 @@ namespace Game
         }
     }
 
+    /// <summary>
+    /// The parser shared by the three value readers (set lines, conditions and triggers) for
+    /// <c>field "&lt;field&gt;" of "&lt;row&gt;" in "&lt;table&gt;"</c> (Task 29 Part C).
+    /// </summary>
+    public static class FieldValues
+    {
+        public const string Shape =
+            "`field` reads `field \"<field>\" of \"<row>\" in \"<table>\"`, like `field \"Damage\" of \"Sword\" in \"item\"`";
+
+        /// <summary>
+        /// Tries one field lookup starting at <paramref name="start"/> (the <c>field</c> word)
+        /// within <paramref name="end"/>. True with the node and <paramref name="next"/> after the
+        /// table name (trailing words stay for the caller); false with error null when the words do
+        /// not start with <c>field</c>, and false with a message when the shape is wrong.
+        /// </summary>
+        public static bool TryParse(List<Token> words, int start, int end, out FieldValue node, out int next, out string error)
+        {
+            node = null;
+            next = start;
+            error = null;
+            if (words == null || start >= end || words[start].Type != TokenType.Word || words[start].Text != "field")
+                return false;
+            int i = start + 1;
+            if (!TryName(words, ref i, end, "field", "after `field` comes a quoted field name", out string fieldName, out error))
+                return false;
+            if (!IsWord(words, i, end, "of"))
+            {
+                error = "after the field name comes `of` and a quoted row \u2014 " + Shape;
+                return false;
+            }
+            i++;
+            if (!TryName(words, ref i, end, "row", "after `of` comes a quoted row name", out string rowName, out error))
+                return false;
+            if (!IsWord(words, i, end, "in"))
+            {
+                error = "after the row name comes `in` and a quoted table \u2014 " + Shape;
+                return false;
+            }
+            i++;
+            if (!TryName(words, ref i, end, "table", "after `in` comes a quoted table name", out string tableName, out error))
+                return false;
+            node = new FieldValue
+            {
+                Line = words[start].Line,
+                Field = fieldName,
+                Row = rowName,
+                Table = tableName,
+            };
+            next = i;
+            return true;
+        }
+
+        private static bool IsWord(List<Token> words, int index, int end, string word)
+        {
+            return index < end && words[index].Type == TokenType.Word && words[index].Text == word;
+        }
+
+        private static bool TryName(List<Token> words, ref int index, int end, string what, string missing,
+            out string name, out string error)
+        {
+            name = "";
+            error = null;
+            if (index >= end || words[index].Type != TokenType.Str)
+            {
+                error = missing + " \u2014 " + Shape;
+                return false;
+            }
+            string text = words[index].Text.Trim();
+            if (text.Length == 0)
+            {
+                error = "the " + what + " name inside `field` is empty \u2014 " + Shape;
+                return false;
+            }
+            index++;
+            name = text;
+            return true;
+        }
+    }
+
     public static class WordDistance
     {
         public static int Between(string a, string b)

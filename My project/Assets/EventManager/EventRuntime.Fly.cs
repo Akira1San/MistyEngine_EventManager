@@ -44,6 +44,18 @@ public partial class EventRuntime
     }
 
     /// <summary>
+    /// The same height read for a sheet context, so a `field` lookup works in `fly ... at <value>`
+    /// (Task 29 Part C fix).
+    /// </summary>
+    public static double ResolveFlyHeight(ActionSpec spec, EventContext context)
+    {
+        double height = spec.AmountNode != null
+            ? context.Evaluate(spec.AmountNode).AsNumber()
+            : spec.HasNumber ? spec.Number : 0;
+        return height < 0 ? 0 : height;
+    }
+
+    /// <summary>
     /// `fly to &lt;place&gt; at &lt;n&gt;`: raise the acting actor and fly the straight line to the
     /// named spot (`there` is the pointer's ground point) or actor.
     /// </summary>
@@ -84,7 +96,7 @@ public partial class EventRuntime
         }
 
         EventVariables variables = context.Sheet != null ? context.Sheet.Variables : context.Variables;
-        double height = ResolveFlyHeight(spec, context.Resolve);
+        double height = ResolveFlyHeight(spec, context);
 
         // A building that flies claims and checks its footprint (27c-4's last piece). Going up, it
         // claims the ground it is over, so a site placed under it is refused; coming down (`at 0`)

@@ -123,7 +123,7 @@ public partial class EventRuntime
     private static double FogRadius(EventContext context, ActionSpec spec)
     {
         double radius = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.HasNumber ? spec.Number : 0;
         return radius < 0 ? 0 : radius;
     }

@@ -78,7 +78,7 @@ public partial class EventRuntime
             return;
         }
         double duration = spec.TweenDuration != null
-            ? ValueEvaluator.Evaluate(spec.TweenDuration, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.TweenDuration).AsNumber()
             : spec.Duration;
 
         var track = new TweenTrack
@@ -117,7 +117,7 @@ public partial class EventRuntime
             {
                 Vector3 from = go.transform.localScale;
                 double to = spec.TweenValue != null
-                    ? ValueEvaluator.Evaluate(spec.TweenValue, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.TweenValue).AsNumber()
                     : 1;
                 track.FromX = from.x; track.FromY = from.y; track.FromZ = from.z;
                 track.ToX = to; track.ToY = to; track.ToZ = to;
@@ -126,7 +126,7 @@ public partial class EventRuntime
             case TweenKind.Alpha:
             {
                 double to = spec.TweenValue != null
-                    ? ValueEvaluator.Evaluate(spec.TweenValue, context.Resolve).AsNumber()
+                    ? context.Evaluate(spec.TweenValue).AsNumber()
                     : 0;
                 track.FromValue = RendererAlpha(go);
                 track.ToValue = Math.Max(0, Math.Min(1, to));
@@ -308,7 +308,7 @@ public partial class EventRuntime
     /// </summary>
     private void ExecuteSetGameFile(EventContext context, SetGameFileNode node)
     {
-        string written = ValueEvaluator.Evaluate(node.Value, context.Resolve).AsText();
+        string written = context.Evaluate(node.Value).AsText();
         string name = GameFile.Normalize(written);
         if (string.IsNullOrWhiteSpace(written) && warnedActions.Add("gamefile-blank"))
             Debug.Log("EventRuntime: `set game file` was given no name, so the scene-wide sheet is the default `" +

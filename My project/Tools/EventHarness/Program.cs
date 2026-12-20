@@ -4793,6 +4793,90 @@ when scene starts
             string pickedRow = ValueEvaluator.Evaluate(new RandomRowValue { Table = "PickTest", WeightField = "Weight" }, null).AsText();
             Check("random row evaluates to a picked row name", pickedRow == "Alpha" || pickedRow == "Beta");
 
+            // ---- Task 29 Part C: `field "..." of "..." in "..."` lookup ----
+            SetNode fieldSet = FirstSet("when scene starts\n  set SwordHit to field \"Damage\" of \"Sword\" in \"item\"");
+            FieldValue parsedField = fieldSet != null ? fieldSet.Value as FieldValue : null;
+            Check("field parses its field, row and table",
+                parsedField != null && parsedField.Field == "Damage" && parsedField.Row == "Sword" &&
+                parsedField.Table == "item");
+            ConditionNode fieldCondition = Conditions.Parse(Cond("my X is field \"Weight\" of \"Alpha\" in \"PickTest\""));
+            FieldValue conditionField = fieldCondition.Right as FieldValue;
+            Check("field works as a condition value",
+                fieldCondition.Kind == ConditionKind.Equal && conditionField != null &&
+                conditionField.Field == "Weight" && conditionField.Row == "Alpha" && conditionField.Table == "PickTest");
+            bool fieldMissingOf = false;
+            try { Parse("when scene starts\n  set X to field \"Damage\" \"Sword\" in \"item\"\n"); }
+            catch (ParseException) { fieldMissingOf = true; }
+            Check("field needs `of` between field and row", fieldMissingOf);
+            bool fieldMissingIn = false;
+            try { Parse("when scene starts\n  set X to field \"Damage\" of \"Sword\"\n"); }
+            catch (ParseException) { fieldMissingIn = true; }
+            Check("field needs `in` and a quoted table", fieldMissingIn);
+            bool fieldEmptyName = false;
+            try { Parse("when scene starts\n  set X to field \"\" of \"Sword\" in \"item\"\n"); }
+            catch (ParseException) { fieldEmptyName = true; }
+            Check("field refuses an empty name", fieldEmptyName);
+            var fieldVars = new EventVariables();
+            fieldVars.SetGlobal("SwordDamage", ValueBox.OfNumber(42));
+            Check("field reads the live <Row><Field> global",
+                FieldLookup.TryRead(fieldVars, "item", "Sword", "Damage", out ValueBox globalField, out _) &&
+                globalField.AsNumber() == 42);
+            Check("field ignores case in the row and field",
+                FieldLookup.TryRead(fieldVars, "item", "sword", "damage", out ValueBox looseField, out _) &&
+                looseField.AsNumber() == 42);
+            fieldVars.SetGlobal("FireMasteryCost", ValueBox.OfNumber(3));
+            Check("field ignores spaces in the row name",
+                FieldLookup.TryRead(fieldVars, "SkillTree", "Fire Mastery", "Cost", out ValueBox spacedRowField, out _) &&
+                spacedRowField.AsNumber() == 3);
+            Check("field reads a loaded data table when no global exists",
+                FieldLookup.TryRead(new EventVariables(), "PickTest", "Alpha", "Weight", out ValueBox tableField, out _) &&
+                tableField.AsNumber() == 1 &&
+                FieldLookup.TryRead(new EventVariables(), "PickTest", "Beta", "Label", out ValueBox tableTextField, out _) &&
+                tableTextField.AsText() == "b");
+            Check("field finds a loaded table when the quoted table is only a label",
+                FieldLookup.TryRead(new EventVariables(), "whatever", "Alpha", "Weight", out ValueBox labelField, out _) &&
+                labelField.AsNumber() == 1);
+            bool missingFieldFound = FieldLookup.TryRead(new EventVariables(), "PickTest", "Alpha", "Nope",
+                out ValueBox missingField, out string missingFieldWarning);
+            Check("a missing field reads 0 and warns with the table's rows",
+                !missingFieldFound && missingField.AsNumber() == 0 &&
+                missingFieldWarning != null && missingFieldWarning.Contains("Alpha") &&
+                missingFieldWarning.Contains("Beta"));
+            bool unknownFieldFound = FieldLookup.TryRead(new EventVariables(), "NoTable", "Nope", "Field",
+                out ValueBox unknownField, out string unknownFieldWarning);
+            Check("an unknown row and table reads 0 and warns",
+                !unknownFieldFound && unknownField.AsNumber() == 0 &&
+                unknownFieldWarning != null && unknownFieldWarning.Contains("NopeField"));
+            var fieldRuntime = new EventRuntime(new NullEventWorld());
+            var fieldSheetVars = new EventVariables();
+            var fieldSheet = new SheetInstance { Variables = fieldSheetVars };
+            var fieldContext = new EventContext { Runtime = fieldRuntime, Sheet = fieldSheet };
+            // A missing field warns through EventRuntime.WarnOnce, which calls the engine log
+            // (native, so not runnable headlessly); the pure lookup's warning text is checked above.
+            var fieldSilentContext = new EventContext { Sheet = fieldSheet };
+            Check("EventContext field lookup reads 0 for a missing field",
+                fieldSilentContext.ResolveField(new FieldValue { Table = "PickTest", Row = "Alpha", Field = "Nope" }).AsNumber() == 0);
+            Check("EventContext Evaluate resolves a field from a loaded table",
+                fieldContext.Evaluate(new FieldValue { Table = "PickTest", Row = "Alpha", Field = "Weight" }).AsNumber() == 1);
+            fieldSheetVars.SetGlobal("X", ValueBox.OfNumber(1));
+            ConditionNode fieldEq = Conditions.Parse(Cond("X is field \"Weight\" of \"Alpha\" in \"PickTest\""));
+            Check("a condition compares against a field value", Conditions.Evaluate(fieldEq, fieldContext));
+            ProgramFile fieldProgram = Parse("when scene starts\n  set FieldOut to field \"Damage\" of \"Sword\" in \"item\"");
+            branchSheetVars.SetGlobal("SwordDamage", ValueBox.OfNumber(42));
+            branchSheetVars.SetGlobal("FieldOut", ValueBox.OfNumber(-1));
+            runBranch(fieldProgram);
+            Check("set to a field runs through RunBody with a live global",
+                branchSheetVars.GetGlobal("FieldOut").AsNumber() == 42);
+            ProgramFile fieldTableProgram = Parse("when scene starts\n  set FieldOut to field \"Weight\" of \"Alpha\" in \"PickTest\"");
+            branchSheetVars.SetGlobal("FieldOut", ValueBox.OfNumber(-1));
+            runBranch(fieldTableProgram);
+            Check("set to a field runs through RunBody with a loaded data table",
+                branchSheetVars.GetGlobal("FieldOut").AsNumber() == 1);
+            ProgramFile fieldMissingProgram = Parse("when scene starts\n  set FieldOut to field \"Nope\" of \"Alpha\" in \"PickTest\"");
+            Check("a missing field parses the same way as a found one",
+                fieldMissingProgram.Events[0].Body[0].Statement is SetNode fieldMissingSet &&
+                fieldMissingSet.Value is FieldValue missingSetField && missingSetField.Field == "Nope");
+
             Check("a message template is recognised", MessagePattern.IsPattern("damage <amount>"));
             Check("a bare message name is not a template", !MessagePattern.IsPattern("damage"));
             Check("a plain slot captures the number",

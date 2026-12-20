@@ -85,7 +85,7 @@ public partial class EventRuntime
         };
         if (spec.Kind == RepeatKind.Count)
             frame.Total = Math.Max(0, (int)Math.Round(
-                ValueEvaluator.Evaluate(spec.CountNode, context.Resolve).AsNumber()));
+                context.Evaluate(spec.CountNode).AsNumber()));
         else if (spec.Kind == RepeatKind.ForEach)
             frame.Items = SnapshotThing(spec.Thing);
         // A `stop repeating` taken outside any loop must not break this fresh one.

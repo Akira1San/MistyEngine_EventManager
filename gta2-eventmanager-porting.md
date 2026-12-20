@@ -636,7 +636,7 @@ These are proposed EventManager language/runtime upgrades gathered while porting
   - `clamp` and the other helpers already exist (`clamp <value> to <min> and <max>`, `min/max/round/floor/ceil/abs`, `10% of`); only inline expressions in operands (`clamp WantedLevel + 1 to 0 and 6`) or parentheses (`clamp(WantedLevel + 1, 0, 6)`) are missing.
   - Needs parser/lexer support for `(`/`)` if function-call style is wanted; otherwise compute in a previous line as the doc shows.
 - [ ] **Dynamic variable/field lookup** (low; overlaps tables)
-  - Read/write a variable by text name (`get variable named <text>`) or table key, for gang/district names coming from data files; `field ... of ... in ...` covers static data already.
+  - Read/write a variable by text name (`get variable named <text>`) or table key, for gang/district names coming from data files; `field ... of ... in ...` covers static data already. (2026-12-20: the static `field` lookup now resolves — live `<Row><Field>` global first, then loaded data tables, warn once and 0 when missing; reading/writing a variable by text name is still open.)
 
 ### Trigger & condition upgrades (gameplay)
 

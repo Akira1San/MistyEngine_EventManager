@@ -61,7 +61,7 @@ public partial class EventRuntime
             return true;
         }
 
-        double duration = ValueEvaluator.Evaluate(node.Duration, context.Resolve).AsNumber();
+        double duration = context.Evaluate(node.Duration).AsNumber();
         var buff = new BuffInstance
         {
             Name = node.Name,
@@ -74,7 +74,7 @@ public partial class EventRuntime
         {
             if (string.IsNullOrEmpty(word.Stat))
                 continue;
-            double value = ValueEvaluator.Evaluate(word.Value, context.Resolve).AsNumber();
+            double value = context.Evaluate(word.Value).AsNumber();
             var modifier = new BuffModifier
             {
                 Stat = word.Stat,

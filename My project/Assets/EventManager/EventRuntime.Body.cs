@@ -858,7 +858,7 @@ public partial class EventRuntime
     {
         bool requested = spec.AmountNode != null || spec.HasNumber;
         double strength = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.Number;
         return AirMotion.JumpStrength(strength, requested,
             ActorSetting(context, JumpStrengthVariable, AirMotion.DefaultJump),

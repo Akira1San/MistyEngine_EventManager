@@ -1261,29 +1261,13 @@ namespace Game
         /// </summary>
         private ValueNode ReadFieldValue(List<Token> words, ref int index, int flagLine)
         {
-            var token = words[index];
-            const string shape =
-                "`field` reads `field \"<field>\" of \"<row>\" in \"<table>\"`, like `field \"Damage\" of \"Sword\" in \"item\"`";
-            var node = new FieldValue { Line = token.Line };
-            index++;
-            node.Field = ReadFieldName(words, ref index, "field", token.Line, shape);
-            ExpectWord(words, ref index, "of", token.Line, shape);
-            node.Row = ReadFieldName(words, ref index, "row", token.Line, shape);
-            ExpectWord(words, ref index, "in", token.Line, shape);
-            node.Table = ReadFieldName(words, ref index, "table", token.Line, shape);
+            // The shape lives in FieldValues so conditions and triggers read `field` too (Task 29
+            // Part C fix); trailing operator tokens stay for the `set` expression loop.
+            int start = index;
+            if (!FieldValues.TryParse(words, start, words.Count, out FieldValue node, out int next, out string error))
+                throw new ParseException(error ?? FieldValues.Shape, flagLine);
+            index = next;
             return node;
-        }
-
-        /// <summary>One quoted name inside a `field` lookup; an empty quote is a mistake, not a name.</summary>
-        private string ReadFieldName(List<Token> words, ref int index, string what, int line, string shape)
-        {
-            if (index >= words.Count || words[index].Type != TokenType.Str)
-                throw new ParseException($"after `{what}` comes a quoted name — {shape}", line);
-            string text = words[index].Text.Trim();
-            if (text.Length == 0)
-                throw new ParseException($"the {what} name inside `field` is empty — {shape}", line);
-            index++;
-            return text;
         }
 
         /// <summary>Whether this token starts a numeric helper (Task 29 Part B): one of

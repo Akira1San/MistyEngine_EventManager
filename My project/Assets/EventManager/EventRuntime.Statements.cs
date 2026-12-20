@@ -223,7 +223,7 @@ public partial class EventRuntime
                 return false;
             }
             ValueBox current = context.Read(add.Target);
-            double amount = ValueEvaluator.Evaluate(add.Amount, context.Resolve).AsNumber();
+            double amount = context.Evaluate(add.Amount).AsNumber();
             // Per-unit health (Task 18 Part G): `add 5 to Health` heals inside MaxHealth, and
             // `add -10 to Health` is the damage path (armor, then shield, then health).
             if (IsOwnHealthWrite(add.Target))
@@ -370,19 +370,19 @@ public partial class EventRuntime
         }
         if (statement is AddListRowNode addRow)
         {
-            ValueBox value = ValueEvaluator.Evaluate(addRow.Value, context.Resolve);
+            ValueBox value = context.Evaluate(addRow.Value);
             AddListRow(context, addRow.Thing, value.AsText());
             return false;
         }
         if (statement is SetListRowNode setRow)
         {
-            ValueBox value = ValueEvaluator.Evaluate(setRow.Value, context.Resolve);
+            ValueBox value = context.Evaluate(setRow.Value);
             SetListRow(context, setRow.Thing, setRow.Index, value.AsText());
             return false;
         }
         if (statement is RemoveListRowNode removeRow)
         {
-            ValueBox value = ValueEvaluator.Evaluate(removeRow.Value, context.Resolve);
+            ValueBox value = context.Evaluate(removeRow.Value);
             RemoveListRow(context, removeRow.Thing, value.AsText());
             return false;
         }
@@ -471,7 +471,7 @@ public partial class EventRuntime
                     bag.ClearSlot(setSlot.Index);
                 else
                 {
-                    ValueBox value = ValueEvaluator.Evaluate(setSlot.Value, context.Resolve);
+                    ValueBox value = context.Evaluate(setSlot.Value);
                     bag.SetSlot(setSlot.Index, value.AsText());
                 }
                 PaintGrid(context, setSlot.Thing, bag);
@@ -484,7 +484,7 @@ public partial class EventRuntime
             if (bag != null)
             {
                 int holdSlot = hold.SlotValue != null
-                    ? (int)Math.Round(ValueEvaluator.Evaluate(hold.SlotValue, context.Resolve).AsNumber())
+                    ? (int)Math.Round(context.Evaluate(hold.SlotValue).AsNumber())
                     : hold.Slot;
                 GridInventory grid = GridOf(bag, context.Sheet.Variables);
                 if (grid.ItemAt(holdSlot - 1) == null)
@@ -507,7 +507,7 @@ public partial class EventRuntime
                 GridInventory grid = GridOf(bag, context.Sheet.Variables);
                 int held = heldCells.TryGetValue(context.Me, out int heldSlot) ? heldSlot : 0;
                 int moveSlot = moveHeld.SlotValue != null
-                    ? (int)Math.Round(ValueEvaluator.Evaluate(moveHeld.SlotValue, context.Resolve).AsNumber())
+                    ? (int)Math.Round(context.Evaluate(moveHeld.SlotValue).AsNumber())
                     : moveHeld.Slot;
                 if (held < 1)
                 {
@@ -542,9 +542,9 @@ public partial class EventRuntime
         if (statement is CombineNode combine)
         {
             string first = combine.FirstValue != null
-                ? ValueEvaluator.Evaluate(combine.FirstValue, context.Resolve).AsText() : combine.First;
+                ? context.Evaluate(combine.FirstValue).AsText() : combine.First;
             string second = combine.SecondValue != null
-                ? ValueEvaluator.Evaluate(combine.SecondValue, context.Resolve).AsText() : combine.Second;
+                ? context.Evaluate(combine.SecondValue).AsText() : combine.Second;
             if (string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second))
             {
                 WarnOnce("combine-empty",
@@ -556,14 +556,14 @@ public partial class EventRuntime
         }
         if (statement is TalkNode talk)
         {
-            string npc = ValueEvaluator.Evaluate(talk.Value, context.Resolve).AsText();
+            string npc = context.Evaluate(talk.Value).AsText();
             context.Write(new VariableValue { Owner = "my", Name = "talkingTo" }, ValueBox.OfText(npc));
             TalkTo(context, npc);
             return false;
         }
         if (statement is ShowChoiceNode showChoice)
         {
-            ShowChoice(context, ValueEvaluator.Evaluate(showChoice.Value, context.Resolve).AsText());
+            ShowChoice(context, context.Evaluate(showChoice.Value).AsText());
             return false;
         }
         if (statement is ClearDialogueNode)
@@ -573,7 +573,7 @@ public partial class EventRuntime
         }
         if (statement is SetSpeakerNode setSpeaker)
         {
-            string value = ValueEvaluator.Evaluate(setSpeaker.Value, context.Resolve).AsText();
+            string value = context.Evaluate(setSpeaker.Value).AsText();
             SetTextOfActor("SpeakerLabel", value);
             context.Write(new VariableValue { Owner = "", Name = "Speaker" }, ValueBox.OfText(value));
             // Recorded so `clear dialogue` clears the speaker only when this sheet wrote it (62j).
@@ -582,7 +582,7 @@ public partial class EventRuntime
         }
         if (statement is PlayVoiceNode playVoice)
         {
-            string value = ValueEvaluator.Evaluate(playVoice.Value, context.Resolve).AsText();
+            string value = context.Evaluate(playVoice.Value).AsText();
             PlayVoice(context, value);
             return false;
         }
@@ -590,7 +590,7 @@ public partial class EventRuntime
         {
             // Flax `ExecuteAddBacklog` (62j): a blank line never joins the history; a real one
             // appends (capped by `BacklogLimit`) and repaints the scene's backlog rows.
-            string text = ValueEvaluator.Evaluate(addBacklog.Value, context.Resolve).AsText();
+            string text = context.Evaluate(addBacklog.Value).AsText();
             if (!string.IsNullOrWhiteSpace(text))
             {
                 backlog.Add(context.Variables, context.Me, text);
@@ -610,11 +610,11 @@ public partial class EventRuntime
         }
         if (statement is SetNode set)
         {
-            ValueBox value = ValueEvaluator.Evaluate(set.Value, context.Resolve);
+            ValueBox value = context.Evaluate(set.Value);
             if (set.Op != '\0' && set.Right != null)
             {
                 double left = value.AsNumber();
-                double right = ValueEvaluator.Evaluate(set.Right, context.Resolve).AsNumber();
+                double right = context.Evaluate(set.Right).AsNumber();
                 value = ValueBox.OfNumber(ApplyOp(set.Op, left, right));
             }
             // Per-unit health (Task 18 Part G): `set Health to 200` lands on MaxHealth instead of
@@ -636,7 +636,7 @@ public partial class EventRuntime
         if (statement is AddNode addNode)
         {
             ValueBox current = context.Read(addNode.Target);
-            double amount = ValueEvaluator.Evaluate(addNode.Amount, context.Resolve).AsNumber();
+            double amount = context.Evaluate(addNode.Amount).AsNumber();
             if (IsOwnHealthWrite(addNode.Target))
             {
                 // Same rule as `set Health to 0`: a death on the acting actor ends the block.
@@ -657,7 +657,7 @@ public partial class EventRuntime
         }
         if (statement is SetTextNode setText)
         {
-            ValueBox value = ValueEvaluator.Evaluate(setText.Value, context.Resolve);
+            ValueBox value = context.Evaluate(setText.Value);
             SetText(context, setText.Target, value.AsText(), setText.Reveal);
             return false;
         }
@@ -668,13 +668,13 @@ public partial class EventRuntime
         }
         if (statement is SetSliderNode setSlider)
         {
-            ValueBox value = ValueEvaluator.Evaluate(setSlider.Value, context.Resolve);
+            ValueBox value = context.Evaluate(setSlider.Value);
             SetSlider(context, setSlider.Thing, value.AsNumber());
             return false;
         }
         if (statement is SetProgressNode setProgress)
         {
-            ValueBox value = ValueEvaluator.Evaluate(setProgress.Value, context.Resolve);
+            ValueBox value = context.Evaluate(setProgress.Value);
             SetProgress(context, setProgress.Thing, value.AsNumber(), setProgress.Reveal);
             return false;
         }
@@ -685,8 +685,8 @@ public partial class EventRuntime
         }
         if (statement is TypeTextNode typeText)
         {
-            ValueBox value = ValueEvaluator.Evaluate(typeText.Value, context.Resolve);
-            double cps = ValueEvaluator.Evaluate(typeText.Speed, context.Resolve).AsNumber();
+            ValueBox value = context.Evaluate(typeText.Value);
+            double cps = context.Evaluate(typeText.Speed).AsNumber();
             RunTypeText(context, sheet, typeText.Target, value.AsText(), cps);
             return false;
         }
@@ -706,7 +706,7 @@ public partial class EventRuntime
         {
             string weapon = ResolveWeaponName(context, setAmmo.Weapon, setAmmo.WeaponVariable, "set ammo");
             if (weapon.Length > 0)
-                WeaponData.WriteAmmo(context, weapon, ValueEvaluator.Evaluate(setAmmo.Value, context.Resolve).AsNumber());
+                WeaponData.WriteAmmo(context, weapon, context.Evaluate(setAmmo.Value).AsNumber());
             return false;
         }
         if (statement is AddAmmoNode addAmmo)
@@ -715,7 +715,7 @@ public partial class EventRuntime
             if (weapon.Length > 0)
             {
                 double held = WeaponData.ReadAmmo(context, weapon);
-                WeaponData.WriteAmmo(context, weapon, held + ValueEvaluator.Evaluate(addAmmo.Amount, context.Resolve).AsNumber());
+                WeaponData.WriteAmmo(context, weapon, held + context.Evaluate(addAmmo.Amount).AsNumber());
             }
             return false;
         }

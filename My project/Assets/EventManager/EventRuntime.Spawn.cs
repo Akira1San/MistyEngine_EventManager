@@ -51,7 +51,7 @@ public partial class EventRuntime
         // A literal and a `my Reach` both arrive here: the parser writes the number straight into
         // `SpawnOffset` and keeps a value node beside it for anything read at run time.
         double offset = spec.AmountNode != null
-            ? ValueEvaluator.Evaluate(spec.AmountNode, context.Resolve).AsNumber()
+            ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.HasSpawnOffset ? spec.SpawnOffset : 0;
         // `Multiplier` pellets per shot, fanned across `Spread` degrees around the aim. While the
         // shooter aims down sights the fan narrows by its `my AimSpread` factor (62f, FPS Phase 4).
@@ -174,7 +174,7 @@ public partial class EventRuntime
     /// </summary>
     private void ExecuteSetWeapon(EventContext context, SetWeaponNode node)
     {
-        string name = ValueEvaluator.Evaluate(node.Value, context.Resolve).AsText();
+        string name = context.Evaluate(node.Value).AsText();
         if (string.IsNullOrEmpty(name))
         {
             if (warnedActions.Add("setweapon-noname"))

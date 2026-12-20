@@ -203,7 +203,7 @@ public partial class EventRuntime
                     // form keeps its classify-time Seconds. An unset variable reads 0, which —
                     // like `every 0 seconds` — fires on every poll.
                     double interval = trigger.WatchTarget != null
-                        ? ValueEvaluator.Evaluate(trigger.WatchTarget, context.Resolve).AsNumber()
+                        ? context.Evaluate(trigger.WatchTarget).AsNumber()
                         : trigger.Seconds;
                     if (Time - sheet.LastFire[i] >= interval)
                     {
