@@ -296,7 +296,7 @@ public partial class EventRuntime
         string[] words = target.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         if (words.Length < 3 || !string.Equals(words[0], "player", StringComparison.OrdinalIgnoreCase))
             return false;
-        if (!Players.TryReadNumber(words[1], out player))
+        if (!int.TryParse(words[1], out player) || !Players.IsValidNumber(player))
             return false;
         string written = string.Join(" ", words, 2, words.Length - 2);
         return PlayerInput.TryReadAction(written, out action);

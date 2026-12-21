@@ -241,6 +241,13 @@ namespace Game
                     if (basePart.Count >= 3 && basePart[1].Type == TokenType.Word && basePart[1].Text == "message" &&
                         basePart[2].Type == TokenType.Str)
                         MessagePattern.Validate(basePart[2].Text, basePart[2].Line);
+                    // Threshold-crossing bounds (`rises above`, `falls below`, `crosses`) are
+                    // parsed here too, so a malformed percent bound fails at load (GTA2
+                    // gameplay trigger upgrade).
+                    if (TriggerClassifier.TryReadThreshold(basePart, 1, basePart.Count,
+                            out _, out _, out _, out _, out _, out string thresholdError) &&
+                        thresholdError != null)
+                        throw new ParseException(thresholdError, whenToken.Line);
                     // Extra trigger conditions take `and`/`or`/parentheses (GTA2 language upgrade 2):
                     // validate their grouping at load, like an `if` line.
                     if (extraFrom >= 0)

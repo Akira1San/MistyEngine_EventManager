@@ -215,6 +215,9 @@ public partial class EventRuntime
                 case TriggerKind.VarBecomes:
                 case TriggerKind.VarBecomesNot:
                 case TriggerKind.VarChanges:
+                case TriggerKind.RisesAbove:
+                case TriggerKind.FallsBelow:
+                case TriggerKind.Crosses:
                     fired = PollWatch(sheet, i, trigger, context);
                     break;
                 case TriggerKind.ResourceChanges:
@@ -953,6 +956,17 @@ public partial class EventRuntime
         double value = current.AsNumber();
         WatchState state = sheet.Watch[index];
         bool fired;
+        if (trigger.Kind == TriggerKind.RisesAbove || trigger.Kind == TriggerKind.FallsBelow ||
+            trigger.Kind == TriggerKind.Crosses)
+        {
+            double bound = trigger.WatchTarget != null
+                ? context.Evaluate(trigger.WatchTarget).AsNumber()
+                : trigger.Threshold;
+            fired = ThresholdEdgeFires(trigger.Kind, state.HasValue, state.LastValue, value, bound);
+            state.LastValue = value;
+            state.HasValue = true;
+            return fired;
+        }
         if (trigger.Kind == TriggerKind.VarBecomes || trigger.Kind == TriggerKind.VarBecomesNot)
         {
             fired = BecomesFires(trigger.Kind == TriggerKind.VarBecomesNot,
@@ -1033,6 +1047,29 @@ public partial class EventRuntime
         if (not)
             return hasValue && last == target && value != target;
         return value == target && (!hasValue || last != target);
+    }
+
+    /// <summary>
+    /// Threshold-crossing edges (GTA2 gameplay trigger upgrade), kept in one place so the
+    /// harness can test the rule. The first poll only records the baseline. `rises above` fires
+    /// from at-or-below to above; `falls below` from at-or-above to below; `crosses` on either
+    /// direction.
+    /// </summary>
+    public static bool ThresholdEdgeFires(TriggerKind kind, bool hasValue, double last, double value, double bound)
+    {
+        if (!hasValue)
+            return false;
+        switch (kind)
+        {
+            case TriggerKind.RisesAbove:
+                return last <= bound && value > bound;
+            case TriggerKind.FallsBelow:
+                return last >= bound && value < bound;
+            case TriggerKind.Crosses:
+                return (last <= bound && value > bound) || (last >= bound && value < bound);
+            default:
+                return false;
+        }
     }
 
     /// <summary>Keys seen down on the last poll, for <see cref="PollKeyEdges"/>'s own edge

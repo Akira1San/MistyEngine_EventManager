@@ -243,6 +243,113 @@ public static class Program
         Check("a trigger with no by keeps no distance",
             !TriggerClassifier.Classify(Triggers("me stops seeing Player")).HasDistance);
 
+        // ---- GTA2 gameplay trigger upgrade: threshold-crossing triggers ----
+        TriggerDescriptor risesTrigger = TriggerClassifier.Classify(Triggers("WantedLevel rises above 3"));
+        Check("when <var> rises above <n> classifies",
+            risesTrigger.Kind == TriggerKind.RisesAbove && risesTrigger.WatchOwner == "" &&
+            risesTrigger.WatchName == "WantedLevel" && risesTrigger.WatchTarget is NumberValue risesBound &&
+            Math.Abs(risesBound.Value - 3) < 1e-9 && Math.Abs(risesTrigger.Threshold - 3) < 1e-9);
+        TriggerDescriptor fallsTrigger = TriggerClassifier.Classify(Triggers("my Health falls below LowHealth"));
+        Check("when my <var> falls below <var> classifies",
+            fallsTrigger.Kind == TriggerKind.FallsBelow && fallsTrigger.WatchOwner == "my" &&
+            fallsTrigger.WatchName == "Health" && fallsTrigger.WatchTarget is VariableValue fallsBound &&
+            fallsBound.Name == "LowHealth");
+        TriggerDescriptor crossesTrigger = TriggerClassifier.Classify(Triggers("Score crosses MaxScore * 0.25"));
+        Check("when <var> crosses an expression bound classifies",
+            crossesTrigger.Kind == TriggerKind.Crosses && crossesTrigger.WatchName == "Score" &&
+            crossesTrigger.WatchTarget is ExpressionValue);
+        TriggerDescriptor percentRise = TriggerClassifier.Classify(Triggers("my Health rises above 25% of my MaxHealth"));
+        Check("a percent bound builds a factor times the denominator",
+            percentRise.Kind == TriggerKind.RisesAbove && percentRise.WatchOwner == "my" &&
+            percentRise.WatchName == "Health" && percentRise.WatchTarget is MathValue percentMath &&
+            percentMath.Op == '*' && percentMath.Left is NumberValue percentFactor &&
+            Math.Abs(percentFactor.Value - 0.25) < 1e-9 && percentMath.Right is VariableValue percentDenom &&
+            percentDenom.Owner == "my" && percentDenom.Name == "MaxHealth");
+        foreach (string dbgForm in new[] {
+            "my Health falls below 25% of my MaxHealth",
+            "Score falls below 25% of my MaxHealth",
+            "my Health falls below 25% of MaxHealth",
+            "my Health falls below 25% of my MaxHealth + 10",
+            "my Health falls below 25% of my MaxHealth * 2",
+            "my Health falls below 12.5% of my MaxHealth",
+            "my Health falls below my MinHealth",
+            "my Health falls below my MaxHealth * 0.25",
+            "my Health crosses 25% of my MaxHealth",
+            "my Health falls below 25% of my MaxHealth and game is running",
+        })
+        {
+            try { Parse("when " + dbgForm + "\n  print \"x\""); Check("DEBUG parse ok: " + dbgForm, true); }
+            catch (Exception ex) { Check("DEBUG parse ok: " + dbgForm, false); Console.WriteLine("DEBUG PARSE FAIL: " + dbgForm + " => " + ex.Message); }
+            try { TriggerDescriptor dbg = TriggerClassifier.Classify(Triggers(dbgForm)); Check("DEBUG classify ok: " + dbgForm, dbg.Kind != TriggerKind.Unknown); }
+            catch (Exception ex) { Check("DEBUG classify ok: " + dbgForm, false); Console.WriteLine("DEBUG CLASSIFY FAIL: " + dbgForm + " => " + ex.Message); }
+        }
+        try
+        {
+            TriggerDescriptor dbgLocal = TriggerClassifier.Classify(Triggers("my Health falls below 25% of my MaxHealth"));
+            Check("DEBUG local percent classifies", dbgLocal.Kind == TriggerKind.FallsBelow &&
+                dbgLocal.WatchOwner == "my" && dbgLocal.WatchName == "Health" &&
+                dbgLocal.WatchTarget is MathValue dbgMath && dbgMath.Op == '*' &&
+                dbgMath.Left is NumberValue dbgFactor && Math.Abs(dbgFactor.Value - 0.25) < 1e-9 &&
+                dbgMath.Right is VariableValue dbgDen && dbgDen.Owner == "my" && dbgDen.Name == "MaxHealth");
+            if (dbgLocal.WatchTarget is MathValue m && m.Right is VariableValue v)
+                Check("DEBUG local denom owner " + v.Owner + "/" + v.Name, v.Owner == "my" && v.Name == "MaxHealth");
+        }
+        catch (Exception ex) { Check("DEBUG local percent classifies", false); Console.WriteLine("DEBUG CLASSIFY: " + ex.Message); }
+        try
+        {
+            Parse("when my Health falls below 25% of my MaxHealth\n  print \"a\"\nwhen my Health rises above 75% of my MaxHealth\n  print \"b\"");
+            Check("DEBUG bundled source parses", true);
+        }
+        catch (Exception ex) { Check("DEBUG bundled source parses", false); Console.WriteLine("DEBUG BUNDLE: " + ex.Message); }
+        Check("a threshold with no bound fails at load",
+            ParseFails("when my Health rises above\n  print \"x\""));
+        Check("a percent bound with no `of` fails at load",
+            ParseFails("when my Health falls below 25% my MaxHealth\n  print \"x\""));
+        Check("a percent bound with no denominator fails at load",
+            ParseFails("when my Health falls below 25% of\n  print \"x\""));
+        Check("a bad percent token fails at load",
+            ParseFails("when my Health falls below myPercent%\n  print \"x\""));
+        Check("threshold rises above fires only upward across the bound",
+            EventRuntime.ThresholdEdgeFires(TriggerKind.RisesAbove, true, 4, 6, 5) &&
+            EventRuntime.ThresholdEdgeFires(TriggerKind.RisesAbove, true, 5, 6, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.RisesAbove, true, 6, 7, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.RisesAbove, true, 6, 4, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.RisesAbove, false, 0, 6, 5));
+        Check("threshold falls below fires only downward across the bound",
+            EventRuntime.ThresholdEdgeFires(TriggerKind.FallsBelow, true, 6, 4, 5) &&
+            EventRuntime.ThresholdEdgeFires(TriggerKind.FallsBelow, true, 5, 4, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.FallsBelow, true, 4, 3, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.FallsBelow, true, 4, 6, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.FallsBelow, false, 0, 4, 5));
+        Check("threshold crosses fires in either direction",
+            EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, true, 4, 6, 5) &&
+            EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, true, 6, 4, 5) &&
+            EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, true, 5, 6, 5) &&
+            EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, true, 5, 4, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, true, 6, 7, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, true, 4, 3, 5) &&
+            !EventRuntime.ThresholdEdgeFires(TriggerKind.Crosses, false, 0, 6, 5));
+        TriggerDescriptor liveBoundTrigger = TriggerClassifier.Classify(Triggers("WantedLevel rises above Limit"));
+        TriggerDescriptor livePercentTrigger = TriggerClassifier.Classify(Triggers("my Health falls below 25% of MaxHealth"));
+        EventVariables thresholdVars = new EventVariables();
+        thresholdVars.SetGlobal("Limit", ValueBox.OfNumber(5));
+        thresholdVars.SetGlobal("MaxHealth", ValueBox.OfNumber(200));
+        var thresholdSheet = new SheetInstance { Variables = thresholdVars };
+        var thresholdContext = new EventContext
+        {
+            Runtime = new EventRuntime(new NullEventWorld()),
+            Sheet = thresholdSheet,
+        };
+        Check("a threshold bound reads a live variable",
+            Math.Abs(thresholdContext.Evaluate(liveBoundTrigger.WatchTarget).AsNumber() - 5) < 1e-9);
+        Check("a percent bound evaluates live against its denominator",
+            Math.Abs(thresholdContext.Evaluate(livePercentTrigger.WatchTarget).AsNumber() - 50) < 1e-9);
+        thresholdVars.SetGlobal("Limit", ValueBox.OfNumber(8));
+        thresholdVars.SetGlobal("MaxHealth", ValueBox.OfNumber(300));
+        Check("live threshold bounds follow their variables when they change",
+            Math.Abs(thresholdContext.Evaluate(liveBoundTrigger.WatchTarget).AsNumber() - 8) < 1e-9 &&
+            Math.Abs(thresholdContext.Evaluate(livePercentTrigger.WatchTarget).AsNumber() - 75) < 1e-9);
+
         // ---- `me is touching any <tag>` condition (the condition half of `when me touches any`) ----
         ConditionNode touchAny = Conditions.Parse(Cond("me is touching any Grass"));
         Check("me is touching any Grass parses as a tag touch",
@@ -6562,6 +6669,13 @@ when scene starts
             liveBindings.SetDevice(2, before2);
             liveBindings.SetDevice(1, before1);
             EventRuntime.GamepadRead = previousPad;
+
+            Check("a player binding target reads the slot and action",
+                EventRuntime.TryParseBindingTarget("player 2 Move Forward", out int targetPlayer2, out string targetAction2) &&
+                targetPlayer2 == 2 && targetAction2 == "Move Forward" &&
+                EventRuntime.TryParseBindingTarget("player 1 shoot", out int targetPlayer1, out string targetAction1) &&
+                targetPlayer1 == 1 && targetAction1 == "Shoot" &&
+                !EventRuntime.TryParseBindingTarget("player 3 shoot", out _, out _));
 
             TriggerDescriptor shootPress = TriggerClassifier.Classify(Triggers("shoot is pressed"));
             Check("`when shoot is pressed` is a player action, not a UI button",

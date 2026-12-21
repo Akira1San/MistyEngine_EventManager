@@ -1,0 +1,14 @@
+# Keyboard.events — factory keyboard bindings for the action triggers.
+
+when game starts
+  set Player1 ForwardKey to "W"
+  set Player1 BackKey to "S"
+  set Player1 TurnLeftKey to "A"
+  set Player1 TurnRightKey to "D"
+  set Player1 ShootKey to "Mouse 0"
+
+  set Player2 ForwardKey to "Up"
+  set Player2 BackKey to "Down"
+  set Player2 TurnLeftKey to "Left"
+  set Player2 TurnRightKey to "Right"
+  set Player2 ShootKey to "space"

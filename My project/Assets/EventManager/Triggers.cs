@@ -157,6 +157,121 @@ public static class TriggerClassifier
         descriptor.DistanceName = reading.Name;
     }
 
+    /// <summary>
+    /// Finds a threshold-crossing keyword in <paramref name="trigger"/> between
+    /// <paramref name="start"/> and <paramref name="end"/>: `rises above`, `falls below` or
+    /// `crosses`. True with the kind and variable range when one is found, and reads the bound
+    /// after it into <paramref name="bound"/> (or sets <paramref name="error"/> for a malformed
+    /// percent bound). <paramref name="start"/> is 0 for classifier tokens and 1 when the list
+    /// starts with the `when` token.
+    /// </summary>
+    internal static bool TryReadThreshold(List<Token> trigger, int start, int end,
+        out TriggerKind kind, out int varStart, out int varEnd, out ValueNode bound,
+        out double literal, out string error)
+    {
+        kind = TriggerKind.Unknown;
+        varStart = start;
+        varEnd = start;
+        bound = null;
+        literal = 0;
+        error = null;
+        if (trigger == null)
+            return false;
+        for (int i = start + 1; i < end; i++)
+        {
+            if (trigger[i].Type != TokenType.Word)
+                continue;
+            int boundStart;
+            if (trigger[i].Text == "rises" && i + 2 < end &&
+                trigger[i + 1].Type == TokenType.Word && trigger[i + 1].Text == "above")
+            {
+                kind = TriggerKind.RisesAbove;
+                boundStart = i + 2;
+            }
+            else if (trigger[i].Text == "falls" && i + 2 < end &&
+                     trigger[i + 1].Type == TokenType.Word && trigger[i + 1].Text == "below")
+            {
+                kind = TriggerKind.FallsBelow;
+                boundStart = i + 2;
+            }
+            else if (trigger[i].Text == "crosses" && i + 1 < end)
+            {
+                kind = TriggerKind.Crosses;
+                boundStart = i + 1;
+            }
+            else
+            {
+                continue;
+            }
+            varEnd = i;
+            TryReadThresholdBound(trigger, boundStart, end, out bound, out literal, out error);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Reads a threshold bound from <paramref name="start"/> to <paramref name="end"/>: a value
+    /// expression, or `<number>% of <value expression>` (percent / 100 times the denominator,
+    /// evaluated live as a <see cref="MathValue"/>). Returns false with a message for a malformed
+    /// percent bound.
+    /// </summary>
+    internal static bool TryReadThresholdBound(List<Token> trigger, int start, int end,
+        out ValueNode bound, out double literal, out string error)
+    {
+        bound = null;
+        literal = 0;
+        error = null;
+        if (start >= end)
+        {
+            error = "a threshold trigger needs a bound after it \u2014 like `rises above 5`";
+            return false;
+        }
+        Token first = trigger[start];
+        double percent;
+        if (first.Type == TokenType.Word && first.Text.EndsWith("%", System.StringComparison.Ordinal))
+        {
+            if (!TryPercent(first.Text, out percent))
+            {
+                error = "\u201C" + first.Text + "\u201D is not a percent bound \u2014 use a number with `%`, like `25% of my MaxHealth`";
+                return false;
+            }
+            if (start + 1 >= end || trigger[start + 1].Type != TokenType.Word || trigger[start + 1].Text != "of")
+            {
+                error = "a percent bound joins the percent and the value with `of` \u2014 like `25% of my MaxHealth`";
+                return false;
+            }
+            int denomStart = start + 2;
+            if (denomStart >= end)
+            {
+                error = "a percent bound needs a value after `of` \u2014 like `25% of my MaxHealth`";
+                return false;
+            }
+            for (int i = denomStart; i < end; i++)
+            {
+                double nested;
+                if (trigger[i].Type == TokenType.Word && trigger[i].Text.EndsWith("%", System.StringComparison.Ordinal) &&
+                    TryPercent(trigger[i].Text, out nested))
+                {
+                    error = "a percent bound takes one plain value after `of` \u2014 like `25% of my MaxHealth`";
+                    return false;
+                }
+            }
+            ValueNode denominator = ReadExpressionTokens(trigger.GetRange(denomStart, end - denomStart));
+            bound = new MathValue
+            {
+                Line = first.Line,
+                Left = new NumberValue { Line = first.Line, Value = percent / 100.0 },
+                Op = '*',
+                Right = denominator,
+            };
+            return true;
+        }
+        bound = ReadExpressionTokens(trigger.GetRange(start, end - start));
+        literal = bound is NumberValue number ? number.Value : 0;
+        return true;
+    }
+
     public static TriggerDescriptor Classify(List<Token> trigger)
     {
         int andIndex = -1;
@@ -985,6 +1100,26 @@ public static class TriggerClassifier
             return new TriggerDescriptor { Kind = TriggerKind.ResourceChanges };
         if (baseEnd == 1 && string.Equals(words[0], "ResourcesChange", System.StringComparison.OrdinalIgnoreCase))
             return new TriggerDescriptor { Kind = TriggerKind.ResourceChanges };
+
+        // `when <var> rises above <bound>` / `falls below <bound>` / `crosses <bound>` (GTA2
+        // gameplay trigger upgrade). Read before the generic changes/becomes shapes. The bound
+        // is a live value expression or `<number>% of <denominator>`.
+        if (TryReadThreshold(trigger, 0, baseEnd, out TriggerKind thresholdKind, out int thresholdStart,
+                out int thresholdEnd, out ValueNode thresholdBound, out double thresholdLiteral,
+                out string thresholdError))
+        {
+            if (thresholdError != null || thresholdBound == null)
+                return new TriggerDescriptor { Kind = TriggerKind.Unknown };
+            VariableValue variable = ReadVariable(trigger, thresholdStart, thresholdEnd);
+            return new TriggerDescriptor
+            {
+                Kind = thresholdKind,
+                WatchOwner = variable.Owner,
+                WatchName = variable.Name,
+                WatchTarget = thresholdBound,
+                Threshold = thresholdLiteral,
+            };
+        }
 
         if (baseEnd >= 2 && Is(words, baseEnd - 1, "changes"))
         {

@@ -113,5 +113,7 @@ when my Health becomes 0
 
 # ---- shared helpers ----
 == fire cannon ==
-  spawn Tanks_EnemyBullet at me offset 1.2
-  play sound "tank_turret_fires"
+  if my "Cannon" is ready
+    spawn Tanks_EnemyBullet at me offset 1.2
+    play sound "tank_turret_fires"
+    put "Cannon" on cooldown for 1.2 seconds

@@ -274,6 +274,15 @@ public enum TriggerKind
     /// <summary>`when <subject> is no longer near <thing>` — the polled exit edge of `Near`.
     /// Appended last so no saved enum value moves.</summary>
     NoLongerNear,
+    /// <summary>`when <var> rises above <bound>` — polled upward threshold crossing.
+    /// Appended last so no saved enum value moves.</summary>
+    RisesAbove,
+    /// <summary>`when <var> falls below <bound>` — polled downward threshold crossing.
+    /// Appended last so no saved enum value moves.</summary>
+    FallsBelow,
+    /// <summary>`when <var> crosses <bound>` — polled threshold crossing in either direction.
+    /// Appended last so no saved enum value moves.</summary>
+    Crosses,
 }
 
 public class TriggerDescriptor

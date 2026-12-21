@@ -6,8 +6,8 @@
 
 when me appears
   set my Health to 1
-  set my Range to 35
-  set my FireDelay to 1.5
+  set my Range to 8
+  set my FireDelay to 2
   face Tank1
 
 # FaceTarget is dropped while Tank1 is hidden (death/respawn wait), so re-arm it.

@@ -1143,6 +1143,849 @@
     },
     {
       "components": {
+        "Character Controller": {
+          "center": [
+            0.0,
+            22.5,
+            0.0
+          ],
+          "height": 70.0,
+          "min_move_distance": 0.001,
+          "radius": 27.5,
+          "skin_width": 0.08,
+          "slope_limit": 45.0,
+          "step_offset": 0.3
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts",
+            "Character Controller"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Player2",
+          "tag": "Untagged"
+        },
+        "Prefab": {
+          "overrides": [
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 0,
+              "property": "scale"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 2416905617210499,
+              "property": "rotation"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 5458911553022464,
+              "property": "position"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 5458911553022464,
+              "property": "rotation"
+            },
+            {
+              "component": "Character Controller",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "component": "Box Collider",
+              "kind": "added_component",
+              "object": 2416905617210499
+            },
+            {
+              "component": "Mesh Collider",
+              "kind": "added_component",
+              "object": 2416905617210499
+            },
+            {
+              "kind": "added_object",
+              "name": "chieftain_turret_aim",
+              "parent": 2416905617210499
+            }
+          ],
+          "path": "Assets/Tanks/models/Tank1.glb"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Player2"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -13.5,
+            -10.75,
+            8.449913
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            0.020000001,
+            0.020000001,
+            0.020000001
+          ]
+        }
+      },
+      "parent": 4
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Mesh Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "chieftain_hull",
+          "tag": "Untagged"
+        },
+        "Mesh Collider": {
+          "convex": false,
+          "enabled": true,
+          "is_trigger": true,
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#4"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.036.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2416905617210499
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            89.99998,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.70710665,
+            0.0,
+            0.7071069
+          ],
+          "scale": [
+            0.13676618,
+            0.13676618,
+            0.13676618
+          ]
+        }
+      },
+      "parent": 17
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "chieftain_turret_aim",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 8624400480514826
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": ""
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -23.630253,
+            57.854298,
+            0.34445435
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 18
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "spawnbullet",
+          "tag": "Untagged"
+        },
+        "Prefab Source": {
+          "id": 5919481089131531
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.000030517578,
+            5.0804195,
+            69.30619
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0000001,
+            1.0
+          ]
+        }
+      },
+      "parent": 19
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Particle System"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "muzzle flash",
+          "tag": "Untagged"
+        },
+        "Particle System": {
+          "color_over_lifetime": {
+            "enabled": true,
+            "gradient": {
+              "alpha_keys": [
+                {
+                  "alpha": 1.0,
+                  "time": 0.0
+                },
+                {
+                  "alpha": 0.0,
+                  "time": 1.0
+                }
+              ],
+              "color_keys": [
+                {
+                  "color": [
+                    1.0,
+                    0.73333335,
+                    0.0
+                  ],
+                  "time": 0.0
+                },
+                {
+                  "color": [
+                    1.0,
+                    0.0,
+                    0.0
+                  ],
+                  "time": 0.5
+                },
+                {
+                  "color": [
+                    0.627451,
+                    0.3137255,
+                    0.15294118
+                  ],
+                  "time": 1.0
+                }
+              ]
+            }
+          },
+          "emission": {
+            "bursts": [
+              {
+                "count": 18,
+                "cycles": 1,
+                "interval": 0.01,
+                "probability": 1.0,
+                "time": 0.0
+              }
+            ],
+            "enabled": true,
+            "rate_over_time": {
+              "a": 0.0,
+              "b": 10.0,
+              "random": false
+            }
+          },
+          "main": {
+            "duration": 0.12,
+            "gravity_modifier": 0.0,
+            "looping": false,
+            "max_particles": 1000,
+            "play_on_awake": false,
+            "prewarm": false,
+            "simulation_space": "World",
+            "start_color": {
+              "a": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "b": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "random": false
+            },
+            "start_delay": {
+              "a": 0.0,
+              "b": 0.0,
+              "random": false
+            },
+            "start_lifetime": {
+              "a": 0.06,
+              "b": 0.18,
+              "random": true
+            },
+            "start_size": {
+              "a": 0.12,
+              "b": 0.3,
+              "random": true
+            },
+            "start_speed": {
+              "a": 4.0,
+              "b": 9.0,
+              "random": true
+            }
+          },
+          "renderer": {
+            "blend": "Additive",
+            "enabled": true,
+            "intensity": 2.5,
+            "texture": null
+          },
+          "seed": 0,
+          "shape": {
+            "angle": 18.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "enabled": true,
+            "radius": 0.04,
+            "shape": "Cone"
+          },
+          "size_over_lifetime": {
+            "enabled": false,
+            "end": 1.0,
+            "size": {
+              "a": 1.0,
+              "b": 0.0,
+              "curve_max": {
+                "keys": [
+                  [
+                    0.0,
+                    0.0
+                  ],
+                  [
+                    1.0,
+                    1.0
+                  ]
+                ]
+              },
+              "random": false
+            },
+            "start": 0.0
+          }
+        },
+        "Prefab Source": {
+          "id": 6871412267319384
+        },
+        "Transform": {
+          "euler_hint": [
+            -14.999991,
+            0.0,
+            -90.0
+          ],
+          "position": [
+            4.056671,
+            27.161423,
+            514.8436
+          ],
+          "rotation": [
+            -0.09229603,
+            -0.09229579,
+            -0.7010574,
+            0.7010575
+          ],
+          "scale": [
+            365.58746,
+            365.5875,
+            365.58746
+          ]
+        }
+      },
+      "parent": 19
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "chieftain_turret",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.036.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5458911553022464
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            90.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.7071068,
+            0.0,
+            0.7071068
+          ],
+          "scale": [
+            7.3117495,
+            7.3117495,
+            7.3117495
+          ]
+        }
+      },
+      "parent": 19
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.035.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 2180013814182149
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 22
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.034.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7321072210719290
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 22
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Plane.008 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.033.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5793512678563883
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 22
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.015",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#5"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.035.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 697907722882344
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 18
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.015 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#6"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.034.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 4610387861513256
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 18
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.015 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/Tank1.glb#7"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/Tank1_Material.033.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7257612771037868
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 18
+    },
+    {
+      "components": {
         "Box Collider": {
           "center": [
             0.0,
@@ -1333,7 +2176,7 @@
           ]
         }
       },
-      "parent": 17
+      "parent": 29
     },
     {
       "components": {
@@ -1385,7 +2228,7 @@
           ]
         }
       },
-      "parent": 18
+      "parent": 30
     },
     {
       "components": {
@@ -1437,7 +2280,7 @@
           ]
         }
       },
-      "parent": 18
+      "parent": 30
     },
     {
       "components": {
@@ -1489,7 +2332,7 @@
           ]
         }
       },
-      "parent": 18
+      "parent": 30
     },
     {
       "components": {
@@ -1541,7 +2384,7 @@
           ]
         }
       },
-      "parent": 18
+      "parent": 30
     },
     {
       "components": {
@@ -1593,7 +2436,7 @@
           ]
         }
       },
-      "parent": 18
+      "parent": 30
     },
     {
       "components": {
@@ -1645,7 +2488,7 @@
           ]
         }
       },
-      "parent": 23
+      "parent": 35
     },
     {
       "components": {
@@ -1697,7 +2540,7 @@
           ]
         }
       },
-      "parent": 23
+      "parent": 35
     },
     {
       "components": {
@@ -1749,7 +2592,7 @@
           ]
         }
       },
-      "parent": 23
+      "parent": 35
     },
     {
       "components": {
@@ -1794,6 +2637,44 @@
         "GameObject": {
           "active": true,
           "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "P2_Spawn_point",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -13.5,
+            -10.75,
+            6.8405266
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            0.020000001,
+            0.020000001,
+            0.020000001
+          ]
+        }
+      },
+      "parent": 4
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
             "Transform",
             "Mesh Filter",
             "Mesh Renderer",
@@ -1801,7 +2682,7 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Tanks_StaticTurret",
+          "name": "TurretCannon",
           "tag": "Enemy"
         },
         "Mesh Filter": {
@@ -1986,7 +2867,7 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
     },
     {
       "components": {
@@ -2089,7 +2970,7 @@
           ]
         }
       },
-      "parent": 30
+      "parent": 43
     },
     {
       "components": {
@@ -2166,7 +3047,7 @@
           ]
         }
       },
-      "parent": 31
+      "parent": 44
     },
     {
       "components": {
@@ -2269,7 +3150,7 @@
           ]
         }
       },
-      "parent": 30
+      "parent": 43
     },
     {
       "components": {
@@ -2346,7 +3227,7 @@
           ]
         }
       },
-      "parent": 33
+      "parent": 46
     },
     {
       "components": {
@@ -2449,7 +3330,7 @@
           ]
         }
       },
-      "parent": 30
+      "parent": 43
     },
     {
       "components": {
@@ -2526,7 +3407,7 @@
           ]
         }
       },
-      "parent": 35
+      "parent": 48
     },
     {
       "components": {
@@ -2651,7 +3532,132 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "P2",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            192.0,
+            -134.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "UpperLeft",
+          "color": [
+            0.8862745,
+            0.84705883,
+            0.84705883,
+            1.0
+          ],
+          "effects": {
+            "gradient": false,
+            "gradient_colors": [
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ]
+            ],
+            "outline_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "outline_width": 7.6,
+            "shadow": false,
+            "shadow_color": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ],
+            "shadow_offset": [
+              1.5,
+              -1.5
+            ],
+            "shadow_softness": 1.0
+          },
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "player 2 lives",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 42
     },
     {
       "components": {
@@ -2776,7 +3782,132 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "P2_HP",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            288.0,
+            -134.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "UpperLeft",
+          "color": [
+            0.8862745,
+            0.84705883,
+            0.84705883,
+            1.0
+          ],
+          "effects": {
+            "gradient": false,
+            "gradient_colors": [
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ]
+            ],
+            "outline_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "outline_width": 7.6,
+            "shadow": false,
+            "shadow_color": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ],
+            "shadow_offset": [
+              1.5,
+              -1.5
+            ],
+            "shadow_softness": 1.0
+          },
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "player 2 HP",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 42
     },
     {
       "components": {
@@ -2901,7 +4032,132 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "p2_ammo",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -150.0,
+            -134.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            -888.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "UpperLeft",
+          "color": [
+            0.8862745,
+            0.84705883,
+            0.84705883,
+            1.0
+          ],
+          "effects": {
+            "gradient": false,
+            "gradient_colors": [
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ]
+            ],
+            "outline_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "outline_width": 7.6,
+            "shadow": false,
+            "shadow_color": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ],
+            "shadow_offset": [
+              1.5,
+              -1.5
+            ],
+            "shadow_softness": 1.0
+          },
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "ammo",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 42
     },
     {
       "components": {
@@ -3026,7 +4282,7 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
     },
     {
       "components": {
@@ -3151,7 +4407,7 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
     },
     {
       "components": {
@@ -3276,7 +4532,7 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
     },
     {
       "components": {
@@ -3349,7 +4605,7 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 42
     },
     {
       "components": {
@@ -3452,7 +4708,7 @@
           ]
         }
       },
-      "parent": 43
+      "parent": 59
     },
     {
       "components": {
@@ -3529,7 +4785,7 @@
           ]
         }
       },
-      "parent": 44
+      "parent": 60
     },
     {
       "components": {
@@ -3632,7 +4888,7 @@
           ]
         }
       },
-      "parent": 43
+      "parent": 59
     },
     {
       "components": {
@@ -3709,7 +4965,7 @@
           ]
         }
       },
-      "parent": 46
+      "parent": 62
     },
     {
       "components": {
@@ -3812,7 +5068,7 @@
           ]
         }
       },
-      "parent": 43
+      "parent": 59
     },
     {
       "components": {
@@ -3889,7 +5145,7 @@
           ]
         }
       },
-      "parent": 48
+      "parent": 64
     },
     {
       "components": {
@@ -4014,7 +5270,7 @@
           ]
         }
       },
-      "parent": 43
+      "parent": 59
     },
     {
       "components": {
@@ -4139,7 +5395,7 @@
           ]
         }
       },
-      "parent": 43
+      "parent": 59
     },
     {
       "components": {
@@ -4567,7 +5823,7 @@
           ]
         }
       },
-      "parent": 57
+      "parent": 73
     },
     {
       "components": {
@@ -4654,7 +5910,7 @@
           ]
         }
       },
-      "parent": 57
+      "parent": 73
     },
     {
       "components": {
@@ -4741,7 +5997,7 @@
           ]
         }
       },
-      "parent": 57
+      "parent": 73
     },
     {
       "components": {
@@ -4828,7 +6084,7 @@
           ]
         }
       },
-      "parent": 57
+      "parent": 73
     },
     {
       "components": {
@@ -4915,7 +6171,7 @@
           ]
         }
       },
-      "parent": 57
+      "parent": 73
     },
     {
       "components": {
@@ -4956,7 +6212,7 @@
           ]
         }
       },
-      "parent": 57
+      "parent": 73
     },
     {
       "components": {
@@ -5036,7 +6292,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5116,7 +6372,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5196,7 +6452,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5276,7 +6532,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5356,7 +6612,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5436,7 +6692,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5516,7 +6772,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5596,7 +6852,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5676,7 +6932,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5756,7 +7012,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5836,7 +7092,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5916,7 +7172,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -5996,7 +7252,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6076,7 +7332,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6156,7 +7412,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6236,7 +7492,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6316,7 +7572,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6396,7 +7652,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6476,7 +7732,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6556,7 +7812,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6636,7 +7892,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6716,7 +7972,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6796,7 +8052,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6876,7 +8132,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {
@@ -6956,7 +8212,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 79
     },
     {
       "components": {

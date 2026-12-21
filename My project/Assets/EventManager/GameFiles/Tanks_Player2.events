@@ -1,0 +1,66 @@
+# Tanks_Player2.events — P2 tank, switchable between keyboard and gamepad.
+# Attach to actor "Player2".
+# Switch from the options sheet with:
+#   player 2 uses keyboard
+#   player 2 uses gamepad
+#   player 2 uses both
+
+bind P2 to my Lives format "Lives: {0}"
+bind P2_HP to my Health format "HP: {0}"
+bind p2_ammo to my Bullets format "Bullets: {0}"
+
+when me appears
+  set my Health to 3
+  set my Lives to 3
+  set my Bullets to 12
+  set my Speed to 3
+  set my Accel to 5
+  set my Drag to 3
+  set my TurnSpeed to 120
+  set my TurnAccel to 360
+
+when forward is held
+  drive forward speed my Speed accel my Accel drag my Drag
+  print "P2 forward held"
+
+when back is held
+  drive back speed my Speed accel my Accel drag my Drag
+
+when turn left is held
+  steer left speed my TurnSpeed accel my TurnAccel
+
+when turn right is held
+  steer right speed my TurnSpeed accel my TurnAccel
+
+when shoot is pressed
+  my Bullets is higher than 0
+  my "Fire" is ready
+  spawn Tanks_Bullet at spawnbullet offset 1.2
+  play particle "muzzle_flash"
+  play sound "tank_turret_fires"
+  add -1 to my Bullets
+  put "Fire" on cooldown for 0.5 seconds
+
+when me touches Ammo_box
+  add 5 to my Bullets
+  send message "taken" to Ammo_box
+
+when my Health becomes 0
+  print "Player 2 destroyed — Lives before: " + my Lives
+  spawn DestroyExplosion at me
+  play sound "tank_explosion"
+  add -1 to my Lives
+  hide me
+  wait 2 seconds
+  if my Lives is higher than 0
+    print "Player 2 respawning — Lives left: " + my Lives
+    set my Health to 3
+    respawn at P2_Spawn_point
+    show me
+  otherwise
+    print "Game Over"
+    set text of P2 to "Lives: 0"
+    set text of P2_HP to "HP: 0"
+    show text "Game Over"
+    wait 3 seconds
+    restart scene
