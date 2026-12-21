@@ -165,6 +165,65 @@ public static class Program
         Check("when me stops seeing ... by my SightDistance stores the live variable",
             stopsVarTrigger.Kind == TriggerKind.StopsSeeing && stopsVarTrigger.HasDistance &&
             stopsVarTrigger.DistanceOwner == "my" && stopsVarTrigger.DistanceName == "SightDistance");
+        // ---- GTA2 gameplay trigger upgrade: exit edges for touch, overlap and near ----
+        TriggerDescriptor stopTouchTrigger = TriggerClassifier.Classify(Triggers("me stops touching Garage"));
+        Check("when me stops touching <thing> classifies",
+            stopTouchTrigger.Kind == TriggerKind.StopsTouching && stopTouchTrigger.RequireName == "Garage" &&
+            !stopTouchTrigger.RequireWall && !stopTouchTrigger.HasDistance);
+        TriggerDescriptor stopTouchReach = TriggerClassifier.Classify(Triggers("me stops touching Garage by 2"));
+        Check("when me stops touching ... by <d> keeps the reach",
+            stopTouchReach.Kind == TriggerKind.StopsTouching && stopTouchReach.RequireName == "Garage" &&
+            stopTouchReach.HasDistance && Math.Abs(stopTouchReach.Distance - 2) < 1e-9);
+        TriggerDescriptor stopTouchWall = TriggerClassifier.Classify(Triggers("me stops touching wall"));
+        Check("when me stops touching wall classifies",
+            stopTouchWall.Kind == TriggerKind.StopsTouching && stopTouchWall.RequireWall && !stopTouchWall.HasDistance);
+        TriggerDescriptor stopTouchWallReach = TriggerClassifier.Classify(Triggers("me stops touching wall by 0.4"));
+        Check("when me stops touching wall by <d> keeps the reach",
+            stopTouchWallReach.Kind == TriggerKind.StopsTouching && stopTouchWallReach.RequireWall &&
+            stopTouchWallReach.HasDistance && Math.Abs(stopTouchWallReach.Distance - 0.4) < 1e-9);
+        TriggerDescriptor stopTouchTag = TriggerClassifier.Classify(Triggers("me stops touching any Enemy"));
+        Check("when me stops touching any <tag> classifies",
+            stopTouchTag.Kind == TriggerKind.StopsTouching && stopTouchTag.RequireTag == "Enemy" &&
+            string.IsNullOrEmpty(stopTouchTag.RequireName));
+        TriggerDescriptor stopTouchTagReach = TriggerClassifier.Classify(Triggers("me stops touching any Enemy by 3"));
+        Check("when me stops touching any <tag> by <d> keeps the reach",
+            stopTouchTagReach.Kind == TriggerKind.StopsTouching && stopTouchTagReach.RequireTag == "Enemy" &&
+            stopTouchTagReach.HasDistance && Math.Abs(stopTouchTagReach.Distance - 3) < 1e-9);
+        TriggerDescriptor leavesAny = TriggerClassifier.Classify(Triggers("me leaves any Enemy"));
+        Check("when me leaves any <tag> is the same exit trigger",
+            leavesAny.Kind == TriggerKind.StopsTouching && leavesAny.RequireTag == "Enemy");
+        TriggerDescriptor leavesAnyReach = TriggerClassifier.Classify(Triggers("me leaves any Enemy by 2"));
+        Check("when me leaves any <tag> by <d> keeps the reach",
+            leavesAnyReach.Kind == TriggerKind.StopsTouching && leavesAnyReach.RequireTag == "Enemy" &&
+            leavesAnyReach.HasDistance && Math.Abs(leavesAnyReach.Distance - 2) < 1e-9);
+        TriggerDescriptor stopOverlap = TriggerClassifier.Classify(Triggers("me stops overlapping Enemy"));
+        Check("when me stops overlapping <thing> classifies",
+            stopOverlap.Kind == TriggerKind.StopsOverlapping && stopOverlap.RequireName == "Enemy" &&
+            !stopOverlap.HasDistance);
+        TriggerDescriptor stopOverlapReach = TriggerClassifier.Classify(Triggers("me stops overlapping Enemy by 1"));
+        Check("when me stops overlapping ... by <d> keeps the reach",
+            stopOverlapReach.Kind == TriggerKind.StopsOverlapping && stopOverlapReach.RequireName == "Enemy" &&
+            stopOverlapReach.HasDistance && Math.Abs(stopOverlapReach.Distance - 1) < 1e-9);
+        TriggerDescriptor noLongerNear = TriggerClassifier.Classify(Triggers("me is no longer near Player"));
+        Check("when me is no longer near <thing> classifies",
+            noLongerNear.Kind == TriggerKind.NoLongerNear && noLongerNear.RequireName == "Player" &&
+            noLongerNear.Subject == "me" && !noLongerNear.HasDistance);
+        TriggerDescriptor noLongerNearReach = TriggerClassifier.Classify(Triggers("me is no longer near Player by 4"));
+        Check("when me is no longer near ... by <d> keeps the reach",
+            noLongerNearReach.Kind == TriggerKind.NoLongerNear && noLongerNearReach.HasDistance &&
+            Math.Abs(noLongerNearReach.Distance - 4) < 1e-9);
+        TriggerDescriptor noLongerNearVar = TriggerClassifier.Classify(Triggers("me is no longer near Player by my AttackRange"));
+        Check("when me is no longer near ... by my <var> stores the live variable",
+            noLongerNearVar.Kind == TriggerKind.NoLongerNear && noLongerNearVar.HasDistance &&
+            noLongerNearVar.DistanceOwner == "my" && noLongerNearVar.DistanceName == "AttackRange");
+        TriggerDescriptor noLongerSubject = TriggerClassifier.Classify(Triggers("Enemy is no longer near Player"));
+        Check("a named subject on no longer near is kept",
+            noLongerSubject.Kind == TriggerKind.NoLongerNear && noLongerSubject.Subject == "Enemy" &&
+            noLongerSubject.RequireName == "Player");
+        Check("an exit edge fires only when it was inside then left",
+            EventRuntime.ExitEdgeFires(true, false) && !EventRuntime.ExitEdgeFires(false, false) &&
+            !EventRuntime.ExitEdgeFires(true, true) && !EventRuntime.ExitEdgeFires(false, true));
+
         TriggerDescriptor nearVarTrigger = TriggerClassifier.Classify(Triggers("me is near Player by my AttackRange"));
         Check("when me is near ... by my AttackRange stores the live variable",
             nearVarTrigger.Kind == TriggerKind.Near && nearVarTrigger.HasDistance &&

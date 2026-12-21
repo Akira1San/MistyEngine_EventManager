@@ -592,6 +592,67 @@ public static class TriggerClassifier
                 RequireUnit = Join(words, trainingStarts + 2, baseEnd),
             };
 
+        // Exit edges for contact, overlap and near (GTA2 gameplay trigger upgrade): the polled
+        // falling edges of `touches`, `overlaps` and `near`, with the same reach rules as their
+        // enter forms. A first tick only records the baseline.
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching") &&
+            Is(words, 3, "wall"))
+            return new TriggerDescriptor { Kind = TriggerKind.StopsTouching, RequireWall = true };
+        if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching") &&
+            Is(words, 3, "wall") && Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsTouching,
+                RequireWall = true,
+                Distance = trigger[5].Number,
+                HasDistance = true,
+            };
+        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching") &&
+            Is(words, 3, "any"))
+            return new TriggerDescriptor { Kind = TriggerKind.StopsTouching, RequireTag = trigger[4].Text };
+        if (baseEnd == 7 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching") &&
+            Is(words, 3, "any") && Is(words, 5, "by") && trigger[6].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsTouching,
+                RequireTag = trigger[4].Text,
+                Distance = trigger[6].Number,
+                HasDistance = true,
+            };
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching"))
+            return new TriggerDescriptor { Kind = TriggerKind.StopsTouching, RequireName = trigger[3].Text };
+        if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching") &&
+            Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsTouching,
+                RequireName = trigger[3].Text,
+                Distance = trigger[5].Number,
+                HasDistance = true,
+            };
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "leaves") && Is(words, 2, "any"))
+            return new TriggerDescriptor { Kind = TriggerKind.StopsTouching, RequireTag = trigger[3].Text };
+        if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "leaves") && Is(words, 2, "any") &&
+            Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsTouching,
+                RequireTag = trigger[3].Text,
+                Distance = trigger[5].Number,
+                HasDistance = true,
+            };
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "overlapping"))
+            return new TriggerDescriptor { Kind = TriggerKind.StopsOverlapping, RequireName = trigger[3].Text };
+        if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "overlapping") &&
+            Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsOverlapping,
+                RequireName = trigger[3].Text,
+                Distance = trigger[5].Number,
+                HasDistance = true,
+            };
+
         // `when me touches <thing>` — the moment this actor comes into contact with anything
         // (Task 38g). Flax keyed this off a physics material; the port has none, so the thing is
         // an actor name and contact is the same 0.5 m the `me is touching` condition uses.
@@ -827,6 +888,30 @@ public static class TriggerClassifier
         }
 
         int nearIndex = IndexOf(words, "near");
+        // `when <subject> is no longer near <thing> [by <dist>]` — the exit edge of `is near`.
+        if (nearIndex >= 3 && Is(words, nearIndex - 1, "longer") && Is(words, nearIndex - 2, "no") &&
+            Is(words, nearIndex - 3, "is"))
+        {
+            string subject = Join(words, 0, nearIndex - 3);
+            int byIndex = -1;
+            for (int i = nearIndex + 1; i < baseEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            int thingEnd = byIndex >= 0 ? byIndex : baseEnd;
+            var descriptor = new TriggerDescriptor
+            {
+                Kind = TriggerKind.NoLongerNear,
+                RequireName = Join(words, nearIndex + 1, thingEnd),
+                Subject = string.IsNullOrEmpty(subject) ? "me" : subject,
+            };
+            ReadTriggerDistance(trigger, byIndex, baseEnd, descriptor);
+            return descriptor;
+        }
         if (nearIndex >= 2 && Is(words, nearIndex - 1, "is"))
         {
             string subject = Join(words, 0, nearIndex - 1);

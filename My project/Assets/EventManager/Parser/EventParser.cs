@@ -134,6 +134,9 @@ namespace Game
             shapes.Add(SplitShape("when me hears \"<name>\" by <thing>"));
             shapes.Add(SplitShape("when me is near <thing> by my <thing>"));
             shapes.Add(SplitShape("when me is near <thing> by <thing>"));
+            // `when me leaves any <tag>` is the alias of `when me stops touching any <tag>`
+            // (GTA2 gameplay trigger upgrade); one registry row carries the prose for both.
+            shapes.Add(SplitShape("when me leaves any <tag>"));
             return shapes.ToArray();
         }
 

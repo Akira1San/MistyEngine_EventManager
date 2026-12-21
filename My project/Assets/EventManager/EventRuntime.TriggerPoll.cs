@@ -268,6 +268,7 @@ public partial class EventRuntime
                     break;
                 }
                 case TriggerKind.Near:
+                case TriggerKind.NoLongerNear:
                 {
                     object subject = ResolveTriggerSubject(trigger, context);
                     object target = World.FindActor(trigger.RequireName);
@@ -275,7 +276,9 @@ public partial class EventRuntime
                     bool near = World.Distance2D(subject, target) <= dist;
                     WatchState state = sheet.Watch[i];
                     bool wasNear = state.HasValue && state.LastValue > 0;
-                    fired = near && !wasNear;
+                    fired = trigger.Kind == TriggerKind.Near
+                        ? near && !wasNear
+                        : ExitEdgeFires(wasNear, near);
                     state.LastValue = near ? 1 : 0;
                     state.HasValue = true;
                     break;
@@ -341,72 +344,42 @@ public partial class EventRuntime
                     break;
                 }
                 case TriggerKind.Touches:
+                case TriggerKind.StopsTouching:
                 {
-                    // `when me touches <thing>` / `when me touches any <tag>` / `when me touches
-                    // wall` — the moment of contact, fired once per touch (Task 38g, Task 27a).
+                    // `when me touches ...` is the enter edge and `when me stops touching ...` /
+                    // `when me leaves any <tag>` the exit edge (GTA2 gameplay trigger upgrade).
                     // Contact is the same distance `me is touching` uses. A tag matches every
-                    // actor carrying it, and the one actually touched rides along as `other`, so
-                    // the event does not have to spell out which enemy it hit.
+                    // actor carrying it, and the actor touched (or left) rides along as `other`.
                     object subject = ResolveTriggerSubject(trigger, context);
-                    object touched = null;
-                    bool wallTouched = false;
-                    if (subject != null)
+                    bool touching = PollTouchContact(subject, trigger, out object touched);
+                    WatchState state = sheet.Watch[i];
+                    bool wasTouching = state.HasValue && state.LastValue > 0;
+                    if (trigger.Kind == TriggerKind.Touches)
                     {
-                        if (trigger.RequireWall)
+                        fired = touching && !wasTouching;
+                        if (fired)
+                            firedOther = touched;
+                    }
+                    else
+                    {
+                        fired = ExitEdgeFires(wasTouching, touching);
+                        if (fired)
                         {
-                            // The same four side probes, but measured from this body's own
-                            // surface rather than the humanoid capsule, so a bullet bounces where
-                            // it visually touches the wall instead of a metre short. `by <d>`
-                            // asks for more room; a wall is not an actor, so nothing rides along
-                            // as `other`.
-                            double headingX, headingZ;
-                            double margin = trigger.HasDistance ? trigger.Distance : WallContactMargin;
-                            wallTouched = World.IsTouchingWallWithin(subject, margin, out headingX, out headingZ);
-                        }
-                        else if (!string.IsNullOrEmpty(trigger.RequireTag))
-                        {
-                            IReadOnlyList<object> candidates = World.ActorsWithTag(trigger.RequireTag);
-                            for (int c = 0; c < candidates.Count; c++)
-                            {
-                                object candidate = candidates[c];
-                                if (candidate == null)
-                                    continue;
-                                // Distance first: it is two position reads, while the parent walk
-                                // below costs a native call per rung, and most tagged actors are
-                                // nowhere near this bullet. Same matching as before — only the
-                                // wasted walks are gone.
-                                if (!IsTouch(subject, candidate, trigger))
-                                    continue;
-                                // My own body parts carry the tag too when a prefab tags its
-                                // children, and touching yourself is not a hit.
-                                if (candidate == subject || World.IsDescendantOf(candidate, subject))
-                                    continue;
-                                touched = candidate;
-                                break;
-                            }
-                        }
-                        else
-                        {
-                            object target = World.FindActor(trigger.RequireName);
-                            if (target != null && IsTouch(subject, target, trigger))
-                                touched = target;
+                            firedOther = ExitOther(trigger, state.LastOther);
+                            state.LastOther = null;
                         }
                     }
-                    WatchState state = sheet.Watch[i];
-                    bool touching = touched != null || wallTouched;
-                    bool wasTouching = state.HasValue && state.LastValue > 0;
-                    fired = touching && !wasTouching;
+                    if (touching && touched != null)
+                        state.LastOther = touched;
                     state.LastValue = touching ? 1 : 0;
                     state.HasValue = true;
-                    if (fired)
-                        firedOther = touched;
                     break;
                 }
                 case TriggerKind.Overlaps:
+                case TriggerKind.StopsOverlapping:
                 {
-                    // `when me overlaps <thing>` (62b) — a polled enter edge on the 3-D distance,
-                    // so it fires once when the two bodies come to the same spot and re-arms only
-                    // when they part. `touches` reads the 2-D distance on purpose; this one does
+                    // `when me overlaps <thing>` is the 3-D enter edge and `stops overlapping`
+                    // its exit edge. `touches` reads the 2-D distance on purpose; this one does
                     // not, so a unit under a flying body is not "overlapped" by it.
                     object subject = ResolveTriggerSubject(trigger, context);
                     object overlapped = subject != null ? World.FindActor(trigger.RequireName) : null;
@@ -414,11 +387,25 @@ public partial class EventRuntime
                     bool inside = overlapped != null && World.Distance(subject, overlapped) <= reach;
                     WatchState state = sheet.Watch[i];
                     bool wasInside = state.HasValue && state.LastValue > 0;
-                    fired = inside && !wasInside;
+                    if (trigger.Kind == TriggerKind.Overlaps)
+                    {
+                        fired = inside && !wasInside;
+                        if (fired)
+                            firedOther = overlapped;
+                    }
+                    else
+                    {
+                        fired = ExitEdgeFires(wasInside, inside);
+                        if (fired)
+                        {
+                            firedOther = ExitOther(trigger, state.LastOther);
+                            state.LastOther = null;
+                        }
+                    }
+                    if (inside && overlapped != null)
+                        state.LastOther = overlapped;
                     state.LastValue = inside ? 1 : 0;
                     state.HasValue = true;
-                    if (fired)
-                        firedOther = overlapped;
                     break;
                 }
                 case TriggerKind.HealthLow:
@@ -660,6 +647,74 @@ public partial class EventRuntime
         return trigger.HasDistance
             ? World.Distance2D(subject, target) <= trigger.Distance
             : World.IsTouching(subject, target);
+    }
+
+    /// <summary>
+    /// One touch test shared by `Touches` and `StopsTouching`: wall, tag and named target forms.
+    /// <paramref name="touched"/> is the actor in contact, or null for wall contact.
+    /// </summary>
+    private bool PollTouchContact(object subject, TriggerDescriptor trigger, out object touched)
+    {
+        touched = null;
+        if (subject == null)
+            return false;
+        if (trigger.RequireWall)
+        {
+            // The same four side probes, but measured from this body's own surface rather than
+            // the humanoid capsule, so a bullet bounces where it visually touches the wall.
+            double headingX, headingZ;
+            double margin = trigger.HasDistance ? trigger.Distance : WallContactMargin;
+            return World.IsTouchingWallWithin(subject, margin, out headingX, out headingZ);
+        }
+        if (!string.IsNullOrEmpty(trigger.RequireTag))
+        {
+            IReadOnlyList<object> candidates = World.ActorsWithTag(trigger.RequireTag);
+            for (int c = 0; c < candidates.Count; c++)
+            {
+                object candidate = candidates[c];
+                if (candidate == null)
+                    continue;
+                // Distance first: it is two position reads, while the parent walk below costs a
+                // native call per rung, and most tagged actors are nowhere near this body.
+                if (!IsTouch(subject, candidate, trigger))
+                    continue;
+                // My own body parts carry the tag too when a prefab tags its children, and
+                // touching yourself is not a hit.
+                if (candidate == subject || World.IsDescendantOf(candidate, subject))
+                    continue;
+                touched = candidate;
+                return true;
+            }
+            return false;
+        }
+        object target = World.FindActor(trigger.RequireName);
+        if (target != null && IsTouch(subject, target, trigger))
+        {
+            touched = target;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>The actor an exit edge reports as `other`: the named target if it is still in
+    /// the scene, else the actor remembered from the last contact, when still valid.</summary>
+    private object ExitOther(TriggerDescriptor trigger, object previous)
+    {
+        if (trigger.RequireWall)
+            return null;
+        object target = string.IsNullOrEmpty(trigger.RequireTag) ? World.FindActor(trigger.RequireName) : null;
+        object actor = target ?? previous;
+        if (actor != null && string.IsNullOrEmpty(World.NameOf(actor)))
+            actor = null;
+        return actor;
+    }
+
+    /// <summary>An exit edge fires only when the state was true on the last poll and is false now;
+    /// the first poll records the baseline and never fires. Kept here so the harness can test the
+    /// rule.</summary>
+    public static bool ExitEdgeFires(bool wasInside, bool insideNow)
+    {
+        return wasInside && !insideNow;
     }
 
     private static bool PickMatches(SheetInstance sheet, string name)

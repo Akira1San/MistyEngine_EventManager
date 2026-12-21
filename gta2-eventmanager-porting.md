@@ -635,10 +635,9 @@ The current language already has 131 triggers and 73 conditions (`doc/triggers.h
 
 High-value gaps (GTA2 first, broadly useful):
 
-- [ ] **Exit edges for touch / overlap / near** (high)
-  - `when me stops touching <thing>` / `when me leaves any <tag>`, `when me stops overlapping <thing>`, `when me is no longer near <thing> by <dist>`.
+- [x] **Exit edges for touch / overlap / near** (high) — **done 2026-12-21.** `when me stops touching <thing>` (also `wall`, `any <tag>`, `by <d>`), `when me leaves any <tag>` (same trigger), `when me stops overlapping <thing> [by <d>]` and `when <subject> is no longer near <thing> [by <dist>]` are polled exit edges with the same reach rules as their enter forms. The first tick only records baseline; `other` names the actor left when it still exists (empty for wall and near). Implemented in `TriggerTypes.cs` (`StopsTouching`, `StopsOverlapping`, `NoLongerNear`, `WatchState.LastOther`), `Triggers.cs`, `EventRuntime.TriggerPoll.cs` (`PollTouchContact`, `ExitOther`, `ExitEdgeFires`) and `Parser/WordRegistry.cs`; docs regenerated. EventHarness `ALL OK` (classification and edge rule); not watched in Play.
   - GTA2: leave garage/respawn/marker/safehouse/district zone, leave stealth shadow. Other: area enter/exit, RTS capture points, platformer coyote time, tower-defense paths.
-  - Only entry edges exist today (`touches`/`overlaps`/`near`); `stops colliding` is physics-contact only. Workaround: `when every 0.1 seconds` poll + `unless me is near X` or a flag.
+  - Workaround before this: `when every 0.1 seconds` poll + `unless me is near X` or a flag; `stops colliding` covers physics-contact exits only.
 - [ ] **Dwell / sustained-condition triggers** (high)
   - `when me stays near <thing> by <dist> for <s> seconds` (and stays-away variant), `when <condition> stays true for <s> seconds` e.g. `when WantedLevel is 0 for 10 seconds`, `when state is search for 4 seconds`.
   - GTA2: hold Payphone marker to start mission, lose cops after 10 s at Wanted 0, hold territory. Other: battle-royale zone timer, capture points, stealth dwell, regeneration, DoT timing.
@@ -669,7 +668,7 @@ High-value gaps (GTA2 first, broadly useful):
   - Today: `when me sees <thing>` is self→other only; `me is visible to enemy` is fog-based; `hears` gives name+distance but not source; `me is hidden` exists but light level is not exposed.
 - [ ] **Vehicle triggers & conditions** (high; see GTA2 §7)
   - Triggers: `when me enters vehicle`, `when me exits vehicle`, `when my vehicle is destroyed`. Conditions: `me is in vehicle`, `me is driving`, `when driver is <actor>`, `my vehicle speed is higher than <n>`, `my fuel is lower than <n>`.
-  - Today: none; needs the vehicle extension (runtime + C# `VehicleController`).
+  - Today: the driving model already exists (Task 67: `VehicleState`, `steer`, `coast`, `my current speed`, `my turn speed`, `TickVehicle`). Entry/exit binding, occupant slots, driver/vehicle health, save persistence, and the vehicle triggers/conditions above are still missing.
 
 Situational / other-genre gaps:
 
@@ -688,7 +687,7 @@ Situational / other-genre gaps:
 - [ ] **UI change triggers** (medium)
   - `when slider <thing> changes`, `when toggle/checkbox <thing> changes` / `when <thing> is toggled`, `when choice/dropdown changes`, `when <thing> loses hover`.
   - GTA2: settings (music/sound volume, look sensitivity, invert Y, difficulty), menu toggles. Other: options menus, filters, inventory toggles, tooltips.
-  - Today: `when <thing> text changes` exists; sliders/toggles need polling or button edges; hover has `me is hovered`/`when me is hovered` on world actors but no UI hover enter/exit.
+  - Today: `when <thing> text changes`, `when slider <thing> changes`, `when <thing> loses focus` (and `when <thing> is focused`) already exist. Toggle/checkbox/dropdown changes and UI hover exit still need polling or button edges; hover has `me is hovered`/`when me is hovered` on world actors for enter, but no hover exit.
 - [ ] **Time-of-day / weather words** (medium; also engine/C# support)
   - `when day starts`, `when night falls`, `when weather changes`, `if time of day is higher than 18`, `if weather is "rain"`, `set world time to <h>`.
   - GTA2: neon at night, day/night ambience, rain. Other: open-world, survival, farming, schedules.
@@ -714,7 +713,7 @@ Situational / other-genre gaps:
   - GTA2: one clean wanted-system hook instead of chaining kills/hit/sees/near; other: stealth/immersive sims.
   - Today: build from kill/hit attribution + `seen by`/`hears` once those exist; variables/messages for now.
 
-Already covered — do not re-implement: `stops colliding with`, `stops seeing`, `touches wall`/`me is touching wall`, `hears`, `near`/`above`, `when <thing> is destroyed` + `destroy`-raised edges, `when all enemies dead`/`all <thing> are gone`, `when player n kills player m`/`joins`/`dies`/`score changes`, `kills <type>`/`accuracy`/`time elapsed`, `aim picks a target`/`my aim target`/`my aim is a unit`, selection/groups (`selection changes`, `control group n`), `my "<name>" cooldown`/`time left`/`is ready`, buff start/end, objective completed/failed, fog reveal/hide/enter-fog, RTS order/production/research/path-blocked edges, `when any slot of grid ... is clicked`, `when row n of list ... is clicked`, dialogue `choice picked`/`dialogue ends`, `when text finishes`, `when tween ends`, `when new high score`.
+Already covered — do not re-implement: `stops colliding with`, `stops seeing`, `touches wall`/`me is touching wall`, `hears`, `near`/`above`, `when <thing> is destroyed` + `destroy`-raised edges, `when all enemies dead`/`all <thing> are gone`, `when player n kills player m`/`joins`/`dies`/`score changes`, `kills <type>`/`accuracy`/`time elapsed`, `aim picks a target`/`my aim target`/`my aim is a unit`, selection/groups (`selection changes`, `control group n`), `my "<name>" cooldown`/`time left`/`is ready`, buff start/end, objective completed/failed, fog reveal/hide/enter-fog, RTS order/production/research/path-blocked edges, `when any slot of grid ... is clicked`, `when row n of list ... is clicked`, dialogue `choice picked`/`dialogue ends`, `when text finishes`, `when tween ends`, `when new high score`, `when slider <thing> changes`, `when <thing> is focused`/`loses focus`.
 
 ### Design examples (proposed syntax + current workaround)
 

@@ -265,6 +265,15 @@ public enum TriggerKind
     /// global rising (written by `set best score to …`). Appended last so no saved enum
     /// value moves.</summary>
     NewHighScore,
+    /// <summary>`when me stops touching <thing|wall|any tag>` / `when me leaves any <tag>` —
+    /// the polled exit edge of `Touches`. Appended last so no saved enum value moves.</summary>
+    StopsTouching,
+    /// <summary>`when me stops overlapping <thing>` — the polled exit edge of `Overlaps`.
+    /// Appended last so no saved enum value moves.</summary>
+    StopsOverlapping,
+    /// <summary>`when <subject> is no longer near <thing>` — the polled exit edge of `Near`.
+    /// Appended last so no saved enum value moves.</summary>
+    NoLongerNear,
 }
 
 public class TriggerDescriptor
@@ -319,6 +328,9 @@ public class WatchState
     /// <summary>The signature text a text-shaped watch last read — `when resources change`
     /// compares the whole economy through it (13.7b).</summary>
     public string LastText = "";
+    /// <summary>For exit edges: the actor that was touched or overlapped, so the leaving edge
+    /// can hand it back as `other` (runtime-only, not saved).</summary>
+    public object LastOther;
     public bool HasValue;
 }
 
