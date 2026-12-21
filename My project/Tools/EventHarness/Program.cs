@@ -6487,6 +6487,36 @@ when scene starts
             Check("a captured button is the one that is asked for",
                 padMap.ButtonFor(2, "Shoot") == "B" && padMap.ButtonFor(1, "Shoot") == "A");
 
+            var gateMap = new PlayerInput();
+            Check("a player starts on both input devices",
+                gateMap.DeviceFor(1) == PlayerDevice.Both &&
+                gateMap.AllowsKeyboard(1) && gateMap.AllowsGamepad(1));
+            gateMap.SetDevice(2, PlayerDevice.Keyboard);
+            Check("a keyboard-only player blocks the gamepad",
+                gateMap.DeviceFor(2) == PlayerDevice.Keyboard &&
+                gateMap.AllowsKeyboard(2) && !gateMap.AllowsGamepad(2));
+            gateMap.SetDevice(2, PlayerDevice.Gamepad);
+            Check("a gamepad-only player blocks the keyboard",
+                gateMap.DeviceFor(2) == PlayerDevice.Gamepad &&
+                !gateMap.AllowsKeyboard(2) && gateMap.AllowsGamepad(2));
+            gateMap.SetDevice(3, PlayerDevice.Keyboard);
+            Check("a device gate ignores an out-of-range player", gateMap.DeviceFor(3) == PlayerDevice.Both);
+            Check("the device words read keyboard, gamepad and both",
+                PlayerInput.TryReadDevice("keyboard", out PlayerDevice readKeyboard) && readKeyboard == PlayerDevice.Keyboard &&
+                PlayerInput.TryReadDevice("gamepad", out PlayerDevice readGamepad) && readGamepad == PlayerDevice.Gamepad &&
+                PlayerInput.TryReadDevice("both", out PlayerDevice readBoth) && readBoth == PlayerDevice.Both &&
+                !PlayerInput.TryReadDevice("mouse", out _));
+
+            ActionSpec usesKeyboard = Actions.Parse(Raw("player 1 uses keyboard"));
+            ActionSpec usesGamepad = Actions.Parse(Raw("player 2 uses gamepad"));
+            Check("`player <n> uses <device>` parses the slot and device",
+                usesKeyboard.Verb == ActionVerb.PlayerUses && usesKeyboard.Number == 1 &&
+                usesKeyboard.Thing == "keyboard" &&
+                usesGamepad.Verb == ActionVerb.PlayerUses && usesGamepad.Number == 2 &&
+                usesGamepad.Thing == "gamepad");
+            Check("an unknown device word is not a device action",
+                Actions.Parse(Raw("player 1 uses mouse")).Verb == ActionVerb.Unknown);
+
             var stickEdges = new PadEdgeTracker();
             Check("a stick direction edges only on the first tick past half way",
                 !stickEdges.Update("p1:Left", 10, false) &&
@@ -6519,6 +6549,18 @@ when scene starts
             EventRuntime.GamepadRead = (player, button, edge) => false;
             Check("no pad press and no key is not a press",
                 !EventRuntime.PlayerActionDown(1, "Shoot") && !EventRuntime.PlayerActionHeld(1, "Shoot"));
+            EventRuntime.GamepadRead = (player, button, edge) => true;
+            PlayerInput liveBindings = EventRuntime.PlayerBindings;
+            PlayerDevice before1 = liveBindings.DeviceFor(1);
+            PlayerDevice before2 = liveBindings.DeviceFor(2);
+            liveBindings.SetDevice(2, PlayerDevice.Keyboard);
+            Check("a keyboard-only player ignores a held gamepad action",
+                !EventRuntime.PlayerActionDown(2, "Shoot") && !EventRuntime.PlayerActionHeld(2, "Shoot"));
+            liveBindings.SetDevice(2, PlayerDevice.Gamepad);
+            Check("a gamepad-only player reads the gamepad action",
+                EventRuntime.PlayerActionDown(2, "Shoot") && EventRuntime.PlayerActionHeld(2, "Shoot"));
+            liveBindings.SetDevice(2, before2);
+            liveBindings.SetDevice(1, before1);
             EventRuntime.GamepadRead = previousPad;
 
             TriggerDescriptor shootPress = TriggerClassifier.Classify(Triggers("shoot is pressed"));

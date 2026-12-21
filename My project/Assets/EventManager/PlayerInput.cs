@@ -13,6 +13,14 @@ public class InputAction
     public string Button;
 }
 
+/// <summary>Which input source a player slot reads: both (the default), keyboard/mouse only, or gamepad only.</summary>
+public enum PlayerDevice
+{
+    Both,
+    Keyboard,
+    Gamepad,
+}
+
 /// <summary>One gamepad reading: a button, or a direction of a stick read past half way.</summary>
 public enum PadButton
 {
@@ -127,6 +135,8 @@ public class PlayerInput
     private readonly Dictionary<int, Dictionary<string, string>> keys = new Dictionary<int, Dictionary<string, string>>();
     /// <summary>player → action → gamepad button, when an options menu captured one.</summary>
     private readonly Dictionary<int, Dictionary<string, string>> buttons = new Dictionary<int, Dictionary<string, string>>();
+    /// <summary>player → input device gate. A missing entry reads <see cref="PlayerDevice.Both"/>.</summary>
+    private readonly Dictionary<int, PlayerDevice> devices = new Dictionary<int, PlayerDevice>();
 
     public PlayerInput()
     {
@@ -399,6 +409,55 @@ public class PlayerInput
     public static int GamepadFor(int player)
     {
         return Math.Max(0, player - 1);
+    }
+
+    /// <summary>The device gate a player reads; unset means both keyboard and gamepad.</summary>
+    public PlayerDevice DeviceFor(int player)
+    {
+        PlayerDevice device;
+        return devices.TryGetValue(player, out device) ? device : PlayerDevice.Both;
+    }
+
+    /// <summary>Gates one player slot to one input source (or both). Ignored outside player 1-2.</summary>
+    public void SetDevice(int player, PlayerDevice device)
+    {
+        if (player < 1 || player > MaxPlayers)
+            return;
+        devices[player] = device;
+    }
+
+    /// <summary>True while the player's action may read its bound keyboard/mouse key.</summary>
+    public bool AllowsKeyboard(int player)
+    {
+        return DeviceFor(player) != PlayerDevice.Gamepad;
+    }
+
+    /// <summary>True while the player's action may read its gamepad button or stick.</summary>
+    public bool AllowsGamepad(int player)
+    {
+        return DeviceFor(player) != PlayerDevice.Keyboard;
+    }
+
+    /// <summary>Reads the device word a sheet writes: keyboard, gamepad or both.</summary>
+    public static bool TryReadDevice(string written, out PlayerDevice device)
+    {
+        device = PlayerDevice.Both;
+        if (string.IsNullOrWhiteSpace(written))
+            return false;
+        switch (written.Trim().ToLowerInvariant())
+        {
+            case "keyboard":
+                device = PlayerDevice.Keyboard;
+                return true;
+            case "gamepad":
+                device = PlayerDevice.Gamepad;
+                return true;
+            case "both":
+                device = PlayerDevice.Both;
+                return true;
+            default:
+                return false;
+        }
     }
 
     /// <summary>The gamepad button for an action, or "" when the action has none.</summary>

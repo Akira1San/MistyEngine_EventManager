@@ -769,6 +769,12 @@ public partial class EventRuntime
                     allPlayersDeadVersion++;
                 break;
             }
+            case ActionVerb.PlayerUses:
+            {
+                if (PlayerInput.TryReadDevice(spec.Thing, out PlayerDevice device))
+                    playerInput.SetDevice((int)spec.Number, device);
+                break;
+            }
             case ActionVerb.PlayerKills:
             {
                 PlayerState killer = Player((int)spec.Number);

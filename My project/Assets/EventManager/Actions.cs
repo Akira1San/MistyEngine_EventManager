@@ -104,6 +104,8 @@ public enum ActionVerb
     PlayerJoins,
     PlayerDies,
     PlayerKills,
+    /// <summary>`player <n> uses keyboard|gamepad|both` — gates that slot's actions to one input device.</summary>
+    PlayerUses,
     StopSound,
     StopMusic,
     FadeMusic,
@@ -1980,6 +1982,14 @@ public static class Actions
                     spec.Number = words[1].Number;
                     spec.HasNumber = true;
                     spec.To = words[4].Text;
+                }
+                else if (IsNumber(words, 1) && IsWord(words, 2, "uses") && words.Count == 4 &&
+                         PlayerInput.TryReadDevice(words[3].Text, out _))
+                {
+                    spec.Verb = ActionVerb.PlayerUses;
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                    spec.Thing = words[3].Text;
                 }
                 break;
 

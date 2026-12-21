@@ -309,25 +309,33 @@ public partial class EventRuntime
     /// </summary>
     public static Func<int, string, bool, bool> GamepadRead = DefaultGamepadButton;
 
-    /// <summary>True on the frame the player's action was pressed: its key, or its gamepad button.</summary>
+    /// <summary>True on the frame the player's action was pressed: its key, or its gamepad button,
+    /// gated by the player's selected input device.</summary>
     public static bool PlayerActionDown(int player, string action)
     {
-        KeyCode code;
-        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code) &&
-            Input.GetKeyDown(code))
-            return true;
-        return GamepadRead != null &&
+        if (playerInput.AllowsKeyboard(player))
+        {
+            KeyCode code;
+            if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code) &&
+                Input.GetKeyDown(code))
+                return true;
+        }
+        return playerInput.AllowsGamepad(player) && GamepadRead != null &&
                GamepadRead(player, playerInput.ButtonFor(player, action), true);
     }
 
-    /// <summary>True while the player's action is held: its key, or its gamepad button.</summary>
+    /// <summary>True while the player's action is held: its key, or its gamepad button,
+    /// gated by the player's selected input device.</summary>
     public static bool PlayerActionHeld(int player, string action)
     {
-        KeyCode code;
-        if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code) &&
-            Input.GetKey(code))
-            return true;
-        return GamepadRead != null &&
+        if (playerInput.AllowsKeyboard(player))
+        {
+            KeyCode code;
+            if (KeyNames.TryNormalize(BindingFor("player " + player + " " + action), out code) &&
+                Input.GetKey(code))
+                return true;
+        }
+        return playerInput.AllowsGamepad(player) && GamepadRead != null &&
                GamepadRead(player, playerInput.ButtonFor(player, action), false);
     }
 
