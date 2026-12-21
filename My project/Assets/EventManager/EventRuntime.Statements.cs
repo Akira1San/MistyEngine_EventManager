@@ -665,6 +665,12 @@ public partial class EventRuntime
                 context.Evaluate(addTableKey.Amount).AsNumber());
             return false;
         }
+        if (statement is DeductTableKeyNode deductTableKey)
+        {
+            context.DeductTableKey(deductTableKey.Target, context.Evaluate(deductTableKey.Key),
+                context.Evaluate(deductTableKey.Amount).AsNumber());
+            return false;
+        }
         if (statement is RemoveTableKeyNode removeTableKey)
         {
             context.RemoveTableKey(removeTableKey.Target, context.Evaluate(removeTableKey.Key));

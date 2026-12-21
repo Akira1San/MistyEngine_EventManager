@@ -445,6 +445,38 @@ namespace Game
             return true;
         }
 
+        /// <summary>
+        /// Tries a bracket table target `[my|global|other's] &lt;table&gt;[&lt;key&gt;]` starting at
+        /// <paramref name="start"/> (GTA2 language upgrade 1 follow-up): used by `set`, `add`,
+        /// `remove key`, `deduct` and `increase`. True with the table, key and <paramref name="next"/>
+        /// after `]`; false with error null when the words do not have that shape, and false with
+        /// a message when they look like it but the table name or brackets are wrong.
+        /// </summary>
+        public static bool TryReadBracketTarget(List<Token> words, int start, int end,
+            out VariableValue table, out ValueNode key, out int next, out string error)
+        {
+            table = null;
+            key = null;
+            next = start;
+            error = null;
+            if (words == null || start >= end || words[start].Type != TokenType.Word)
+                return false;
+            int scan = start;
+            if (words[scan].Text == "my" || words[scan].Text == "me" ||
+                words[scan].Text == "global" || words[scan].Text == "other's")
+                scan++;
+            if (scan + 1 >= end || words[scan].Type != TokenType.Word ||
+                words[scan + 1].Type != TokenType.Word || words[scan + 1].Text != "[")
+                return false;
+            int i = start;
+            if (!TryReadTableRef(words, ref i, end, out table, out error))
+                return false;
+            if (!TryReadBracketKey(words, ref i, end, out key, out error))
+                return false;
+            next = i;
+            return true;
+        }
+
         /// <summary>True when a token from <paramref name="from"/> on still has `[` or `]`
         /// attached to a word or number, so a trigger value reader needs a split copy.</summary>
         public static bool NeedsBracketSplit(List<Token> words, int from)

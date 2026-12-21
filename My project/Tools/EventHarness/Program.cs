@@ -5330,6 +5330,88 @@ when scene starts
                 branchSheetVars.GetGlobal("BracketCondFalse").AsNumber() == 0 &&
                 branchSheetVars.GetGlobal("BracketCondRight").AsNumber() == 1);
 
+            // ---- GTA2 language upgrade 1 follow-up: bracket targets in remove key/deduct/increase ----
+            ProgramFile bracketTargetsFile = Parse("when scene starts\n  remove key Respect[\"Zaibatsu\"]\n  remove key my Respect[my repeat key]\n  remove key other's Respect[3]\n  deduct 5 from Respect[\"Zaibatsu\"]\n  deduct MyDamage from my Respect[KeyName]\n  increase Respect[\"Zaibatsu\"] by 5\n  increase my Respect[KeyName] by MyBonus\n  remove key \"Old\" from Respect\n  deduct 10 from Minerals\n  increase Supply Max by 8");
+            Check("bracket remove key parses a table key",
+                bracketTargetsFile.Events[0].Body[0].Statement is RemoveTableKeyNode bracketRemoveGlobal &&
+                bracketRemoveGlobal.Target.Owner == "" && bracketRemoveGlobal.Target.Name == "Respect" &&
+                bracketRemoveGlobal.Key is TextValue bracketRemoveKey && bracketRemoveKey.Text == "Zaibatsu" &&
+                bracketTargetsFile.Events[0].Body[1].Statement is RemoveTableKeyNode bracketRemoveLocal &&
+                bracketRemoveLocal.Target.Owner == "my" && bracketRemoveLocal.Key is VariableValue bracketRemoveLocalKey &&
+                bracketRemoveLocalKey.Owner == "my" && bracketRemoveLocalKey.Name == "repeat key" &&
+                bracketTargetsFile.Events[0].Body[2].Statement is RemoveTableKeyNode bracketRemoveOther &&
+                bracketRemoveOther.Target.Owner == "other" && bracketRemoveOther.Key is NumberValue bracketRemoveOtherKey &&
+                Math.Abs(bracketRemoveOtherKey.Value - 3) < 1e-9);
+            Check("bracket deduct parses a table key",
+                bracketTargetsFile.Events[0].Body[3].Statement is DeductTableKeyNode bracketDeductGlobal &&
+                bracketDeductGlobal.Target.Owner == "" && bracketDeductGlobal.Target.Name == "Respect" &&
+                bracketDeductGlobal.Key is TextValue bracketDeductKey && bracketDeductKey.Text == "Zaibatsu" &&
+                bracketDeductGlobal.Amount is NumberValue bracketDeductAmount && Math.Abs(bracketDeductAmount.Value - 5) < 1e-9 &&
+                bracketTargetsFile.Events[0].Body[4].Statement is DeductTableKeyNode bracketDeductLocal &&
+                bracketDeductLocal.Target.Owner == "my" && bracketDeductLocal.Key is VariableValue bracketDeductLocalKey &&
+                bracketDeductLocalKey.Owner == "" && bracketDeductLocalKey.Name == "KeyName" &&
+                bracketDeductLocal.Amount is VariableValue bracketDeductAmountVar && bracketDeductAmountVar.Name == "MyDamage");
+            Check("bracket increase parses a table key",
+                bracketTargetsFile.Events[0].Body[5].Statement is AddTableKeyNode bracketIncreaseGlobal &&
+                bracketIncreaseGlobal.Target.Owner == "" && bracketIncreaseGlobal.Target.Name == "Respect" &&
+                bracketIncreaseGlobal.Key is TextValue bracketIncreaseKey && bracketIncreaseKey.Text == "Zaibatsu" &&
+                bracketIncreaseGlobal.Amount is NumberValue bracketIncreaseAmount && Math.Abs(bracketIncreaseAmount.Value - 5) < 1e-9 &&
+                bracketTargetsFile.Events[0].Body[6].Statement is AddTableKeyNode bracketIncreaseLocal &&
+                bracketIncreaseLocal.Target.Owner == "my" && bracketIncreaseLocal.Key is VariableValue bracketIncreaseLocalKey &&
+                bracketIncreaseLocalKey.Name == "KeyName" &&
+                bracketIncreaseLocal.Amount is VariableValue bracketIncreaseAmountVar && bracketIncreaseAmountVar.Name == "MyBonus");
+            Check("word-form remove key, deduct and increase still parse",
+                bracketTargetsFile.Events[0].Body[7].Statement is RemoveTableKeyNode bracketOldRemove &&
+                bracketOldRemove.Target.Name == "Respect" &&
+                bracketTargetsFile.Events[0].Body[8].Statement is DeductNode &&
+                bracketTargetsFile.Events[0].Body[9].Statement is AddNode);
+            Check("empty brackets in remove key fail at load",
+                ParseFails("when scene starts\n  remove key Respect[]"));
+            Check("an unclosed bracket in remove key fails at load",
+                ParseFails("when scene starts\n  remove key Respect[\"Zaibatsu\""));
+            Check("a lowercase global table in remove key fails at load",
+                ParseFails("when scene starts\n  remove key respect[\"Zaibatsu\"]"));
+            Check("a trailing word after bracket remove key fails at load",
+                ParseFails("when scene starts\n  remove key Respect[\"Zaibatsu\"] from Respect"));
+            Check("empty brackets in deduct fail at load",
+                ParseFails("when scene starts\n  deduct 5 from Respect[]"));
+            Check("a lowercase global table in deduct fails at load",
+                ParseFails("when scene starts\n  deduct 5 from respect[\"Zaibatsu\"]"));
+            Check("a stray word after bracket deduct fails at load",
+                ParseFails("when scene starts\n  deduct 5 from Respect[\"Zaibatsu\"] extra"));
+            Check("empty brackets in increase fail at load",
+                ParseFails("when scene starts\n  increase Respect[] by 5"));
+            Check("a bracket increase with no `by` fails at load",
+                ParseFails("when scene starts\n  increase Respect[\"Zaibatsu\"] 5"));
+            Check("a lowercase global table in increase fails at load",
+                ParseFails("when scene starts\n  increase respect[\"Zaibatsu\"] by 5"));
+            Check("a trailing word after bracket increase fails at load",
+                ParseFails("when scene starts\n  increase Respect[\"Zaibatsu\"] by 5 extra"));
+            branchSheetVars.SetGlobalKey("BracketTargets", "Zaibatsu", ValueBox.OfNumber(10));
+            branchSheetVars.SetGlobalKey("BracketTargets", "DropMe", ValueBox.OfNumber(4));
+            branchSheetVars.SetGlobal("TargetKeyName", ValueBox.OfText("Zaibatsu"));
+            branchSheetVars.SetGlobal("TargetBonus", ValueBox.OfNumber(3));
+            branchSheetVars.SetGlobal("TargetDamage", ValueBox.OfNumber(4));
+            ProgramFile bracketTargetsRun = Parse("when scene starts\n  increase BracketTargets[\"Zaibatsu\"] by 5\n  increase BracketTargets[TargetKeyName] by TargetBonus\n  set BracketTargets[\"MissingKey\"] to 2\n  increase BracketTargets[\"MissingKey\"] by 3\n  set AfterIncrease to BracketTargets[\"Zaibatsu\"]\n  set MissingAfterIncrease to BracketTargets[\"MissingKey\"]\n  deduct 4 from BracketTargets[\"Zaibatsu\"]\n  set AfterDeduct to BracketTargets[\"Zaibatsu\"]\n  deduct 100 from BracketTargets[\"Zaibatsu\"]\n  set ClampedDeduct to BracketTargets[\"Zaibatsu\"]\n  deduct 100 from BracketTargets[\"NoSuchKey\"]\n  set MissingDeduct to BracketTargets[\"NoSuchKey\"]\n  deduct TargetDamage from BracketTargets[TargetKeyName]\n  set AfterDeductValue to BracketTargets[\"Zaibatsu\"]\n  remove key BracketTargets[\"DropMe\"]\n  set RemovedCount to count of BracketTargets\n  set BracketTargets[\"Keep\"] to 1");
+            branchSheetVars.SetGlobal("AfterIncrease", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("MissingAfterIncrease", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("AfterDeduct", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("ClampedDeduct", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("MissingDeduct", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("AfterDeductValue", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("RemovedCount", ValueBox.OfNumber(0));
+            runBranch(bracketTargetsRun);
+            Check("bracket increase adds to global keys",
+                branchSheetVars.GetGlobal("AfterIncrease").AsNumber() == 18 &&
+                branchSheetVars.GetGlobal("MissingAfterIncrease").AsNumber() == 5);
+            Check("bracket deduct subtracts and clamps at 0",
+                branchSheetVars.GetGlobal("AfterDeduct").AsNumber() == 14 &&
+                branchSheetVars.GetGlobal("ClampedDeduct").AsNumber() == 0 &&
+                branchSheetVars.GetGlobal("MissingDeduct").AsNumber() == 0 &&
+                branchSheetVars.GetGlobal("AfterDeductValue").AsNumber() == 0);
+            Check("bracket remove key drops the key",
+                branchSheetVars.GetGlobal("RemovedCount").AsNumber() == 3);
+
             Check("a non-Level stat is not a runeword stat",
                 ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);
             Check("a runeword stat needs a known skill",

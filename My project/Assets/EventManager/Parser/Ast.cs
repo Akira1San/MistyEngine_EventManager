@@ -134,8 +134,18 @@ namespace Game
     }
 
     /// <summary><c>add &lt;amount&gt; to [my] &lt;table&gt; key &lt;key&gt;</c> — adds to a numeric key
-    /// of a keyed table (GTA2 language upgrade 1). A missing key counts as 0 first.</summary>
+    /// of a keyed table (GTA2 language upgrade 1). A missing key counts as 0 first. Also used for
+    /// <c>increase [my] &lt;table&gt;[&lt;key&gt;] by &lt;amount&gt;</c> (bracket target follow-up).</summary>
     public class AddTableKeyNode : StatementNode
+    {
+        public VariableValue Target = new VariableValue();
+        public ValueNode Key = new TextValue();
+        public ValueNode Amount = new NumberValue();
+    }
+
+    /// <summary><c>deduct &lt;amount&gt; from [my] &lt;table&gt;[&lt;key&gt;]</c> — subtracts from a
+    /// numeric key, clamped at 0 (bracket target follow-up). A missing key counts as 0.</summary>
+    public class DeductTableKeyNode : StatementNode
     {
         public VariableValue Target = new VariableValue();
         public ValueNode Key = new TextValue();

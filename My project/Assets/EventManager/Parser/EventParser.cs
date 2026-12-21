@@ -3502,6 +3502,18 @@ namespace Game
             if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "from")
                 throw new ParseException("a `deduct` line joins a value and a resource with `from` — `deduct 100 from Minerals`", line.Line);
             index++;
+            // `deduct 5 from Respect["Zaibatsu"]` — bracket target (GTA2 language upgrade 1 follow-up).
+            if (TableValues.TryReadBracketTarget(words, index, words.Count,
+                    out VariableValue deductTable, out ValueNode deductKey, out int deductNext,
+                    out string deductBracketError))
+            {
+                CheckEndOfLine(words, deductNext, line.Line, deductTable.Owner.Length == 0
+                    ? $"deduct <amount> from {deductTable.Name}[\"<key>\"]"
+                    : $"deduct <amount> from my {deductTable.Name}[\"<key>\"]");
+                return new DeductTableKeyNode { Line = line.Line, Target = deductTable, Key = deductKey, Amount = node.Amount };
+            }
+            if (deductBracketError != null)
+                throw new ParseException(deductBracketError, line.Line);
             if (TryReadResourceSuffix(words, index, out VariableValue resourceTarget))
             {
                 node.Target = resourceTarget;
@@ -3518,6 +3530,25 @@ namespace Game
         private StatementNode ParseIncrease(BodyLineNode line)
         {
             var words = line.Words;
+            SplitValuePunctuation(words, 1);
+            // `increase Respect["Zaibatsu"] by 5` — bracket target (GTA2 language upgrade 1 follow-up).
+            if (TableValues.TryReadBracketTarget(words, 1, words.Count,
+                    out VariableValue increaseTable, out ValueNode increaseKey, out int increaseNext,
+                    out string increaseBracketError))
+            {
+                if (increaseNext >= words.Count || words[increaseNext].Type != TokenType.Word ||
+                    words[increaseNext].Text != "by")
+                    throw new ParseException("an `increase` line joins a bracket target and an amount with `by` — `increase Respect[\"Zaibatsu\"] by 5`", line.Line);
+                int increaseIndex = increaseNext + 1;
+                var increaseNode = new AddTableKeyNode { Line = line.Line, Target = increaseTable, Key = increaseKey };
+                increaseNode.Amount = ReadValue(words, ref increaseIndex, line.Line);
+                CheckEndOfLine(words, increaseIndex, line.Line, increaseTable.Owner.Length == 0
+                    ? $"increase {increaseTable.Name}[\"<key>\"] by <amount>"
+                    : $"increase my {increaseTable.Name}[\"<key>\"] by <amount>");
+                return increaseNode;
+            }
+            if (increaseBracketError != null)
+                throw new ParseException(increaseBracketError, line.Line);
             int byIndex = -1;
             for (int i = 1; i < words.Count; i++)
                 if (words[i].Type == TokenType.Word && words[i].Text == "by")
@@ -3819,6 +3850,19 @@ namespace Game
             // `remove key "<key>" from <table>` — drop one keyed table key (GTA2 language upgrade 1).
             if (words.Count >= 2 && words[1].Type == TokenType.Word && words[1].Text == "key")
             {
+                SplitValuePunctuation(words, 2);
+                // `remove key Respect["Zaibatsu"]` — bracket target (GTA2 language upgrade 1 follow-up).
+                if (TableValues.TryReadBracketTarget(words, 2, words.Count,
+                        out VariableValue removeTable, out ValueNode removeTableKey, out int removeNext,
+                        out string removeBracketError))
+                {
+                    CheckEndOfLine(words, removeNext, line.Line, removeTable.Owner.Length == 0
+                        ? $"remove key {removeTable.Name}[\"<key>\"]"
+                        : $"remove key my {removeTable.Name}[\"<key>\"]");
+                    return new RemoveTableKeyNode { Line = line.Line, Target = removeTable, Key = removeTableKey };
+                }
+                if (removeBracketError != null)
+                    throw new ParseException(removeBracketError, line.Line);
                 int keyIndex = 2;
                 if (!TableValues.TryReadKeyOperand(words, ref keyIndex, words.Count, out ValueNode removeKey, out string removeKeyError))
                     throw new ParseException(removeKeyError, line.Line);

@@ -503,6 +503,31 @@ public class EventContext
         WriteTableKey(table, key, ValueBox.OfNumber(current + amount));
     }
 
+    /// <summary><c>deduct &lt;amount&gt; from [my] &lt;table&gt;[&lt;key&gt;]</c>: subtracts from a numeric
+    /// key and clamps at 0 (bracket target follow-up). A missing key counts as 0.</summary>
+    public void DeductTableKey(VariableValue table, ValueBox key, double amount)
+    {
+        table = Normalize(table);
+        if (table == null || string.IsNullOrEmpty(table.Name) || Sheet == null || Sheet.Variables == null)
+            return;
+        string keyText = key != null ? key.AsText() : "";
+        double current = 0;
+        ValueBox stored;
+        bool local = table.Owner == "my" || table.Owner == "me" || table.Owner == "other";
+        object host = table.Owner == "other" ? Other : Me;
+        if (local)
+        {
+            if (Sheet.Variables.TryGetLocalKey(host, table.Name, keyText, out stored))
+                current = stored.AsNumber();
+        }
+        else if (Sheet.Variables.TryGetGlobalKey(table.Name, keyText, out stored))
+            current = stored.AsNumber();
+        double result = current - amount;
+        if (result < 0)
+            result = 0;
+        WriteTableKey(table, key, ValueBox.OfNumber(result));
+    }
+
     /// <summary><c>remove key &lt;key&gt; from [my] &lt;table&gt;</c> (GTA2 language upgrade 1).</summary>
     public void RemoveTableKey(VariableValue table, ValueBox key)
     {
