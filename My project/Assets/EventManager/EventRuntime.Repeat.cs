@@ -27,6 +27,8 @@ public partial class EventRuntime
         public RepeatKind Kind;
         public ValueNode CountNode;
         public string Thing = "";
+        /// <summary>For the for-each-key form: the keyed table to walk.</summary>
+        public VariableValue Table;
         public List<Token> ConditionWords;
     }
 
@@ -37,6 +39,18 @@ public partial class EventRuntime
     public static RepeatSpec ParseRepeat(List<Token> words)
     {
         var spec = new RepeatSpec();
+        // `repeat for each key in <table>` (GTA2 language upgrade 1 follow-up): one pass per
+        // key of a keyed table, the key bound as text in `my repeat key`.
+        if (words.Count >= 5 && words[1].Text == "for" && words[2].Text == "each" &&
+            words[3].Text == "key" && words[4].Text == "in")
+        {
+            spec.Kind = RepeatKind.ForEachKey;
+            int tableIndex = 5;
+            if (TableValues.TryReadTableRef(words, ref tableIndex, words.Count,
+                    out VariableValue table, out _))
+                spec.Table = table;
+            return spec;
+        }
         if (words.Count >= 3 && words[1].Text == "for" && words[2].Text == "each")
         {
             spec.Kind = RepeatKind.ForEach;
@@ -88,6 +102,10 @@ public partial class EventRuntime
                 context.Evaluate(spec.CountNode).AsNumber()));
         else if (spec.Kind == RepeatKind.ForEach)
             frame.Items = SnapshotThing(spec.Thing);
+        else if (spec.Kind == RepeatKind.ForEachKey)
+            frame.Keys = spec.Table != null
+                ? new List<string>(context.TableKeys(spec.Table))
+                : new List<string>();
         // A `stop repeating` taken outside any loop must not break this fresh one.
         sheet.RepeatStop = false;
         return RunRepeatLoop(sheet, eventIndex, frame, context, null);
@@ -194,6 +212,8 @@ public partial class EventRuntime
                 return frame.Iteration >= frame.Total;
             case RepeatKind.ForEach:
                 return frame.Items == null || frame.Iteration >= frame.Items.Count;
+            case RepeatKind.ForEachKey:
+                return frame.Keys == null || frame.Iteration >= frame.Keys.Count;
             default:
                 if (frame.Iteration >= MaxWhileIterations)
                 {
@@ -235,6 +255,12 @@ public partial class EventRuntime
                 frame.HadIndex = true;
                 frame.SavedIndex = context.Variables.GetLocal(context.Me, "repeat index");
             }
+            if (frame.Kind == RepeatKind.ForEachKey && context.Me != null && context.Variables != null &&
+                context.Variables.HasLocal(context.Me, "repeat key"))
+            {
+                frame.HadKey = true;
+                frame.SavedKey = context.Variables.GetLocal(context.Me, "repeat key");
+            }
             frame.BindingsSaved = true;
         }
         if (context.Me != null && context.Variables != null)
@@ -245,6 +271,9 @@ public partial class EventRuntime
             context.Other = frame.Items[frame.Iteration];
             frame.CurrentOther = context.Other;
         }
+        if (frame.Kind == RepeatKind.ForEachKey && context.Me != null && context.Variables != null &&
+            frame.Keys != null && frame.Iteration >= 0 && frame.Iteration < frame.Keys.Count)
+            context.Variables.SetLocal(context.Me, "repeat key", ValueBox.OfText(frame.Keys[frame.Iteration]));
     }
 
     private void ClearRepeatBindings(RepeatFrame frame, EventContext context)
@@ -258,6 +287,13 @@ public partial class EventRuntime
                 context.Variables.SetLocal(context.Me, "repeat index", frame.SavedIndex);
             else
                 context.Variables.RemoveLocal(context.Me, "repeat index");
+            if (frame.Kind == RepeatKind.ForEachKey)
+            {
+                if (frame.HadKey)
+                    context.Variables.SetLocal(context.Me, "repeat key", frame.SavedKey);
+                else
+                    context.Variables.RemoveLocal(context.Me, "repeat key");
+            }
         }
         frame.BindingsSaved = false;
     }

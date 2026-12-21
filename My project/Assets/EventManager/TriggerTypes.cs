@@ -398,6 +398,9 @@ public class RepeatFrame
     public int Total;
     /// <summary>For-each form: the actor snapshot taken at loop entry.</summary>
     public List<object> Items;
+    /// <summary>For-each-key form: the table's keys snapshotted at loop entry, sorted like
+    /// `random key of` (GTA2 language upgrade 1 follow-up).</summary>
+    public List<string> Keys;
     /// <summary>While form: the condition's tokens, re-parsed and re-read every pass.</summary>
     public List<Token> ConditionWords;
     /// <summary>The pass currently in progress (0-based; also what `my repeat index` reads).</summary>
@@ -408,11 +411,17 @@ public class RepeatFrame
     public object SavedOther;
     public bool HadIndex;
     public ValueBox SavedIndex;
+    /// <summary>For-each-key form: whether the caller already had a `my repeat key` local, and
+    /// its value, so the loop restores it when it ends.</summary>
+    public bool HadKey;
+    public ValueBox SavedKey;
 }
 
 public enum RepeatKind
 {
     Count,
     ForEach,
+    /// <summary>`repeat for each key in <table>` — one pass per key of a keyed table.</summary>
+    ForEachKey,
     While,
 }
