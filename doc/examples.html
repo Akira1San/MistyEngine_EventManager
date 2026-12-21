@@ -65,6 +65,7 @@
   <a href="#enemies">Enemy types</a>
   <a href="#states">States</a>
   <a href="#debugging">Debugging</a>
+  <a href="#language">Language upgrades</a>
   <a href="#rpg">RPG slice</a>
   <a href="#levels">Levels &amp; stats</a>
   <a href="#multiplayer">Two-player</a>
@@ -1472,6 +1473,138 @@
       on), so <code>save bindings</code> / <code>load bindings</code> carry them across scenes. Two actors sharing one file is the
       whole trick: give <code>Player1</code> and <code>Player2</code> the same <code>EventSheet</code> and every <code>my</code>
       variable stays per-actor.</p>
+    </div>
+  </section>
+
+  <section id="language">
+    <h2>Language upgrades — keyed tables, conditions, switches, events, subroutines, random, helpers and dynamic names</h2>
+
+    <div class="card">
+      <h3>Keyed tables and bracket sugar: <code>Respect["Zaibatsu"]</code></h3>
+      <p>One name holds keys mapped to values, as a shared global table (<code>Respect</code>) or one actor's own table (<code>my Respect</code>). Bracket keys are quoted text, a number, true/false or a variable. Use <code>set</code>, <code>add</code>, <code>increase</code>, <code>deduct</code> and <code>remove key</code> with the same bracket target. Keys keep number, text or true/false kinds; a missing key reads 0 / <code>""</code> / false and warns once.</p>
+      <div class="syntax-box">
+        <span class="alt"># Game.events — shared gang respect table</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set Respect["Zaibatsu"] to 10</span><br>
+        &nbsp;&nbsp;<span class="kw">add 5 to Respect["Zaibatsu"]</span> &nbsp;<span class="alt"># 15</span><br>
+        &nbsp;&nbsp;<span class="kw">increase Respect["Zaibatsu"] by 5</span> &nbsp;<span class="alt"># 20</span><br>
+        &nbsp;&nbsp;<span class="kw">deduct 3 from Respect["Zaibatsu"]</span> &nbsp;<span class="alt"># 17, stops at 0</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Standing to Respect["Zaibatsu"]</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Gang to "Loonies"</span><br>
+        &nbsp;&nbsp;<span class="kw">add 4 to Respect[my Gang]</span> &nbsp;<span class="alt"># variable key</span><br>
+        &nbsp;&nbsp;<span class="kw">if Respect["Zaibatsu"] is higher than 10 and Respect has key "Zaibatsu"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print "Zaibatsu leads"</span><br>
+        &nbsp;&nbsp;<span class="kw">repeat for each key in Respect</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print my repeat key</span> &nbsp;<span class="alt"># each key as text</span><br>
+        &nbsp;&nbsp;<span class="kw">remove key Respect["Loonies"]</span><br>
+        &nbsp;&nbsp;<span class="kw">set my GangCount to count of Respect</span><br>
+        &nbsp;&nbsp;<span class="kw">clear my Respect</span>
+      </div>
+      <p class="alt">Word forms still work too: <code>set Respect key "Zaibatsu" to 10</code>, <code>add 5 to Respect key "Zaibatsu"</code>, <code>remove key "Zaibatsu" from Respect</code>, <code>random key of Respect</code>. A per-actor table uses <code>my Respect[...]</code>; the other actor's table uses <code>other's Respect[...]</code>.</p>
+    </div>
+
+    <div class="card">
+      <h3><code>or</code> conditions, grouping and <code>elif</code></h3>
+      <p><code>and</code> and <code>or</code> combine conditions in one line, and parentheses group them. <code>and</code> binds tighter than <code>or</code>. <code>unless</code> negates the whole condition. <code>elif</code> continues an <code>if</code> chain only while no branch has run.</p>
+      <div class="syntax-box">
+        <span class="alt"># Enemy.events — grouped alert check</span><br>
+        <span class="kw">when every 1 seconds</span><br>
+        &nbsp;&nbsp;<span class="kw">if (WantedLevel is higher than 3 or AlarmRaised is true) and my Health is higher than 0</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Alert to "chase"</span><br>
+        &nbsp;&nbsp;<span class="kw">elif WantedLevel is 0</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Alert to "calm"</span><br>
+        &nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Alert to "watch"</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><code>switch</code>: one value, many labels</h3>
+      <p>Labels compare like <code>is</code>. Stacked empty <code>case</code> labels share the next non-empty case. There is no fallthrough; <code>otherwise</code> is optional.</p>
+      <div class="syntax-box">
+        <span class="alt"># Player.events — pick a style from the gang name</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">switch my Gang</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">case "Zaibatsu"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Style to "respect"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">case "Loonies"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">case "Rednecks"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Style to "chaos"</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">otherwise</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">set my Style to "neutral"</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Named blocks with arguments and return values</h3>
+      <p>A block header lists parameters after <code>with</code>. The call passes one value per argument, separated by <code>and</code>. Parameters are read and written as <code>my &lt;param&gt;</code> inside the block. <code>return &lt;value&gt;</code> gives the value form of <code>run</code> its result.</p>
+      <div class="syntax-box">
+        <span class="alt"># Game.events — shared award routine</span><br>
+        <span class="kw">== award respect with gang and amount ==</span><br>
+        &nbsp;&nbsp;<span class="kw">add my amount to Respect[my gang]</span><br>
+        <br>
+        <span class="kw">== bonus score with amount ==</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Doubled to my amount * 2</span><br>
+        &nbsp;&nbsp;<span class="kw">return my Doubled</span><br>
+        <br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Gang to "Zaibatsu"</span><br>
+        &nbsp;&nbsp;<span class="kw">run "award respect" with my Gang and 5</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Bonus to run "bonus score" with 10</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Typed message slots and <code>send event</code></h3>
+      <p>A message pattern takes <code>&lt;name:text&gt;</code> text slots and plain number slots. Each slot lands as <code>my &lt;name&gt;</code> on the receiver. <code>send event "name" [to &lt;target&gt;] with &lt;field&gt; &lt;value&gt; and ...</code> sends typed fields; the receiver reads them as <code>my event_&lt;field&gt;</code> with the kind kept.</p>
+      <div class="syntax-box">
+        <span class="alt"># GangLeader.events — receive typed messages and events</span><br>
+        <span class="kw">when message "killed &lt;victim:text&gt; &lt;amount&gt;" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">add my amount to Respect[my victim]</span><br>
+        <br>
+        <span class="kw">when event "respect" arrives</span><br>
+        &nbsp;&nbsp;<span class="kw">add my event_amount to Respect[my event_gang]</span><br>
+        <br>
+        <span class="alt"># Player.events — send fields to the actor named GangLeader</span><br>
+        <span class="kw">when Space is pressed</span><br>
+        &nbsp;&nbsp;<span class="kw">send event "respect" to GangLeader with gang "Zaibatsu" and amount 5</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Random helpers and arithmetic helpers</h3>
+      <p><code>random from "a, b, c"</code> picks from a quoted list; <code>random row in "EnemyTypes" weighted by "Weight"</code> picks a data-table row; <code>random 1 to 6</code> rolls in a range. <code>round</code>, <code>floor</code>, <code>ceil</code>, <code>abs</code>, <code>min</code>, <code>max</code> and <code>clamp</code> work in word form or call form, and parentheses group value expressions.</p>
+      <div class="syntax-box">
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set my MaxSpeed to 10</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Strength to 4</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Base to 3</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Gang to random from "Zaibatsu, Loonies, Rednecks"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my NextEnemy to random row in "EnemyTypes" weighted by "Weight"</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Roll to random 1 to 6</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Damage to round(my Strength * 2.5)</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Speed to clamp my Speed + 1 to 0 and my MaxSpeed</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Total to (my Base + 5) * 2</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Speed to max(my Speed, 2)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Dynamic variable names: <code>get variable named</code></h3>
+      <p>Read or write a variable whose name comes from a value (quoted text, a variable or a table key read). <code>set variable named</code> writes a shared global; <code>set my variable named</code> writes this actor's local. A global name matches an existing global without case when one exists, and a new name is created as written.</p>
+      <div class="syntax-box">
+        <span class="alt"># Player.events — stat lookup by text name</span><br>
+        <span class="kw">when scene starts</span><br>
+        &nbsp;&nbsp;<span class="kw">set my StatName to "GangScore"</span><br>
+        &nbsp;&nbsp;<span class="kw">set variable named my StatName to 10</span><br>
+        &nbsp;&nbsp;<span class="kw">add 5 to variable named my StatName</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Shown to get variable named my StatName</span><br>
+        &nbsp;&nbsp;<span class="kw">if get variable named my StatName is higher than 12</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">print my Shown</span><br>
+        &nbsp;&nbsp;<span class="kw">set my variable named "LocalScore" to 7</span><br>
+        &nbsp;&nbsp;<span class="kw">add 1 to my variable named "LocalScore"</span>
+      </div>
+      <p class="alt">Full word rows and caveats: <a href="values.html">Values</a>, <a href="actions.html">Actions</a>, <a href="conditions.html">Conditions</a>, <a href="structural.html">Structural</a>.</p>
     </div>
   </section>
 
