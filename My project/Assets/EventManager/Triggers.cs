@@ -84,6 +84,10 @@ public static class TriggerClassifier
     {
         if (from >= tokens.Count)
             return new NumberValue();
+        // Bracket sugar `Respect["Zaibatsu"]` (GTA2 language upgrade 1 follow-up): split `[` and
+        // `]` off adjacent tokens in a copy, like the event and condition value readers.
+        if (TableValues.NeedsBracketSplit(tokens, from))
+            return ReadValue(TableValues.SplitBrackets(tokens, from), 0);
         Token t = tokens[from];
         if (t.Type == TokenType.Number)
             return new NumberValue { Line = t.Line, Value = t.Number };

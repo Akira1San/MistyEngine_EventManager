@@ -234,6 +234,8 @@ namespace Game
     {
         public const string KeyShape =
             "`Respect key \"Zaibatsu\"` reads one table key — the table name, then `key`, then the key";
+        public const string BracketShape =
+            "`Respect[\"Zaibatsu\"]` reads one table key — the table name, then the key in square brackets";
         public const string RandomKeyShape =
             "`random key of` reads one table key at random — like `random key of Respect`";
 
@@ -305,17 +307,201 @@ namespace Game
                 words[scan].Text == "global" || words[scan].Text == "other's")
                 scan++;
             if (scan + 1 >= end || words[scan].Type != TokenType.Word ||
-                words[scan + 1].Type != TokenType.Word || words[scan + 1].Text != "key")
+                words[scan + 1].Type != TokenType.Word ||
+                (words[scan + 1].Text != "key" && words[scan + 1].Text != "["))
                 return false;
             int i = start;
             if (!TryReadTableRef(words, ref i, end, out VariableValue table, out error))
                 return false;
+            if (i < end && words[i].Type == TokenType.Word && words[i].Text == "[")
+            {
+                // Bracket sugar (GTA2 language upgrade 1 follow-up): `Respect["Zaibatsu"]`.
+                if (!TryReadBracketKey(words, ref i, end, out ValueNode bracketKey, out error))
+                    return false;
+                node = new TableKeyValue { Line = words[start].Line, Table = table, Key = bracketKey };
+                next = i;
+                return true;
+            }
             i++; // `key`
             if (!TryReadKeyOperand(words, ref i, end, out ValueNode key, out error))
                 return false;
             node = new TableKeyValue { Line = words[start].Line, Table = table, Key = key };
             next = i;
             return true;
+        }
+
+        /// <summary>
+        /// Reads the bracketed key of `Respect["Zaibatsu"]` (GTA2 language upgrade 1 follow-up).
+        /// <paramref name="index"/> must point at the `[`; it advances past the closing `]`.
+        /// The key is quoted text, a number, true/false, or a variable: `my`/`me`, `other's` or
+        /// `global` plus one or more words (so `Respect[my repeat key]` works), or a bare global
+        /// name starting with a capital letter.
+        /// </summary>
+        public static bool TryReadBracketKey(List<Token> words, ref int index, int end,
+            out ValueNode key, out string error)
+        {
+            key = null;
+            error = null;
+            if (words == null || index >= end || words[index].Type != TokenType.Word || words[index].Text != "[")
+            {
+                error = BracketShape;
+                return false;
+            }
+            int close = -1;
+            for (int i = index + 1; i < end; i++)
+            {
+                Token t = words[i];
+                if (t.Type == TokenType.Word && t.Text == "]")
+                {
+                    close = i;
+                    break;
+                }
+                if (t.Type == TokenType.Word && t.Text == "[")
+                {
+                    error = "a table key in brackets cannot hold another `[` — like `Respect[\"Zaibatsu\"]`";
+                    return false;
+                }
+            }
+            if (close < 0)
+            {
+                error = "this `[` has no closing `]` — like `Respect[\"Zaibatsu\"]`";
+                return false;
+            }
+            int from = index + 1;
+            if (from >= close)
+            {
+                error = "the brackets need a key — like `Respect[\"Zaibatsu\"]`";
+                return false;
+            }
+            Token first = words[from];
+            if (close - from == 1)
+            {
+                if (first.Type == TokenType.Str)
+                {
+                    key = new TextValue { Line = first.Line, Text = first.Text };
+                    index = close + 1;
+                    return true;
+                }
+                if (first.Type == TokenType.Number)
+                {
+                    double number;
+                    if (!double.TryParse(first.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number))
+                        number = first.Number;
+                    key = new NumberValue { Line = first.Line, Value = number };
+                    index = close + 1;
+                    return true;
+                }
+                if (first.Type == TokenType.Word && (first.Text == "true" || first.Text == "false"))
+                {
+                    key = new BooleanValue { Line = first.Line, Value = first.Text == "true" };
+                    index = close + 1;
+                    return true;
+                }
+            }
+            if (first.Type != TokenType.Word)
+            {
+                error = "a table key in brackets is quoted text, a number, true/false or a variable — like `Respect[\"Zaibatsu\"]`";
+                return false;
+            }
+            string owner = "";
+            int nameFrom = from;
+            if (first.Text == "my" || first.Text == "me")
+            {
+                owner = "my";
+                nameFrom = from + 1;
+            }
+            else if (first.Text == "other's")
+            {
+                owner = "other";
+                nameFrom = from + 1;
+            }
+            else if (first.Text == "global")
+            {
+                nameFrom = from + 1;
+            }
+            if (nameFrom >= close)
+            {
+                error = "`" + first.Text + "` in a table key needs a variable name after it — like `Respect[my Gang]`";
+                return false;
+            }
+            var parts = new List<string>();
+            for (int i = nameFrom; i < close; i++)
+            {
+                if (words[i].Type != TokenType.Word)
+                {
+                    error = "a table key name in brackets is words — like `Respect[my Gang]`";
+                    return false;
+                }
+                parts.Add(words[i].Text);
+            }
+            string name = string.Join(" ", parts);
+            if (owner.Length == 0 && (name.Length == 0 || !char.IsUpper(name[0])))
+            {
+                error = "\u201C" + name + "\u201D is not a table key — quote text like `Respect[\"Zaibatsu\"]`, or name a variable starting with a capital letter";
+                return false;
+            }
+            key = new VariableValue { Line = first.Line, Owner = owner, Name = name };
+            index = close + 1;
+            return true;
+        }
+
+        /// <summary>True when a token from <paramref name="from"/> on still has `[` or `]`
+        /// attached to a word or number, so a trigger value reader needs a split copy.</summary>
+        public static bool NeedsBracketSplit(List<Token> words, int from)
+        {
+            for (int i = from; i < words.Count; i++)
+            {
+                Token t = words[i];
+                if ((t.Type == TokenType.Word || t.Type == TokenType.Number) && !string.IsNullOrEmpty(t.Text) &&
+                    t.Text.Length > 1 && (t.Text.IndexOf('[') >= 0 || t.Text.IndexOf(']') >= 0))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Splits `[` and `]` off adjacent word/number tokens from <paramref name="from"/>,
+        /// returning a new token list (the lexer stays a whitespace splitter).</summary>
+        public static List<Token> SplitBrackets(List<Token> words, int from)
+        {
+            var result = new List<Token>();
+            for (int i = from; i < words.Count; i++)
+            {
+                Token t = words[i];
+                if ((t.Type != TokenType.Word && t.Type != TokenType.Number) || string.IsNullOrEmpty(t.Text) ||
+                    (t.Text.IndexOf('[') < 0 && t.Text.IndexOf(']') < 0))
+                {
+                    result.Add(t);
+                    continue;
+                }
+                var buffer = new System.Text.StringBuilder();
+                for (int c = 0; c < t.Text.Length; c++)
+                {
+                    char ch = t.Text[c];
+                    if (ch == '[' || ch == ']')
+                    {
+                        AddBracketPiece(result, buffer, t.Line);
+                        result.Add(new Token { Type = TokenType.Word, Text = ch.ToString(), Line = t.Line });
+                    }
+                    else
+                    {
+                        buffer.Append(ch);
+                    }
+                }
+                AddBracketPiece(result, buffer, t.Line);
+            }
+            return result;
+        }
+
+        private static void AddBracketPiece(List<Token> pieces, System.Text.StringBuilder buffer, int line)
+        {
+            if (buffer.Length == 0)
+                return;
+            string text = buffer.ToString();
+            buffer.Length = 0;
+            if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                pieces.Add(new Token { Type = TokenType.Number, Number = number, Text = text, Line = line });
+            else
+                pieces.Add(new Token { Type = TokenType.Word, Text = text, Line = line });
         }
 
         /// <summary>

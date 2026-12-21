@@ -444,7 +444,8 @@ public static class Conditions
         {
             Token t = words[i];
             if ((t.Type != TokenType.Word && t.Type != TokenType.Number) || string.IsNullOrEmpty(t.Text) ||
-                (t.Text.IndexOf('(') < 0 && t.Text.IndexOf(')') < 0))
+                (t.Text.IndexOf('(') < 0 && t.Text.IndexOf(')') < 0 &&
+                 t.Text.IndexOf('[') < 0 && t.Text.IndexOf(']') < 0))
             {
                 result.Add(t);
                 continue;
@@ -453,7 +454,7 @@ public static class Conditions
             for (int c = 0; c < t.Text.Length; c++)
             {
                 char ch = t.Text[c];
-                if (ch == '(' || ch == ')')
+                if (ch == '(' || ch == ')' || ch == '[' || ch == ']')
                 {
                     AddConditionPiece(result, buffer, t.Line);
                     result.Add(new Token { Type = TokenType.Word, Text = ch.ToString(), Line = t.Line });
@@ -1698,6 +1699,15 @@ public static class Conditions
         if (dynamicLeft)
         {
             // The target is a value node now; Compare reads it instead of the empty target.
+        }
+        else if (TableValues.TryParseKeyRead(words, first, isIndex, out TableKeyValue leftBracket,
+                     out int leftBracketNext, out _) && leftBracketNext == isIndex)
+        {
+            // `Respect["Zaibatsu"] is higher than 5` — bracket table read on the left side
+            // (GTA2 language upgrade 1 follow-up).
+            node.LeftValue = leftBracket;
+            node.Target = new VariableValue { Line = words[first].Line };
+            dynamicLeft = true;
         }
         else if (isIndex == first + 2 && words[first].Type == TokenType.Word &&
             Players.TryReadVariableName(words[first].Text, words[first + 1].Text, out string playerVariable))

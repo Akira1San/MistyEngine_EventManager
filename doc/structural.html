@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Structural words</h1>
-    <div class="subtitle">Misty port | 15 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 16 words | <a href="index.html">Index</a></div>
   </header>
   <p>Block structure: <code>if</code> and <code>otherwise</code>, named blocks (<code>== name ==</code> and <code>run</code>), top-of-file declarations (<code>var</code> / <code>const</code>), and <code>repeat</code> loops.</p>
   <table>
@@ -86,6 +86,7 @@
       <tr><td><span class="kw">include "&lt;file&gt;"</span></td><td><span class="example">include "Controls"</span></td><td>file reuse at the top level: splices another GameFiles file's events into this sheet at the include line's position (the name is case-insensitive, extension optional) · the blocks run on the including sheet, so <code>my</code> still means that actor · each name is included once per sheet, a cycle or a chain deeper than 8 is a load error, and only events splice (the included file's <code>var</code>/<code>const</code> declarations do not carry over)</td></tr>
       <tr><td><span class="kw">repeat &lt;n&gt; times</span></td><td><span class="example">repeat 3 times</span></td><td>runs its indented block <code>&lt;n&gt;</code> times — a number, <code>my Count</code> or a bare global (the count is read once, at loop entry) · <code>my repeat index</code> is the 0-based pass counter inside · a <code>wait</code> in the block pauses the loop and resumes mid-block · the block ends at the dedent, like an <code>if</code> block (no <code>end repeat</code>)</td></tr>
       <tr><td><span class="kw">repeat for each &lt;thing&gt;</span></td><td><span class="example">repeat for each Enemy</span></td><td>runs the block once per actor with that name (numbered clones count) or tag, snapshotted at loop entry — spawns and deaths mid-loop do not change the set · each actor is bound as <code>other</code>; <code>me</code> stays this sheet's actor · <code>my repeat index</code> counts the passes</td></tr>
+      <tr><td><span class="kw">repeat for each key in &lt;table&gt;</span></td><td><span class="example">repeat for each key in Respect</span></td><td>runs the block once per key of a keyed table (GTA2 language upgrade 1 follow-up): <code>Respect</code>, <code>my Respect</code> or <code>other's Respect</code> · keys are snapshotted at loop entry in sorted order, so keys added or removed mid-loop do not change the passes · each key is bound as text in <code>my repeat key</code>, and <code>my repeat index</code> counts the passes · a missing or empty table gives zero passes · <code>my repeat key</code> is saved and restored around the loop, like <code>repeat index</code></td></tr>
       <tr><td><span class="kw">repeat while &lt;condition&gt;</span></td><td><span class="example">repeat while my Health is higher than 0</span></td><td>re-reads the condition before every pass, up to 1000 passes, then warns once and stops · <code>my repeat index</code> counts the passes</td></tr>
     </tbody>
   </table>

@@ -5186,6 +5186,150 @@ when scene starts
             runBranch(runCondFile);
             Check("the run value in a condition compares false when the block gives another value", branchResult() == 0);
 
+            // ---- GTA2 language upgrade 1 follow-up: `repeat for each key in` ----
+            ProgramFile keyLoopFile = Parse("when scene starts\n  repeat for each key in Respect\n    add 1 to Total");
+            BodyLineNode keyLoopLine = keyLoopFile.Events[0].Body[0];
+            EventRuntime.RepeatSpec keyLoopSpec = EventRuntime.ParseRepeat(keyLoopLine.Words);
+            Check("repeat for each key in <table> parses a key loop",
+                keyLoopLine.IsRepeat && keyLoopSpec.Kind == RepeatKind.ForEachKey &&
+                keyLoopSpec.Table != null && keyLoopSpec.Table.Owner == "" && keyLoopSpec.Table.Name == "Respect");
+            EventRuntime.RepeatSpec localKeySpec = EventRuntime.ParseRepeat(
+                Body("when scene starts\n  repeat for each key in my Respect\n    add 1 to Total")[0].Words);
+            Check("repeat for each key in my <table> keeps the local owner",
+                localKeySpec.Kind == RepeatKind.ForEachKey && localKeySpec.Table != null &&
+                localKeySpec.Table.Owner == "my" && localKeySpec.Table.Name == "Respect");
+            EventRuntime.RepeatSpec otherKeySpec = EventRuntime.ParseRepeat(
+                Body("when scene starts\n  repeat for each key in other's Respect\n    add 1 to Total")[0].Words);
+            Check("repeat for each key in other's <table> keeps the other owner",
+                otherKeySpec.Kind == RepeatKind.ForEachKey && otherKeySpec.Table != null &&
+                otherKeySpec.Table.Owner == "other" && otherKeySpec.Table.Name == "Respect");
+            Check("repeat for each key in with no table fails at load",
+                ParseFails("when scene starts\n  repeat for each key in\n    add 1 to Total"));
+            Check("repeat for each key in my with no name fails at load",
+                ParseFails("when scene starts\n  repeat for each key in my\n    add 1 to Total"));
+            Check("repeat for each key in a lowercase global fails at load",
+                ParseFails("when scene starts\n  repeat for each key in respect\n    add 1 to Total"));
+            Check("repeat for each key in with a trailing word fails at load",
+                ParseFails("when scene starts\n  repeat for each key in Respect Extra\n    add 1 to Total"));
+            branchSheetVars.SetGlobalKey("LoopRespect", "Zaibatsu", ValueBox.OfNumber(10));
+            branchSheetVars.SetGlobalKey("LoopRespect", "Loonies", ValueBox.OfNumber(5));
+            branchSheetVars.SetGlobalKey("LoopRespect", "Alpha", ValueBox.OfNumber(1));
+            ProgramFile keyLoopRun = Parse("when scene starts\n  set LoopTotal to 0\n  repeat for each key in LoopRespect\n    add 1 to LoopTotal");
+            branchSheetVars.SetGlobal("LoopTotal", ValueBox.OfNumber(0));
+            runBranch(keyLoopRun);
+            Check("repeat for each key in runs one pass per table key",
+                branchSheetVars.GetGlobal("LoopTotal").AsNumber() == 3);
+            ProgramFile keyLoopMissing = Parse("when scene starts\n  set LoopTotal to 0\n  repeat for each key in NoSuchTable\n    add 1 to LoopTotal");
+            branchSheetVars.SetGlobal("LoopTotal", ValueBox.OfNumber(0));
+            runBranch(keyLoopMissing);
+            Check("repeat for each key in a missing table makes zero passes",
+                branchSheetVars.GetGlobal("LoopTotal").AsNumber() == 0);
+            ProgramFile keyLoopSnapshot = Parse("when scene starts\n  set LoopTotal to 0\n  repeat for each key in LoopRespect\n    add 1 to LoopTotal\n    remove key \"Alpha\" from LoopRespect\n    set LoopRespect key \"NewKey\" to 1");
+            branchSheetVars.SetGlobal("LoopTotal", ValueBox.OfNumber(0));
+            runBranch(keyLoopSnapshot);
+            Check("repeat for each key in snapshots its keys at loop entry",
+                branchSheetVars.GetGlobal("LoopTotal").AsNumber() == 3);
+
+            // ---- GTA2 language upgrade 1 follow-up: bracket sugar `Respect["Zaibatsu"]` ----
+            ProgramFile bracketReadFile = Parse("when scene starts\n  set BracketRead to Respect[\"Zaibatsu\"]");
+            Check("a bracket read parses as a table key value",
+                bracketReadFile.Events[0].Body[0].Statement is SetNode bracketReadSet &&
+                bracketReadSet.Value is TableKeyValue bracketReadValue &&
+                bracketReadValue.Table.Owner == "" && bracketReadValue.Table.Name == "Respect" &&
+                bracketReadValue.Key is TextValue bracketReadKey && bracketReadKey.Text == "Zaibatsu");
+            ProgramFile bracketFormsFile = Parse("when scene starts\n  set BracketForms to my Respect[my Gang] + other's Respect[my repeat key]\n  set BracketNumber to Respect[3]\n  set BracketBool to Respect[true]\n  set BracketVar to Respect[KeyName]");
+            SetNode bracketFormsSet = bracketFormsFile.Events[0].Body[0].Statement as SetNode;
+            TableKeyValue bracketFormsLeft = bracketFormsSet == null ? null : bracketFormsSet.Value as TableKeyValue;
+            TableKeyValue bracketFormsRight = bracketFormsSet == null ? null : bracketFormsSet.Right as TableKeyValue;
+            Check("a bracket read keeps the owner, local key and multiword key",
+                bracketFormsSet != null && bracketFormsSet.Op == '+' &&
+                bracketFormsLeft != null && bracketFormsLeft.Table.Owner == "my" &&
+                bracketFormsLeft.Table.Name == "Respect" && bracketFormsLeft.Key is VariableValue bracketLeftKey &&
+                bracketLeftKey.Owner == "my" && bracketLeftKey.Name == "Gang" &&
+                bracketFormsRight != null && bracketFormsRight.Table.Owner == "other" &&
+                bracketFormsRight.Key is VariableValue bracketRightKey &&
+                bracketRightKey.Owner == "my" && bracketRightKey.Name == "repeat key");
+            SetNode bracketNumberSet = bracketFormsFile.Events[0].Body[1].Statement as SetNode;
+            SetNode bracketBoolSet = bracketFormsFile.Events[0].Body[2].Statement as SetNode;
+            SetNode bracketVarSet = bracketFormsFile.Events[0].Body[3].Statement as SetNode;
+            Check("a bracket read takes a number, true/false or a global key variable",
+                bracketNumberSet != null && bracketNumberSet.Value is TableKeyValue bracketNumber &&
+                bracketNumber.Key is NumberValue bracketNumberKey && Math.Abs(bracketNumberKey.Value - 3) < 1e-9 &&
+                bracketBoolSet != null && bracketBoolSet.Value is TableKeyValue bracketBool &&
+                bracketBool.Key is BooleanValue bracketBoolKey && bracketBoolKey.Value &&
+                bracketVarSet != null && bracketVarSet.Value is TableKeyValue bracketVar &&
+                bracketVar.Key is VariableValue bracketVarKey && bracketVarKey.Owner == "" && bracketVarKey.Name == "KeyName");
+            ProgramFile bracketWriteFile = Parse("when scene starts\n  set Respect[\"Zaibatsu\"] to 10\n  set my Respect[3] to Score + 5\n  add 5 to Respect[\"Zaibatsu\"]\n  add 5 to my Respect[my repeat key]");
+            Check("a bracket set writes a table key",
+                bracketWriteFile.Events[0].Body[0].Statement is SetTableKeyNode bracketSetGlobal &&
+                bracketSetGlobal.Target.Owner == "" && bracketSetGlobal.Target.Name == "Respect" &&
+                bracketSetGlobal.Key is TextValue bracketSetKey && bracketSetKey.Text == "Zaibatsu" &&
+                bracketSetGlobal.Value is NumberValue bracketSetNumber && Math.Abs(bracketSetNumber.Value - 10) < 1e-9);
+            Check("a bracket local set takes arithmetic and a number key",
+                bracketWriteFile.Events[0].Body[1].Statement is SetTableKeyNode bracketSetLocal &&
+                bracketSetLocal.Target.Owner == "my" && bracketSetLocal.Target.Name == "Respect" &&
+                bracketSetLocal.Key is NumberValue bracketLocalKey && Math.Abs(bracketLocalKey.Value - 3) < 1e-9 &&
+                bracketSetLocal.Value is MathValue);
+            Check("a bracket add writes a table key",
+                bracketWriteFile.Events[0].Body[2].Statement is AddTableKeyNode bracketAddGlobal &&
+                bracketAddGlobal.Target.Owner == "" && bracketAddGlobal.Target.Name == "Respect" &&
+                bracketAddGlobal.Key is TextValue bracketAddKey && bracketAddKey.Text == "Zaibatsu" &&
+                bracketAddGlobal.Amount is NumberValue bracketAddAmount && Math.Abs(bracketAddAmount.Value - 5) < 1e-9 &&
+                bracketWriteFile.Events[0].Body[3].Statement is AddTableKeyNode bracketAddLocal &&
+                bracketAddLocal.Target.Owner == "my" && bracketAddLocal.Key is VariableValue bracketAddLocalKey &&
+                bracketAddLocalKey.Owner == "my" && bracketAddLocalKey.Name == "repeat key");
+            ConditionNode bracketCondLeft = Conditions.Parse(Cond("Respect[\"Zaibatsu\"] is higher than 5"));
+            ConditionNode bracketCondRight = Conditions.Parse(Cond("my BracketScore is Respect[\"Zaibatsu\"]"));
+            Check("a bracket read parses on either side of a condition",
+                bracketCondLeft.Kind == ConditionKind.Higher && bracketCondLeft.LeftValue is TableKeyValue bracketLeftCond &&
+                bracketLeftCond.Table.Name == "Respect" && bracketLeftCond.Key is TextValue bracketLeftCondKey &&
+                bracketLeftCondKey.Text == "Zaibatsu" &&
+                bracketCondRight.Kind == ConditionKind.Equal && bracketCondRight.Right is TableKeyValue bracketRightCond &&
+                bracketRightCond.Table.Name == "Respect" && bracketRightCond.Key is TextValue bracketRightCondKey &&
+                bracketRightCondKey.Text == "Zaibatsu");
+            List<Token> bracketTriggerTokens = new List<Token>();
+            foreach (Token bracketToken in new EventLexer().Tokenize("Respect[\"Zaibatsu\"]"))
+                if (bracketToken.Type == TokenType.Word || bracketToken.Type == TokenType.Str || bracketToken.Type == TokenType.Number)
+                    bracketTriggerTokens.Add(bracketToken);
+            ValueNode bracketTriggerValue = TriggerClassifier.ReadValue(bracketTriggerTokens, 0);
+            Check("the trigger value reader reads a bracket key",
+                bracketTriggerValue is TableKeyValue bracketTriggerTable && bracketTriggerTable.Table.Name == "Respect" &&
+                bracketTriggerTable.Key is TextValue bracketTriggerKey && bracketTriggerKey.Text == "Zaibatsu");
+            Check("a bracket key with no closing bracket fails at load",
+                ParseFails("when scene starts\n  set BracketRead to Respect[\"Zaibatsu\""));
+            Check("empty brackets fail at load",
+                ParseFails("when scene starts\n  set BracketRead to Respect[]"));
+            Check("a bracket key with only `my` fails at load",
+                ParseFails("when scene starts\n  set BracketRead to Respect[my]"));
+            Check("a lowercase global table in bracket read fails at load",
+                ParseFails("when scene starts\n  set BracketRead to respect[\"Zaibatsu\"]"));
+            Check("a bracket set with no `to` fails at load",
+                ParseFails("when scene starts\n  set Respect[\"Zaibatsu\"] 10"));
+            Check("a lowercase global table in bracket write fails at load",
+                ParseFails("when scene starts\n  set respect[\"Zaibatsu\"] to 10"));
+            Check("an unclosed bracket write fails at load",
+                ParseFails("when scene starts\n  set Respect[\"Zaibatsu\" to 10"));
+            Check("a stray closing bracket in a value fails at load",
+                ParseFails("when scene starts\n  set BracketRead to ]"));
+            branchSheetVars.SetGlobalKey("BracketRespect", "Zaibatsu", ValueBox.OfNumber(10));
+            branchSheetVars.SetGlobal("BracketScore", ValueBox.OfNumber(15));
+            ProgramFile bracketRun = Parse("when scene starts\n  set BracketRespect[\"Zaibatsu\"] to 10\n  add 5 to BracketRespect[\"Zaibatsu\"]\n  set BracketStanding to BracketRespect[\"Zaibatsu\"]\n  add 2 to BracketRespect[\"NewKey\"]\n  set BracketMissing to BracketRespect[\"NewKey\"]\n  set KeyName to \"Loonies\"\n  set BracketRespect[KeyName] to 7\n  set BracketVarRead to BracketRespect[KeyName]\n  set BracketRespect[\"TextKey\"] to \"hello\"\n  set BracketText to BracketRespect[\"TextKey\"]");
+            runBranch(bracketRun);
+            Check("bracket set and add run on a global table",
+                branchSheetVars.GetGlobal("BracketStanding").AsNumber() == 15 &&
+                branchSheetVars.GetGlobal("BracketMissing").AsNumber() == 2 &&
+                branchSheetVars.GetGlobal("BracketVarRead").AsNumber() == 7 &&
+                branchSheetVars.GetGlobal("BracketText").AsText() == "hello");
+            ProgramFile bracketCondRun = Parse("when scene starts\n  if BracketRespect[\"Zaibatsu\"] is higher than 5\n    set BracketCondTrue to 1\n  if BracketRespect[\"Zaibatsu\"] is higher than 20\n    set BracketCondFalse to 1\n  if BracketScore is BracketRespect[\"Zaibatsu\"]\n    set BracketCondRight to 1");
+            branchSheetVars.SetGlobal("BracketCondTrue", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("BracketCondFalse", ValueBox.OfNumber(0));
+            branchSheetVars.SetGlobal("BracketCondRight", ValueBox.OfNumber(0));
+            runBranch(bracketCondRun);
+            Check("bracket reads compare true and false in conditions",
+                branchSheetVars.GetGlobal("BracketCondTrue").AsNumber() == 1 &&
+                branchSheetVars.GetGlobal("BracketCondFalse").AsNumber() == 0 &&
+                branchSheetVars.GetGlobal("BracketCondRight").AsNumber() == 1);
+
             Check("a non-Level stat is not a runeword stat",
                 ItemStats.CanonicalSkillLevel(new EventVariables(), "FireResist") == null);
             Check("a runeword stat needs a known skill",

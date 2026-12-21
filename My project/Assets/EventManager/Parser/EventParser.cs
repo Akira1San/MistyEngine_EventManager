@@ -795,6 +795,20 @@ namespace Game
             {
                 if (words.Count < 4 || words[2].Text != "each")
                     throw new ParseException("`repeat for each` names the actors to loop over — like `repeat for each Enemy`", line.Line);
+                // `repeat for each key in <table>` (GTA2 language upgrade 1 follow-up): walks a
+                // keyed table's keys; the table name is read with the same rules as other tables.
+                if (words.Count >= 5 && words[3].Text == "key" && words[4].Text == "in")
+                {
+                    int tableIndex = 5;
+                    if (tableIndex >= words.Count)
+                        throw new ParseException("`repeat for each key in` needs a table after `in` — like `repeat for each key in Respect`", line.Line);
+                    if (!TableValues.TryReadTableRef(words, ref tableIndex, words.Count,
+                            out _, out string tableError))
+                        throw new ParseException(tableError ?? "`repeat for each key in` needs a table after `in` — like `repeat for each key in Respect`", line.Line);
+                    if (tableIndex < words.Count)
+                        throw new ParseException("`repeat for each key in` takes one table name — nothing comes after it", words[tableIndex].Line);
+                    return;
+                }
                 return;
             }
             if (words[1].Text == "while")
@@ -1357,6 +1371,8 @@ namespace Game
                 return ReadParenthesized(words, ref index, flagLine);
             if (t.Type == TokenType.Word && t.Text == ")")
                 throw new ParseException("this `)` has no `(` before it — put the opening `(` in front of the value", t.Line);
+            if (t.Type == TokenType.Word && t.Text == "]")
+                throw new ParseException("this `]` has no `[` before it — put the table key inside brackets, like `Respect[\"Zaibatsu\"]`", t.Line);
             if (IsHelperWord(t))
             {
                 // Function-call sugar: `clamp(X, 0, 6)` (GTA2 language upgrade 7). The
@@ -1662,10 +1678,11 @@ namespace Game
         }
 
         /// <summary>
-        /// Splits `(`, `)` and `,` out of adjacent tokens in a value position (GTA2 language
-        /// upgrade 7): the whitespace lexer reads `clamp(X,` as one word, so the value reader
-        /// breaks it into `clamp`, `(`, `X`, `,` before parsing. Only called from `ReadValue`,
-        /// so names, quoted text and `cell 0,3` are untouched.
+        /// Splits `(`, `)`, `,`, `[` and `]` out of adjacent tokens in a value position (GTA2
+        /// language upgrades 7 and 1 follow-up): the whitespace lexer reads `clamp(X,` or
+        /// `Respect["Zaibatsu"]` as one word, so the value reader breaks it into pieces before
+        /// parsing. Only called in value positions, so names, quoted text and `cell 0,3` are
+        /// untouched.
         /// </summary>
         private static void SplitValuePunctuation(List<Token> words, int from)
         {
@@ -1674,14 +1691,15 @@ namespace Game
                 Token t = words[i];
                 if ((t.Type != TokenType.Word && t.Type != TokenType.Number) || string.IsNullOrEmpty(t.Text))
                     continue;
-                if (t.Text.IndexOf('(') < 0 && t.Text.IndexOf(')') < 0 && t.Text.IndexOf(',') < 0)
+                if (t.Text.IndexOf('(') < 0 && t.Text.IndexOf(')') < 0 && t.Text.IndexOf(',') < 0 &&
+                    t.Text.IndexOf('[') < 0 && t.Text.IndexOf(']') < 0)
                     continue;
                 var pieces = new List<Token>();
                 var buffer = new System.Text.StringBuilder();
                 for (int c = 0; c < t.Text.Length; c++)
                 {
                     char ch = t.Text[c];
-                    if (ch == '(' || ch == ')' || ch == ',')
+                    if (ch == '(' || ch == ')' || ch == ',' || ch == '[' || ch == ']')
                     {
                         AddValuePiece(pieces, buffer, t.Line);
                         pieces.Add(new Token { Type = TokenType.Word, Text = ch.ToString(), Line = t.Line });
@@ -2562,6 +2580,9 @@ namespace Game
             }
             var node = new SetNode { Line = line.Line };
             int index = 1;
+            // Split value punctuation first so a bracketed table target like `Respect["Zaibatsu"]`
+            // has its `[` and `]` as separate tokens (GTA2 language upgrade 1 follow-up).
+            SplitValuePunctuation(words, index);
             // `set variable named <name> to <value>` / `set my variable named <name> to <value>`
             // — write a variable whose name comes from text (GTA2 language upgrade 8).
             if (DynamicNames.TryReadPrefix(words, ref index, words.Count, out string namedSetOwner))
@@ -2577,6 +2598,41 @@ namespace Game
                 CheckEndOfLine(words, index, line.Line,
                     namedSetOwner == "my" ? "set my variable named <name> to <value>" : "set variable named <name> to <value>");
                 return setNamedNode;
+            }
+            // `set Respect["Zaibatsu"] to 10` / `set my Respect[...] to ...` — bracket sugar for a
+            // keyed table write (GTA2 language upgrade 1 follow-up).
+            {
+                int bracketIndex = index;
+                if (TableValues.TryReadTableRef(words, ref bracketIndex, words.Count,
+                        out VariableValue bracketTable, out string bracketTableError) &&
+                    bracketIndex < words.Count && words[bracketIndex].Type == TokenType.Word &&
+                    words[bracketIndex].Text == "[")
+                {
+                    if (!TableValues.TryReadBracketKey(words, ref bracketIndex, words.Count,
+                            out ValueNode bracketKey, out string bracketKeyError))
+                        throw new ParseException(bracketKeyError, line.Line);
+                    if (bracketIndex >= words.Count || words[bracketIndex].Type != TokenType.Word ||
+                        words[bracketIndex].Text != "to")
+                        throw new ParseException("a bracketed table write joins the key and the value with `to` — `set Respect[\"Zaibatsu\"] to 10`", line.Line);
+                    bracketIndex++;
+                    var bracketNode = new SetTableKeyNode { Line = line.Line, Target = bracketTable, Key = bracketKey };
+                    bracketNode.Value = ReadExpressionValue(words, ref bracketIndex, line.Line);
+                    CheckEndOfLine(words, bracketIndex, line.Line, bracketTable.Owner.Length == 0
+                        ? $"set {bracketTable.Name}[\"<key>\"] to <value>"
+                        : $"set my {bracketTable.Name}[\"<key>\"] to <value>");
+                    return bracketNode;
+                }
+                if (bracketTableError != null)
+                {
+                    int scanBracket = index;
+                    if (scanBracket < words.Count && words[scanBracket].Type == TokenType.Word &&
+                        (words[scanBracket].Text == "my" || words[scanBracket].Text == "me" ||
+                         words[scanBracket].Text == "global" || words[scanBracket].Text == "other's"))
+                        scanBracket++;
+                    if (scanBracket + 1 < words.Count && words[scanBracket + 1].Type == TokenType.Word &&
+                        words[scanBracket + 1].Text == "[")
+                        throw new ParseException(bracketTableError, line.Line);
+                }
             }
             // `set Supply Used to 5` / `set Minerals to 500`: resources may be multiword.
             if (TryReadResourcePrefix(words, index, "to", out VariableValue resourceTarget, out int toIndex))
@@ -3335,6 +3391,35 @@ namespace Game
             if (index >= words.Count || words[index].Type != TokenType.Word || words[index].Text != "to")
                 throw new ParseException("an `add` line joins a value and a variable with `to` — `add 1 to Score`", line.Line);
             index++;
+            // `add 5 to Respect["Zaibatsu"]` — bracket sugar for a keyed table add (GTA2 language
+            // upgrade 1 follow-up).
+            {
+                int bracketIndex = index;
+                if (TableValues.TryReadTableRef(words, ref bracketIndex, words.Count,
+                        out VariableValue addBracketTable, out string addBracketTableError) &&
+                    bracketIndex < words.Count && words[bracketIndex].Type == TokenType.Word &&
+                    words[bracketIndex].Text == "[")
+                {
+                    if (!TableValues.TryReadBracketKey(words, ref bracketIndex, words.Count,
+                            out ValueNode addBracketKey, out string addBracketError))
+                        throw new ParseException(addBracketError, line.Line);
+                    CheckEndOfLine(words, bracketIndex, line.Line, addBracketTable.Owner.Length == 0
+                        ? $"add <amount> to {addBracketTable.Name}[\"<key>\"]"
+                        : $"add <amount> to my {addBracketTable.Name}[\"<key>\"]");
+                    return new AddTableKeyNode { Line = line.Line, Target = addBracketTable, Key = addBracketKey, Amount = node.Amount };
+                }
+                if (addBracketTableError != null)
+                {
+                    int scanBracket = index;
+                    if (scanBracket < words.Count && words[scanBracket].Type == TokenType.Word &&
+                        (words[scanBracket].Text == "my" || words[scanBracket].Text == "me" ||
+                         words[scanBracket].Text == "global" || words[scanBracket].Text == "other's"))
+                        scanBracket++;
+                    if (scanBracket + 1 < words.Count && words[scanBracket + 1].Type == TokenType.Word &&
+                        words[scanBracket + 1].Text == "[")
+                        throw new ParseException(addBracketTableError, line.Line);
+                }
+            }
             // `add <amount> to variable named <name>` / `add <amount> to my variable named <name>`
             // — add to a variable whose name comes from text (GTA2 language upgrade 8).
             {
