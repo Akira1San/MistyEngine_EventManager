@@ -1,0 +1,33 @@
+{
+  "shader": "Standard",
+  "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "metallic": 0.0,
+  "smoothness": 0.5,
+  "emission_enabled": false,
+  "emission": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emission_intensity": 1.0,
+  "albedo_map": "Assets/Tanks/textures/broken_down_concrete/broken_down_concrete1_albedo.png",
+  "normal_map": "Assets/Tanks/textures/broken_down_concrete/broken_down_concrete1_Normal-ogl.png",
+  "normal_scale": 1.0,
+  "tiling": [
+    1.0,
+    1.0
+  ],
+  "offset": [
+    0.0,
+    0.0
+  ],
+  "asset_guids": {
+    "Assets/Tanks/textures/broken_down_concrete/broken_down_concrete1_Normal-ogl.png": "98b4e6d611127c79eada60b739bdeea2",
+    "Assets/Tanks/textures/broken_down_concrete/broken_down_concrete1_albedo.png": "5f72a8c678942a3a938211ac8bb9dcf3"
+  }
+}

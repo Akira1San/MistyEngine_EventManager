@@ -1,0 +1,9 @@
+# Tanks_Concrete.events — block_Concrete: two bullets break it.
+
+when me appears
+  set my Health to 2
+
+when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound "tank_explosion"
+  destroy me

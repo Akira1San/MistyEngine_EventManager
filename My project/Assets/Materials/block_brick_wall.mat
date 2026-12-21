@@ -1,0 +1,33 @@
+{
+  "shader": "Standard",
+  "color": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "metallic": 0.0,
+  "smoothness": 0.5,
+  "emission_enabled": false,
+  "emission": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "emission_intensity": 1.0,
+  "albedo_map": "Assets/Tanks/textures/brick-wall/brick-wall_albedo.png",
+  "normal_map": "Assets/Tanks/textures/brick-wall/brick-wall_normal-ogl.png",
+  "normal_scale": 1.0,
+  "tiling": [
+    1.0,
+    1.0
+  ],
+  "offset": [
+    0.0,
+    0.0
+  ],
+  "asset_guids": {
+    "Assets/Tanks/textures/brick-wall/brick-wall_albedo.png": "ee60bed1d7da399faf63bad3b3f6cda6",
+    "Assets/Tanks/textures/brick-wall/brick-wall_normal-ogl.png": "1a3a6c930d035e0eda7917f3d8ff1b05"
+  }
+}

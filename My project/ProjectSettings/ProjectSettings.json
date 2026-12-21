@@ -398,7 +398,8 @@
       "bag",
       "Wall",
       "Enemy",
-      "Locked"
+      "Locked",
+      "blocks_to_destroy"
     ],
     "layers": [
       "Default",

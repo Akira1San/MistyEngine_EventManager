@@ -397,7 +397,7 @@
             0.0
           ],
           "position": [
-            -12.5,
+            -13.5,
             -10.75,
             0.0
           ],
@@ -1753,6 +1753,127 @@
     },
     {
       "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "P1_Spawn_point",
+          "tag": "Untagged"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -13.5,
+            -10.75,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            0.020000001,
+            0.020000001,
+            0.020000001
+          ]
+        }
+      },
+      "parent": 4
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Tanks_StaticTurret",
+          "tag": "Enemy"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/turret/turret.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/turret/turret_Turret.mat",
+          "receive_shadows": true
+        },
+        "Prefab": {
+          "overrides": [
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "tag"
+            },
+            {
+              "component": "Transform",
+              "kind": "property",
+              "object": 0,
+              "property": "scale"
+            },
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            }
+          ],
+          "path": "Assets/Tanks/models/turret/turret.glb"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_StaticTurret"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.464846,
+            -11.01267,
+            -9.484451
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            0.3,
+            0.3,
+            0.3
+          ]
+        }
+      },
+      "parent": 4
+    },
+    {
+      "components": {
         "Canvas": {
           "enabled": true,
           "render_mode": "ScreenSpaceOverlay",
@@ -1865,7 +1986,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
     },
     {
       "components": {
@@ -1968,7 +2089,7 @@
           ]
         }
       },
-      "parent": 28
+      "parent": 30
     },
     {
       "components": {
@@ -2045,7 +2166,7 @@
           ]
         }
       },
-      "parent": 29
+      "parent": 31
     },
     {
       "components": {
@@ -2148,7 +2269,7 @@
           ]
         }
       },
-      "parent": 28
+      "parent": 30
     },
     {
       "components": {
@@ -2225,7 +2346,7 @@
           ]
         }
       },
-      "parent": 31
+      "parent": 33
     },
     {
       "components": {
@@ -2328,7 +2449,7 @@
           ]
         }
       },
-      "parent": 28
+      "parent": 30
     },
     {
       "components": {
@@ -2405,7 +2526,7 @@
           ]
         }
       },
-      "parent": 33
+      "parent": 35
     },
     {
       "components": {
@@ -2530,7 +2651,132 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "P1_HP",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            -225.0,
+            -134.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Text": {
+          "alignment": "UpperLeft",
+          "color": [
+            0.8862745,
+            0.84705883,
+            0.84705883,
+            1.0
+          ],
+          "effects": {
+            "gradient": false,
+            "gradient_colors": [
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ],
+              [
+                0.6,
+                0.6,
+                0.6,
+                1.0
+              ]
+            ],
+            "outline_color": [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ],
+            "outline_width": 7.6,
+            "shadow": false,
+            "shadow_color": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ],
+            "shadow_offset": [
+              1.5,
+              -1.5
+            ],
+            "shadow_softness": 1.0
+          },
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "player HP",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 29
     },
     {
       "components": {
@@ -2556,7 +2802,7 @@
             0.5
           ],
           "anchored_position": [
-            -228.0,
+            -150.0,
             -134.0
           ],
           "pivot": [
@@ -2655,7 +2901,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
     },
     {
       "components": {
@@ -2780,7 +3026,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
     },
     {
       "components": {
@@ -2905,7 +3151,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
     },
     {
       "components": {
@@ -3030,7 +3276,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
     },
     {
       "components": {
@@ -3103,7 +3349,7 @@
           ]
         }
       },
-      "parent": 27
+      "parent": 29
     },
     {
       "components": {
@@ -3206,7 +3452,7 @@
           ]
         }
       },
-      "parent": 40
+      "parent": 43
     },
     {
       "components": {
@@ -3283,7 +3529,7 @@
           ]
         }
       },
-      "parent": 41
+      "parent": 44
     },
     {
       "components": {
@@ -3386,7 +3632,7 @@
           ]
         }
       },
-      "parent": 40
+      "parent": 43
     },
     {
       "components": {
@@ -3463,7 +3709,7 @@
           ]
         }
       },
-      "parent": 43
+      "parent": 46
     },
     {
       "components": {
@@ -3566,7 +3812,7 @@
           ]
         }
       },
-      "parent": 40
+      "parent": 43
     },
     {
       "components": {
@@ -3643,7 +3889,7 @@
           ]
         }
       },
-      "parent": 45
+      "parent": 48
     },
     {
       "components": {
@@ -3768,7 +4014,7 @@
           ]
         }
       },
-      "parent": 40
+      "parent": 43
     },
     {
       "components": {
@@ -3893,7 +4139,7 @@
           ]
         }
       },
-      "parent": 40
+      "parent": 43
     },
     {
       "components": {
@@ -4018,7 +4264,7 @@
           "position": [
             9.450242,
             0.37051076,
-            -4.012828
+            -1.957732
           ],
           "rotation": [
             0.0,
@@ -4304,9 +4550,9 @@
             0.0
           ],
           "position": [
-            18.121433,
+            14.121433,
             29.456947,
-            25.0
+            26.90026
           ],
           "rotation": [
             0.0,
@@ -4321,181 +4567,7 @@
           ]
         }
       },
-      "parent": 54
-    },
-    {
-      "components": {
-        "Box Collider": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "is_trigger": false,
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "surface": {
-            "bounciness": 0.0,
-            "friction": 0.6
-          }
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer",
-            "Box Collider",
-            "Nav Mesh Obstacle"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Wall (1)",
-          "tag": "Wall"
-        },
-        "Mesh Filter": {
-          "mesh": "Cube"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/materials/brick.mat",
-          "receive_shadows": true
-        },
-        "Nav Mesh Obstacle": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "height": 2.0,
-          "move_threshold": 0.1,
-          "radius": 0.5,
-          "shape": "Box",
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "time_to_stationary": 0.5
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            90.00001,
-            0.0
-          ],
-          "position": [
-            16.297155,
-            29.456947,
-            27.857262
-          ],
-          "rotation": [
-            0.0,
-            0.7071068,
-            0.0,
-            0.70710677
-          ],
-          "scale": [
-            1.0000001,
-            2.1000001,
-            4.695088
-          ]
-        }
-      },
-      "parent": 54
-    },
-    {
-      "components": {
-        "Box Collider": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "is_trigger": false,
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "surface": {
-            "bounciness": 0.0,
-            "friction": 0.6
-          }
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Mesh Filter",
-            "Mesh Renderer",
-            "Box Collider",
-            "Nav Mesh Obstacle"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "Wall (2)",
-          "tag": "Wall"
-        },
-        "Mesh Filter": {
-          "mesh": "Cube"
-        },
-        "Mesh Renderer": {
-          "cast_shadows": true,
-          "enabled": true,
-          "material": "Assets/Tanks/materials/brick.mat",
-          "receive_shadows": true
-        },
-        "Nav Mesh Obstacle": {
-          "center": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "enabled": true,
-          "height": 2.0,
-          "move_threshold": 0.1,
-          "radius": 0.5,
-          "shape": "Box",
-          "size": [
-            1.0,
-            1.0,
-            1.0
-          ],
-          "time_to_stationary": 0.5
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            90.00001,
-            0.0
-          ],
-          "position": [
-            26.497288,
-            29.206947,
-            38.42715
-          ],
-          "rotation": [
-            0.0,
-            0.7071068,
-            0.0,
-            0.70710677
-          ],
-          "scale": [
-            1.0000001,
-            2.3,
-            4.695088
-          ]
-        }
-      },
-      "parent": 54
+      "parent": 57
     },
     {
       "components": {
@@ -4582,7 +4654,7 @@
           ]
         }
       },
-      "parent": 54
+      "parent": 57
     },
     {
       "components": {
@@ -4669,7 +4741,7 @@
           ]
         }
       },
-      "parent": 54
+      "parent": 57
     },
     {
       "components": {
@@ -4756,7 +4828,7 @@
           ]
         }
       },
-      "parent": 54
+      "parent": 57
     },
     {
       "components": {
@@ -4843,7 +4915,2048 @@
           ]
         }
       },
-      "parent": 54
+      "parent": 57
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "blocks",
+          "tag": "Untagged"
+        },
+        "Hierarchy Folder": {
+          "color": null
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 57
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            7.745064,
+            29.544859,
+            32.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (13)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            14.115319,
+            29.544859,
+            29.75
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (15)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            12.115319,
+            29.544859,
+            29.75
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (14)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            13.115319,
+            29.544859,
+            29.75
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (16)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            11.115319,
+            29.544859,
+            29.75
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (1)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.476006,
+            29.544859,
+            28.5
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (5)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.476006,
+            29.544859,
+            38.095455
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (3)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.476006,
+            29.544859,
+            26.5
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (10)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            25.476006,
+            29.544859,
+            19.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (12)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            26.476006,
+            29.544859,
+            19.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (7)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            24.476006,
+            29.544859,
+            38.095455
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (2)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.476006,
+            29.544859,
+            27.5
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (8)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            23.476006,
+            29.544859,
+            38.095455
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (4)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.476006,
+            29.544859,
+            25.5
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (9)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            25.476006,
+            29.544859,
+            18.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (11)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            26.476006,
+            29.544859,
+            18.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Brick (6)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_wall.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Brick"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            25.476006,
+            29.544859,
+            38.095455
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            12.917553,
+            29.544859,
+            35.573845
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (4)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.471203,
+            29.544859,
+            37.073845
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (7)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            14.221203,
+            29.544859,
+            17.823845
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (5)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            22.471203,
+            29.544859,
+            36.073845
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (6)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            14.221203,
+            29.544859,
+            16.823845
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (1)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            9.917553,
+            29.544859,
+            28.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (2)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            8.917553,
+            29.544859,
+            29.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": false,
+          "size": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Box Collider",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "block_Concrete (3)",
+          "tag": "blocks_to_destroy"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Materials/block_brick_concrete.mat",
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Concrete"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            8.917553,
+            29.544859,
+            27.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 63
     },
     {
       "components": {
@@ -5455,6 +7568,8 @@
   "asset_guids": {
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/Materials/block_brick_concrete.mat": "21728765568717fdf28020563a28e12f",
+    "Assets/Materials/block_brick_wall.mat": "110ace14cb70c9cc511fc37e5aeaf6d1",
     "Assets/Scenes/Tanks_demo/NavMesh-Plane.navmesh": "c9ed25988f69db57767ab4bb21e37b34",
     "Assets/Tanks/materials/ammo box.mat": "eafbac815082a151d39985426ccd32e7",
     "Assets/Tanks/materials/brick.mat": "bf1416e9ea37e9d1f87e1aee4bb57aa2",
@@ -5470,6 +7585,8 @@
     "Assets/Tanks/models/Tank2_Material.025.mat": "7d89effd2683617a51fba10a41f074d8",
     "Assets/Tanks/models/Tank2_Material.026.mat": "a5e51e212c44bfa84a672880565a992d",
     "Assets/Tanks/models/Tank2_Material.027.mat": "26bf78335ad627ab4a9e7bc1e17b9d9a",
+    "Assets/Tanks/models/turret/turret.glb": "0e0e4f6b7013643cecbe8574839bd86a",
+    "Assets/Tanks/models/turret/turret_Turret.mat": "95515976295eaf38846c762b7e2d9826",
     "Assets/Tanks/sounds/Gregoire Lourme - Commando Team (Action) [loop cut].ogg": "9d7f32dd1f62d48830f71187bd648b3a",
     "Assets/Tanks/sounds/KLIK.WAV": "7c396608e61d46f47ade62de7e23f6ce",
     "Assets/Tanks/sounds/tank_explosion.wav": "36e5272369c80b0feff6f0607ccccf53",

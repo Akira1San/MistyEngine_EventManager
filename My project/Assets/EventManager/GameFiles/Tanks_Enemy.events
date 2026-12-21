@@ -1,10 +1,11 @@
 # Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
 # idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
-# -> attack (stop, face Tank1 and shoot faster). Stats come from EnemyTypes.events
-# (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet re-types itself,
-# teleports back to SpawnPoint and starts again in idle. Score is the kill count.
-# Enemy bullets spawn at Tank2 (the root), whose forward points along the hull.
-# Do not use m551_turret as the spawn spot: its local axis points down.
+# -> attack (stop, face Tank1 and shoot faster); clear (blocked by a destroyable block:
+# stop, face it and shoot through, then back to chase). Stats come from
+# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
+# re-types itself, teleports back to SpawnPoint and starts again in idle. Score is the
+# kill count. Enemy bullets spawn at Tank2 (the root), whose forward points along the
+# hull. Do not use m551_turret as the spawn spot: its local axis points down.
 
 bind Enemy_T2 to my Health format "HP: {0}"
 
@@ -49,14 +50,36 @@ when every 0.2 seconds state chase
 
 when every 1.5 seconds state chase
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at me offset 1.2
-    play sound "tank_turret_fires"
+    run "fire cannon"
 
 when me is near Tank1 by 5 state chase
   set state attack
 
-when me stops seeing Tank1 by my SightDistance state chase
-  set state patrol
+# Tank-1990 behaviour: keep pressing toward Tank1 even when a block hides it, so the
+# clear state below can shoot through. Uncomment to restore the old "lose sight -> patrol".
+# when me stops seeing Tank1 by my SightDistance state chase
+#   set state patrol
+
+# ---- clear: a destroyable block is in the way — stop, face it and shoot through ----
+when me touches any blocks_to_destroy
+  print "Enemy blocked by a block — clearing the way"
+  still
+  face other
+  set state clear
+
+when state is clear
+  print "Enemy state: clear"
+
+when every 0.5 seconds state clear
+  if me is not touching any blocks_to_destroy
+    set state chase
+  elif me is touching block_Concrete
+    face block_Concrete
+  elif me is touching block_Brick
+    face block_Brick
+
+when every 0.7 seconds state clear
+  run "fire cannon"
 
 # ---- attack: stop, face Tank1 and fire faster ----
 when state is attack
@@ -66,8 +89,7 @@ when state is attack
 
 when every 0.8 seconds state attack
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at me offset 1.2
-    play sound "tank_turret_fires"
+    run "fire cannon"
 
 when every 0.5 seconds state attack
   me is not near Tank1 by 6
@@ -78,13 +100,18 @@ when my Health becomes 0
   spawn DestroyExplosion at me
   play sound "tank_explosion"
   add 1 to Score
-  if my Type is "TankLight"
-    enemy type "TankMedium"
-  otherwise
-    if my Type is "TankMedium"
+  switch my Type
+    case "TankLight"
+      enemy type "TankMedium"
+    case "TankMedium"
       enemy type "TankHeavy"
     otherwise
       enemy type "TankLight"
   set text of Enemy_T2_name to my Type
   teleport me to SpawnPoint
   set state idle
+
+# ---- shared helpers ----
+== fire cannon ==
+  spawn Tanks_EnemyBullet at me offset 1.2
+  play sound "tank_turret_fires"

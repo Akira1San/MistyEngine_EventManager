@@ -16,6 +16,7 @@ when game starts
   show Menu_toggle
   hide OptionsPanel
   hide P1
+  hide P1_HP
   hide p1_ammo
   hide Enemy_T2
   hide Enemy_T2_name
@@ -25,6 +26,7 @@ when StartButton is clicked
   hide Menu_toggle
   hide OptionsPanel
   show P1
+  show P1_HP
   show p1_ammo
   show Score
   show Enemy_T2
@@ -60,7 +62,7 @@ when Score becomes 3
   spawn Tank2 at SpawnPoint
   spawn Tank2 at SpawnPoint offset 3
 
-when Score becomes 6
+when Score becomes 16
   show text "You win!"
   wait 3 seconds
   restart scene

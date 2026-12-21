@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Bullet", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player_Drive", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player_Drive", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -4496,8 +4496,10 @@ when R is pressed
 # Put this on the camera actor's EventSheet and tick `Security Camera`. Point the actor's own
 # forward where the lens looks — the cone is measured around it, exactly like the source's local +Z.
 #
-# There is no `cone` word, because `sees` has no angle. The runtime writes one ordinary global and
-# the sheet decides what it means:
+# `sees` itself now has an angle: set `my SightFOV` on an actor (degrees, default 360 = full circle)
+# and its `when me sees` / `me sees` checks become a horizontal cone around its forward vector.
+# This camera cone is still separate: it is 3D, writes a meter, and lives on this tick box.
+# The runtime writes one ordinary global and the sheet decides what it means:
 #   CameraDetection   0..100, the meter (the global name unless `my CameraMeter` names another)
 #   CamerasLive       1 cameras see / 0 the feed is cut; unset counts as live
 #   AlarmRaised       0 quiet / 1 the alarm is up (this sheet writes it; the alarm sheet owns it)
@@ -5036,6 +5038,15 @@ when message ""taken"" arrives
   wait 8 seconds
   show me
 " },
+        { "Tanks_Brick", @"# Tanks_Brick.events — block_Brick: one bullet breaks it.
+
+when me appears
+  set my Health to 1
+
+when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
+  destroy me" },
         { "Tanks_Bullet", @"# Tanks_Bullet.events — the Bullet template actor (spawned clones run this): flies
 # forward, dies on a wall or after 2 seconds, and deals 1 damage to Tank2.
 # The parked template also has this sheet, so every block asks `my IsClone is true`
@@ -5047,6 +5058,15 @@ when every 0.02 seconds
 
 when every 2 seconds
   my IsClone is true
+  print ""Tanks_Bullet: expired""
+  destroy me
+
+when me touches any blocks_to_destroy
+  my IsClone is true
+  print ""Tanks_Bullet: touched block, other Health before = "" + other's Health
+  spawn HitExplosion at me
+  damage other by 1
+  print ""Tanks_Bullet: other Health after = "" + other's Health
   destroy me
 
 when me touches wall
@@ -5059,6 +5079,15 @@ when me touches any Enemy
   damage other by 1
   destroy me
 " },
+        { "Tanks_Concrete", @"# Tanks_Concrete.events — block_Concrete: two bullets break it.
+
+when me appears
+  set my Health to 2
+
+when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
+  destroy me" },
         { "Tanks_Enemy", @"# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
 # idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
 # -> attack (stop, face Tank1 and shoot faster). Stats come from EnemyTypes.events
@@ -5161,6 +5190,12 @@ when every 0.02 seconds
 
 when every 2 seconds
   my IsClone is true
+  destroy me
+
+when me touches any blocks_to_destroy
+  my IsClone is true
+  spawn HitExplosion at me
+  damage other by 1
   destroy me
 
 when me touches wall

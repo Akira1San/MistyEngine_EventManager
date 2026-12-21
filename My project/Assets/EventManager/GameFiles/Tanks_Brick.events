@@ -1,0 +1,9 @@
+# Tanks_Brick.events — block_Brick: one bullet breaks it.
+
+when me appears
+  set my Health to 1
+
+when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound "tank_explosion"
+  destroy me

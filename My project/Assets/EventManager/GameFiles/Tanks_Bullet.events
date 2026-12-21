@@ -9,6 +9,15 @@ when every 0.02 seconds
 
 when every 2 seconds
   my IsClone is true
+  print "Tanks_Bullet: expired"
+  destroy me
+
+when me touches any blocks_to_destroy
+  my IsClone is true
+  print "Tanks_Bullet: touched block, other Health before = " + other's Health
+  spawn HitExplosion at me
+  damage other by 1
+  print "Tanks_Bullet: other Health after = " + other's Health
   destroy me
 
 when me touches wall
