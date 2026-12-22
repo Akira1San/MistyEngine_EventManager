@@ -4043,6 +4043,36 @@ when scene starts
             actorRecords[1].Variables.Count == 2 && actorRecords[1].Variables[0].Name == "Health" &&
             actorRecords[1].Variables[1].Name == "Score");
 
+        var riderView = new SaveActorView
+        {
+            Host = new object(), Actor = "Rider", Source = "Ped", Vehicle = "Car", Driver = true,
+        };
+        SaveActor riderRecord = SaveActors.CaptureOne(new EventVariables(), riderView);
+        Check("a record keeps the vehicle binding and driver flag",
+            riderRecord.Vehicle == "Car" && riderRecord.Driver);
+        var plainRecord = SaveActors.CaptureOne(new EventVariables(),
+            new SaveActorView { Host = new object(), Actor = "Walker" });
+        Check("an actor on foot saves no vehicle binding",
+            plainRecord.Vehicle == "" && !plainRecord.Driver);
+        var riderData = new SaveData();
+        riderData.Actors.Add(riderRecord);
+        riderData.EnsureSections();
+        string riderTemp = Path.Combine(Path.GetTempPath(),
+            "rider-save-" + Guid.NewGuid().ToString("N") + ".json");
+        SaveFile.WritePath(riderTemp, riderData);
+        SaveFileResult riderRead = SaveFile.TryReadPath(riderTemp);
+        string riderJson = File.Exists(riderTemp) ? File.ReadAllText(riderTemp) : "";
+        try { if (File.Exists(riderTemp)) File.Delete(riderTemp); } catch { }
+        Check("a vehicle binding survives the save file round trip",
+            riderRead.Loaded && riderRead.Data.Actors.Count == 1 &&
+            riderRead.Data.Actors[0].Vehicle == "Car" && riderRead.Data.Actors[0].Driver &&
+            riderJson.Contains("\"vehicle\": \"Car\""));
+        var walkerData = new SaveData();
+        walkerData.Actors.Add(plainRecord);
+        walkerData.EnsureSections();
+        Check("an actor on foot writes no vehicle fields",
+            !SaveFile.Serialize(walkerData).Contains("\"vehicle\""));
+
         var restoreVars = new EventVariables();
         var actorWorld = new FakeSaveWorld();
         FakeSheet heroSheet = actorWorld.Add("Hero", "Player");

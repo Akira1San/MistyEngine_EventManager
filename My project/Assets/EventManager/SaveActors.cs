@@ -23,6 +23,10 @@ namespace Game
         public string State = "";
         /// <summary>The prefab/template this actor came from, or empty.</summary>
         public string SpawnedFrom = "";
+        /// <summary>The vehicle actor this actor rides in (GTA2 §7, Part E), or empty.</summary>
+        public string Vehicle = "";
+        /// <summary>True when the actor drives that vehicle.</summary>
+        public bool Driver;
         public List<SaveBagEntry> Bag = new List<SaveBagEntry>();
         public List<string> Equipped = new List<string>();
     }
@@ -130,6 +134,8 @@ namespace Game
                 Transform = CopyTransform(view.Transform),
                 State = string.IsNullOrEmpty(view.State) ? "default" : view.State,
                 SpawnedFrom = view.SpawnedFrom ?? "",
+                Vehicle = view.Vehicle ?? "",
+                Driver = view.Driver,
             };
 
             if (variables != null && view.Host != null)

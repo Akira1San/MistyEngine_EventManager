@@ -113,6 +113,8 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                 Source = sheet.Source ?? "",
                 Actor = name ?? "",
                 State = sheet.CurrentState ?? "",
+                Vehicle = VehicleOf(sheet.Actor) != null ? NameOfActor(VehicleOf(sheet.Actor)) : "",
+                Driver = IsDriving(sheet.Actor),
                 SpawnedFrom = SpawnedFrom(sheet.Actor),
                 Active = sheet.Actor.activeSelf,
                 Transform = ReadTransform(sheet.Actor),
@@ -167,6 +169,7 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         sheet.StateSince = Time;
         sheet.PushQueue.Clear();
         sheet.Waiting.Clear();
+        RestoreOccupancy(actor, saved.Vehicle, saved.Driver);
         return true;
     }
 
@@ -252,6 +255,28 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
     /// `&lt;Item&gt;Slot`), and those came back with the saved variables.</summary>
     public void ReplaceEquipment(object actor, List<string> equipped)
     {
+    }
+
+    /// <summary>
+    /// Puts a saved in-vehicle binding back (GTA2 §7, Part E): silent (no `enters vehicle`
+    /// push), the driver flag comes from the save, and the actor takes its seat again. A
+    /// missing vehicle warns once and leaves the actor on foot.
+    /// </summary>
+    private void RestoreOccupancy(object actor, string vehicleName, bool driver)
+    {
+        if (actor == null || string.IsNullOrEmpty(vehicleName))
+            return;
+        object vehicle = World != null ? World.FindActor(vehicleName) : null;
+        if (vehicle == null)
+        {
+            if (warnedActions.Add("vehicle-restore:" + vehicleName))
+                Debug.Log("EventRuntime: the save puts \"" + NameOfActor(actor) + "\" in vehicle \"" + vehicleName + "\", but this scene has no such actor, so it stays on foot.");
+            return;
+        }
+        vehicleOf[actor] = vehicle;
+        if (driver || !driverOf.TryGetValue(vehicle, out object existing) || existing == null)
+            driverOf[vehicle] = actor;
+        SeatOccupant(actor, vehicle, driver, driver ? -1 : PassengerIndex(vehicle, actor));
     }
 
     // ---- the four words ----
@@ -406,7 +431,14 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
             RestoreSpawns = records => SaveSpawns.Restore(DataWithSpawns(records),
                 CreateSavedSpawn, FinishSavedSpawn, ParentSavedSpawn, ApplyTransformTo, ApplyActiveTo,
                 FindActor, MarkSavedSpawn, WarnSave),
-            RestoreActors = records => SaveActors.Restore(store, DataWithActors(records), this, WarnSave),
+            RestoreActors = records =>
+            {
+                // A load replaces the occupancy binding with the saved one (GTA2 §7, Part E).
+                vehicleOf.Clear();
+                driverOf.Clear();
+                wrecked.Clear();
+                SaveActors.Restore(store, DataWithActors(records), this, WarnSave);
+            },
             RestoreItems = records => SaveItems.Restore(affixes, DataWithItems(records), FindActor, WarnSave),
         };
     }

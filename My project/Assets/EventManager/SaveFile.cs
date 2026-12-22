@@ -417,6 +417,12 @@ namespace Game
 
             value.Set("state", JsonValue.Of(actor.State));
             value.Set("spawnedFrom", JsonValue.Of(actor.SpawnedFrom));
+            // GTA2 §7 Part E: written only for an occupant, so saves of actors on foot keep their bytes.
+            if (!string.IsNullOrEmpty(actor.Vehicle))
+            {
+                value.Set("vehicle", JsonValue.Of(actor.Vehicle));
+                value.Set("driver", JsonValue.Of(actor.Driver));
+            }
             return value;
         }
 
@@ -503,6 +509,8 @@ namespace Game
                     Active = Boolean(item.At("active"), true),
                     State = Text(item.At("state"), "default"),
                     SpawnedFrom = Text(item.At("spawnedFrom")),
+                    Vehicle = Text(item.At("vehicle")),
+                    Driver = Boolean(item.At("driver")),
                 };
                 actor.Transform = TransformFromJson(item.At("transform"));
                 foreach (JsonValue variable in item.At("variables").Items)
@@ -861,6 +869,10 @@ namespace Game
         public string State = "default";
         /// <summary>The prefab/scene/template this actor came from, or empty.</summary>
         public string SpawnedFrom = "";
+        /// <summary>The vehicle actor this actor rides in (GTA2 §7, Part E), or empty for on foot.</summary>
+        public string Vehicle = "";
+        /// <summary>True when the actor is the driver of <see cref="Vehicle"/>.</summary>
+        public bool Driver;
 
         public void EnsureSections()
         {
@@ -879,6 +891,8 @@ namespace Game
                 Equipped = new List<string>();
             if (State == null)
                 State = "default";
+            if (Vehicle == null)
+                Vehicle = "";
             if (SpawnedFrom == null)
                 SpawnedFrom = "";
             foreach (SaveVariable variable in Variables)
