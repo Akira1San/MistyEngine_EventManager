@@ -9794,6 +9794,27 @@ when scene starts
             Check("inventory drag: the ghost keeps the press offset inside the cell",
                 ghostDx == -10 && ghostDy == -20 && centeredDx == 0 && centeredDy == 0);
 
+            Check("inventory drag: the Canvas screen-box layout parses into slot boxes",
+                InventoryDrag.TryParseScreenRects("-360,100,64,64; -291,100,64,64", 800, 800, 600,
+                    out List<DragSlotBox> screenBoxes) &&
+                screenBoxes.Count == 2 &&
+                screenBoxes[0].Slot == 1 && screenBoxes[0].MinX == 8 && screenBoxes[0].MaxX == 72 &&
+                screenBoxes[0].MinY == 368 && screenBoxes[0].MaxY == 432 &&
+                screenBoxes[1].Slot == 2 && screenBoxes[1].MinX == 77 && screenBoxes[1].MaxX == 141 &&
+                InventoryDrag.SlotAt(screenBoxes, 40, 400) == 1 &&
+                InventoryDrag.SlotAt(screenBoxes, 108, 400) == 2 &&
+                InventoryDrag.SlotAt(screenBoxes, 40, 200) == 0);
+            Check("inventory drag: the Canvas screen-box layout scales by screen width",
+                InventoryDrag.TryParseScreenRects("-360,100,64,64", 800, 1600, 1200,
+                    out List<DragSlotBox> scaledBoxes) &&
+                scaledBoxes[0].MinX == 16 && scaledBoxes[0].MaxX == 144 &&
+                scaledBoxes[0].MinY == 736 && scaledBoxes[0].MaxY == 864);
+            Check("inventory drag: a bad or empty Canvas layout is rejected",
+                !InventoryDrag.TryParseScreenRects("", 800, 800, 600, out _) &&
+                !InventoryDrag.TryParseScreenRects("-360,100,64", 800, 800, 600, out _) &&
+                !InventoryDrag.TryParseScreenRects("-360,x,64,64", 800, 800, 600, out _) &&
+                !InventoryDrag.TryParseScreenRects("-360,100,64,64", 0, 800, 600, out _));
+
             // ---- Inventory drag (task 68): the sheet-facing triggers and readbacks ----
             TriggerDescriptor dragStartTrigger = TriggerClassifier.Classify(
                 Triggers("slot 2 of grid InventoryGrid starts being dragged"));

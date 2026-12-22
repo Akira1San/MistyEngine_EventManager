@@ -30,6 +30,9 @@ public partial class EventRuntime
     /// <summary>The press travelled past <see cref="BoxSelect.DragThreshold"/>: it is a drag.</summary>
     private bool inventoryDragActive;
     private int inventoryDragSlot;
+    /// <summary>True when this tick's hit boxes came from the Canvas screen-box layout global,
+    /// so the slots are UI Rect Transforms and the world-space ghost cannot follow the pointer.</summary>
+    private bool inventoryDragScreenSpace;
     private GameObject inventoryDragOwner;
     private Inventory inventoryDragBag;
     private double inventoryDragPressX;
@@ -118,7 +121,7 @@ public partial class EventRuntime
 
         var entries = new List<InventorySlotScreen>();
         var boxes = new List<DragSlotBox>();
-        CollectInventorySlotBoxes(cam, entries, boxes);
+        inventoryDragScreenSpace = CollectInventorySlotBoxes(cam, entries, boxes);
         int hitSlot = InventoryDrag.SlotAt(boxes, x, y);
         InventorySlotScreen hit = default;
         if (hitSlot > 0)
@@ -278,13 +281,40 @@ public partial class EventRuntime
             ? bag.GridBlockName : DefaultInventoryBlock;
     }
 
-    /// <summary>Projects the active slots of every owner that has a 2-D grid into screen boxes.
-    /// Inactive slots and slots behind the camera are skipped; slots past the grid's cell count are
-    /// never looked at. A slot's box is its projected centre plus or minus half its local scale
-    /// along the camera's right and up axes (the same projection Focus navigation uses).</summary>
-    private void CollectInventorySlotBoxes(Camera cam, List<InventorySlotScreen> entries,
+    /// <summary>A Canvas screen-box layout global for the 2-D grid (task 68): slot boxes as
+    /// `x,y,w,h` in canvas reference pixels from the screen centre, separated by `;`. Optional;
+    /// without it the slot actors' world transforms are projected with the camera.</summary>
+    public const string InventoryDragScreenRectsVariable = "InventoryGridScreenRects";
+    /// <summary>The layout's canvas reference width (default 800): the uniform scale is
+    /// <c>pixelWidth / width</c>.</summary>
+    public const string InventoryDragScreenWidthVariable = "InventoryGridScreenWidth";
+    private const double DefaultInventoryDragScreenWidth = 800;
+
+    /// <summary>Fills the screen boxes for every active slot of every owner with a 2-D grid.
+    /// With `InventoryGridScreenRects` set, those Canvas screen boxes are used (slots hidden or
+    /// past the grid's cells are skipped) and the method returns true. Without it, a slot's box is
+    /// its projected transform centre plus or minus half its local scale along the camera's right
+    /// and up axes (the same projection Focus navigation uses); inactive slots, slots behind the
+    /// camera and slots past the grid's cell count are skipped, and the method returns false.</summary>
+    private bool CollectInventorySlotBoxes(Camera cam, List<InventorySlotScreen> entries,
         List<DragSlotBox> boxes)
     {
+        List<DragSlotBox> screenBoxes = null;
+        if (Variables != null && Variables.HasGlobal(InventoryDragScreenRectsVariable))
+        {
+            string rects = Variables.GetGlobal(InventoryDragScreenRectsVariable).AsText();
+            double refWidth = DefaultInventoryDragScreenWidth;
+            if (Variables.HasGlobal(InventoryDragScreenWidthVariable))
+            {
+                double written = Variables.GetGlobal(InventoryDragScreenWidthVariable).AsNumber();
+                if (written > 0)
+                    refWidth = written;
+            }
+            if (!InventoryDrag.TryParseScreenRects(rects, refWidth, cam.pixelWidth, cam.pixelHeight,
+                    out screenBoxes))
+                screenBoxes = null;
+        }
+        bool screenSpace = screenBoxes != null;
         Transform view = cam.transform;
         foreach (KeyValuePair<GameObject, Inventory> pair in inventories)
         {
@@ -295,6 +325,35 @@ public partial class EventRuntime
             GridInventory grid = bag.GridModel;
             string block = InventoryDragBlockName(bag);
             int count = Math.Min(grid.CellCount, MaxCells);
+            if (screenBoxes != null)
+            {
+                count = Math.Min(count, screenBoxes.Count);
+                for (int slot = 1; slot <= count; slot++)
+                {
+                    GameObject go = FindSlotActor(block, slot);
+                    if (go == null || !go.activeInHierarchy)
+                        continue;
+                    DragSlotBox parsed = screenBoxes[slot - 1];
+                    var screenBox = new DragSlotBox
+                    {
+                        Slot = slot,
+                        MinX = parsed.MinX,
+                        MaxX = parsed.MaxX,
+                        MinY = parsed.MinY,
+                        MaxY = parsed.MaxY,
+                    };
+                    boxes.Add(screenBox);
+                    entries.Add(new InventorySlotScreen
+                    {
+                        Owner = owner,
+                        Bag = bag,
+                        Box = screenBox,
+                        CenterX = (screenBox.MinX + screenBox.MaxX) * 0.5,
+                        CenterY = (screenBox.MinY + screenBox.MaxY) * 0.5,
+                    });
+                }
+                continue;
+            }
             for (int slot = 1; slot <= count; slot++)
             {
                 GameObject go = FindSlotActor(block, slot);
@@ -330,6 +389,7 @@ public partial class EventRuntime
                 });
             }
         }
+        return screenSpace;
     }
 
     /// <summary>Creates a separate clone of the item's parked `Icon&lt;Name&gt;` template for the
@@ -339,6 +399,11 @@ public partial class EventRuntime
     private void ShowInventoryDragGhost(string itemName)
     {
         HideInventoryDragGhost();
+        // Canvas UI slots are laid out by Rect Transforms: a world-space clone cannot follow the
+        // pointer there, and a root-level UI Image has no canvas to draw on. The grid repaint and
+        // the event sheet still show the drag.
+        if (inventoryDragScreenSpace)
+            return;
         string name = itemName ?? "";
         GameObject template = FindActor("Icon" + name) as GameObject;
         if (template == null)

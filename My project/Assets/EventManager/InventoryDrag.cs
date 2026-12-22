@@ -128,5 +128,61 @@ namespace Game
             dx = cellCenterX - pressX;
             dy = cellCenterY - pressY;
         }
+
+        /// <summary>
+        /// Parses a Canvas screen-box layout for the 2-D grid (task 68): one box per slot, in order,
+        /// written as `x,y,w,h` and separated by `;` (or newlines). `x`/`y` are the slot centre in
+        /// canvas reference pixels from the screen centre with Y up (the Rect Transform
+        /// `anchored_position`); `w`/`h` are its size. The canvas is assumed to scale uniformly by
+        /// width (`pixelWidth / referenceWidth`, the Canvas Scaler's match-width rule), so the
+        /// result is in screen pixels from the bottom-left, the same space as
+        /// <c>Input.mousePosition</c>. Returns false when the text is empty or any entry is not
+        /// four numbers, so a bad layout falls back to the transform projection.
+        /// </summary>
+        public static bool TryParseScreenRects(string text, double referenceWidth,
+            double pixelWidth, double pixelHeight, out List<DragSlotBox> boxes)
+        {
+            boxes = null;
+            if (string.IsNullOrEmpty(text) || referenceWidth <= 0 ||
+                pixelWidth <= 0 || pixelHeight <= 0)
+                return false;
+            string[] entries = text.Split(new[] { ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+            double scale = pixelWidth / referenceWidth;
+            double centerX = pixelWidth * 0.5;
+            double centerY = pixelHeight * 0.5;
+            var parsed = new List<DragSlotBox>();
+            for (int i = 0; i < entries.Length; i++)
+            {
+                string entry = entries[i].Trim();
+                if (entry.Length == 0)
+                    continue;
+                string[] parts = entry.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length != 4)
+                    return false;
+                double[] values = new double[4];
+                for (int k = 0; k < 4; k++)
+                {
+                    if (!double.TryParse(parts[k], System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture, out values[k]))
+                        return false;
+                }
+                double cx = centerX + values[0] * scale;
+                double cy = centerY + values[1] * scale;
+                double halfWidth = values[2] * scale * 0.5;
+                double halfHeight = values[3] * scale * 0.5;
+                parsed.Add(new DragSlotBox
+                {
+                    Slot = parsed.Count + 1,
+                    MinX = cx - halfWidth,
+                    MaxX = cx + halfWidth,
+                    MinY = cy - halfHeight,
+                    MaxY = cy + halfHeight,
+                });
+            }
+            if (parsed.Count == 0)
+                return false;
+            boxes = parsed;
+            return true;
+        }
     }
 }

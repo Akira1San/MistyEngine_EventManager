@@ -2534,12 +2534,19 @@ when UseButton is pressed
 # RemoveButton clears the selected cell, CombineButton combines the staged pair (recipes in
 # RecipeData.events say what matches; a wrong pair is refused naming the wanted partner).
 # Click a filled slot to inspect + hold it, click a destination cell to move it there.
+# Drag a filled slot to move it with the pointer: release on a destination cell moves it,
+# release outside (or on its own footprint) or Escape cancels. Click-then-click still works.
 
 when scene starts
   print ""InventoryGridDemo: starting empty (Space adds a random item)""
   # The scene authors 8 slots (4x2); the bag model defaults to 8x5 unless told.
   set InventoryWidth to 4
   set InventoryHeight to 2
+  # The slots are Canvas UI (Rect Transform), so give the drag their screen boxes:
+  # x,y (centre from the screen centre), width, height in canvas pixels, y up,
+  # scaled by screen width / 800 (the Canvas Scaler's match-width rule).
+  set InventoryGridScreenWidth to 800
+  set InventoryGridScreenRects to ""-360,100,64,64; -360,33,64,64; -360,-33,64,64; -360,-100,64,64; -291,100,64,64; -291,33,64,64; -291,-33,64,64; -291,-100,64,64""
   set my Credits to 300
   set my BagOpen to 0
   set my CombineSel to 1
@@ -2581,6 +2588,17 @@ when any slot of grid InventoryGrid is clicked
     set text of ItemName to my ClickedSlot
     set text of ItemDesc to description of my ClickedSlot
     hold inventory slot my ClickedSlotIndex
+
+when any slot of grid InventoryGrid starts being dragged
+  print ""InventoryGridDemo: dragging item from slot "" + my DraggedSlot
+  set text of ItemName to ""Dragging item""
+  set text of ItemDesc to ""Release on a destination cell to move it, or outside to cancel.""
+
+when any slot of grid InventoryGrid is dropped
+  print ""InventoryGridDemo: dropped slot "" + my DraggedSlot + "" on slot "" + my DropSlot
+  set text of ItemName to ""Item dropped""
+  set text of ItemDesc to ""The item moved to the release cell.""
+  set text of BagList to my bag items
 
 when 1 is pressed
   print ""InventoryGridDemo: buy Sword""
@@ -5132,20 +5150,17 @@ when my Health becomes 0
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
   destroy me" },
-        { "Tanks_Enemy", @"# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
-# idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
-# -> attack (stop, face Tank1 and shoot faster); clear (blocked by a destroyable block:
-# stop, face it and shoot through, then back to chase). Stats come from
-# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
-# re-types itself, teleports back to SpawnPoint and starts again in idle. Score is the
-# kill count. Enemy bullets spawn at Tank2 (the root), whose forward points along the
-# hull. Do not use m551_turret as the spawn spot: its local axis points down.
+        { "Tanks_Enemy", @"# Tanks_Enemy.events — enemy chases the nearest tagged Player.
+# Scene actors must match the names below: Player1 and Player2 (or rename Player1 to Player1 and use Player1).
+# Both player actors need Tag = Player for `nearest player`.
 
 bind Enemy_T2 to my Health format ""HP: {0}""
 
 when me appears
   enemy type ""TankMedium""
   set my Type to ""TankMedium""
+  set my Speed to 1.8
+  set my SightDistance to 8
   set text of Enemy_T2_name to my Type
   print ""Enemy appears: "" + my Type
   set state idle
@@ -5153,48 +5168,51 @@ when me appears
 when message ""start"" arrives
   set state patrol
 
-# ---- idle: stand still and watch for Tank1 ----
+# ---- idle ----
 when state is idle
   print ""Enemy state: idle""
   still
 
-when every 1 seconds state idle
-  if me sees Tank1 by my SightDistance
-    set state chase
+when me sees Player1 by my SightDistance state idle
+  set state chase
+
+when me sees Player2 by my SightDistance state idle
+  set state chase
 
 when every 3 seconds state idle
   set state patrol
 
-# ---- patrol: drive around until Tank1 is seen ----
+# ---- patrol ----
 when state is patrol
   print ""Enemy state: patrol""
   wander speed my Speed
 
-when every 0.5 seconds state patrol
-  if me sees Tank1 by my SightDistance
-    set state chase
+when me sees Player1 by my SightDistance state patrol
+  set state chase
 
-# ---- chase: drive toward Tank1 and fire from range ----
+when me sees Player2 by my SightDistance state patrol
+  set state chase
+
+when every 3 seconds state patrol
+  set state idle
+
+# ---- chase ----
 when state is chase
   print ""Enemy state: chase""
 
 when every 0.2 seconds state chase
-  me is not near Tank1 by 4
-  goto Tank1 speed my Speed facing forward
+  if me is not near nearest player by 4
+    goto nearest player speed my Speed facing forward
 
 when every 1.5 seconds state chase
-  if me sees Tank1 by my SightDistance
+  if me sees Player1 by my SightDistance or me sees Player2 by my SightDistance
     run ""fire cannon""
 
-when me is near Tank1 by 5 state chase
-  set state attack
+when every 0.5 seconds state chase
+  if me is near Player1 by 5 or me is near Player2 by 5
+    set state attack
 
-# Tank-1990 behaviour: keep pressing toward Tank1 even when a block hides it, so the
-# clear state below can shoot through. Uncomment to restore the old ""lose sight -> patrol"".
-# when me stops seeing Tank1 by my SightDistance state chase
-#   set state patrol
-
-# ---- clear: a destroyable block is in the way — stop, face it and shoot through ----
+# ---- clear ----
 when me touches any blocks_to_destroy
   print ""Enemy blocked by a block — clearing the way""
   still
@@ -5213,19 +5231,26 @@ when every 0.5 seconds state clear
 when every 0.7 seconds state clear
   run ""fire cannon""
 
-# ---- attack: stop, face Tank1 and fire faster ----
+# ---- attack ----
+# Approach until 3 m, then stop and face/fire. If the player moves away beyond 3 m,
+# the enemy resumes moving toward them.
 when state is attack
   print ""Enemy state: attack""
-  still
-  face Tank1
+  face nearest player
+
+when every 0.2 seconds state attack
+  if me is not near nearest player by 3
+    goto nearest player speed my Speed facing forward
+  else
+    still
 
 when every 0.8 seconds state attack
-  if me sees Tank1 by my SightDistance
+  if me sees Player1 by my SightDistance or me sees Player2 by my SightDistance
     run ""fire cannon""
 
 when every 0.5 seconds state attack
-  me is not near Tank1 by 6
-  set state chase
+  if me is not near nearest player by 6
+    set state chase
 
 when my Health becomes 0
   print ""Enemy state: dead""
@@ -5243,7 +5268,6 @@ when my Health becomes 0
   teleport me to SpawnPoint
   set state idle
 
-# ---- shared helpers ----
 == fire cannon ==
   if my ""Cannon"" is ready
     spawn Tanks_EnemyBullet at me offset 1.2
@@ -5272,7 +5296,7 @@ when me touches wall
   my IsClone is true
   destroy me
 
-when me touches Tank1
+when me touches any Player
   my IsClone is true
   spawn HitExplosion at me
   damage other by 1
@@ -5292,7 +5316,7 @@ when game starts
   set MusicVolume to 1
   set SoundVolume to 1
   set time scale to 0
-  camera follows Tank1
+  camera follows Player1
   show Menu_toggle
   hide OptionsPanel
   hide P1
@@ -5301,7 +5325,7 @@ when game starts
   hide Enemy_T2
   hide Enemy_T2_name
   hide Score
-  player 1 uses both
+  player 1 uses keyboard
   player 2 uses both
 
 when StartButton is clicked
@@ -5442,13 +5466,15 @@ when turn right is held
   steer right speed my TurnSpeed accel my TurnAccel
 
 when shoot is pressed
-  my Bullets is higher than 0
-  my ""Fire"" is ready
-  spawn Tanks2_Bullet at spawnbullet2 offset 1.2
-  play particle ""muzzle_flash""
-  play sound ""tank_turret_fires""
-  add -1 to my Bullets
-  put ""Fire"" on cooldown for 0.5 seconds
+  if my Bullets is higher than 0
+    if my ""Fire"" is ready
+      spawn Tanks2_Bullet at spawnbullet2 offset 1.2
+      play particle ""muzzle_flash""
+      play sound ""tank_turret_fires""
+      add -1 to my Bullets
+      put ""Fire"" on cooldown for 0.5 seconds
+  otherwise
+    print ""Out of ammo""
 
 when me touches Ammo_box
   add 5 to my Bullets
@@ -5489,6 +5515,12 @@ bind P1_HP to my Health format ""HP: {0}""
 bind p1_ammo to my Bullets format ""Bullets: {0}""
 
 when me appears
+  print ""P1 sheet appeared""
+  bind player 1 forward to W
+  bind player 1 back to S
+  bind player 1 turn left to A
+  bind player 1 turn right to D
+  bind player 1 shoot to Mouse 0
   set my Health to 3
   set my Lives to 3
   set my Bullets to 12
@@ -5499,6 +5531,7 @@ when me appears
   set my TurnAccel to 360
 
 when W is held
+  print ""P1 forward pressed, speed="" + my Speed
   drive forward speed my Speed accel my Accel drag my Drag
 
 when S is held
@@ -5511,13 +5544,15 @@ when D is held
   steer right speed my TurnSpeed accel my TurnAccel
 
 when Mouse 0 is pressed
-  my Bullets is higher than 0
-  my ""Fire"" is ready
-  spawn Tanks_Bullet at spawnbullet offset 1.2
-  play particle ""muzzle_flash""
-  play sound ""tank_turret_fires""
-  add -1 to my Bullets
-  put ""Fire"" on cooldown for 0.5 seconds
+  if my Bullets is higher than 0
+    if my ""Fire"" is ready
+      spawn Tanks_Bullet at spawnbullet offset 1.2
+      play particle ""muzzle_flash""
+      play sound ""tank_turret_fires""
+      add -1 to my Bullets
+      put ""Fire"" on cooldown for 0.5 seconds
+  otherwise
+    print ""Out of ammo""
 
 when me touches Ammo_box
   add 5 to my Bullets

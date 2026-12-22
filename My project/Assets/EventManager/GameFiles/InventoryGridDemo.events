@@ -15,12 +15,19 @@
 # RemoveButton clears the selected cell, CombineButton combines the staged pair (recipes in
 # RecipeData.events say what matches; a wrong pair is refused naming the wanted partner).
 # Click a filled slot to inspect + hold it, click a destination cell to move it there.
+# Drag a filled slot to move it with the pointer: release on a destination cell moves it,
+# release outside (or on its own footprint) or Escape cancels. Click-then-click still works.
 
 when scene starts
   print "InventoryGridDemo: starting empty (Space adds a random item)"
   # The scene authors 8 slots (4x2); the bag model defaults to 8x5 unless told.
   set InventoryWidth to 4
   set InventoryHeight to 2
+  # The slots are Canvas UI (Rect Transform), so give the drag their screen boxes:
+  # x,y (centre from the screen centre), width, height in canvas pixels, y up,
+  # scaled by screen width / 800 (the Canvas Scaler's match-width rule).
+  set InventoryGridScreenWidth to 800
+  set InventoryGridScreenRects to "-360,100,64,64; -360,33,64,64; -360,-33,64,64; -360,-100,64,64; -291,100,64,64; -291,33,64,64; -291,-33,64,64; -291,-100,64,64"
   set my Credits to 300
   set my BagOpen to 0
   set my CombineSel to 1
@@ -62,6 +69,17 @@ when any slot of grid InventoryGrid is clicked
     set text of ItemName to my ClickedSlot
     set text of ItemDesc to description of my ClickedSlot
     hold inventory slot my ClickedSlotIndex
+
+when any slot of grid InventoryGrid starts being dragged
+  print "InventoryGridDemo: dragging item from slot " + my DraggedSlot
+  set text of ItemName to "Dragging item"
+  set text of ItemDesc to "Release on a destination cell to move it, or outside to cancel."
+
+when any slot of grid InventoryGrid is dropped
+  print "InventoryGridDemo: dropped slot " + my DraggedSlot + " on slot " + my DropSlot
+  set text of ItemName to "Item dropped"
+  set text of ItemDesc to "The item moved to the release cell."
+  set text of BagList to my bag items
 
 when 1 is pressed
   print "InventoryGridDemo: buy Sword"
