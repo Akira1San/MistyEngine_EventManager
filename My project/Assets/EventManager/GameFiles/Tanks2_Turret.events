@@ -1,0 +1,16 @@
+# Tanks2_Turret.events — P2 turret rotates from the right stick (pad) or Q/E (keyboard).
+# The turret actor can keep any name; these conditions name player 2 explicitly.
+# The turret owns the otherwise-unused Sprint/Reload actions, so the hull's turn
+# actions stay free: pad buttons and Q/E come from Keyboard.events
+# (SprintButton = RightStickLeft, ReloadButton = RightStickRight, SprintKey = Q,
+# ReloadKey = E). A right-stick read counts past half way, so each tick turns a
+# fixed number of degrees; raise my TurretSpeed for a faster swing.
+
+when me appears
+  set my TurretSpeed to 2
+
+when every 0.02 seconds
+  if player 2 sprint is held
+    turn left degrees my TurretSpeed
+  if player 2 reload is held
+    turn right degrees my TurretSpeed

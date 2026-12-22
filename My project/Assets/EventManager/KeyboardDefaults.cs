@@ -55,8 +55,10 @@ public static class KeyboardDefaults
     /// <summary>
     /// Runs the sheet's <c>when game starts</c> blocks into the globals, ignoring every line that
     /// is not a player binding: a stray <c>set</c> must not write gameplay globals before the
-    /// project's own sheets start. Returns how many bindings it wrote, so the caller can warn
-    /// about a table with no rows.
+    /// project's own sheets start. Both setting rows count — <c>Player1 ShootKey</c> and
+    /// <c>Player2 ForwardButton</c> — and each is written under its canonical spelling, so a
+    /// row with compact or odd casing still lands where <c>PlayerInput.LoadFrom</c> reads it.
+    /// Returns how many bindings it wrote, so the caller can warn about a table with no rows.
     /// </summary>
     public static int Apply(ProgramFile program, EventVariables variables)
     {
@@ -78,16 +80,19 @@ public static class KeyboardDefaults
                     continue;
                 if (!(line.Statement is SetNode set) || set.Target.Owner.Length != 0)
                     continue;
-                // `Player1 TurnLeftKey` — only the settings `PlayerInput` reads count.
+                // `Player1 TurnLeftKey` / `Player2 ForwardButton` — only the settings
+                // `PlayerInput` reads count.
                 int space = set.Target.Name.LastIndexOf(' ');
                 if (space <= 0 || !PlayerInput.TryReadSettingName(
                         set.Target.Name.Substring(0, space),
-                        set.Target.Name.Substring(space + 1), out _, out _))
+                        set.Target.Name.Substring(space + 1), out int settingPlayer, out string settingAction, out bool settingIsButton))
                     continue;
                 ValueBox value = set.Value is ExpressionValue expression
                     ? Expressions.Fold(expression, evaluate)
                     : evaluate(set.Value);
-                variables.SetGlobal(set.Target.Name, value);
+                variables.SetGlobal(settingIsButton
+                    ? PlayerInput.ButtonSettingName(settingPlayer, settingAction)
+                    : PlayerInput.SettingName(settingPlayer, settingAction), value);
                 applied++;
             }
         }

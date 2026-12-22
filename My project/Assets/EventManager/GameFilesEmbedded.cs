@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player_Drive", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -2824,6 +2824,33 @@ when every 1 seconds
   if me is airborne
     print ""Airborne!""
 " },
+        { "Keyboard", @"# Keyboard.events — factory keyboard and gamepad bindings for the action triggers.
+
+when game starts
+  set Player1 ForwardKey to ""W""
+  set Player1 BackKey to ""S""
+  set Player1 TurnLeftKey to ""A""
+  set Player1 TurnRightKey to ""D""
+  set Player1 ShootKey to ""Mouse 0""
+
+  set Player2 ForwardKey to ""Up""
+  set Player2 BackKey to ""Down""
+  set Player2 TurnLeftKey to ""Left""
+  set Player2 TurnRightKey to ""Right""
+  set Player2 ShootKey to ""space""
+  set Player2 SprintKey to ""Q""
+  set Player2 ReloadKey to ""E""
+
+  # Player 2 pad rows (Tanks demo): hull on the d-pad, turret on the right stick,
+  # fire on A. Buttons are the spellings the pad scan reads.
+  set Player2 ForwardButton to ""DPadUp""
+  set Player2 BackButton to ""DPadDown""
+  set Player2 TurnLeftButton to ""DPadLeft""
+  set Player2 TurnRightButton to ""DPadRight""
+  set Player2 ShootButton to ""A""
+  set Player2 SprintButton to ""RightStickLeft""
+  set Player2 ReloadButton to ""RightStickRight""
+" },
         { "LabMission", @"# ---------------- LabMission.events (task 41 sample: one small mission) ----------------
 # A mission told in objectives and the tracker, shaped like Flax's `Quests.events` but small
 # enough to read: two objectives, one completes, one fails, and `Z` prints the tracker.
@@ -5029,6 +5056,23 @@ when N is pressed
 
 when M is pressed
   play anim ""Idle""" },
+        { "Tanks2_Turret", @"# Tanks2_Turret.events — P2 turret rotates from the right stick (pad) or Q/E (keyboard).
+# The turret actor can keep any name; these conditions name player 2 explicitly.
+# The turret owns the otherwise-unused Sprint/Reload actions, so the hull's turn
+# actions stay free: pad buttons and Q/E come from Keyboard.events
+# (SprintButton = RightStickLeft, ReloadButton = RightStickRight, SprintKey = Q,
+# ReloadKey = E). A right-stick read counts past half way, so each tick turns a
+# fixed number of degrees; raise my TurretSpeed for a faster swing.
+
+when me appears
+  set my TurretSpeed to 2
+
+when every 0.02 seconds
+  if player 2 sprint is held
+    turn left degrees my TurretSpeed
+  if player 2 reload is held
+    turn right degrees my TurretSpeed
+" },
         { "Tanks_AmmoBox", @"# Tanks_AmmoBox.events — Ammo_box pickup: the player sheet hides it and posts ""taken""
 # on the touch; the box counts the respawn here and shows itself again.
 
@@ -5090,11 +5134,12 @@ when my Health becomes 0
   destroy me" },
         { "Tanks_Enemy", @"# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
 # idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
-# -> attack (stop, face Tank1 and shoot faster). Stats come from EnemyTypes.events
-# (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet re-types itself,
-# teleports back to SpawnPoint and starts again in idle. Score is the kill count.
-# Enemy bullets spawn at Tank2 (the root), whose forward points along the hull.
-# Do not use m551_turret as the spawn spot: its local axis points down.
+# -> attack (stop, face Tank1 and shoot faster); clear (blocked by a destroyable block:
+# stop, face it and shoot through, then back to chase). Stats come from
+# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
+# re-types itself, teleports back to SpawnPoint and starts again in idle. Score is the
+# kill count. Enemy bullets spawn at Tank2 (the root), whose forward points along the
+# hull. Do not use m551_turret as the spawn spot: its local axis points down.
 
 bind Enemy_T2 to my Health format ""HP: {0}""
 
@@ -5139,14 +5184,36 @@ when every 0.2 seconds state chase
 
 when every 1.5 seconds state chase
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at me offset 1.2
-    play sound ""tank_turret_fires""
+    run ""fire cannon""
 
 when me is near Tank1 by 5 state chase
   set state attack
 
-when me stops seeing Tank1 by my SightDistance state chase
-  set state patrol
+# Tank-1990 behaviour: keep pressing toward Tank1 even when a block hides it, so the
+# clear state below can shoot through. Uncomment to restore the old ""lose sight -> patrol"".
+# when me stops seeing Tank1 by my SightDistance state chase
+#   set state patrol
+
+# ---- clear: a destroyable block is in the way — stop, face it and shoot through ----
+when me touches any blocks_to_destroy
+  print ""Enemy blocked by a block — clearing the way""
+  still
+  face other
+  set state clear
+
+when state is clear
+  print ""Enemy state: clear""
+
+when every 0.5 seconds state clear
+  if me is not touching any blocks_to_destroy
+    set state chase
+  elif me is touching block_Concrete
+    face block_Concrete
+  elif me is touching block_Brick
+    face block_Brick
+
+when every 0.7 seconds state clear
+  run ""fire cannon""
 
 # ---- attack: stop, face Tank1 and fire faster ----
 when state is attack
@@ -5156,8 +5223,7 @@ when state is attack
 
 when every 0.8 seconds state attack
   if me sees Tank1 by my SightDistance
-    spawn Tanks_EnemyBullet at me offset 1.2
-    play sound ""tank_turret_fires""
+    run ""fire cannon""
 
 when every 0.5 seconds state attack
   me is not near Tank1 by 6
@@ -5168,17 +5234,23 @@ when my Health becomes 0
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
   add 1 to Score
-  if my Type is ""TankLight""
-    enemy type ""TankMedium""
-  otherwise
-    if my Type is ""TankMedium""
+  switch my Type
+    case ""TankLight""
+      enemy type ""TankMedium""
+    case ""TankMedium""
       enemy type ""TankHeavy""
     otherwise
       enemy type ""TankLight""
   set text of Enemy_T2_name to my Type
   teleport me to SpawnPoint
   set state idle
-" },
+
+# ---- shared helpers ----
+== fire cannon ==
+  if my ""Cannon"" is ready
+    spawn Tanks_EnemyBullet at me offset 1.2
+    play sound ""tank_turret_fires""
+    put ""Cannon"" on cooldown for 1.2 seconds" },
         { "Tanks_EnemyBullet", @"# Tanks_EnemyBullet.events — the EnemyBullet template actor: flies forward, dies on a
 # wall or after 2 seconds, and deals 1 damage to Tank1 (the player's 3 lives are Health).
 # The parked template also has this sheet, so every block asks `my IsClone is true`
@@ -5226,15 +5298,19 @@ when game starts
   show Menu_toggle
   hide OptionsPanel
   hide P1
+  hide P1_HP
   hide p1_ammo
   hide Enemy_T2
   hide Enemy_T2_name
   hide Score
+  player 1 uses both
+  player 2 uses both
 
 when StartButton is clicked
   hide Menu_toggle
   hide OptionsPanel
   show P1
+  show P1_HP
   show p1_ammo
   show Score
   show Enemy_T2
@@ -5270,21 +5346,22 @@ when Score becomes 3
   spawn Tank2 at SpawnPoint
   spawn Tank2 at SpawnPoint offset 3
 
-when Score becomes 6
+when Score becomes 16
   show text ""You win!""
   wait 3 seconds
-  restart scene
-" },
+  restart scene" },
         { "Tanks_Player", @"# Tanks_Player.events — Tank1 (player hull): W/S drive, A/D rotate the hull, LMB fire
-# through the turret, ammo pickups, 3-hit health. The turret aims itself (Tanks_Turret);
+# through the turret, ammo pickups, 3 HP + 3 lives. The turret aims itself (Tanks_Turret);
 # bullets spawn at the spawnbullet empty (a child of the turret) pushed 1.2 m along its
 # forward, so they start at the barrel tip and inherit the turret's facing.
 
-bind P1 to my Health format ""Lives: {0}""
+bind P1 to my Lives format ""Lives: {0}""
+bind P1_HP to my Health format ""HP: {0}""
 bind p1_ammo to my Bullets format ""Bullets: {0}""
 
 when me appears
   set my Health to 3
+  set my Lives to 3
   set my Bullets to 12
   set my Speed to 3
 
@@ -5313,25 +5390,109 @@ when me touches Ammo_box
   #hide Ammo_box
 
 when my Health becomes 0
+  print ""Player destroyed — Lives before: "" + my Lives
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
-  set text of P1 to ""Game Over""
-  wait 3 seconds
-  restart scene
+  add -1 to my Lives
+  hide me
+  wait 2 seconds
+  if my Lives is higher than 0
+    print ""Player respawning — Lives left: "" + my Lives
+    set my Health to 3
+    respawn at P1_Spawn_point
+    show me
+  otherwise
+    print ""Game Over""
+    set text of P1 to ""Lives: 0""
+    set text of P1_HP to ""HP: 0""
+    show text ""Game Over""
+    wait 3 seconds
+    restart scene" },
+        { "Tanks_Player2", @"# Tanks_Player2.events — P2 tank, driven from the d-pad (pad) or the arrow keys (keyboard).
+# Attach to actor ""Player2"".
+# Pad rows (hull on the d-pad, fire on A) come from Keyboard.events
+# (Player2 <Action>Button globals); key rows stay the Up/Down/Left/Right ones.
+# Switch the device gate from the options sheet with:
+#   player 2 uses keyboard
+#   player 2 uses gamepad
+#   player 2 uses both
+
+bind P2 to my Lives format ""Lives: {0}""
+bind P2_HP to my Health format ""HP: {0}""
+bind p2_ammo to my Bullets format ""Bullets: {0}""
+
+when me appears
+  set my Health to 3
+  set my Lives to 3
+  set my Bullets to 12
+  set my Speed to 3
+  set my Accel to 5
+  set my Drag to 3
+  set my TurnSpeed to 120
+  set my TurnAccel to 360
+
+when forward is held
+  drive forward speed my Speed accel my Accel drag my Drag
+
+when back is held
+  drive back speed my Speed accel my Accel drag my Drag
+
+when turn left is held
+  steer left speed my TurnSpeed accel my TurnAccel
+
+when turn right is held
+  steer right speed my TurnSpeed accel my TurnAccel
+
+when shoot is pressed
+  my Bullets is higher than 0
+  my ""Fire"" is ready
+  spawn Tanks2_Bullet at spawnbullet2 offset 1.2
+  play particle ""muzzle_flash""
+  play sound ""tank_turret_fires""
+  add -1 to my Bullets
+  put ""Fire"" on cooldown for 0.5 seconds
+
+when me touches Ammo_box
+  add 5 to my Bullets
+  send message ""taken"" to Ammo_box
+
+when my Health becomes 0
+  print ""Player 2 destroyed — Lives before: "" + my Lives
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
+  add -1 to my Lives
+  hide me
+  wait 2 seconds
+  if my Lives is higher than 0
+    print ""Player 2 respawning — Lives left: "" + my Lives
+    set my Health to 3
+    respawn at P2_Spawn_point
+    show me
+  otherwise
+    print ""Game Over""
+    set text of P2 to ""Lives: 0""
+    set text of P2_HP to ""HP: 0""
+    show text ""Game Over""
+    wait 3 seconds
+    restart scene
 " },
         { "Tanks_Player_Drive", @"# Tanks_Player_Drive.events — Tank1 (player hull) with vehicle motion: W/S drive with
 # acceleration and drag, A/D steer at a time-based turn rate (degrees per second), LMB
-# fire through the turret, ammo pickups, 3-hit health. Same rules as Tanks_Player.events,
-# which stays as the simple `move` / `turn` sheet.
+# fire through the turret, ammo pickups, 3 HP + 3 lives. Enemy bullets call `damage
+# other by 1` on Tank1, which subtracts from my Health (HP). At 0 HP the tank is
+# destroyed, loses one life and respawns at P1_Spawn_point after a short wait; when the
+# last life is lost it is Game Over.
 #
 # Tuning: Speed (m/s top speed), Accel (m/s²), Drag (m/s² coasting), TurnSpeed (deg/s),
 # TurnAccel (deg/s²). Holding W ramps to Speed; releasing W coasts to rest on Drag.
 
-bind P1 to my Health format ""Lives: {0}""
+bind P1 to my Lives format ""Lives: {0}""
+bind P1_HP to my Health format ""HP: {0}""
 bind p1_ammo to my Bullets format ""Bullets: {0}""
 
 when me appears
   set my Health to 3
+  set my Lives to 3
   set my Bullets to 12
   set my Speed to 3
   set my Accel to 5
@@ -5353,10 +5514,12 @@ when D is held
 
 when Mouse 0 is pressed
   my Bullets is higher than 0
+  my ""Fire"" is ready
   spawn Tanks_Bullet at spawnbullet offset 1.2
   play particle ""muzzle_flash""
   play sound ""tank_turret_fires""
   add -1 to my Bullets
+  put ""Fire"" on cooldown for 0.5 seconds
 
 when me touches Ammo_box
   add 5 to my Bullets
@@ -5364,12 +5527,54 @@ when me touches Ammo_box
   #hide Ammo_box
 
 when my Health becomes 0
+  print ""Player destroyed — Lives before: "" + my Lives
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
-  set text of P1 to ""Game Over""
-  wait 3 seconds
-  restart scene
-" },
+  add -1 to my Lives
+  hide me
+  wait 2 seconds
+  if my Lives is higher than 0
+    print ""Player respawning — Lives left: "" + my Lives
+    set my Health to 3
+    respawn at P1_Spawn_point
+    show me
+  otherwise
+    print ""Game Over""
+    set text of P1 to ""Lives: 0""
+    set text of P1_HP to ""HP: 0""
+    show text ""Game Over""
+    wait 3 seconds
+    restart scene" },
+        { "Tanks_StaticTurret", @"# Tanks_StaticTurret.events — stationary defensive turret.
+# Never moves; `face Tank1` is the engine's continuous face tracker, which
+# rotates the actor each tick without translating it. Fires Tanks_EnemyBullet
+# when Tank1 is within my Range, paced by the ""TurretCannon"" timer.
+# 1 HP: one player bullet destroys it.
+
+when me appears
+  set my Health to 1
+  set my Range to 8
+  set my FireDelay to 2
+  face Tank1
+
+# FaceTarget is dropped while Tank1 is hidden (death/respawn wait), so re-arm it.
+when every 0.25 seconds
+  face Tank1
+
+when every 0.25 seconds
+  if me is near Tank1 by my Range
+    run ""fire""
+
+when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
+  destroy me
+
+== fire ==
+  if my ""TurretCannon"" is ready
+    spawn Tanks_EnemyBullet at me offset 1.2
+    play sound ""tank_turret_fires""
+    put ""TurretCannon"" on cooldown for my FireDelay" },
         { "Tanks_Turret", @"# Tanks_Turret.events — chieftain_turret_aim (child of Tank1): aim at the mouse.
 # `look at there from camera` measures the heading from the ground point under the middle
 # of the view (a fixed point) to the live mouse ground point, so the aim follows only the

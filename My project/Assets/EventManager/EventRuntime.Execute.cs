@@ -660,9 +660,18 @@ public partial class EventRuntime
                 string target = NormalizeBinding(spec.Thing);
                 string boundKey = (spec.To ?? "").Trim();
                 // A player action goes into the per-player map (62f); anything else stays a loose
-                // binding, so a scene's own `bind <thing> to <key>` behaves as it did.
+                // binding, so a scene's own `bind <thing> to <key>` behaves as it did. A value
+                // that is not a key spelling but is a pad-button one (`RightStickLeft`, `DPadUp`)
+                // is stored as that action's captured button, so a bind line can lay out a pad
+                // exactly as it lays out a keyboard.
                 if (TryParseBindingTarget(target, out int bindPlayer, out string bindAction))
-                    playerInput.SetBinding(bindPlayer, bindAction, boundKey);
+                {
+                    if (boundKey.Length > 0 && !KeyboardFile.IsKnownKey(boundKey) &&
+                        PlayerInput.ButtonOf(boundKey) != PadButton.None)
+                        playerInput.SetButton(bindPlayer, bindAction, boundKey);
+                    else
+                        playerInput.SetBinding(bindPlayer, bindAction, boundKey);
+                }
                 else
                     looseBindings[target] = boundKey;
                 if (capturing && string.Equals(captureTarget, target, StringComparison.OrdinalIgnoreCase))

@@ -2187,12 +2187,14 @@ namespace Game
                 index += 2;
                 return new VariableValue { Line = t.Line, Name = playerVariable };
             }
-            // `Player2 ShootKey` — a saved input binding, so a label can show the key a player
-            // presses (Task 16 input follow-ups).
+            // `Player2 ShootKey` / `Player2 ForwardButton` — a saved input binding (key or pad
+            // button), so a label can show what a player presses (Task 16 input follow-ups).
             if (index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
-                PlayerInput.TryReadSettingName(t.Text, words[index + 1].Text, out int bindPlayer, out string bindAction))
+                PlayerInput.TryReadSettingName(t.Text, words[index + 1].Text, out int bindPlayer, out string bindAction, out bool bindIsButton))
             {
-                string setting = PlayerInput.SettingName(bindPlayer, bindAction);
+                string setting = bindIsButton
+                    ? PlayerInput.ButtonSettingName(bindPlayer, bindAction)
+                    : PlayerInput.SettingName(bindPlayer, bindAction);
                 index += 2;
                 return new VariableValue { Line = t.Line, Name = setting };
             }

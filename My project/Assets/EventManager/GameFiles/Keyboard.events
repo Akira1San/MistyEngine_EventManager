@@ -1,4 +1,4 @@
-# Keyboard.events — factory keyboard bindings for the action triggers.
+# Keyboard.events — factory keyboard and gamepad bindings for the action triggers.
 
 when game starts
   set Player1 ForwardKey to "W"
@@ -12,3 +12,15 @@ when game starts
   set Player2 TurnLeftKey to "Left"
   set Player2 TurnRightKey to "Right"
   set Player2 ShootKey to "space"
+  set Player2 SprintKey to "Q"
+  set Player2 ReloadKey to "E"
+
+  # Player 2 pad rows (Tanks demo): hull on the d-pad, turret on the right stick,
+  # fire on A. Buttons are the spellings the pad scan reads.
+  set Player2 ForwardButton to "DPadUp"
+  set Player2 BackButton to "DPadDown"
+  set Player2 TurnLeftButton to "DPadLeft"
+  set Player2 TurnRightButton to "DPadRight"
+  set Player2 ShootButton to "A"
+  set Player2 SprintButton to "RightStickLeft"
+  set Player2 ReloadButton to "RightStickRight"

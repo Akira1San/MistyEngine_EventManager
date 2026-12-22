@@ -1361,7 +1361,7 @@
             {
               "enabled": true,
               "fields": {
-                "EventFile": ""
+                "EventFile": "Tanks2_Turret"
               },
               "path": "Assets/EventManager/EventSheet.cs"
             }
@@ -1402,7 +1402,7 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "spawnbullet",
+          "name": "spawnbullet2",
           "tag": "Untagged"
         },
         "Prefab Source": {
@@ -5610,6 +5610,67 @@
           ],
           "is_static": false,
           "layer": 0,
+          "name": "Tanks2_Bullet",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Cube"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": null,
+          "receive_shadows": true
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Bullet"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            17.0,
+            -3.0,
+            -1.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            0.12,
+            0.12,
+            0.3
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Scripts"
+          ],
+          "is_static": false,
+          "layer": 0,
           "name": "Tanks_EnemyBullet",
           "tag": "Untagged"
         },
@@ -5823,7 +5884,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 74
     },
     {
       "components": {
@@ -5910,7 +5971,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 74
     },
     {
       "components": {
@@ -5997,7 +6058,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 74
     },
     {
       "components": {
@@ -6084,7 +6145,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 74
     },
     {
       "components": {
@@ -6171,7 +6232,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 74
     },
     {
       "components": {
@@ -6212,7 +6273,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 74
     },
     {
       "components": {
@@ -6292,7 +6353,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6372,7 +6433,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6452,7 +6513,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6532,7 +6593,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6612,7 +6673,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6692,7 +6753,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6772,7 +6833,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6852,7 +6913,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -6932,7 +6993,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7012,7 +7073,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7092,7 +7153,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7172,7 +7233,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7252,7 +7313,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7332,7 +7393,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7412,7 +7473,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7492,7 +7553,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7572,7 +7633,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7652,7 +7713,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7732,7 +7793,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7812,7 +7873,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7892,7 +7953,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -7972,7 +8033,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -8052,7 +8113,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -8132,7 +8193,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {
@@ -8212,7 +8273,7 @@
           ]
         }
       },
-      "parent": 79
+      "parent": 80
     },
     {
       "components": {

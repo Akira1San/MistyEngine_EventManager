@@ -25,7 +25,7 @@ what is missing is `tasks.md` §62d–§62j.
 | `GameObject.FindGameObjectsWithTag` | `GameObject.FindGameObjectsWithTag` |
 | `Physics.Raycast` | `Physics.Raycast` |
 | `Rigidbody.velocity` | `Rigidbody.velocity` |
-| `Input.GetKey(KeyCode)` | `Input.GetKey(KeyCode)`, plus gamepad buttons and sticks (`PlayerInput`) |
+| `Input.GetKey(KeyCode)` | `Input.GetKey(KeyCode)`, plus gamepad buttons and sticks (`PlayerInput`; buttons are data rows `Player<n> <Action>Button` beside the key ones) |
 | `Object.Instantiate` / `Object.Destroy` | `Misty.Object.Instantiate` / `Misty.Object.Destroy` |
 | Prefab path (`Content.Load<Prefab>`) | **absent** — a scene template actor named after the prefab is cloned |
 | `AudioClip` at run time | **absent** — a sound, music or voice clip is a bank actor with a pre-authored `AudioSource` |

@@ -1,6 +1,8 @@
-# Tanks_Player2.events — P2 tank, switchable between keyboard and gamepad.
+# Tanks_Player2.events — P2 tank, driven from the d-pad (pad) or the arrow keys (keyboard).
 # Attach to actor "Player2".
-# Switch from the options sheet with:
+# Pad rows (hull on the d-pad, fire on A) come from Keyboard.events
+# (Player2 <Action>Button globals); key rows stay the Up/Down/Left/Right ones.
+# Switch the device gate from the options sheet with:
 #   player 2 uses keyboard
 #   player 2 uses gamepad
 #   player 2 uses both
@@ -21,7 +23,6 @@ when me appears
 
 when forward is held
   drive forward speed my Speed accel my Accel drag my Drag
-  print "P2 forward held"
 
 when back is held
   drive back speed my Speed accel my Accel drag my Drag
@@ -35,7 +36,7 @@ when turn right is held
 when shoot is pressed
   my Bullets is higher than 0
   my "Fire" is ready
-  spawn Tanks_Bullet at spawnbullet offset 1.2
+  spawn Tanks2_Bullet at spawnbullet2 offset 1.2
   play particle "muzzle_flash"
   play sound "tank_turret_fires"
   add -1 to my Bullets

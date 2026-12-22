@@ -89,6 +89,9 @@ public sealed class PadEdgeTracker
 ///
 /// The keys themselves are data, not C#: a project's <c>Keyboard.events</c> writes the
 /// <c>PlayerN &lt;Action&gt;Key</c> globals, and <see cref="LoadFrom"/> reads them into the map.
+/// Gamepad buttons are data the same way: a <c>PlayerN &lt;Action&gt;Button</c> global
+/// (<c>Player2 ForwardButton to "DPadUp"</c>) becomes that player's captured button, so a pad
+/// layout is authored beside the keys instead of living only in the catalogue defaults.
 /// </summary>
 public class PlayerInput
 {
@@ -202,31 +205,54 @@ public class PlayerInput
         return Players.ActorName(player) + " " + (entry == null ? action : entry.Id) + "Key";
     }
 
-    /// <summary>True when a saved setting name is one this map writes (<c>Player2 ShootKey</c>).</summary>
+    /// <summary>True when a saved setting name is one this map writes (<c>Player2 ShootKey</c>,
+    /// <c>Player2 ForwardButton</c>).</summary>
     public bool HasSetting(string name)
     {
         for (int player = 1; player <= MaxPlayers; player++)
             foreach (InputAction entry in Actions)
-                if (string.Equals(SettingName(player, entry.Name), name, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(SettingName(player, entry.Name), name, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(ButtonSettingName(player, entry.Name), name, StringComparison.OrdinalIgnoreCase))
                     return true;
         return false;
+    }
+
+    /// <summary>The global that stores a pad binding, e.g. "Player2 ForwardButton".</summary>
+    public static string ButtonSettingName(int player, string action)
+    {
+        InputAction entry = Find(action);
+        return Players.ActorName(player) + " " + (entry == null ? action : entry.Id) + "Button";
     }
 
     /// <summary>Reads "Player1" + "ShootKey" back into player and action.</summary>
     public static bool TryReadSettingName(string first, string second, out int player, out string action)
     {
+        return TryReadSettingName(first, second, out player, out action, out _);
+    }
+
+    /// <summary>Reads "Player1" + "ShootKey" or "ShootButton" back into player, action and which
+    /// kind of setting the pair names (a key row or a pad button row).</summary>
+    public static bool TryReadSettingName(string first, string second, out int player, out string action, out bool isButton)
+    {
         player = 0;
         action = "";
+        isButton = false;
         if (!Players.TryReadNumber(first, out int number) || string.IsNullOrWhiteSpace(second))
             return false;
         string id = second.Trim();
-        if (!id.EndsWith("Key", StringComparison.OrdinalIgnoreCase) || id.Length <= "Key".Length)
+        bool key = id.EndsWith("Key", StringComparison.OrdinalIgnoreCase) && id.Length > "Key".Length;
+        bool button = id.EndsWith("Button", StringComparison.OrdinalIgnoreCase) && id.Length > "Button".Length;
+        if (!key && !button)
             return false;
-        InputAction entry = Find(id.Substring(0, id.Length - "Key".Length));
+        // The shipped `Keyboard.events` spelling has no spaces in the action (`MoveForwardKey`,
+        // `MoveForwardButton`), so the stem is matched with its spaces removed too (62f).
+        string stem = id.Substring(0, id.Length - (button ? "Button".Length : "Key".Length));
+        InputAction entry = Find(stem);
         if (entry == null)
             return false;
         player = number;
         action = entry.Name;
+        isButton = button;
         return true;
     }
 
@@ -502,18 +528,24 @@ public class PlayerInput
     }
 
     /// <summary>Writes every binding as a global (<c>Player1 ShootKey</c>), so UI labels can bind to
-    /// it.</summary>
+    /// it. Pad buttons go out the same way (<c>Player2 ForwardButton</c>): a captured one when
+    /// there is one, else the catalogue default, so a label always shows the button in use.</summary>
     public void SaveTo(EventVariables variables)
     {
         if (variables == null)
             return;
         for (int player = 1; player <= MaxPlayers; player++)
             foreach (InputAction entry in Actions)
+            {
                 variables.SetGlobal(SettingName(player, entry.Name), ValueBox.OfText(KeyFor(player, entry.Name)));
+                variables.SetGlobal(ButtonSettingName(player, entry.Name), ValueBox.OfText(ButtonFor(player, entry.Name)));
+            }
     }
 
     /// <summary>Reads bindings back from the globals a previous save (or a project's keyboard data)
-    /// wrote. Missing ones stay unbound.</summary>
+    /// wrote. Missing ones stay unbound. A <c>PlayerN &lt;Action&gt;Button</c> global becomes that
+    /// player's captured button, and a spelling <see cref="ButtonOf"/> does not know is skipped,
+    /// so a typo cannot shadow the catalogue default with a button that never fires.</summary>
     public void LoadFrom(EventVariables variables)
     {
         if (variables == null)
@@ -524,6 +556,13 @@ public class PlayerInput
                 string name = SettingName(player, entry.Name);
                 if (variables.HasGlobal(name))
                     SetBinding(player, entry.Name, variables.GetGlobal(name).AsText());
+                string buttonName = ButtonSettingName(player, entry.Name);
+                if (variables.HasGlobal(buttonName))
+                {
+                    string button = variables.GetGlobal(buttonName).AsText().Trim();
+                    if (ButtonOf(button) != PadButton.None)
+                        SetButton(player, entry.Name, button);
+                }
             }
     }
 }

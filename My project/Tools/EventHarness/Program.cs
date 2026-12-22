@@ -6294,6 +6294,13 @@ when scene starts
                 !PlayerInput.TryReadSettingName("Player1", "Health", out _, out _) &&
                 !PlayerInput.TryReadSettingName("Player1", "BogusKey", out _, out _) &&
                 !PlayerInput.TryReadSettingName("Nowhere", "ShootKey", out _, out _));
+            Check("a pad setting name is `Player<n> <Action>Button`",
+                PlayerInput.ButtonSettingName(2, "Move Forward") == "Player2 ForwardButton" &&
+                PlayerInput.ButtonSettingName(1, "Shoot") == "Player1 ShootButton");
+            Check("a pad setting name reads back into player and action",
+                PlayerInput.TryReadSettingName("Player2", "ForwardButton", out int buttonSettingPlayer, out string buttonSettingAction, out bool buttonRow) &&
+                buttonSettingPlayer == 2 && buttonSettingAction == "Move Forward" && buttonRow &&
+                !PlayerInput.TryReadSettingName("Player1", "BogusButton", out _, out _));
 
             var bindings = new PlayerInput();
             Check("a fresh map answers no key",
@@ -6324,18 +6331,37 @@ when scene starts
             bindings.SaveTo(bindingVars);
             Check("bindings save as `Player1 ShootKey` globals",
                 bindingVars.GetGlobal("Player1 ShootKey").AsText() == "F" &&
-                bindingVars.GetGlobal("Player2 TurnLeftKey").AsText() == "A");
+                bindingVars.GetGlobal("Player2 TurnLeftKey").AsText() == "A" &&
+                bindingVars.GetGlobal("Player1 ShootButton").AsText() == "X" &&
+                bindingVars.GetGlobal("Player2 ShootButton").AsText() == "A");
             var loaded = new PlayerInput();
             loaded.LoadFrom(bindingVars);
             Check("bindings load back from the same globals",
-                loaded.KeyFor(1, "Shoot") == "F" && loaded.KeyFor(2, "Turn Left") == "A");
+                loaded.KeyFor(1, "Shoot") == "F" && loaded.KeyFor(2, "Turn Left") == "A" &&
+                loaded.ButtonFor(1, "Shoot") == "X");
+            var padVars = new EventVariables();
+            padVars.SetGlobal(PlayerInput.ButtonSettingName(2, "Move Forward"), ValueBox.OfText("DPadUp"));
+            padVars.SetGlobal(PlayerInput.ButtonSettingName(2, "Sprint"), ValueBox.OfText("RightStickLeft"));
+            padVars.SetGlobal(PlayerInput.ButtonSettingName(1, "Shoot"), ValueBox.OfText("Nonsense"));
+            var padLoaded = new PlayerInput();
+            padLoaded.LoadFrom(padVars);
+            Check("pad setting globals load as captured buttons and a bad spelling keeps the default",
+                padLoaded.ButtonFor(2, "Move Forward") == "DPadUp" &&
+                padLoaded.ButtonFor(2, "Sprint") == "RightStickLeft" &&
+                padLoaded.ButtonFor(1, "Shoot") == "A");
             loaded.Reset();
-            Check("a reset forgets every binding", loaded.KeyFor(1, "Shoot") == "" && loaded.KeyFor(2, "Turn Left") == "");
+            Check("a reset forgets every binding",
+                loaded.KeyFor(1, "Shoot") == "" && loaded.KeyFor(2, "Turn Left") == "" &&
+                loaded.ButtonFor(1, "Shoot") == "A");
 
             SetNode bindSetting = FirstSet("when scene starts\n  set KeyLabel to Player2 ShootKey");
             Check("the parser reads `Player2 ShootKey` through the real class",
                 bindSetting != null && bindSetting.Value is VariableValue bindValue &&
                 bindValue.Name == "Player2 ShootKey");
+            SetNode padLabelSetting = FirstSet("when scene starts\n  set PadLabel to Player2 ForwardButton");
+            Check("the parser reads `Player2 ForwardButton` through the real class",
+                padLabelSetting != null && padLabelSetting.Value is VariableValue padLabelValue &&
+                padLabelValue.Name == "Player2 ForwardButton");
         }
 
         // ---- 62g: the music mix (fade, duck, crossfade, volume groups) ----
@@ -6586,13 +6612,27 @@ when scene starts
                 PlayerInput.ButtonOf("A") == PadButton.South &&
                 PlayerInput.ButtonOf("cross") == PadButton.South &&
                 PlayerInput.ButtonOf("DPadUp") == PadButton.DpadUp &&
-                PlayerInput.ButtonOf("LeftStickLeft") == PadButton.LeftStickLeft &&
+                PlayerInput.ButtonOf("DPadDown") == PadButton.DpadDown &&
+                PlayerInput.ButtonOf("RightStickLeft") == PadButton.RightStickLeft &&
                 PlayerInput.ButtonOf("Teleport") == PadButton.None &&
                 PlayerInput.ButtonOf("") == PadButton.None);
             var padMap = new PlayerInput();
             padMap.SetButton(2, "Shoot", "B");
             Check("a captured button is the one that is asked for",
                 padMap.ButtonFor(2, "Shoot") == "B" && padMap.ButtonFor(1, "Shoot") == "A");
+
+            var padStore = new PlayerInput();
+            padStore.SetButton(2, "Shoot", "B");
+            padStore.SetButton(2, "Sprint", "RightStickLeft");
+            var padRestored = new PlayerInput();
+            var padWarnings = KeyboardFile.Parse(KeyboardFile.Format(padStore), padRestored);
+            Check("a pad store round-trips its captured buttons",
+                padWarnings.Count == 0 &&
+                padRestored.ButtonFor(2, "Shoot") == "B" &&
+                padRestored.ButtonFor(2, "Sprint") == "RightStickLeft" &&
+                padRestored.ButtonFor(1, "Shoot") == "A");
+            Check("a pad section with an unknown button is warned and skipped",
+                KeyboardFile.Parse("[player1pad]\nshoot = JoypadThing\n", new PlayerInput()).Count == 1);
 
             var gateMap = new PlayerInput();
             Check("a player starts on both input devices",
@@ -7982,14 +8022,24 @@ when scene starts
         {
             ProgramFile factory = Parse(
                 "when game starts\n  set Player1 ShootKey to \"F\"\n" +
-                "  set Player2 MoveForwardKey to \"W\"\n  set my Score to 5\n");
+                "  set Player2 MoveForwardKey to \"W\"\n" +
+                "  set Player2 ForwardButton to \"DPadUp\"\n" +
+                "  set Player2 SprintButton to \"RightStickLeft\"\n  set my Score to 5\n");
             var factoryVars = new EventVariables();
             int bound = KeyboardDefaults.Apply(factory, factoryVars);
-            Check("the factory sheet writes its two player keys", bound == 2);
+            Check("the factory sheet writes its two player keys and two pad buttons", bound == 4);
             Check("a factory key lands in its setting global",
                 factoryVars.GetGlobal("Player1 ShootKey").AsText() == "F");
+            Check("a factory pad button lands in its setting global",
+                factoryVars.GetGlobal("Player2 ForwardButton").AsText() == "DPadUp" &&
+                factoryVars.GetGlobal("Player2 SprintButton").AsText() == "RightStickLeft");
             Check("a stray set in the factory sheet writes no gameplay global",
                 !factoryVars.HasGlobal("Score"));
+            var factoryPad = new PlayerInput();
+            factoryPad.LoadFrom(factoryVars);
+            Check("factory pad globals become captured buttons",
+                factoryPad.ButtonFor(2, "Move Forward") == "DPadUp" &&
+                factoryPad.ButtonFor(2, "Sprint") == "RightStickLeft");
 
             string missing;
             Check("a project with no Keyboard sheet answers null, not an exception",

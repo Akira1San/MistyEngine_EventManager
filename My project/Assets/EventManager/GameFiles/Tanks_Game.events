@@ -22,7 +22,7 @@ when game starts
   hide Enemy_T2_name
   hide Score
   player 1 uses both
-  player 2 uses keyboard
+  player 2 uses both
 
 when StartButton is clicked
   hide Menu_toggle
