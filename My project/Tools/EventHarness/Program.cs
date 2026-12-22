@@ -8302,6 +8302,32 @@ when scene starts
                 !TurnToward.Step(new Misty.Vector3(1f, 2f, 3f), new Misty.Vector3(1f, 2f, 3f),
                     45, 10, 90, 0.5, out double sameYaw, out double samePitch) &&
                 System.Math.Abs(sameYaw - 45) < 1e-9 && System.Math.Abs(samePitch - 10) < 1e-9);
+            Misty.GameObject turnKeeper = (Misty.GameObject)Activator.CreateInstance(typeof(Misty.GameObject),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new object[] { 1UL }, null);
+            var positionWriteSheet = new SheetInstance
+            {
+                TurnTarget = turnKeeper,
+                TurnRate = 120,
+                Wander = Wanderer.Start(1, 0),
+                Still = true,
+                FaceTarget = turnKeeper,
+            };
+            EventRuntime.ClearMotionForTransformWrite(positionWriteSheet, TransformField.Position);
+            Check("a position write keeps the turn toward tracker and drops the other motion",
+                ReferenceEquals(positionWriteSheet.TurnTarget, turnKeeper) &&
+                System.Math.Abs(positionWriteSheet.TurnRate - 120) < 1e-12 &&
+                positionWriteSheet.Wander == null && !positionWriteSheet.Still &&
+                positionWriteSheet.FaceTarget == null);
+            var rotationWriteSheet = new SheetInstance
+            {
+                TurnTarget = turnKeeper,
+                TurnRate = 120,
+                Wander = Wanderer.Start(1, 0),
+            };
+            EventRuntime.ClearMotionForTransformWrite(rotationWriteSheet, TransformField.Rotation);
+            Check("a rotation write drops the turn toward tracker",
+                rotationWriteSheet.TurnTarget == null && rotationWriteSheet.Wander == null);
 
             namedSheet.Program = addProgram;
             var restoreContext = new EventContext

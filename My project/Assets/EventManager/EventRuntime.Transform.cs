@@ -12,6 +12,27 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
+    /// <summary>
+    /// Drops the ongoing motion trackers a direct transform write ends. A rotation write also
+    /// drops the `turn toward` tracker, the same as `face` owning the rotation. A position write
+    /// keeps it, so a homing tick can set `my position …` and still keep turning toward its target.
+    /// </summary>
+    public static void ClearMotionForTransformWrite(SheetInstance sheet, TransformField field)
+    {
+        if (sheet == null)
+            return;
+        GameObject turnTarget = field == TransformField.Position ? sheet.TurnTarget : null;
+        double turnRate = sheet.TurnRate;
+        ClearWander(sheet);
+        // ReferenceEquals keeps the restore off the engine's alive check; the slot held a live
+        // target when it was read and needs no second native call.
+        if (!object.ReferenceEquals(turnTarget, null))
+        {
+            sheet.TurnTarget = turnTarget;
+            sheet.TurnRate = turnRate;
+        }
+    }
+
     public void WriteTransform(GameObject actor, TransformField field, int axis, double value, string sourceName)
     {
         if (actor == null || !actor.activeInHierarchy)
@@ -22,7 +43,7 @@ public partial class EventRuntime
             if (sheet != null)
             {
                 StopAgent(actor, false);
-                ClearWander(sheet);
+                ClearMotionForTransformWrite(sheet, field);
                 ClearVehicle(sheet);
                 StopClimb(sheet);
             }
