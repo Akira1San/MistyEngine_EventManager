@@ -163,6 +163,8 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
         if (sheet == null)
             return false;
         sheet.CurrentState = string.IsNullOrEmpty(saved.State) ? "default" : saved.State;
+        sheet.PreviousState = "";
+        sheet.StateSince = Time;
         sheet.PushQueue.Clear();
         sheet.Waiting.Clear();
         return true;

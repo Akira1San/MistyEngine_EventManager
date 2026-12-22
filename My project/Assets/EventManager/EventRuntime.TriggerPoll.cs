@@ -220,6 +220,9 @@ public partial class EventRuntime
                 case TriggerKind.Crosses:
                     fired = PollWatch(sheet, i, trigger, context);
                     break;
+                case TriggerKind.StateIsFor:
+                    fired = PollStateIsFor(sheet, i, trigger);
+                    break;
                 case TriggerKind.ResourceChanges:
                     fired = PollResourceChanges(sheet, i);
                     break;
@@ -948,6 +951,44 @@ public partial class EventRuntime
         state.LastText = signature;
         state.HasValue = true;
         return fired;
+    }
+
+    /// <summary>`when state is <name> for <s> seconds` (GTA2 gameplay trigger upgrade): fires once
+    /// when the sheet has stayed in the named state for at least <c>Seconds</c>. A state re-entry
+    /// (`set state` moves <see cref="SheetInstance.StateSince"/>) re-arms it, and leaving the state
+    /// re-arms it too.
+    /// </summary>
+    private bool PollStateIsFor(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        WatchState state = sheet.Watch[index];
+        bool inState = string.Equals(sheet.CurrentState ?? "", trigger.RequireName ?? "",
+            StringComparison.OrdinalIgnoreCase);
+        if (!inState)
+        {
+            state.HasValue = false;
+            return false;
+        }
+        if (state.LastValue != sheet.StateSince)
+        {
+            state.LastValue = sheet.StateSince;
+            state.HasValue = false;
+        }
+        double elapsed = sheet.StateSince < 0 || Time < sheet.StateSince ? 0 : Time - sheet.StateSince;
+        if (!StateDwellFires(sheet.CurrentState, trigger.RequireName, elapsed, trigger.Seconds, state.HasValue))
+            return false;
+        state.HasValue = true;
+        return true;
+    }
+
+    /// <summary>The dwell rule `when state is <name> for <s> seconds` follows: the current state
+    /// must match (ignoring case), the time in it must reach the duration, and the event must not
+    /// have fired yet on this entry. Kept here so the harness can test the rule.</summary>
+    public static bool StateDwellFires(string currentState, string wantedState, double elapsed,
+        double seconds, bool firedThisVisit)
+    {
+        return !firedThisVisit &&
+               string.Equals(currentState ?? "", wantedState ?? "", StringComparison.OrdinalIgnoreCase) &&
+               elapsed >= seconds;
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)

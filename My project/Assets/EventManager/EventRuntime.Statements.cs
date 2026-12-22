@@ -68,6 +68,7 @@ public partial class EventRuntime
             Sheet = sheet,
             DamageApplied = signal != null && signal.DamageApplied,
             CarriedDamage = signal != null ? signal.CarriedDamage : 0,
+            StateBefore = signal != null ? signal.PreviousName : "",
             // Fresh scratch table per event run (round 2 §9.2); a wait carries this same
             // table on its PendingRun, and the run's end drops it with the context.
             Scratch = new Dictionary<string, ValueBox>(),
@@ -724,8 +725,31 @@ public partial class EventRuntime
         }
         if (statement is SetStateNode setState)
         {
+            string oldState = sheet.CurrentState ?? "";
+            bool changed = !string.Equals(oldState, setState.State, StringComparison.OrdinalIgnoreCase);
+            sheet.PreviousState = oldState;
             sheet.CurrentState = setState.State;
+            sheet.StateSince = Time;
             sheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.StateIs, Name = setState.State });
+            if (changed)
+            {
+                // GTA2 gameplay trigger upgrade: a real change also raises the change edge and
+                // the leave edge of the old state; setting the same name only re-fires StateIs
+                // and restarts the dwell timer.
+                if (!string.IsNullOrEmpty(oldState))
+                    sheet.PushQueue.Enqueue(new PushSignal
+                    {
+                        Kind = TriggerKind.StateLeaves,
+                        Name = oldState,
+                        PreviousName = oldState,
+                    });
+                sheet.PushQueue.Enqueue(new PushSignal
+                {
+                    Kind = TriggerKind.StateChanges,
+                    Name = setState.State,
+                    PreviousName = oldState,
+                });
+            }
             return false;
         }
         if (statement is SetTextNode setText)

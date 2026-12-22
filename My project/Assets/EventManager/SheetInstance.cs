@@ -51,6 +51,12 @@ public class SheetInstance
     public int[] CooldownSeen;
     public double AnchorTime;
     public string CurrentState = "";
+    /// <summary>The state this sheet was in before the last `set state` that changed it, read as
+    /// `my old state` / `my previous state` (GTA2 gameplay trigger upgrade). Runtime-only.</summary>
+    public string PreviousState = "";
+    /// <summary>The runtime time the current state was entered (`set state` or a load); -1 before
+    /// any state was entered, so `my state time` reads 0 then.</summary>
+    public double StateSince = -1;
     public bool Airborne;
     public float AirVelocity;
     /// <summary>The fall speed of a body whose CharacterController carries it (m/s, zero or

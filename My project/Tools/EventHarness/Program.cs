@@ -5808,6 +5808,80 @@ when scene starts
             Check("an explicit `set state default` satisfies the same gate",
                 !StateCheck.Unset(defaultSet).Exists(f => f.State == "default"));
 
+            // ---- GTA2 gameplay trigger upgrade: state exit / timing ----
+            TriggerDescriptor stateChangesTrigger = TriggerClassifier.Classify(Triggers("state changes"));
+            Check("when state changes classifies",
+                stateChangesTrigger.Kind == TriggerKind.StateChanges && stateChangesTrigger.RequireName == "");
+            TriggerDescriptor stateLeavesTrigger = TriggerClassifier.Classify(Triggers("state leaves chase"));
+            Check("when state leaves <name> classifies",
+                stateLeavesTrigger.Kind == TriggerKind.StateLeaves &&
+                stateLeavesTrigger.RequireName == "chase");
+            TriggerDescriptor stateForTrigger = TriggerClassifier.Classify(Triggers("state is search for 4 seconds"));
+            Check("when state is <name> for <n> seconds classifies",
+                stateForTrigger.Kind == TriggerKind.StateIsFor && stateForTrigger.RequireName == "search" &&
+                Math.Abs(stateForTrigger.Seconds - 4) < 1e-9);
+            TriggerDescriptor stateForMulti = TriggerClassifier.Classify(Triggers("state is patrol wait for 2.5 seconds"));
+            Check("a state dwell keeps a multiword state name",
+                stateForMulti.Kind == TriggerKind.StateIsFor && stateForMulti.RequireName == "patrol wait" &&
+                Math.Abs(stateForMulti.Seconds - 2.5) < 1e-9);
+            TriggerDescriptor stateForGate = TriggerClassifier.Classify(Triggers("state is search for 4 seconds and my HP is higher than 0"));
+            Check("a state dwell takes an `and` condition",
+                stateForGate.Kind == TriggerKind.StateIsFor && stateForGate.RequireName == "search" &&
+                stateForGate.ExtraConditions.Count == 1);
+            ProgramFile stateTiming = Parse("when state changes\n  print \"changed\"\nwhen state leaves chase\n  print \"left\"\nwhen state is search for 4 seconds\n  print \"held\"");
+            Check("state timing triggers parse without a state modifier",
+                stateTiming.Events.Count == 3 &&
+                stateTiming.Events[0].RequiredState == "" &&
+                TriggerClassifier.Classify(stateTiming.Events[0].Trigger).Kind == TriggerKind.StateChanges &&
+                stateTiming.Events[1].RequiredState == "" &&
+                TriggerClassifier.Classify(stateTiming.Events[1].Trigger).Kind == TriggerKind.StateLeaves &&
+                stateTiming.Events[2].RequiredState == "" &&
+                TriggerClassifier.Classify(stateTiming.Events[2].Trigger).Kind == TriggerKind.StateIsFor);
+            Check("a state dwell without a number of seconds fails at load",
+                ParseFails("when state is search for my Wait seconds\n  print \"x\""));
+            ProgramFile stateLeafGate = Parse("when state leaves chase\n  print \"x\"");
+            Check("a `state leaves` gate on a state the sheet never sets is reported unset",
+                StateCheck.Unset(stateLeafGate).Exists(f => f.State == "chase"));
+            Check("a dwell on a state the sheet never sets is reported unset",
+                StateCheck.Unset(Parse("when state is search for 4 seconds\n  print \"x\""))
+                    .Exists(f => f.State == "search"));
+            Check("setting the state satisfies its leaves and dwell gates",
+                StateCheck.Unset(Parse("when scene starts\n  set state chase\nwhen state leaves chase\n  print \"x\"\nwhen state is chase for 2 seconds\n  print \"y\"")).Count == 0);
+            var timingSheet = new SheetInstance { CurrentState = "chase", PreviousState = "patrol", StateSince = 10 };
+            var timingRuntime = new EventRuntime(new NullEventWorld()) { Time = 13.5 };
+            var timingContext = new EventContext { Sheet = timingSheet, Runtime = timingRuntime, Me = null };
+            Check("my old state reads the previous state", timingContext.ReadMy("old state").AsText() == "patrol");
+            Check("my previous state is the same read", timingContext.ReadMy("previous state").AsText() == "patrol");
+            Check("my state time reads seconds in the state",
+                Math.Abs(timingContext.ReadMy("state time").AsNumber() - 3.5) < 1e-9);
+            Check("my state time works in a condition",
+                Conditions.Evaluate(Conditions.Parse(Cond("my state time is higher than 3")), timingContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("my state time is higher than 4")), timingContext));
+            Check("my old state works in a condition",
+                Conditions.Evaluate(Conditions.Parse(Cond("my old state is \"patrol\"")), timingContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("my old state is \"chase\"")), timingContext));
+            var signalOldContext = new EventContext { Sheet = timingSheet, Runtime = timingRuntime, Me = null, StateBefore = "idle" };
+            Check("a state-edge push carries its own old state",
+                signalOldContext.ReadMy("old state").AsText() == "idle");
+            timingSheet.StateSince = -1;
+            Check("my state time is 0 before any state was set",
+                timingContext.ReadMy("state time").AsNumber() == 0);
+            timingSheet.PreviousState = "";
+            Check("my old state reads default before any change",
+                timingContext.ReadMy("old state").AsText() == "default");
+            Check("state dwell fires once after the time is reached",
+                EventRuntime.StateDwellFires("search", "search", 4, 4, false) &&
+                !EventRuntime.StateDwellFires("search", "search", 3.9, 4, false) &&
+                !EventRuntime.StateDwellFires("search", "search", 4, 4, true) &&
+                !EventRuntime.StateDwellFires("patrol", "search", 5, 4, false) &&
+                EventRuntime.StateDwellFires("SEARCH", "search", 5, 4, false));
+            ProgramFile stateTimeSet = Parse("when scene starts\n  set my T to my state time");
+            Check("my state time parses as a set value",
+                stateTimeSet.Events.Count == 1 && stateTimeSet.Events[0].Body.Count == 1 &&
+                stateTimeSet.Events[0].Body[0].Statement is SetNode stateTimeNode &&
+                stateTimeNode.Target.Name == "T" && stateTimeNode.Value is VariableValue stateTimeValue &&
+                stateTimeValue.Owner == "my" && stateTimeValue.Name == "state time");
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

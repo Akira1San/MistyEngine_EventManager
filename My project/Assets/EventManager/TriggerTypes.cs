@@ -283,6 +283,17 @@ public enum TriggerKind
     /// <summary>`when <var> crosses <bound>` — polled threshold crossing in either direction.
     /// Appended last so no saved enum value moves.</summary>
     Crosses,
+    /// <summary>`when state changes` — this sheet's own `set state` wrote a different name.
+    /// `my old state` / `my previous state` reads the name it left. Appended last so no saved
+    /// enum value moves.</summary>
+    StateChanges,
+    /// <summary>`when state leaves <name>` — the exit edge of `StateIs`: this sheet's own
+    /// `set state` replaced <name> with a different name. Appended last so no saved enum value
+    /// moves.</summary>
+    StateLeaves,
+    /// <summary>`when state is <name> for <s> seconds` — polled dwell: fires once the sheet has
+    /// stayed in <name> for at least <s> seconds. Appended last so no saved enum value moves.</summary>
+    StateIsFor,
 }
 
 public class TriggerDescriptor
@@ -374,6 +385,10 @@ public class PushSignal
     /// leaves this false, so that convention keeps working unchanged.
     /// </summary>
     public bool DamageApplied;
+    /// <summary>For the state edges (GTA2 gameplay trigger upgrade): the state this sheet was in
+    /// before the change, read as `my old state` / `my previous state` inside the event body.</summary>
+    public string PreviousName = "";
+
     /// <summary>For a `"damage"` message (66e): true when the hit was blocked before health
     /// moved (`my Block` on the victim, `my Attacking` on the attacker), so the victim's sheet
     /// can play blockstun instead of treating it as a hurt hit.</summary>

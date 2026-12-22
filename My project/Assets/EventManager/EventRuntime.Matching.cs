@@ -116,6 +116,15 @@ public partial class EventRuntime
                 if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.StateChanges:
+                // `when state changes` — the push already reached only this sheet, and it is
+                // raised only when the written name differs from the old one.
+                break;
+            case TriggerKind.StateLeaves:
+                // `when state leaves <name>` — the old name the sheet changed away from.
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             case TriggerKind.TextFinishes:
                 if (!string.IsNullOrEmpty(trigger.RequireName) && !string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
                     return false;

@@ -424,6 +424,23 @@ public static class TriggerClassifier
         if (baseEnd >= 3 && Is(words, 0, "tween") && Is(words, baseEnd - 1, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.TweenEnds, RequireName = Join(words, 1, baseEnd - 1) };
 
+        // State exit and timing (GTA2 gameplay trigger upgrade): `when state changes`,
+        // `when state leaves <name>` and `when state is <name> for <n> seconds`. Read before
+        // the plain `when state is <name>` shape, which would otherwise take the whole tail as
+        // the state name.
+        if (baseEnd == 2 && Is(words, 0, "state") && Is(words, 1, "changes"))
+            return new TriggerDescriptor { Kind = TriggerKind.StateChanges };
+        if (baseEnd >= 3 && Is(words, 0, "state") && Is(words, 1, "leaves"))
+            return new TriggerDescriptor { Kind = TriggerKind.StateLeaves, RequireName = Join(words, 2, baseEnd) };
+        if (baseEnd >= 6 && Is(words, 0, "state") && Is(words, 1, "is") &&
+            Is(words, baseEnd - 3, "for") && trigger[baseEnd - 2].Type == TokenType.Number &&
+            Is(words, baseEnd - 1, "seconds"))
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StateIsFor,
+                RequireName = Join(words, 2, baseEnd - 3),
+                Seconds = trigger[baseEnd - 2].Number,
+            };
         if (baseEnd >= 3 && Is(words, 0, "state") && Is(words, 1, "is"))
             return new TriggerDescriptor { Kind = TriggerKind.StateIs, RequireName = Join(words, 2, baseEnd) };
 

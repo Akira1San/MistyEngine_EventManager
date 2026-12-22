@@ -248,6 +248,23 @@ namespace Game
                             out _, out _, out _, out _, out _, out string thresholdError) &&
                         thresholdError != null)
                         throw new ParseException(thresholdError, whenToken.Line);
+                    // State dwell (`when state is <name> for <n> seconds`) takes a plain number
+                    // of seconds (GTA2 gameplay trigger upgrade); anything else after `for`
+                    // fails at load instead of becoming part of the state name.
+                    if (basePart.Count >= 6 &&
+                        basePart[1].Type == TokenType.Word && basePart[1].Text == "state" &&
+                        basePart[2].Type == TokenType.Word && basePart[2].Text == "is" &&
+                        basePart[basePart.Count - 1].Type == TokenType.Word &&
+                        basePart[basePart.Count - 1].Text == "seconds")
+                    {
+                        int forIndex = -1;
+                        for (int i = 3; i < basePart.Count - 2; i++)
+                            if (basePart[i].Type == TokenType.Word && basePart[i].Text == "for")
+                                forIndex = i;
+                        if (forIndex >= 0 && (basePart.Count - forIndex != 3 ||
+                                              basePart[forIndex + 1].Type != TokenType.Number))
+                            throw new ParseException("a state dwell needs a number of seconds \u2014 like `when state is chase for 4 seconds`", whenToken.Line);
+                    }
                     // Extra trigger conditions take `and`/`or`/parentheses (GTA2 language upgrade 2):
                     // validate their grouping at load, like an `if` line.
                     if (extraFrom >= 0)
@@ -276,10 +293,12 @@ namespace Game
             if (ev.Trigger.Count == 0)
                 throw new ParseException("a `when` needs something after it — like `when game starts`", whenToken.Line);
             // `state <name>` is a trigger modifier: gates this event on the sheet's current state.
-            // `when state is <name>` is the StateIs trigger itself — don't extract a modifier from it.
+            // `when state is <name>` / `when state changes` / `when state leaves <name>` are the
+            // state triggers themselves — don't extract a modifier from them.
             bool isStateIsTrigger = ev.Trigger.Count >= 2 &&
                 ev.Trigger[0].Type == TokenType.Word && ev.Trigger[0].Text == "state" &&
-                ev.Trigger[1].Type == TokenType.Word && ev.Trigger[1].Text == "is";
+                ev.Trigger[1].Type == TokenType.Word &&
+                (ev.Trigger[1].Text == "is" || ev.Trigger[1].Text == "changes" || ev.Trigger[1].Text == "leaves");
             if (!isStateIsTrigger)
             {
                 for (int i = 0; i < ev.Trigger.Count - 1; i++)
@@ -2015,11 +2034,14 @@ namespace Game
                         index += 3;
                         return new VariableValue { Line = t.Line, Owner = "my", Name = pair };
                     }
+                    // `my state time` / `my old state` / `my previous state` — state timing and
+                    // the state just left (GTA2 gameplay trigger upgrade), read as one variable.
                     if (pair == "current order" || pair == "order target" || pair == "order queue" ||
                         pair == "aim x" || pair == "aim z" || pair == "aim target" ||
                         pair == "selected unit" || pair == "selected building" ||
                         pair == "selected kind" || pair == "selected count" ||
                         pair == "cell x" || pair == "cell z" ||
+                        pair == "state time" || pair == "old state" || pair == "previous state" ||
                         pair == "selection count")
                     {
                         index += 3;

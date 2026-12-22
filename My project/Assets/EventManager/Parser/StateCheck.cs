@@ -47,7 +47,8 @@ namespace Game
                     continue;
                 Report(findings, written, reported, ev.Line, ev.RequiredState);
                 TriggerDescriptor trigger = TriggerClassifier.Classify(ev.Trigger);
-                if (trigger.Kind == TriggerKind.StateIs)
+                if (trigger.Kind == TriggerKind.StateIs || trigger.Kind == TriggerKind.StateLeaves ||
+                    trigger.Kind == TriggerKind.StateIsFor)
                     Report(findings, written, reported, ev.Line, trigger.RequireName);
             }
             return findings;

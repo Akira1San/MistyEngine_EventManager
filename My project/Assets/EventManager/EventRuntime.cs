@@ -51,6 +51,11 @@ public class EventContext
     /// <see cref="PushSignal.CarriedDamage"/>).</summary>
     public double CarriedDamage;
 
+    /// <summary>For the state edges (GTA2 gameplay trigger upgrade): the state this sheet left,
+    /// carried on the push signal so <c>my old state</c> stays right even if the sheet changed
+    /// again before the event ran.</summary>
+    public string StateBefore = "";
+
     /// <summary>This sheet's variable store — the per-actor locals the order helpers read, so
     /// `OrderManager.AttackRangeOf(context)` can ask `my attack range` the way Flax did.</summary>
     public EventVariables Variables { get { return Sheet != null ? Sheet.Variables : null; } }
@@ -703,6 +708,25 @@ public class EventContext
         {
             string state = Sheet != null ? Sheet.CurrentState : "";
             return ValueBox.OfText(string.IsNullOrEmpty(state) ? "default" : state);
+        }
+        // `my old state` / `my previous state` and `my state time` (GTA2 gameplay trigger
+        // upgrade): the name the sheet left on its last change, and the seconds it has spent in
+        // the current state since `set state`. Both shadow sheet locals of the same name, as
+        // `my state` does.
+        if (name != null && (string.Equals(name, "old state", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(name, "previous state", StringComparison.OrdinalIgnoreCase)))
+        {
+            string previous = !string.IsNullOrEmpty(StateBefore)
+                ? StateBefore
+                : (Sheet != null ? Sheet.PreviousState : "");
+            return ValueBox.OfText(string.IsNullOrEmpty(previous) ? "default" : previous);
+        }
+        if (name != null && string.Equals(name, "state time", StringComparison.OrdinalIgnoreCase))
+        {
+            if (Sheet == null || Sheet.StateSince < 0)
+                return ValueBox.OfNumber(0);
+            double elapsed = (Runtime != null ? Runtime.Time : 0) - Sheet.StateSince;
+            return ValueBox.OfNumber(elapsed > 0 ? elapsed : 0);
         }
         // `my level` (round 2 §10.4): the level chain's number, kept as the `LevelNumber`
         // global copied to every sheet (62f), read live here so a sheet scales difficulty by
