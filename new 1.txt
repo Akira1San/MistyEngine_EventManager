@@ -1,0 +1,111 @@
+Yes — those are exactly the two language gaps we hit. Strictly speaking neither is required to ship the Tanks clear state today (hardcoded block names + face other at entry work), but if you want the enemy logic to be fully tag-generic and reusable, these are the right upgrades.
+
+1. face by tag
+Current behavior in the code:
+
+face / look at use ResolveActor(context, spec.Thing) (EventRuntime.Execute.cs ~226–287).
+For nearest <thing> / random <thing>, ResolveActor calls ResolveThing (EventRuntime.Actors.cs ~71–130).
+ResolveThing enumerates World.Actors() and matches with NameIs(go, thing) = go.name equality only. The only tag-aware pick is the hardcoded nearest player special case.
+So face nearest blocks_to_destroy finds nothing and logs look at target not found / no "blocks_to_destroy" in the scene.
+Also relevant: World.Actors() only returns actors with a MonoBehaviour (your blocks have an EventSheet, so they count), while World.ActorsWithTag(tag) uses FindGameObjectsWithTag and includes tagged props/cubes with no script.
+Minimal change: make ResolveThing's nearest/random match name or tag:
+
+Keep the exact-name pass first for backward compatibility.
+If no actor is found by name, look up World.ActorsWithTag(thing) (skip context.Me) and pick nearest/random by Distance2D.
+Keep the nearest player special case before the generic path.
+Update the registry/docs: face nearest <thing-or-tag>, random <tag>.
+Because ResolveThing/ResolveActor are shared, this would automatically make tag picks work for face, look at, goto, damage nearest …, spawn … at nearest …, grab, and ResolveRangeTarget (nearest … in me is near nearest …), not only face. That's a broad but consistent win; just document the name-vs-tag precedence (name first, tag fallback).
+
+Then the Tanks clear loop becomes fully generic — no block_Brick / block_Concrete names, no other-less timer issue:
+
+when me touches any blocks_to_destroy state chase
+  print "Enemy blocked by a block — clearing the way"
+  still
+  face other
+  set state clear
+
+when every 0.5 seconds state clear
+  if me is not touching any blocks_to_destroy
+    set state chase
+  otherwise
+    face nearest blocks_to_destroy
+
+when every 0.7 seconds state clear
+  run "fire cannon"
+(face other at entry is still good; the periodic face nearest blocks_to_destroy re-aims if the first block breaks and another tagged block remains in reach.)
+
+A small bonus fix in the same area: ConditionKind.Touching (Conditions.cs ~1474) currently does FindActor(node.Thing), so me is touching other never works even inside a repeat for each blocks_to_destroy or when me touches any …. Switching it to ResolveSubject(node.Thing, context) (which already handles me/other) would make that condition consistent with the rest of the language.
+
+2. run with actor references
+Current behavior:
+
+Named-block arguments are ValueNode values evaluated into ValueBoxs (EvaluateRunArgs in EventRuntime.Statements.cs ~914).
+ValueBox only has kinds None, Number, Text, Boolean (Parser/ValueBox.cs).
+Parameters bind in the scratch dictionary and are read as my <param>.
+Action targets (face, damage, spawn at, goto, …) are parsed as static text (spec.Thing) and resolved through ResolveActor; they don't evaluate a scratch value.
+other/me are not value atoms: the parser only knows them as my/other's prefixes and as action target keywords.
+So there are two composable changes if you want it generally:
+
+Add an Actor value kind
+ValueKind.Actor + ValueBox.Actor (holding the actor object), OfActor, reference equality in Same, AsText = actor name (for print), AsNumber = 0, AsBoolean = non-null.
+A ValueNode like ActorValue for me / other (at minimum usable in run ... with arguments): run "damage target" with other or run "attack" with me.
+Bind it in the scratch exactly like the other params; it's runtime-only so the save format needs no change. Remember scratch survives a wait on PendingRun, so actor params would too.
+Let action targets resolve actor values
+Either accept my <param> in target positions (face my target, damage my target by 1) or let ResolveActor check whether the name matches a scratch slot holding ValueKind.Actor before falling back to FindActor/tag resolution.
+That touches action parsing/resolution sites (face, look at, damage, spawn at, goto, grab, send message to, …), so it's the larger part of the work; scope it to the verbs you actually need first.
+A lighter alternative just for run: treat a bare other in run ... with as a special actor argument and bind context.Other for the duration of the block (save/restore around the call, including across a wait). That gets you run "clear block" with other and face other inside the block without adding a general actor value type, but it doesn't compose with multiple actor params or storing the reference long-term.
+
+Practical note for Tanks
+Named blocks already run inline with the caller's context, so a helper with face other works when called directly from when me touches any blocks_to_destroy — context.Other is still the touched block. You don't need actor-ref run arguments for that path.
+The highest-value upgrade for this feature is the tag-aware nearest/random resolution (face nearest blocks_to_destroy) plus the tiny me is touching other fix. Actor-reference run arguments are a nice general language upgrade, but for Tanks they're optional once face nearest <tag> exists.
+I'm in read-only Ask mode, so I haven't changed the parser/runtime; if you want, switch to Code mode and I can implement and harness-test these two upgrades (tag-aware ResolveThing, then actor-value run args).
+
+### Transform read/write + math helpers for scripted motion (rockets, arcs, homing)
+
+**Status:** TODO — proposed 2026-12-21 (from the Tanks rocket discussion; general-purpose, not rocket-specific).
+
+**Goal:** Let `.events` sheets read/write an actor's world pose directly (`position`, `rotation`, `scale`) and do the small amount of math needed for scripted motion, so a rotating/arcing/heat-seeking rocket (and spinning props, scripted cameras, lobbed grenades, etc.) can be authored without adding a rocket verb and without going through `move` / `look at`.
+
+**Why / current gap (verified):**
+- Values are only Number/Text/Boolean (`Parser/ValueBox.cs`); there is no vector or actor value type.
+- Only special transform reads exist: `my cell x/z` (grid cell) and `my altitude` (Y pin in `EventRuntime.Altitude.cs`). Position/rotation/scale are not readable or writable from events.
+- Transform is only touched by fixed actions: `teleport`, `tween position/scale`, `animate rotate`, `look at`, `face`, `scale`, `spawn offset`, `bounce`.
+- `move` flattens forward to XZ (`EventRuntime.cs` `ActorDir`) and clears `FaceTarget`; `look at` / `face` flatten pitch (`EventRuntime.Body.cs` `LookAtHeading`, `FaceHeading`). No action pitches an actor.
+- Arithmetic is `+ - * /` with precedence (`Parser/Expressions.cs`); helpers are only `clamp`, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `percent of` (`ValueHelper`). No `sqrt`, `sin`, `cos`, `atan2`, no `delta time` value.
+
+**Scope / checklist:**
+- [ ] **1. Transform fields (read + write), per actor:**
+  - [ ] Position components: `my position x`, `my position y`, `my position z` (read in value expressions; `set` / `add` to write).
+  - [ ] Rotation components: `my rotation x/y/z` or `my pitch/yaw/roll`, in **degrees**, read/write; keep the other two axes when one is written and convert to/from Misty's quaternion internally. Use the engine's existing heading convention: yaw 0 = +Z, positive yaw turns right, `yaw = atan2(x, z) * 180 / PI` (as in `EventRuntime.Execute.cs` `Bounce` and `Checkpoints.cs`).
+  - [ ] Scale components: `my scale x/y/z` (localScale), read/write.
+  - [ ] Cross-actor reads: `Tank1's position x` / `position of Tank1` form (same reader path as `other's <variable>`), for reading a target's pose in value expressions; at minimum world position; rotation optional in v1.
+  - [ ] Avoid clashing with user locals named `x`, `y`, `z`: use the qualified `position x` / `rotation y` / `scale z` names, not bare `my x`.
+  - [ ] Writes update `me.transform` (position, rotation, localScale) immediately so the next tick's actions/touch checks see the new pose.
+- [ ] **2. Ownership / integration rules for direct writes:**
+  - [ ] Writing position/rotation directly clears/ends ongoing author-driven motion for that actor (`FaceTarget`/`still`, `Wander`, vehicle drive/steer, nav path) so `TickWander`, vehicle, or a NavMeshAgent cannot overwrite the write on the same/next tick. Document last-writer-wins.
+  - [ ] Define interaction with `my altitude`: writing `position y` directly releases the altitude pin for that actor (or document that altitude still pins Y); remove the tracking entry when direct Y is written.
+  - [ ] Dynamic Rigidbody: document that per-tick transform writes fight physics; either refuse with a one-time warning or let direct writes set velocity instead (v1: warn once and write transform anyway, matching `move`'s plain-transform path for bodies without controllers).
+  - [ ] `SetActive`/hidden actors and destroyed actors: reads return 0, writes no-op; missing actor in `Tank1's ...` warns once like other unresolved names.
+- [ ] **3. Math helpers + clock:**
+  - [ ] Add value helpers `sqrt`, `sin`, `cos`, `atan2` (degrees result), callable in both word and call form (`atan2(dy, dx)`), consistent with existing `clamp`/`min`/`max`. Add `lerp(a, b, t)` only if cheap.
+  - [ ] Add a `delta time` value (scaled event clock, same as timers) so integration is frame-rate independent; keep `when every 0.02 seconds` + literal `0.02` working.
+  - [ ] Keep precedence/expressions working: `my vy - 9.81 * delta time`, `atan2(my dz, my dx)` in `set` lines and `if` comparisons.
+- [ ] **4. Optional convenience (not required for the rocket):**
+  - [ ] `turn toward <thing> [at <deg/s>]` / pitch-aware rotation helper for authors who do not want to write `atan2`/`clamp` themselves; build on the same transform writer. Do **not** add a rocket-specific keyword.
+
+**Syntax sketch (target):**
+```events
+# arcing, homing rocket written with transforms only
+when every 0.02 seconds
+  my IsClone is true
+  # steer velocity toward player (force + drag homing, or atan2 yaw for limited turn)
+  set my vx to my vx * 0.97 + (Tank1's position x - my position x) * my Homing * delta time
+  set my vz to my vz * 0.97 + (Tank1's position z - my position z) * my Homing * delta time
+  set my vy to my vy - 9.81 * delta time
+  set my position x to my position x + my vx * delta time
+  set my position y to my position y + my vy * delta time
+  set my position z to my position z + my vz * delta time
+  # nose points along yaw (optional; needs atan2/sin/cos or turn toward)
+  set my yaw to atan2(my vx, my vz)
+  set my rotation y to my yaw
+  set my rotation z to my rotation z + 720 * delta time

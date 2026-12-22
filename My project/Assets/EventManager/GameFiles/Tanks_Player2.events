@@ -34,13 +34,15 @@ when turn right is held
   steer right speed my TurnSpeed accel my TurnAccel
 
 when shoot is pressed
-  my Bullets is higher than 0
-  my "Fire" is ready
-  spawn Tanks2_Bullet at spawnbullet2 offset 1.2
-  play particle "muzzle_flash"
-  play sound "tank_turret_fires"
-  add -1 to my Bullets
-  put "Fire" on cooldown for 0.5 seconds
+  if my Bullets is higher than 0
+    if my "Fire" is ready
+      spawn Tanks2_Bullet at spawnbullet2 offset 1.2
+      play particle "muzzle_flash"
+      play sound "tank_turret_fires"
+      add -1 to my Bullets
+      put "Fire" on cooldown for 0.5 seconds
+  otherwise
+    print "Out of ammo"
 
 when me touches Ammo_box
   add 5 to my Bullets

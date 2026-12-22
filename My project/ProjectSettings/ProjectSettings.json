@@ -399,7 +399,8 @@
       "Wall",
       "Enemy",
       "Locked",
-      "blocks_to_destroy"
+      "blocks_to_destroy",
+      "Players"
     ],
     "layers": [
       "Default",

@@ -311,6 +311,7 @@
           "radius": 27.5,
           "skin_width": 0.08,
           "slope_limit": 45.0,
+          "slope_speed": 0.0,
           "step_offset": 0.3
         },
         "GameObject": {
@@ -322,11 +323,17 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Tank1",
-          "tag": "Untagged"
+          "name": "Player1",
+          "tag": "Player"
         },
         "Prefab": {
           "overrides": [
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "tag"
+            },
             {
               "component": "Transform",
               "kind": "property",
@@ -1154,6 +1161,7 @@
           "radius": 27.5,
           "skin_width": 0.08,
           "slope_limit": 45.0,
+          "slope_speed": 0.0,
           "step_offset": 0.3
         },
         "GameObject": {
@@ -1166,10 +1174,16 @@
           "is_static": false,
           "layer": 0,
           "name": "Player2",
-          "tag": "Untagged"
+          "tag": "Player"
         },
         "Prefab": {
           "overrides": [
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "tag"
+            },
             {
               "component": "Transform",
               "kind": "property",
@@ -5740,8 +5754,8 @@
           ],
           "position": [
             26.58,
-            0.43,
-            -1.0
+            0.38311195,
+            0.30456722
           ],
           "rotation": [
             0.0,

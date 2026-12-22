@@ -1,17 +1,14 @@
-# Tanks_Enemy.events — Tank2: one shared sheet for every tank type. States:
-# idle (stand still) -> patrol (wander) -> chase (drive to Tank1 and shoot from range)
-# -> attack (stop, face Tank1 and shoot faster); clear (blocked by a destroyable block:
-# stop, face it and shoot through, then back to chase). Stats come from
-# EnemyTypes.events (TankLight 1 HP / TankMedium 2 / TankHeavy 3); on death the sheet
-# re-types itself, teleports back to SpawnPoint and starts again in idle. Score is the
-# kill count. Enemy bullets spawn at Tank2 (the root), whose forward points along the
-# hull. Do not use m551_turret as the spawn spot: its local axis points down.
+# Tanks_Enemy.events — enemy chases the nearest tagged Player.
+# Scene actors must match the names below: Player1 and Player2 (or rename Player1 to Player1 and use Player1).
+# Both player actors need Tag = Player for `nearest player`.
 
 bind Enemy_T2 to my Health format "HP: {0}"
 
 when me appears
   enemy type "TankMedium"
   set my Type to "TankMedium"
+  set my Speed to 1.8
+  set my SightDistance to 8
   set text of Enemy_T2_name to my Type
   print "Enemy appears: " + my Type
   set state idle
@@ -19,48 +16,51 @@ when me appears
 when message "start" arrives
   set state patrol
 
-# ---- idle: stand still and watch for Tank1 ----
+# ---- idle ----
 when state is idle
   print "Enemy state: idle"
   still
 
-when every 1 seconds state idle
-  if me sees Tank1 by my SightDistance
-    set state chase
+when me sees Player1 by my SightDistance state idle
+  set state chase
+
+when me sees Player2 by my SightDistance state idle
+  set state chase
 
 when every 3 seconds state idle
   set state patrol
 
-# ---- patrol: drive around until Tank1 is seen ----
+# ---- patrol ----
 when state is patrol
   print "Enemy state: patrol"
   wander speed my Speed
 
-when every 0.5 seconds state patrol
-  if me sees Tank1 by my SightDistance
-    set state chase
+when me sees Player1 by my SightDistance state patrol
+  set state chase
 
-# ---- chase: drive toward Tank1 and fire from range ----
+when me sees Player2 by my SightDistance state patrol
+  set state chase
+
+when every 3 seconds state patrol
+  set state idle
+
+# ---- chase ----
 when state is chase
   print "Enemy state: chase"
 
 when every 0.2 seconds state chase
-  me is not near Tank1 by 4
-  goto Tank1 speed my Speed facing forward
+  if me is not near nearest player by 4
+    goto nearest player speed my Speed facing forward
 
 when every 1.5 seconds state chase
-  if me sees Tank1 by my SightDistance
+  if me sees Player1 by my SightDistance or me sees Player2 by my SightDistance
     run "fire cannon"
 
-when me is near Tank1 by 5 state chase
-  set state attack
+when every 0.5 seconds state chase
+  if me is near Player1 by 5 or me is near Player2 by 5
+    set state attack
 
-# Tank-1990 behaviour: keep pressing toward Tank1 even when a block hides it, so the
-# clear state below can shoot through. Uncomment to restore the old "lose sight -> patrol".
-# when me stops seeing Tank1 by my SightDistance state chase
-#   set state patrol
-
-# ---- clear: a destroyable block is in the way — stop, face it and shoot through ----
+# ---- clear ----
 when me touches any blocks_to_destroy
   print "Enemy blocked by a block — clearing the way"
   still
@@ -74,26 +74,33 @@ when every 0.5 seconds state clear
   if me is not touching any blocks_to_destroy
     set state chase
   elif me is touching block_Concrete
-    face block_Concrete
+    face nearest player
   elif me is touching block_Brick
-    face block_Brick
+    face nearest player
 
 when every 0.7 seconds state clear
   run "fire cannon"
 
-# ---- attack: stop, face Tank1 and fire faster ----
+# ---- attack ----
+# Approach until 3 m, then stop and face/fire. If the player moves away beyond 3 m,
+# the enemy resumes moving toward them.
 when state is attack
   print "Enemy state: attack"
-  still
-  face Tank1
+  face nearest player
+
+when every 0.2 seconds state attack
+  if me is not near nearest player by 3
+    goto nearest player speed my Speed facing forward
+  else
+    still
 
 when every 0.8 seconds state attack
-  if me sees Tank1 by my SightDistance
+  if me sees Player1 by my SightDistance or me sees Player2 by my SightDistance
     run "fire cannon"
 
 when every 0.5 seconds state attack
-  me is not near Tank1 by 6
-  set state chase
+  if me is not near nearest player by 6
+    set state chase
 
 when my Health becomes 0
   print "Enemy state: dead"
@@ -111,7 +118,6 @@ when my Health becomes 0
   teleport me to SpawnPoint
   set state idle
 
-# ---- shared helpers ----
 == fire cannon ==
   if my "Cannon" is ready
     spawn Tanks_EnemyBullet at me offset 1.2
