@@ -8111,6 +8111,57 @@ when scene starts
             Check("a parameterized call binds its arguments as block params",
                 namedVars.GetGlobal("Total").AsNumber() == 11);
 
+            // ---- `run ... with other` / `with me`: actor arguments (language upgrade 5) ----
+            ProgramFile actorArgProgram = Parse(
+                "when scene starts\n  run \"mark\" with other and me\n\n== mark with target and source ==\n  set Captured to my target\n");
+            Check("`run ... with other and me` parses actor arguments",
+                actorArgProgram.Events[0].Body[0].Statement is RunBlockNode actorArgCall &&
+                actorArgCall.Args.Count == 2 &&
+                actorArgCall.Args[0] is ActorValue otherArgValue && otherArgValue.Which == "other" &&
+                actorArgCall.Args[1] is ActorValue meArgValue && meArgValue.Which == "me");
+
+            object boundOther = new object();
+            namedVars.SetGlobal("Captured", new ValueBox());
+            namedSheet.Program = actorArgProgram;
+            var actorArgContext = new EventContext
+            {
+                Runtime = namedRuntime,
+                Sheet = namedSheet,
+                Scratch = new Dictionary<string, ValueBox>(),
+                Other = boundOther,
+            };
+            runBodyCheck.Invoke(namedRuntime,
+                new object[] { namedSheet, 0, actorArgProgram.Events[0].Body, 0, true, true, actorArgContext });
+            Check("`run ... with other` binds the calling actor as an actor value",
+                namedVars.GetGlobal("Captured").Kind == ValueKind.Actor &&
+                ReferenceEquals(namedVars.GetGlobal("Captured").Actor, boundOther));
+
+            System.Reflection.MethodInfo resolveActorCheck = typeof(EventRuntime).GetMethod("ResolveActor",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            Misty.GameObject boundBody = (Misty.GameObject)Activator.CreateInstance(typeof(Misty.GameObject),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new object[] { 1UL }, null);
+            var actorTargetContext = new EventContext
+            {
+                Runtime = namedRuntime,
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            actorTargetContext.Scratch[EventContext.ScratchKey("target")] = ValueBox.OfActor(boundBody, "Block1");
+            Check("an action target resolves a block parameter that holds an actor",
+                ReferenceEquals(resolveActorCheck.Invoke(null, new object[] { actorTargetContext, "target" }), boundBody));
+
+            var paramWorld = new TouchTagWorld();
+            paramWorld.Add("Player", "", 0, 0);
+            object paramBlock = paramWorld.Add("Block1", "Block", 0.2, 0);
+            var paramContext = new EventContext
+            {
+                Runtime = new EventRuntime(paramWorld),
+                Scratch = new Dictionary<string, ValueBox>(),
+            };
+            paramContext.Scratch[EventContext.ScratchKey("target")] = ValueBox.OfActor(paramBlock, "Block1");
+            Check("a condition reads a block parameter that holds an actor",
+                Conditions.Evaluate(Conditions.Parse(Cond("Player is touching target")), paramContext));
+
             namedSheet.Program = addProgram;
             var restoreContext = new EventContext
             {

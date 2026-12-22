@@ -23,6 +23,16 @@ namespace Game
         public bool Value;
     }
 
+    /// <summary>
+    /// <c>me</c> / <c>other</c> as a <c>run ... with</c> argument (GTA2 language upgrade 5): the
+    /// actor reference itself, bound in the block's parameter for <c>face target</c>,
+    /// <c>damage target by 1</c> and <c>print my target</c>.
+    /// </summary>
+    public class ActorValue : ValueNode
+    {
+        public string Which = "";
+    }
+
     public class VariableValue : ValueNode
     {
         public string Owner = "";
@@ -947,6 +957,11 @@ namespace Game
             if (toExclusive - from == 1 && (first.Text == "true" || first.Text == "false"))
             {
                 node = new BooleanValue { Line = first.Line, Value = first.Text == "true" };
+                return true;
+            }
+            if (toExclusive - from == 1 && (first.Text == "me" || first.Text == "other"))
+            {
+                node = new ActorValue { Line = first.Line, Which = first.Text };
                 return true;
             }
             if (first.Text == "field")

@@ -2450,6 +2450,9 @@ public static class Conditions
             return context.Me;
         if (subject == "other")
             return context.Other;
+        // A block parameter holding an actor (`run ... with target`) stands for that actor.
+        if (EventRuntime.TryScratchActor(context, subject, out object bound))
+            return bound;
         return context.Runtime.World.FindActor(subject);
     }
 
@@ -2476,6 +2479,8 @@ public static class Conditions
             return context.Me;
         if (thing == "other")
             return context.Other;
+        if (EventRuntime.TryScratchActor(context, thing, out object bound))
+            return bound;
         return context.Runtime.World.FindActor(thing);
     }
 

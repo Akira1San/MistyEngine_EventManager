@@ -8,6 +8,9 @@ namespace Game
         Number,
         Text,
         Boolean,
+        /// <summary>An actor reference (GTA2 language upgrade 5, `run ... with other`).
+        /// Runtime-only: it lives in the run's scratch table and never in a saved variable.</summary>
+        Actor,
     }
 
     public class ValueBox
@@ -16,6 +19,8 @@ namespace Game
         public string Text = "";
         public double Number;
         public bool Boolean;
+        /// <summary>The actor an <see cref="ValueKind.Actor"/> box holds; null otherwise.</summary>
+        public object Actor;
 
         public static ValueBox OfNumber(double value)
             => new ValueBox { Kind = ValueKind.Number, Number = value };
@@ -25,6 +30,10 @@ namespace Game
 
         public static ValueBox OfBoolean(bool value)
             => new ValueBox { Kind = ValueKind.Boolean, Boolean = value };
+
+        /// <summary>Wraps one actor reference; <paramref name="name"/> is its display text.</summary>
+        public static ValueBox OfActor(object actor, string name = "")
+            => new ValueBox { Kind = ValueKind.Actor, Actor = actor, Text = name ?? "" };
 
         /// <summary>
         /// True when two boxes hold the same value and kind, so a copy step can skip an unchanged
@@ -44,6 +53,8 @@ namespace Game
                     return string.Equals(a.Text, b.Text, System.StringComparison.Ordinal);
                 case ValueKind.Boolean:
                     return a.Boolean == b.Boolean;
+                case ValueKind.Actor:
+                    return ReferenceEquals(a.Actor, b.Actor);
                 default:
                     return true;
             }
@@ -53,7 +64,7 @@ namespace Game
         {
             if (value == null)
                 return new ValueBox();
-            return new ValueBox { Kind = value.Kind, Text = value.Text, Number = value.Number, Boolean = value.Boolean };
+            return new ValueBox { Kind = value.Kind, Text = value.Text, Number = value.Number, Boolean = value.Boolean, Actor = value.Actor };
         }
 
         public double AsNumber()
@@ -81,6 +92,8 @@ namespace Game
                     return this.Text;
                 case ValueKind.Boolean:
                     return this.Boolean ? "true" : "false";
+                case ValueKind.Actor:
+                    return this.Text ?? "";
                 default:
                     return "";
             }
@@ -96,6 +109,8 @@ namespace Game
                     return this.Number != 0;
                 case ValueKind.Text:
                     return this.Text.Length > 0;
+                case ValueKind.Actor:
+                    return this.Actor != null;
                 default:
                     return false;
             }

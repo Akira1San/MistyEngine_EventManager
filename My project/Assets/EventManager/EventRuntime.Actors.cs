@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game;
 using Misty;
 
 /// <summary>
@@ -151,6 +152,21 @@ public partial class EventRuntime
         return ResolveActor(context, name);
     }
 
+    /// <summary>`run ... with other` binds an actor in a block parameter's scratch slot:
+    /// true with that actor when <paramref name="name"/> names such a slot (GTA2 language
+    /// upgrade 5), so action targets and conditions can use the parameter as an actor.</summary>
+    internal static bool TryScratchActor(EventContext context, string name, out object actor)
+    {
+        actor = null;
+        if (context == null || context.Scratch == null || string.IsNullOrEmpty(name))
+            return false;
+        if (!context.Scratch.TryGetValue(EventContext.ScratchKey(name), out ValueBox bound) ||
+            bound == null || bound.Kind != ValueKind.Actor)
+            return false;
+        actor = bound.Actor;
+        return true;
+    }
+
     private static bool NameIs(GameObject go, string name)
     {
         return string.Equals(go.name, name, StringComparison.OrdinalIgnoreCase);
@@ -162,6 +178,10 @@ public partial class EventRuntime
             return context.Me;
         if (name == "other")
             return context.Other as GameObject;
+        // `run "clear block" with target` binds an actor in the scratch table, so
+        // `face target` / `damage target by 1` resolve that parameter as the actor.
+        if (TryScratchActor(context, name, out object boundActor))
+            return boundActor as GameObject;
         // `spawn Gib at nearest player` — the parser keeps the qualifier with its word, so the
         // spot resolves to the closest actor tagged Player instead of an actor called "nearest".
         if (name.StartsWith("nearest ", System.StringComparison.OrdinalIgnoreCase) &&

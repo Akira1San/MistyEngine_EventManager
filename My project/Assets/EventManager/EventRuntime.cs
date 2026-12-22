@@ -217,6 +217,15 @@ public class EventContext
     /// </summary>
     public ValueBox Evaluate(ValueNode node)
     {
+        // `run ... with other` / `with me` passes the actor itself (GTA2 language upgrade 5).
+        if (node is ActorValue actor)
+        {
+            object body = actor.Which == "other" ? Other : Me;
+            string name = body == null ? ""
+                : Runtime != null && Runtime.World != null ? Runtime.World.NameOf(body)
+                : body is GameObject go ? go.name : "";
+            return ValueBox.OfActor(body, name);
+        }
         return ValueEvaluator.Evaluate(node, Resolve, ResolveField, ResolveRun, ResolveTable, ResolveVariableByName);
     }
 
