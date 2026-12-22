@@ -472,6 +472,8 @@ public partial class EventRuntime
         object actor = sheet != null ? sheet.Actor : null;
         if (actor == null || wrecked.Contains(actor) || !IsKnownVehicle(actor, sheet))
             return;
+        if (actor is GameObject hidden && !hidden.activeInHierarchy)
+            return;
         if (!HealthManager.Exists(Variables, actor, HealthManager.Health))
             return;
         if (HealthManager.Read(Variables, actor, HealthManager.Health) > 0)

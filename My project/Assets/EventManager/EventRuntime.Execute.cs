@@ -468,6 +468,7 @@ public partial class EventRuntime
                     break;
                 }
                 Warp(context.Sheet, context.Me, at.transform.position);
+                wrecked.Remove(context.Me);
                 break;
             }
             case ActionVerb.SaveGame:
