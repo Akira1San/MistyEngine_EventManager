@@ -9794,6 +9794,67 @@ when scene starts
             Check("inventory drag: the ghost keeps the press offset inside the cell",
                 ghostDx == -10 && ghostDy == -20 && centeredDx == 0 && centeredDy == 0);
 
+            // ---- Inventory drag (task 68): the sheet-facing triggers and readbacks ----
+            TriggerDescriptor dragStartTrigger = TriggerClassifier.Classify(
+                Triggers("slot 2 of grid InventoryGrid starts being dragged"));
+            Check("inventory drag: `slot <n> of grid <thing> starts being dragged` classifies",
+                dragStartTrigger.Kind == TriggerKind.SlotDragStarted &&
+                dragStartTrigger.Slot == 2 && dragStartTrigger.Grid == "InventoryGrid");
+            TriggerDescriptor dragStartAny = TriggerClassifier.Classify(
+                Triggers("any slot of grid InventoryGrid starts being dragged"));
+            Check("inventory drag: `any slot ... starts being dragged` is the wildcard",
+                dragStartAny.Kind == TriggerKind.SlotDragStarted &&
+                dragStartAny.Slot == 0 && dragStartAny.Grid == "InventoryGrid");
+            TriggerDescriptor dragDropTrigger = TriggerClassifier.Classify(
+                Triggers("slot 2 of grid InventoryGrid is dropped on slot 6 of grid InventoryGrid"));
+            Check("inventory drag: `slot <n> ... is dropped on slot <m> ...` classifies",
+                dragDropTrigger.Kind == TriggerKind.SlotDropped &&
+                dragDropTrigger.Slot == 2 && dragDropTrigger.Grid == "InventoryGrid" &&
+                dragDropTrigger.TargetSlot == 6 && dragDropTrigger.TargetGrid == "InventoryGrid");
+            TriggerDescriptor dragDropAny = TriggerClassifier.Classify(
+                Triggers("any slot of grid InventoryGrid is dropped"));
+            Check("inventory drag: `any slot ... is dropped` is the wildcard",
+                dragDropAny.Kind == TriggerKind.SlotDropped &&
+                dragDropAny.Slot == 0 && dragDropAny.Grid == "InventoryGrid" &&
+                dragDropAny.TargetSlot == 0 && dragDropAny.TargetGrid == "");
+
+            var dragMatchRuntime = new EventRuntime(new NullEventWorld());
+            var dragMatches = typeof(EventRuntime).GetMethod("Matches",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var dragMatchSheet = new SheetInstance();
+            var dragStartSignal = new PushSignal
+            {
+                Kind = TriggerKind.SlotDragStarted, Grid = "InventoryGrid", Slot = 2,
+            };
+            var dragDropSignal = new PushSignal
+            {
+                Kind = TriggerKind.SlotDropped, Grid = "InventoryGrid", Slot = 2,
+                TargetGrid = "InventoryGrid", TargetSlot = 6,
+            };
+            Check("inventory drag: the drag start trigger matches its slot and grid",
+                (bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragStartTrigger, dragStartSignal }) &&
+                !(bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragStartTrigger, new PushSignal { Kind = TriggerKind.SlotDragStarted, Grid = "InventoryGrid", Slot = 3 } }) &&
+                !(bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragStartTrigger, new PushSignal { Kind = TriggerKind.SlotDragStarted, Grid = "OtherGrid", Slot = 2 } }));
+            Check("inventory drag: the drop trigger matches both slots and grids",
+                (bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragDropTrigger, dragDropSignal }) &&
+                !(bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragDropTrigger, new PushSignal { Kind = TriggerKind.SlotDropped, Grid = "InventoryGrid", Slot = 2, TargetGrid = "InventoryGrid", TargetSlot = 7 } }) &&
+                !(bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragDropTrigger, new PushSignal { Kind = TriggerKind.SlotDropped, Grid = "InventoryGrid", Slot = 1, TargetGrid = "InventoryGrid", TargetSlot = 6 } }));
+            Check("inventory drag: the wildcard drop matches any source and target slot",
+                (bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragDropAny, dragDropSignal }) &&
+                !(bool)dragMatches.Invoke(dragMatchRuntime, new object[] { dragMatchSheet, dragDropAny, dragStartSignal }));
+
+            var dragReadVars = new EventVariables();
+            var dragReadActor = new object();
+            EventRuntime.WriteDragReads(dragReadVars, dragReadActor, dragDropSignal);
+            Check("inventory drag: the drop writes my DraggedSlot and my DropSlot",
+                dragReadVars.GetLocal(dragReadActor, "DraggedSlot").AsNumber() == 2 &&
+                dragReadVars.GetLocal(dragReadActor, "DropSlot").AsNumber() == 6);
+            var dragStartReadVars = new EventVariables();
+            EventRuntime.WriteDragReads(dragStartReadVars, dragReadActor, dragStartSignal);
+            Check("inventory drag: the drag start writes my DraggedSlot only",
+                dragStartReadVars.GetLocal(dragReadActor, "DraggedSlot").AsNumber() == 2 &&
+                !dragStartReadVars.HasLocal(dragReadActor, "DropSlot"));
+
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
             // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must
             // still come up with the sheets from the embedded copies. Point the manager at a

@@ -177,6 +177,12 @@ public partial class EventRuntime
                 inventoryDragActive = true;
                 SetHeldCell(inventoryDragOwner, SheetForActor(inventoryDragOwner), inventoryDragSlot);
                 ShowInventoryDragGhost(source.Name);
+                RaisePush(inventoryDragOwner, new PushSignal
+                {
+                    Kind = TriggerKind.SlotDragStarted,
+                    Grid = InventoryDragBlockName(inventoryDragBag),
+                    Slot = inventoryDragSlot,
+                });
             }
 
             if (inventoryDragActive)
@@ -196,6 +202,15 @@ public partial class EventRuntime
                     if (kind == InventoryDropKind.Move && grid != null && grid.Move(from - 1, target - 1))
                     {
                         // The move landed; EndInventoryDrag clears the hold and repaints below.
+                        string block = InventoryDragBlockName(bag);
+                        RaisePush(owner, new PushSignal
+                        {
+                            Kind = TriggerKind.SlotDropped,
+                            Grid = block,
+                            Slot = from,
+                            TargetGrid = block,
+                            TargetSlot = target,
+                        });
                     }
                     else if (kind == InventoryDropKind.Move || kind == InventoryDropKind.Refused)
                     {
@@ -252,10 +267,15 @@ public partial class EventRuntime
             return false;
         if (inventoryDragBag.GridModel.ItemAt(inventoryDragSlot - 1) == null)
             return false;
-        string block = string.IsNullOrEmpty(inventoryDragBag.GridBlockName)
-            ? DefaultInventoryBlock : inventoryDragBag.GridBlockName;
-        GameObject slotActor = FindSlotActor(block, inventoryDragSlot);
+        GameObject slotActor = FindSlotActor(InventoryDragBlockName(inventoryDragBag), inventoryDragSlot);
         return slotActor != null && slotActor.activeInHierarchy;
+    }
+
+    /// <summary>The authored block name the bag's 2-D grid paints and the drag triggers name.</summary>
+    private static string InventoryDragBlockName(Inventory bag)
+    {
+        return bag != null && !string.IsNullOrEmpty(bag.GridBlockName)
+            ? bag.GridBlockName : DefaultInventoryBlock;
     }
 
     /// <summary>Projects the active slots of every owner that has a 2-D grid into screen boxes.
@@ -273,8 +293,7 @@ public partial class EventRuntime
             if (owner == null || bag == null || bag.GridModel == null)
                 continue;
             GridInventory grid = bag.GridModel;
-            string block = string.IsNullOrEmpty(bag.GridBlockName)
-                ? DefaultInventoryBlock : bag.GridBlockName;
+            string block = InventoryDragBlockName(bag);
             int count = Math.Min(grid.CellCount, MaxCells);
             for (int slot = 1; slot <= count; slot++)
             {

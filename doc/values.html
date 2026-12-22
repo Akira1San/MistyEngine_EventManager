@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Value forms</h1>
-    <div class="subtitle">Misty port | 54 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 56 words | <a href="index.html">Index</a></div>
   </header>
   <p>Reads and value forms a sheet line can use on the right side — <code>my ...</code> variables, globals, and helper reads.</p>
   <table>
@@ -123,6 +123,8 @@
       <tr><td><span class="kw">-my &lt;var&gt;</span></td><td><span class="example">add -my DamageTaken to Health</span></td><td>a negated value: <code>-my X</code>, <code>-other's damage</code>, <code>-Score</code></td></tr>
       <tr><td><span class="kw">my DamageTaken</span></td><td><span class="example">set my Health to my Health - my DamageTaken</span></td><td>the number a <code>damage &lt;amount&gt;</code> message pattern captured</td></tr>
       <tr><td><span class="kw">row &lt;n&gt; of list &lt;thing&gt;</span></td><td><span class="example">row 1 of list QuestList</span></td><td>reads one runtime list row as a value, live (round 2 §9.5) — rows number from 1 · outside the list reads empty · usable anywhere a value is: <code>set X to row 1 of list QuestList</code></td></tr>
+      <tr><td><span class="kw">my DraggedSlot</span></td><td><span class="example">set my From to my DraggedSlot</span></td><td>the 1-based source cell of the drag that fired <code>starts being dragged</code> or <code>is dropped</code> (Task 68) · written on the sheet whose block runs, before the body</td></tr>
+      <tr><td><span class="kw">my DropSlot</span></td><td><span class="example">set my To to my DropSlot</span></td><td>the 1-based destination cell of a landed drag drop (<code>is dropped</code>) (Task 68) · written on the sheet whose block runs, before the body · unset on a drag start</td></tr>
       <tr><td><span class="kw">my ClickedRow</span></td><td><span class="example">set my SelectedRow to my ClickedRow</span></td><td>the text of the row that was just clicked · written on the sheet whose block runs, before the body, so the first line sees it · a blank row never fires</td></tr>
       <tr><td><span class="kw">my ClickedSlot</span></td><td><span class="example">set my SelectedItem to my ClickedSlot</span></td><td>the text of the slot that was just clicked (<code>Sword x2</code> for a counted stack) · written on the sheet whose block runs, before the body, so the first line sees it · an empty slot never fires</td></tr>
       <tr><td><span class="kw">my picked choice</span></td><td><span class="example">set PickedNumber to my picked choice</span></td><td>if my picked choice is 1</td></tr>

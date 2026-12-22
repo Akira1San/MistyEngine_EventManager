@@ -609,6 +609,57 @@ public static class TriggerClassifier
             };
         }
 
+        // `when [any] slot <n> of grid <X> starts being dragged` (Task 68): the drag's pickup
+        // edge. Slot 0 is the wildcard, like the click above.
+        if (baseEnd == 8 &&
+            ((Is(words, 0, "slot") && trigger[1].Type == TokenType.Number) ||
+             (Is(words, 0, "any") && Is(words, 1, "slot"))) &&
+            Is(words, 2, "of") && Is(words, 3, "grid") &&
+            Is(words, 5, "starts") && Is(words, 6, "being") && Is(words, 7, "dragged"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.SlotDragStarted,
+                Slot = Is(words, 0, "any") ? 0 : (int)trigger[1].Number,
+                Grid = Join(words, 4, 5),
+            };
+        }
+
+        // `when [any] slot <n> of grid <X> is dropped on slot <m> of grid <Y>` (Task 68): the
+        // drag's landing edge, naming the source and the destination cell.
+        if (baseEnd == 13 &&
+            ((Is(words, 0, "slot") && trigger[1].Type == TokenType.Number) ||
+             (Is(words, 0, "any") && Is(words, 1, "slot"))) &&
+            Is(words, 2, "of") && Is(words, 3, "grid") &&
+            Is(words, 5, "is") && Is(words, 6, "dropped") && Is(words, 7, "on") &&
+            Is(words, 8, "slot") && trigger[9].Type == TokenType.Number &&
+            Is(words, 10, "of") && Is(words, 11, "grid"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.SlotDropped,
+                Slot = Is(words, 0, "any") ? 0 : (int)trigger[1].Number,
+                Grid = Join(words, 4, 5),
+                TargetSlot = (int)trigger[9].Number,
+                TargetGrid = Join(words, 12, 13),
+            };
+        }
+
+        // `when any slot of grid <X> is dropped` (Task 68): any source cell, any target cell.
+        if (baseEnd == 7 && Is(words, 0, "any") && Is(words, 1, "slot") &&
+            Is(words, 2, "of") && Is(words, 3, "grid") &&
+            Is(words, 5, "is") && Is(words, 6, "dropped"))
+        {
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.SlotDropped,
+                Slot = 0,
+                Grid = Join(words, 4, 5),
+                TargetSlot = 0,
+                TargetGrid = "",
+            };
+        }
+
         // `when row 2 of list QuestList is clicked` — the list sibling of the slot click (Task
         // 32c-3). Read beside the slot form, before the generic `is clicked` shape below.
         if (baseEnd == 7 && Is(words, 0, "row") && trigger[1].Type == TokenType.Number &&

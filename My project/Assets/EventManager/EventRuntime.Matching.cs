@@ -176,6 +176,23 @@ public partial class EventRuntime
                 if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
                     return false;
                 break;
+            case TriggerKind.SlotDragStarted:
+                // Slot 0 is the wildcard (`when any slot ...`): any cell of the grid matches.
+                if (trigger.Slot != 0 && trigger.Slot != signal.Slot)
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            case TriggerKind.SlotDropped:
+                if (trigger.Slot != 0 && trigger.Slot != signal.Slot)
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.Grid) && !string.Equals(trigger.Grid, signal.Grid, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                if (trigger.TargetSlot != 0 && trigger.TargetSlot != signal.TargetSlot)
+                    return false;
+                if (!string.IsNullOrEmpty(trigger.TargetGrid) && !string.Equals(trigger.TargetGrid, signal.TargetGrid, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
             case TriggerKind.RowClicked:
                 if (trigger.Row != signal.Row)
                     return false;

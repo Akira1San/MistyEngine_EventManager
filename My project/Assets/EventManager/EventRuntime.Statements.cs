@@ -8,6 +8,20 @@ using Misty;
 /// </summary>
 public partial class EventRuntime
 {
+    /// <summary>Writes the drag readbacks on the sheet whose block runs, before the body:
+    /// `my DraggedSlot` is the source 1-based cell on both drag edges, and `my DropSlot` is the
+    /// destination 1-based cell on a landed drop (task 68).</summary>
+    public static void WriteDragReads(EventVariables variables, object actor, PushSignal signal)
+    {
+        if (variables == null || actor == null || signal == null)
+            return;
+        if (signal.Kind != TriggerKind.SlotDragStarted && signal.Kind != TriggerKind.SlotDropped)
+            return;
+        variables.SetLocal(actor, "DraggedSlot", ValueBox.OfNumber(signal.Slot));
+        if (signal.Kind == TriggerKind.SlotDropped)
+            variables.SetLocal(actor, "DropSlot", ValueBox.OfNumber(signal.TargetSlot));
+    }
+
     private void RunEvent(SheetInstance sheet, int eventIndex, PushSignal signal)
     {
         EventNode ev = sheet.Program.Events[eventIndex];
@@ -58,6 +72,10 @@ public partial class EventRuntime
                 List<string> rows = ListOf(signal.List);
                 string clicked = signal.Row >= 1 && signal.Row <= rows.Count ? (rows[signal.Row - 1] ?? "") : "";
                 sheet.Variables.SetLocal(sheet.Actor, "ClickedRow", ValueBox.OfText(clicked));
+            }
+            else if (signal.Kind == TriggerKind.SlotDragStarted || signal.Kind == TriggerKind.SlotDropped)
+            {
+                WriteDragReads(sheet.Variables, sheet.Actor, signal);
             }
         }
         var context = new EventContext

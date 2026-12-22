@@ -322,6 +322,15 @@ public enum TriggerKind
     /// vehicle's driver becomes the named actor (`me` = this sheet's actor). Appended last so
     /// no saved enum value moves.</summary>
     DriverIs,
+    /// <summary>`when [any] slot <n> of grid <thing> starts being dragged` (Task 68) — a pointer
+    /// drag passed the threshold on a filled 2-D grid cell; Slot 0 is the wildcard. Appended last
+    /// so no saved enum value moves.</summary>
+    SlotDragStarted,
+    /// <summary>`when [any] slot <n> of grid <thing> is dropped on slot <m> of grid <thing>` /
+    /// `when any slot of grid <thing> is dropped` (Task 68) — a dragged item landed on a valid
+    /// target cell; carries the source slot/grid and the target slot/grid. Appended last so no
+    /// saved enum value moves.</summary>
+    SlotDropped,
 }
 
 public class TriggerDescriptor
@@ -361,6 +370,10 @@ public class TriggerDescriptor
     public string DistanceName = "";
     public int Slot;
     public string Grid = "";
+    /// <summary>For `when slot <n> of grid <thing> is dropped on slot <m> of grid <thing>`
+    /// (Task 68): the target cell (0 for `when any slot ... is dropped`) and its grid.</summary>
+    public int TargetSlot;
+    public string TargetGrid = "";
     /// <summary>For `when row &lt;n&gt; of list &lt;thing&gt; is clicked` (Task 32c-3): the 1-based
     /// row and the list it belongs to.</summary>
     public int Row;
@@ -392,6 +405,10 @@ public class PushSignal
     public object Other;
     public string Grid = "";
     public int Slot;
+    /// <summary>For <see cref="TriggerKind.SlotDropped"/> (Task 68): the destination cell and grid.
+    /// Zero/empty when the trigger does not name them.</summary>
+    public int TargetSlot;
+    public string TargetGrid = "";
 
     /// <summary>For <see cref="TriggerKind.RowClicked"/> (Task 32c-3): the list and 1-based row the
     /// click carried.</summary>
