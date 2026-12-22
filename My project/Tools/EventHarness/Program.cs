@@ -9714,6 +9714,86 @@ when scene starts
         }
 
         {
+            // ---- Inventory drag (task 68): the pure rules ----
+            var dragBoxes = new List<DragSlotBox>
+            {
+                new DragSlotBox { Slot = 1, MinX = 10, MinY = 10, MaxX = 20, MaxY = 20 },
+                new DragSlotBox { Slot = 2, MinX = 20, MinY = 10, MaxX = 30, MaxY = 20 },
+            };
+            Check("inventory drag: a point inside a slot box hits its cell",
+                InventoryDrag.SlotAt(dragBoxes, 15, 15) == 1 &&
+                InventoryDrag.SlotAt(dragBoxes, 25, 15) == 2);
+            Check("inventory drag: a slot box edge counts as inside",
+                InventoryDrag.SlotAt(dragBoxes, 10, 10) == 1 &&
+                InventoryDrag.SlotAt(dragBoxes, 30, 20) == 2);
+            Check("inventory drag: a point outside every slot box hits nothing",
+                InventoryDrag.SlotAt(dragBoxes, 9.9, 15) == 0 &&
+                InventoryDrag.SlotAt(dragBoxes, 15, 20.1) == 0 &&
+                InventoryDrag.SlotAt(new List<DragSlotBox>(), 15, 15) == 0 &&
+                InventoryDrag.SlotAt(null, 15, 15) == 0);
+            Check("inventory drag: a slot box with slot 0 is skipped",
+                InventoryDrag.SlotAt(new List<DragSlotBox>
+                {
+                    new DragSlotBox { Slot = 0, MinX = 0, MinY = 0, MaxX = 100, MaxY = 100 },
+                }, 50, 50) == 0);
+
+            Check("inventory drag: the drag threshold is BoxSelect's 4 px",
+                !InventoryDrag.IsDrag(100, 100, 104, 100) &&
+                InventoryDrag.IsDrag(100, 100, 104.1, 100) &&
+                !InventoryDrag.IsDrag(100, 100, 102, 102));
+
+            var dragGrid = new GridInventory(4, 2);
+            dragGrid.TryPlace("Sword", 0, 0, 1, 2, 1, out _);
+            dragGrid.TryPlace("Ring", 2, 0, 1, 1, 1, out _);
+            // Slots are 1-based, row-major: 1=(0,0) 2=(1,0) 3=(2,0) 4=(3,0) 5=(0,1) ...
+            Check("inventory drag: a drop on an empty cell moves the item",
+                InventoryDrag.ResolveDrop(dragGrid, 5, 2, out GridRefusal moveRefusal) == InventoryDropKind.Move &&
+                moveRefusal == GridRefusal.None &&
+                ReferenceEquals(dragGrid.ItemAt(0), dragGrid.ItemAt(4)));
+            Check("inventory drag: a drop on the item's own footprint cancels",
+                InventoryDrag.ResolveDrop(dragGrid, 5, 1, out _) == InventoryDropKind.Cancel &&
+                InventoryDrag.ResolveDrop(dragGrid, 1, 5, out _) == InventoryDropKind.Cancel &&
+                InventoryDrag.ResolveDrop(dragGrid, 5, 5, out _) == InventoryDropKind.Cancel);
+            Check("inventory drag: a drop on another item is refused and leaves the grid unchanged",
+                InventoryDrag.ResolveDrop(dragGrid, 5, 3, out GridRefusal taken) == InventoryDropKind.Refused &&
+                taken == GridRefusal.CellTaken &&
+                ReferenceEquals(dragGrid.ItemAt(0), dragGrid.ItemAt(4)) &&
+                dragGrid.ItemAt(2).Name == "Ring");
+            Check("inventory drag: a drop outside the grid cancels",
+                InventoryDrag.ResolveDrop(dragGrid, 5, 0, out _) == InventoryDropKind.Cancel &&
+                InventoryDrag.ResolveDrop(dragGrid, 5, 99, out _) == InventoryDropKind.Cancel);
+            Check("inventory drag: an empty source cancels",
+                InventoryDrag.ResolveDrop(dragGrid, 4, 2, out _) == InventoryDropKind.Cancel);
+
+            var offGrid = new GridInventory(4, 2);
+            offGrid.TryPlace("Crate", 0, 0, 2, 2, 1, out _);
+            Check("inventory drag: a footprint that would run off the grid is refused and kept",
+                InventoryDrag.ResolveDrop(offGrid, 1, 4, out GridRefusal outOfBounds) == InventoryDropKind.Refused &&
+                outOfBounds == GridRefusal.OutOfBounds &&
+                ReferenceEquals(offGrid.ItemAt(0), offGrid.ItemAt(5)) &&
+                offGrid.ItemAt(3) == null);
+            Check("inventory drag: a 2x2 item's own footprint cancels wherever it is grabbed",
+                InventoryDrag.IsOwnFootprint(offGrid, 6, 2) &&
+                InventoryDrag.IsOwnFootprint(offGrid, 2, 5) &&
+                !InventoryDrag.IsOwnFootprint(offGrid, 1, 3));
+
+            var movedGrid = new GridInventory(4, 2);
+            movedGrid.TryPlace("Sword", 0, 0, 1, 2, 1, out _);
+            Check("inventory drag: a 1x2 Sword moves as one footprint from its bottom cell",
+                movedGrid.Move(4, 1) &&
+                ReferenceEquals(movedGrid.ItemAt(1), movedGrid.ItemAt(5)) &&
+                movedGrid.ItemAt(0) == null && movedGrid.ItemAt(4) == null);
+
+            Check("inventory drag: Escape while dragging cancels",
+                InventoryDrag.CancelRequested(true, true) &&
+                !InventoryDrag.CancelRequested(true, false) &&
+                !InventoryDrag.CancelRequested(false, true));
+
+            InventoryDrag.GhostOffset(110, 220, 100, 200, out double ghostDx, out double ghostDy);
+            InventoryDrag.GhostOffset(50, 70, 50, 70, out double centeredDx, out double centeredDy);
+            Check("inventory drag: the ghost keeps the press offset inside the cell",
+                ghostDx == -10 && ghostDy == -20 && centeredDx == 0 && centeredDy == 0);
+
             // ---- Built exe: the GameFiles snapshot (GameFilesEmbedded) ----
             // A build output folder has no Assets/EventManager/GameFiles under it, so LoadAll must
             // still come up with the sheets from the embedded copies. Point the manager at a

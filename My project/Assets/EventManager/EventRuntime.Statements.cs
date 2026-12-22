@@ -523,9 +523,7 @@ public partial class EventRuntime
                         "slot " + holdSlot + " of my inventory is empty \u2014 nothing to hold.");
                     return false;
                 }
-                heldCells[context.Me] = holdSlot;
-                if (context.Sheet != null && context.Sheet.Variables != null)
-                    context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(holdSlot));
+                SetHeldCell(context.Me, context.Sheet, holdSlot);
             }
             return false;
         }
@@ -545,17 +543,13 @@ public partial class EventRuntime
                         "`move held item to slot " + moveSlot + "` needs a held item first \u2014 `hold inventory slot 3`.");
                     return false;
                 }
-                if (!grid.Move(held - 1, moveSlot - 1))
+                if (!MoveHeldItem(context.Me, context.Sheet, bag, grid, held, moveSlot))
                 {
                     WarnOnce("moveheld-refused:" + moveSlot + ":" + grid.LastRefusal,
                         "`move held item to slot " + moveSlot + "` was refused \u2014 " +
                         GridInventory.Describe(grid.LastRefusal) + ". It stays in slot " + held + ".");
                     return false;
                 }
-                heldCells.Remove(context.Me);
-                if (context.Sheet != null && context.Sheet.Variables != null)
-                    context.Sheet.Variables.SetLocal(context.Me, "HeldCell", ValueBox.OfNumber(0));
-                PaintGrid2D(context.Me, bag);
             }
             return false;
         }

@@ -78,8 +78,9 @@ sighting, the security camera's cone, the vent crawl, the axis freeze, the
 asset-name keys, the live `by …` reach, the numbered spawn names, `set game
 file` and the key store are ported) and the words that
 need an engine API Misty does not expose (§62h — real keyboard focus, Canvas
-hover and tooltips, pointer drag-and-drop, dynamic icons, `stop anim`, root
-motion, `set anim speed`). The animator parameter words (§62e) do call
+hover and tooltips, dynamic icons, `stop anim`, root motion, `set anim speed`).
+Pointer drag-and-drop of the 2-D inventory grid works without that API by
+polling projected slot boxes (task 68). The animator parameter words (§62e) do call
 `Animator.SetFloat`/`GetFloat`/`SetInteger`/`GetBool`/`SetBool`/`SetTrigger`,
 but no shipped controller authors a parameter, so none has been driven yet; an
 unknown parameter name warns once. Engine state queries, `speed`, root motion
@@ -136,8 +137,8 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
 - **No Canvas or RectTransform in the C# API.** `Text`, `Image`, `Button` and
   `Slider` are components on ordinary GameObjects, so there is no layout, no
   anchoring and no clipping. UI hover and tooltips are 3-D raycast only; real
-  keyboard focus, navigation and pointer drag-and-drop wait for an engine API
-  (`tasks.md` §62h).
+  keyboard focus and navigation wait for an engine API (`tasks.md` §62h).
+  Inventory drag-and-drop polls projected slot boxes instead (task 68).
 - **No Animator clip-event list.** `when anim "<name>" ends`/`reaches <n>%` poll
   `GetCurrentAnimatorStateInfo` (legacy `Animation` clips: `IsPlaying`/`time`, with a
   sheet `length` for percentages); `hits "<marker>"` times the authored marker
@@ -186,7 +187,7 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   `ICosmeticControl` needed no port and clip Animation Events moved to §62h.
 - **§62h — engine-API-blocked:** a per-control focus read (`focus` covers the rest),
   Canvas hover and tooltips,
-  pointer drag-and-drop, dynamic icons, `stop anim`/root motion/parameter
+  dynamic icons, `stop anim`/root motion/parameter
   enumeration, a screen-space minimap panel.
 - **§62i — content and verification debt:** the Flax `GameFiles/` sheets not yet
   copied (FPS, platformer, RPG, RTS examples), RTS Task 25 enemy AI and Task 31

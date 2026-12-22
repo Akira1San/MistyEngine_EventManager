@@ -1194,7 +1194,7 @@ Implementation notes for this group:
 
 - [ ] **Networking / transport** — Misty 0.5.3 `MistyEngine.cs` has no `NetworkBehaviour`, socket or RPC API; only local 2-player slots exist.
 - [ ] **Video playback** — no `VideoPlayer`/VideoTexture/streaming video API; GTA 2's live-action intro is blocked (use an in-engine cutscene).
-- [ ] **UI beyond scene-authored components** — no `Canvas`, `RectTransform`/layout, UI creation from C#, per-control focus/activate, pointer hover/tooltips/drag-and-drop, runtime sprite/texture setter, or `Camera.targetTexture`/viewport rect (screen-space minimap).
+- [ ] **UI beyond scene-authored components** — no `Canvas`, `RectTransform`/layout, UI creation from C#, per-control focus/activate, pointer hover/tooltips (and true UI pointer drag events — the 2-D inventory grid drag works by polling projected slot boxes, task 68), runtime sprite/texture setter, or `Camera.targetTexture`/viewport rect (screen-space minimap).
 - [ ] **Weather / day-night / atmosphere** — no rain/weather system, atmospheric fog volume or day/night clock; use custom C# + scene-authored lights/particles.
 - [ ] **Runtime audio clips / sound mixer** — `AudioSource` exposes only `Play/Stop/Pause/UnPause/isPlaying/volume/pitch/loop/mute/time`; no `AudioClip`/clip loading, no audio mixer assets/buses. All sound/music is pre-authored bank actors.
 - [ ] **Animator clip events / legacy clip-event sheet bridge** — legacy `Animation` clip events reach C# methods by name, but there is no Animator clip-event list and no EventManager sheet bridge; authored percentage markers (`hits "<marker>" at <n>%`) are the shipped path.

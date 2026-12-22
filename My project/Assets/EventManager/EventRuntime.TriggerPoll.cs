@@ -32,6 +32,10 @@ public partial class EventRuntime
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(delegate
             {
+                // A drag on the 2-D grid already moved (or cancelled) the item; its release must
+                // not push a second click for the same gesture.
+                if (InventoryDragAteClick)
+                    return;
                 // An empty slot answers no click (Flax's CellClickMatches), so the body can trust
                 // `my ClickedSlot` to be a real item — with one exception: on the authored 2-D
                 // block a BLANK cell answers while an item is held, because the blank cell is

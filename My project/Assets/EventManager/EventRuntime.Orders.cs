@@ -672,7 +672,7 @@ public partial class EventRuntime
             return;
         // A right click on the minimap panel pans the camera (61c); it does not order the ground
         // hidden behind the panel. A right click while aiming cancels the aim instead (38a).
-        if (minimapAtePointer || aimAtePointer)
+        if (minimapAtePointer || aimAtePointer || inventoryDragAtePointer)
             return;
         Camera cam = Camera.main;
         if (cam == null)

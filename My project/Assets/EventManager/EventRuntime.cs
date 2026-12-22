@@ -1296,6 +1296,9 @@ public partial class EventRuntime
         // The RTS selection reads keys 1-0 (and, in 13.7a part B, the mouse) before the pushes are
         // drained, so a control group recall reaches `when selection changes` this same tick. The
         // minimap's click (61c) runs first, so a click on the panel never reaches them.
+        // Inventory drag-and-drop (task 68) reads the same left click first: a press or drag on
+        // the 2-D grid is used up before the selection layer can act on it.
+        TickInventoryDrag();
         TickMinimapInput();
         // Target-pick mode (38a) reads the same click after the minimap, so a click that resolves
         // an aim is used up before the selection layer can act on it.
