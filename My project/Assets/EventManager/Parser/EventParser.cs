@@ -2042,12 +2042,21 @@ namespace Game
                         pair == "selected kind" || pair == "selected count" ||
                         pair == "cell x" || pair == "cell z" ||
                         pair == "state time" || pair == "old state" || pair == "previous state" ||
-                        pair == "noise level" || pair == "vehicle speed" ||
+                        pair == "noise level" || pair == "vehicle speed" || pair == "vehicle health" ||
                         pair == "selection count")
                     {
                         index += 3;
                         return new VariableValue { Line = t.Line, Owner = "my", Name = pair };
                     }
+                }
+                // `my vehicle max health` (GTA2 §7, Part B): the bound vehicle's MaxHealth stat.
+                if (index + 3 < words.Count && words[index + 1].Type == TokenType.Word &&
+                    words[index + 2].Type == TokenType.Word && words[index + 3].Type == TokenType.Word &&
+                    words[index + 1].Text == "vehicle" && words[index + 2].Text == "max" &&
+                    words[index + 3].Text == "health")
+                {
+                    index += 4;
+                    return new VariableValue { Line = t.Line, Owner = "my", Name = "vehicle max health" };
                 }
                 // `my camera zoom` / `my camera position` — the RTS camera state (Task 26
                 // Part D), read as one variable like `my attack range`.

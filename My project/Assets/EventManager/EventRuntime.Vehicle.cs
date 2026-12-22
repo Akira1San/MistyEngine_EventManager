@@ -100,6 +100,8 @@ public partial class EventRuntime
     private readonly Dictionary<object, object> vehicleOf = new Dictionary<object, object>();
     /// <summary>Vehicle → its driver (the first occupant, promoted when the driver leaves).</summary>
     private readonly Dictionary<object, object> driverOf = new Dictionary<object, object>();
+    /// <summary>Vehicles whose Health reached 0 (GTA2 §7, Part B): a wreck cannot be entered or driven.</summary>
+    private readonly HashSet<object> wrecked = new HashSet<object>();
 
     /// <summary>The live vehicle this actor is in, or null.</summary>
     public object VehicleOf(object actor)
@@ -133,7 +135,8 @@ public partial class EventRuntime
     /// </summary>
     public bool EnterVehicle(object occupant, object vehicle)
     {
-        if (occupant == null || vehicle == null || ReferenceEquals(occupant, vehicle))
+        if (occupant == null || vehicle == null || ReferenceEquals(occupant, vehicle) ||
+            wrecked.Contains(vehicle))
             return false;
         if (vehicleOf.TryGetValue(occupant, out object current))
         {
@@ -207,6 +210,9 @@ public partial class EventRuntime
         if (actor == null)
             return false;
         object vehicle = VehicleOf(actor);
+        wrecked.Remove(actor);
+        if (vehicle != null)
+            wrecked.Remove(vehicle);
         bool restored = RestoreHealth(actor);
         if (vehicle != null && !ReferenceEquals(vehicle, actor))
             restored |= RestoreHealth(vehicle);
@@ -273,6 +279,82 @@ public partial class EventRuntime
             originalColors[target] = material.color;
     }
 
+    /// <summary>True when this vehicle is a wreck (its Health reached 0 and no respray cleared it).</summary>
+    public bool IsWrecked(object vehicle)
+    {
+        return vehicle != null && wrecked.Contains(vehicle);
+    }
+
+    /// <summary>
+    /// Turns a vehicle into a wreck (GTA2 §7, Part B): marks it, zeroes its speed and turn,
+    /// and makes every occupant exit it (each raises `when me exits vehicle`). A second call
+    /// is a no-op. The vehicle actor itself stays in the scene.
+    /// </summary>
+    public bool Wreck(object vehicle)
+    {
+        if (vehicle == null || !wrecked.Add(vehicle))
+            return false;
+        StopVehicleOf(vehicle, SheetForActor(vehicle as GameObject));
+        var occupants = new List<object>();
+        foreach (KeyValuePair<object, object> pair in vehicleOf)
+        {
+            if (ReferenceEquals(pair.Value, vehicle))
+                occupants.Add(pair.Key);
+        }
+        for (int i = 0; i < occupants.Count; i++)
+            ExitVehicle(occupants[i]);
+        driverOf.Remove(vehicle);
+        return true;
+    }
+
+    /// <summary>
+    /// Marks a vehicle as a wreck on the poll when its `Health` stat exists and reads 0. Only
+    /// actors known to be vehicles are checked: a vehicle with a `VehicleState`, a driver's
+    /// vehicle, or a vehicle someone is in.
+    /// </summary>
+    private void CheckWreck(SheetInstance sheet)
+    {
+        object actor = sheet != null ? sheet.Actor : null;
+        if (actor == null || wrecked.Contains(actor) || !IsKnownVehicle(actor, sheet))
+            return;
+        if (!HealthManager.Exists(Variables, actor, HealthManager.Health))
+            return;
+        if (HealthManager.Read(Variables, actor, HealthManager.Health) > 0)
+            return;
+        Wreck(actor);
+    }
+
+    private bool IsKnownVehicle(object actor, SheetInstance sheet)
+    {
+        if (sheet != null && sheet.Vehicle != null)
+            return true;
+        if (driverOf.ContainsKey(actor))
+            return true;
+        foreach (KeyValuePair<object, object> pair in vehicleOf)
+        {
+            if (ReferenceEquals(pair.Value, actor))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// `my vehicle health` / `my vehicle max health` (GTA2 §7, Part B): the `Health` or
+    /// `MaxHealth` stat of the vehicle this actor is in; on a vehicle's own sheet (one with a
+    /// `VehicleState`) its own stat; 0 when there is no such stat.
+    /// </summary>
+    public double VehicleStatOf(object actor, SheetInstance ownSheet, string stat)
+    {
+        object vehicle = VehicleOf(actor);
+        if (vehicle == null && ownSheet != null && ownSheet.Vehicle != null)
+            vehicle = actor;
+        if (vehicle == null || Variables == null)
+            return 0;
+        return HealthManager.Exists(Variables, vehicle, stat)
+            ? HealthManager.Read(Variables, vehicle, stat)
+            : 0;
+    }
+
     /// <summary>Drops every occupancy entry for a removed actor or vehicle, silently (no pushes).</summary>
     private void LeaveVehicleFor(object actor)
     {
@@ -304,6 +386,8 @@ public partial class EventRuntime
             return false;
         var go = vehicle as GameObject;
         if (go != null)
+            if (wrecked.Contains(vehicle))
+                return false;
             return go != null && go.activeInHierarchy;
         return true;
     }
@@ -358,7 +442,12 @@ public partial class EventRuntime
         for (int s = 0; s < Sheets.Count; s++)
         {
             SheetInstance sheet = Sheets[s];
-            if (!Alive(sheet) || sheet.Vehicle == null)
+            if (!Alive(sheet))
+                continue;
+            CheckWreck(sheet);
+            if (sheet.Vehicle != null && wrecked.Contains(sheet.Actor))
+                StopVehicleOf(sheet.Actor, sheet);
+            if (sheet.Vehicle == null || wrecked.Contains(sheet.Actor))
                 continue;
             VehicleState vehicle = sheet.Vehicle;
             if (delta <= 0.0)

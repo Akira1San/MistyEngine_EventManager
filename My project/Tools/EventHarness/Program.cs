@@ -6079,6 +6079,52 @@ when scene starts
             Check("respray on an actor with no health does nothing",
                 !resprayRuntime.Respray(new object(), null));
 
+            // ---- GTA2 §7 Part B: vehicle health and wrecks ----
+            var wreckRuntime = new CaptureRuntime();
+            var wreckDriver = new object();
+            var wreckPassenger = new object();
+            var wreckCar = new object();
+            wreckRuntime.Variables.SetLocal(wreckCar, "Health", ValueBox.OfNumber(0));
+            wreckRuntime.Variables.SetLocal(wreckCar, "MaxHealth", ValueBox.OfNumber(100));
+            wreckRuntime.EnterVehicle(wreckDriver, wreckCar);
+            wreckRuntime.EnterVehicle(wreckPassenger, wreckCar);
+            Check("wreck marks the vehicle and drops every occupant with exit pushes",
+                wreckRuntime.Wreck(wreckCar) && wreckRuntime.IsWrecked(wreckCar) &&
+                !wreckRuntime.IsInVehicle(wreckDriver) && !wreckRuntime.IsInVehicle(wreckPassenger) &&
+                wreckRuntime.DriverOf(wreckCar) == null &&
+                wreckRuntime.Pushes[wreckRuntime.Pushes.Count - 1].Kind == TriggerKind.ExitsVehicle);
+            Check("a second wreck of the same vehicle is a no-op", !wreckRuntime.Wreck(wreckCar));
+            Check("a wreck cannot be entered",
+                !wreckRuntime.EnterVehicle(wreckDriver, wreckCar) &&
+                !wreckRuntime.IsInVehicle(wreckDriver));
+            wreckRuntime.Variables.SetLocal(wreckCar, "Health", ValueBox.OfNumber(30));
+            Check("respray clears the wreck and restores health",
+                wreckRuntime.Respray(wreckCar, null) && !wreckRuntime.IsWrecked(wreckCar) &&
+                HealthManager.Read(wreckRuntime.Variables, wreckCar, HealthManager.Health) == 100);
+            Check("a vehicle that is not wrecked reads false", !wreckRuntime.IsWrecked(new object()));
+            var vhRuntime = new CaptureRuntime();
+            var vhActor = new object();
+            var vhCar = new object();
+            vhRuntime.Variables.SetLocal(vhCar, "Health", ValueBox.OfNumber(37));
+            vhRuntime.Variables.SetLocal(vhCar, "MaxHealth", ValueBox.OfNumber(90));
+            vhRuntime.EnterVehicle(vhActor, vhCar);
+            var vhSheet = new SheetInstance { Vehicle = new VehicleState() };
+            Check("my vehicle health / max health read the bound vehicle stats",
+                vhRuntime.VehicleStatOf(vhActor, null, HealthManager.Health) == 37 &&
+                vhRuntime.VehicleStatOf(vhActor, null, HealthManager.MaxHealth) == 90 &&
+                vhRuntime.VehicleStatOf(vhCar, vhSheet, HealthManager.Health) == 37 &&
+                vhRuntime.VehicleStatOf(new object(), null, HealthManager.Health) == 0);
+            ProgramFile vehicleHealthRead = Parse("when scene starts\n  set my VH to my vehicle health\n  set my VMH to my vehicle max health");
+            Check("my vehicle health / max health parse as values",
+                vehicleHealthRead.Events.Count == 1 && vehicleHealthRead.Events[0].Body.Count == 2 &&
+                vehicleHealthRead.Events[0].Body[0].Statement is SetNode vhSet &&
+                vhSet.Value is VariableValue vhValue && vhValue.Name == "vehicle health" &&
+                vehicleHealthRead.Events[0].Body[1].Statement is SetNode vmhSet &&
+                vmhSet.Value is VariableValue vmhValue && vmhValue.Name == "vehicle max health");
+            ConditionNode vehicleHealthCond = Conditions.Parse(Cond("my vehicle health is lower than 20"));
+            Check("my vehicle health compares like a number",
+                vehicleHealthCond.Target.Owner == "my" && vehicleHealthCond.Target.Name == "vehicle health");
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

@@ -759,6 +759,16 @@ public class EventContext
                 return ValueBox.OfNumber(Runtime.VehicleSpeedOf(Me, Sheet));
             return ValueBox.OfNumber(Sheet != null && Sheet.Vehicle != null ? Sheet.Vehicle.Speed : 0);
         }
+        // `my vehicle health` / `my vehicle max health` (GTA2 §7, Part B): the Health /
+        // MaxHealth stat of the vehicle this actor is in; on a vehicle's own sheet its own.
+        if (name != null && (string.Equals(name, "vehicle health", StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(name, "vehicle max health", StringComparison.OrdinalIgnoreCase)))
+        {
+            string stat = string.Equals(name, "vehicle max health", StringComparison.OrdinalIgnoreCase)
+                ? HealthManager.MaxHealth
+                : HealthManager.Health;
+            return ValueBox.OfNumber(Runtime != null ? Runtime.VehicleStatOf(Me, Sheet, stat) : 0);
+        }
         // `my fuel` (GTA2 gameplay trigger upgrade, item 7): a per-actor number the sheet writes,
         // 100 before anything was written. It does not drain by itself.
         if (name != null && string.Equals(name, "fuel", StringComparison.OrdinalIgnoreCase))
@@ -1067,6 +1077,7 @@ public partial class EventRuntime
             ClearVehicle(sheet);
             LeaveVehicleFor(sheet.Actor);
             originalColors.Remove(sheet.Actor);
+            wrecked.Remove(sheet.Actor);
             buffs.Clear(sheet.Actor);
             skillEffects.Forget(sheet.Actor);
             // A destroyed caster must not stay in target-pick mode (38a).
