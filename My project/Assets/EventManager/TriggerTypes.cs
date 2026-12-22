@@ -307,6 +307,21 @@ public enum TriggerKind
     /// <summary>`when me is in light` — the other edge: fires when the actor stops being in
     /// shadow. Appended last so no saved enum value moves.</summary>
     InLight,
+    /// <summary>`when me enters vehicle` / `when me enters <thing>` (GTA2 gameplay trigger
+    /// upgrade, item 7) — pushed by `enter <thing>` on the occupant's own sheet, with the
+    /// vehicle as `other`. Appended last so no saved enum value moves.</summary>
+    EntersVehicle,
+    /// <summary>`when me exits vehicle` / `when me exits <thing>` — the mirror push from
+    /// `exit vehicle`, with the vehicle left as `other`.</summary>
+    ExitsVehicle,
+    /// <summary>`when my vehicle is destroyed` — polled on an occupant's sheet: the bound
+    /// vehicle went away or became inactive. Fires once. Appended last so no saved enum value
+    /// moves.</summary>
+    VehicleDestroyed,
+    /// <summary>`when driver is <actor>` — polled on a vehicle's sheet: fires once when that
+    /// vehicle's driver becomes the named actor (`me` = this sheet's actor). Appended last so
+    /// no saved enum value moves.</summary>
+    DriverIs,
 }
 
 public class TriggerDescriptor

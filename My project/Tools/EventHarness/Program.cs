@@ -5945,6 +5945,109 @@ when scene starts
                 EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(1, 0, 1), 5f) &&
                 !EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(9, 0, 9), 5f));
 
+            // ---- GTA2 gameplay trigger upgrade, item 7: vehicle triggers & conditions ----
+            TriggerDescriptor entersVehicle = TriggerClassifier.Classify(Triggers("me enters vehicle"));
+            Check("when me enters vehicle classifies as any vehicle",
+                entersVehicle.Kind == TriggerKind.EntersVehicle && entersVehicle.RequireName == "");
+            TriggerDescriptor entersCar = TriggerClassifier.Classify(Triggers("me enters Car"));
+            Check("when me enters <thing> names the vehicle",
+                entersCar.Kind == TriggerKind.EntersVehicle && entersCar.RequireName == "Car");
+            TriggerDescriptor exitsVehicle = TriggerClassifier.Classify(Triggers("me exits vehicle"));
+            TriggerDescriptor exitsCar = TriggerClassifier.Classify(Triggers("me exits Car"));
+            Check("when me exits vehicle / <thing> classify",
+                exitsVehicle.Kind == TriggerKind.ExitsVehicle && exitsVehicle.RequireName == "" &&
+                exitsCar.Kind == TriggerKind.ExitsVehicle && exitsCar.RequireName == "Car");
+            Check("when my vehicle is destroyed classifies",
+                TriggerClassifier.Classify(Triggers("my vehicle is destroyed")).Kind == TriggerKind.VehicleDestroyed);
+            TriggerDescriptor driverIs = TriggerClassifier.Classify(Triggers("driver is Player1"));
+            Check("when driver is <actor> classifies",
+                driverIs.Kind == TriggerKind.DriverIs && driverIs.RequireName == "Player1");
+            Check("when me lands is still the Lands edge, and me enters fog is still fog",
+                TriggerClassifier.Classify(Triggers("me enters fog")).Kind == TriggerKind.EntersFog &&
+                TriggerClassifier.Classify(Triggers("me lands")).Kind == TriggerKind.Lands);
+            ProgramFile vehicleTriggers = Parse("when me enters vehicle\n  print \"in\"\nwhen me exits vehicle\n  print \"out\"\nwhen my vehicle is destroyed\n  print \"wreck\"\nwhen driver is Player1\n  print \"p1\"");
+            Check("vehicle triggers parse without a state modifier",
+                vehicleTriggers.Events.Count == 4 &&
+                vehicleTriggers.Events[0].RequiredState == "" &&
+                TriggerClassifier.Classify(vehicleTriggers.Events[0].Trigger).Kind == TriggerKind.EntersVehicle &&
+                TriggerClassifier.Classify(vehicleTriggers.Events[1].Trigger).Kind == TriggerKind.ExitsVehicle &&
+                TriggerClassifier.Classify(vehicleTriggers.Events[2].Trigger).Kind == TriggerKind.VehicleDestroyed &&
+                TriggerClassifier.Classify(vehicleTriggers.Events[3].Trigger).Kind == TriggerKind.DriverIs);
+            ConditionNode inVehicleCond = Conditions.Parse(Cond("me is in vehicle"));
+            ConditionNode drivingCond = Conditions.Parse(Cond("me is driving"));
+            ConditionNode notInVehicleCond = Conditions.Parse(Cond("me is not in vehicle"));
+            Check("me is in vehicle / me is driving parse as conditions",
+                inVehicleCond.Kind == ConditionKind.InVehicle && !inVehicleCond.Negated &&
+                drivingCond.Kind == ConditionKind.Driving && !drivingCond.Negated &&
+                notInVehicleCond.Kind == ConditionKind.InVehicle && notInVehicleCond.Negated);
+            ConditionNode vehicleSpeedCond = Conditions.Parse(Cond("my vehicle speed is higher than 15"));
+            Check("my vehicle speed compares like a number",
+                vehicleSpeedCond.Target.Owner == "my" && vehicleSpeedCond.Target.Name == "vehicle speed");
+            ConditionNode fuelCond = Conditions.Parse(Cond("my fuel is lower than 10"));
+            Check("my fuel compares like a number",
+                fuelCond.Target.Owner == "my" && fuelCond.Target.Name == "fuel");
+            ActionSpec enterLine = Actions.Parse(Raw("enter Car"));
+            ActionSpec exitLine = Actions.Parse(Raw("exit vehicle"));
+            Check("enter <thing> and exit vehicle parse",
+                enterLine.Verb == ActionVerb.EnterVehicle && enterLine.Thing == "Car" &&
+                enterLine.Leftover == "" &&
+                exitLine.Verb == ActionVerb.ExitVehicle && exitLine.Leftover == "" &&
+                Actions.Parse(Raw("exit")).Verb == ActionVerb.ExitVehicle &&
+                Actions.Parse(Raw("enter")).Verb == ActionVerb.Unknown);
+            ProgramFile vehicleSheet = Parse("when me enters vehicle\n  enter Car\n  exit vehicle\nwhen scene starts\n  set my fuel to 40");
+            Check("enter, exit and fuel lines parse in a sheet",
+                vehicleSheet.Events.Count == 2 &&
+                vehicleSheet.Events[0].Body.Count == 2 &&
+                vehicleSheet.Events[1].Body.Count == 1);
+            var vehicleRuntime = new CaptureRuntime();
+            var driverObj = new object();
+            var passengerObj = new object();
+            var carObj = new object();
+            Check("enter binds the first occupant as driver",
+                vehicleRuntime.EnterVehicle(driverObj, carObj) &&
+                vehicleRuntime.IsInVehicle(driverObj) && vehicleRuntime.IsDriving(driverObj) &&
+                ReferenceEquals(vehicleRuntime.DriverOf(carObj), driverObj) &&
+                vehicleRuntime.Pushes.Count == 1 &&
+                vehicleRuntime.Pushes[0].Kind == TriggerKind.EntersVehicle &&
+                ReferenceEquals(vehicleRuntime.Pushes[0].Other, carObj));
+            Check("a second occupant is a passenger",
+                vehicleRuntime.EnterVehicle(passengerObj, carObj) &&
+                vehicleRuntime.IsInVehicle(passengerObj) && !vehicleRuntime.IsDriving(passengerObj) &&
+                ReferenceEquals(vehicleRuntime.DriverOf(carObj), driverObj));
+            Check("exiting the driver promotes the passenger",
+                vehicleRuntime.ExitVehicle(driverObj) &&
+                !vehicleRuntime.IsInVehicle(driverObj) &&
+                ReferenceEquals(vehicleRuntime.DriverOf(carObj), passengerObj) &&
+                vehicleRuntime.IsDriving(passengerObj) &&
+                vehicleRuntime.Pushes[vehicleRuntime.Pushes.Count - 1].Kind == TriggerKind.ExitsVehicle);
+            Check("exiting the last occupant clears the driver and a second exit is a no-op",
+                vehicleRuntime.ExitVehicle(passengerObj) &&
+                !vehicleRuntime.IsInVehicle(passengerObj) &&
+                vehicleRuntime.DriverOf(carObj) == null &&
+                !vehicleRuntime.ExitVehicle(passengerObj));
+            Check("entering the same vehicle twice is not a second enter",
+                vehicleRuntime.EnterVehicle(driverObj, carObj) &&
+                !vehicleRuntime.EnterVehicle(driverObj, carObj) &&
+                vehicleRuntime.IsDriving(driverObj));
+            Check("entering a new vehicle leaves the old one first",
+                vehicleRuntime.EnterVehicle(driverObj, passengerObj) &&
+                ReferenceEquals(vehicleRuntime.VehicleOf(driverObj), passengerObj) &&
+                vehicleRuntime.DriverOf(carObj) == null);
+            var speedSheet = new SheetInstance { Vehicle = new VehicleState { Speed = 2.25, YawSpeed = -60.0 } };
+            var speedContext = new EventContext { Sheet = speedSheet, Me = null };
+            Check("my vehicle speed reads the vehicle state",
+                Math.Abs(speedContext.ReadMy("vehicle speed").AsNumber() - 2.25) < 1e-9 &&
+                new EventContext { Sheet = new SheetInstance() }.ReadMy("vehicle speed").AsNumber() == 0);
+            Check("my fuel reads 100 before it is set",
+                new EventContext { Sheet = new SheetInstance(), Me = null }.ReadMy("fuel").AsNumber() == 100);
+            ProgramFile speedSet = Parse("when scene starts\n  set my SpeedNow to my vehicle speed\n  set my fuel to 40");
+            Check("my vehicle speed parses as a value",
+                speedSet.Events.Count == 1 && speedSet.Events[0].Body.Count == 2 &&
+                speedSet.Events[0].Body[0].Statement is SetNode speedNode &&
+                speedNode.Value is VariableValue speedValue && speedValue.Name == "vehicle speed" &&
+                speedSet.Events[0].Body[1].Statement is SetNode fuelNode &&
+                fuelNode.Target.Name == "fuel");
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

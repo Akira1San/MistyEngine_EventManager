@@ -745,11 +745,29 @@ public class EventContext
         // rising edge above 0.
         if (name != null && string.Equals(name, "noise level", StringComparison.OrdinalIgnoreCase))
         {
-            const string noiseVariable = "NoiseLevel";
+            const string noiseVariable = "noise level";
             if (Me == null || Sheet == null || Sheet.Variables == null ||
                 !Sheet.Variables.HasLocal(Me, noiseVariable))
                 return ValueBox.OfNumber(0);
             return Sheet.Variables.GetLocal(Me, noiseVariable);
+        }
+        // `my vehicle speed` (GTA2 gameplay trigger upgrade, item 7): the speed of the vehicle
+        // this actor is in; on a vehicle's own sheet, its own vehicle state; else 0.
+        if (name != null && string.Equals(name, "vehicle speed", StringComparison.OrdinalIgnoreCase))
+        {
+            if (Runtime != null)
+                return ValueBox.OfNumber(Runtime.VehicleSpeedOf(Me, Sheet));
+            return ValueBox.OfNumber(Sheet != null && Sheet.Vehicle != null ? Sheet.Vehicle.Speed : 0);
+        }
+        // `my fuel` (GTA2 gameplay trigger upgrade, item 7): a per-actor number the sheet writes,
+        // 100 before anything was written. It does not drain by itself.
+        if (name != null && string.Equals(name, "fuel", StringComparison.OrdinalIgnoreCase))
+        {
+            const string fuelVariable = "fuel";
+            if (Me == null || Sheet == null || Sheet.Variables == null ||
+                !Sheet.Variables.HasLocal(Me, fuelVariable))
+                return ValueBox.OfNumber(100);
+            return Sheet.Variables.GetLocal(Me, fuelVariable);
         }
         // `my current speed` / `my turn speed` (Task 67): the vehicle's actual speed in m/s and
         // turn rate in degrees per second; 0 for an actor that is not driving.
@@ -1047,6 +1065,7 @@ public partial class EventRuntime
         if (sheet != null)
         {
             ClearVehicle(sheet);
+            LeaveVehicleFor(sheet.Actor);
             buffs.Clear(sheet.Actor);
             skillEffects.Forget(sheet.Actor);
             // A destroyed caster must not stay in target-pick mode (38a).

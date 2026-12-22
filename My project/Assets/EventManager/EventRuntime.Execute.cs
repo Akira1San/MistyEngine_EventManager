@@ -112,6 +112,23 @@ public partial class EventRuntime
                 ClearWander(context.Sheet);
                 ClearVehicle(context.Sheet);
                 break;
+            case ActionVerb.EnterVehicle:
+            {
+                // `enter <thing>` (GTA2 gameplay trigger upgrade, item 7): bind this actor as an
+                // occupant of the named vehicle.
+                GameObject vehicle = ResolveActor(context, spec.Thing);
+                if (vehicle == null)
+                {
+                    if (warnedActions.Add("enter:" + spec.Thing))
+                        Debug.Log("EventRuntime: I couldn't find \"" + spec.Thing + "\" to enter.");
+                    break;
+                }
+                EnterVehicle(context.Me, vehicle);
+                break;
+            }
+            case ActionVerb.ExitVehicle:
+                ExitVehicle(context.Me);
+                break;
             case ActionVerb.Drive:
                 ExecuteDrive(context, spec);
                 break;

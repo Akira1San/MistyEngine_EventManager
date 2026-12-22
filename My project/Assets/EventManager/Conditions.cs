@@ -159,6 +159,11 @@ public enum ConditionKind
     InShadow,
     /// <summary>`me is in light` — the actor is not in shadow; `me is not in light` inverts it.</summary>
     InLight,
+    /// <summary>`me is in vehicle` (GTA2 gameplay trigger upgrade, item 7) — the actor is an
+    /// occupant (driver or passenger) of a vehicle.</summary>
+    InVehicle,
+    /// <summary>`me is driving` — the actor is the driver of the vehicle it is in.</summary>
+    Driving,
 }
 
 public class ConditionNode
@@ -228,6 +233,7 @@ public static class Conditions
                 case "still": return ConditionKind.Still;
                 case "reloading": return ConditionKind.Reloading;
                 case "hidden": return ConditionKind.IsHidden;
+                case "driving": return ConditionKind.Driving;
                 default: return ConditionKind.Unknown;
             }
         }
@@ -242,6 +248,8 @@ public static class Conditions
             return ConditionKind.InShadow;
         if (count == 2 && words[from].Text == "in" && words[from + 1].Text == "light")
             return ConditionKind.InLight;
+        if (count == 2 && words[from].Text == "in" && words[from + 1].Text == "vehicle")
+            return ConditionKind.InVehicle;
         return ConditionKind.Unknown;
     }
 
@@ -2393,6 +2401,15 @@ public static class Conditions
             {
                 bool dead = EventRuntime.AllJoinedPlayersDead();
                 return node.Negated ? !dead : dead;
+            }
+            case ConditionKind.InVehicle:
+            case ConditionKind.Driving:
+            {
+                bool answer = context.Runtime != null && context.Me != null &&
+                              (node.Kind == ConditionKind.InVehicle
+                                  ? context.Runtime.IsInVehicle(context.Me)
+                                  : context.Runtime.IsDriving(context.Me));
+                return node.Negated ? !answer : answer;
             }
             case ConditionKind.InShadow:
             case ConditionKind.InLight:

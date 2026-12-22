@@ -66,6 +66,20 @@ public partial class EventRuntime
                     return false;
                 break;
             }
+            case TriggerKind.EntersVehicle:
+            case TriggerKind.ExitsVehicle:
+            {
+                // GTA2 gameplay trigger upgrade (item 7): the push already reached only the
+                // occupant's own sheet; RequireName filters the vehicle (empty or `me`/`my` = any).
+                bool anyVehicle = string.IsNullOrEmpty(trigger.RequireName) ||
+                                  string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(trigger.RequireName, "my", System.StringComparison.OrdinalIgnoreCase);
+                if (anyVehicle)
+                    break;
+                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                    return false;
+                break;
+            }
             case TriggerKind.Collides:
             case TriggerKind.StopsColliding:
             {

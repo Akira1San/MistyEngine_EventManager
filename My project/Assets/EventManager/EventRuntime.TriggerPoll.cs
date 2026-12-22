@@ -358,14 +358,66 @@ public partial class EventRuntime
                     }
                     break;
                 }
+                case TriggerKind.VehicleDestroyed:
+                {
+                    // `when my vehicle is destroyed` (GTA2 gameplay trigger upgrade, item 7): the
+                    // vehicle this actor was bound to went away or became inactive. Fires once,
+                    // and the occupant is dropped from it.
+                    WatchState state = sheet.Watch[i];
+                    object bound = VehicleOf(sheet.Actor);
+                    if (bound != null && VehicleAlive(bound))
+                    {
+                        state.LastOther = null;
+                        state.LastValue = 0;
+                        state.HasValue = true;
+                        break;
+                    }
+                    if (bound != null && !ReferenceEquals(state.LastOther, bound))
+                    {
+                        LeaveVehicleFor(sheet.Actor);
+                        fired = true;
+                        state.LastOther = bound;
+                        state.LastValue = 1;
+                        state.HasValue = true;
+                        break;
+                    }
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.DriverIs:
+                {
+                    // `when driver is <actor>` (GTA2 gameplay trigger upgrade, item 7): polled on
+                    // the vehicle's own sheet; fires once when its driver becomes the named actor.
+                    object vehicle = sheet.Actor;
+                    object driver = vehicle != null ? DriverOf(vehicle) : null;
+                    bool matches = false;
+                    if (driver != null)
+                    {
+                        string wanted = trigger.RequireName ?? "";
+                        if (string.Equals(wanted, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(wanted, "my", System.StringComparison.OrdinalIgnoreCase))
+                            matches = ReferenceEquals(driver, vehicle);
+                        else
+                            matches = string.Equals(NameOfActor(driver), wanted,
+                                System.StringComparison.OrdinalIgnoreCase);
+                    }
+                    WatchState state = sheet.Watch[i];
+                    bool wasDriver = state.HasValue && state.LastValue > 0;
+                    fired = matches && !wasDriver;
+                    if (fired)
+                        firedOther = driver;
+                    state.LastValue = matches ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.MakesNoise:
                 {
                     // `when me makes noise` (GTA2 gameplay trigger upgrade): polled rising edge of
                     // this actor's `my noise level`, so 0 → above 0 fires once.
                     double level = 0;
                     if (sheet.Variables != null && sheet.Actor != null &&
-                        sheet.Variables.HasLocal(sheet.Actor, "NoiseLevel"))
-                        level = sheet.Variables.GetLocal(sheet.Actor, "NoiseLevel").AsNumber();
+                        sheet.Variables.HasLocal(sheet.Actor, "noise level"))
+                        level = sheet.Variables.GetLocal(sheet.Actor, "noise level").AsNumber();
                     WatchState state = sheet.Watch[i];
                     bool wasNoisy = state.HasValue && state.LastValue > 0;
                     bool noisy = level > 0;

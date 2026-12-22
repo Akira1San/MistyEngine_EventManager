@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game;
 using Misty;
 
@@ -88,6 +89,176 @@ public partial class EventRuntime
     {
         if (sheet != null)
             sheet.Vehicle = null;
+    }
+
+    // ---- Occupancy binding (GTA2 gameplay trigger upgrade, item 7) ----
+    // `enter <thing>` / `exit vehicle` record who is in which vehicle. The binding is
+    // runtime-only: it moves nothing, hides nothing and does not drive the vehicle, and a load
+    // drops it (like the previous state). The vehicle's own sheet keeps using `drive`/`steer`.
+
+    /// <summary>Occupant → vehicle.</summary>
+    private readonly Dictionary<object, object> vehicleOf = new Dictionary<object, object>();
+    /// <summary>Vehicle → its driver (the first occupant, promoted when the driver leaves).</summary>
+    private readonly Dictionary<object, object> driverOf = new Dictionary<object, object>();
+
+    /// <summary>The live vehicle this actor is in, or null.</summary>
+    public object VehicleOf(object actor)
+    {
+        return actor != null && vehicleOf.TryGetValue(actor, out object vehicle) ? vehicle : null;
+    }
+
+    /// <summary>The driver of that vehicle, or null.</summary>
+    public object DriverOf(object vehicle)
+    {
+        return vehicle != null && driverOf.TryGetValue(vehicle, out object driver) ? driver : null;
+    }
+
+    /// <summary>True when this actor is an occupant (driver or passenger) of a vehicle.</summary>
+    public bool IsInVehicle(object actor)
+    {
+        return VehicleOf(actor) != null;
+    }
+
+    /// <summary>True when this actor is the driver of the vehicle it is in.</summary>
+    public bool IsDriving(object actor)
+    {
+        object vehicle = VehicleOf(actor);
+        return vehicle != null && ReferenceEquals(DriverOf(vehicle), actor);
+    }
+
+    /// <summary>
+    /// Binds <paramref name="occupant"/> to <paramref name="vehicle"/> and raises `when me enters
+    /// vehicle` on the occupant's sheet (vehicle as `other`). The first occupant becomes the
+    /// driver; a later one is a passenger. An actor already in a vehicle exits it first.
+    /// </summary>
+    public bool EnterVehicle(object occupant, object vehicle)
+    {
+        if (occupant == null || vehicle == null || ReferenceEquals(occupant, vehicle))
+            return false;
+        if (vehicleOf.TryGetValue(occupant, out object current))
+        {
+            if (ReferenceEquals(current, vehicle))
+                return false;
+            ExitVehicle(occupant);
+        }
+        string vehicleName = NameOfActor(vehicle);
+        vehicleOf[occupant] = vehicle;
+        if (!driverOf.TryGetValue(vehicle, out object driver) || driver == null ||
+            !vehicleOf.TryGetValue(driver, out object driverVehicle) || !ReferenceEquals(driverVehicle, vehicle))
+            driverOf[vehicle] = occupant;
+        RaisePush(occupant, new PushSignal
+        {
+            Kind = TriggerKind.EntersVehicle,
+            Name = vehicleName,
+            Other = vehicle,
+        });
+        return true;
+    }
+
+    /// <summary>
+    /// Unbinds <paramref name="occupant"/> and raises `when me exits vehicle` on its sheet
+    /// (vehicle as `other`). When the driver leaves, the first remaining occupant becomes driver.
+    /// </summary>
+    public bool ExitVehicle(object occupant)
+    {
+        if (occupant == null || !vehicleOf.TryGetValue(occupant, out object vehicle))
+            return false;
+        vehicleOf.Remove(occupant);
+        string vehicleName = vehicle != null ? NameOfActor(vehicle) : "";
+        if (vehicle != null && driverOf.TryGetValue(vehicle, out object driver) && ReferenceEquals(driver, occupant))
+        {
+            driverOf.Remove(vehicle);
+            foreach (KeyValuePair<object, object> pair in vehicleOf)
+            {
+                if (ReferenceEquals(pair.Value, vehicle))
+                {
+                    driverOf[vehicle] = pair.Key;
+                    break;
+                }
+            }
+        }
+        if (vehicle != null)
+            RaisePush(occupant, new PushSignal
+            {
+                Kind = TriggerKind.ExitsVehicle,
+                Name = vehicleName,
+                Other = vehicle,
+            });
+        return true;
+    }
+
+    /// <summary>Drops every occupancy entry for a removed actor or vehicle, silently (no pushes).</summary>
+    private void LeaveVehicleFor(object actor)
+    {
+        if (actor == null)
+            return;
+        if (vehicleOf.TryGetValue(actor, out object vehicle))
+        {
+            vehicleOf.Remove(actor);
+            if (vehicle != null && driverOf.TryGetValue(vehicle, out object driver) && ReferenceEquals(driver, actor))
+            {
+                driverOf.Remove(vehicle);
+                foreach (KeyValuePair<object, object> pair in vehicleOf)
+                {
+                    if (ReferenceEquals(pair.Value, vehicle))
+                    {
+                        driverOf[vehicle] = pair.Key;
+                        break;
+                    }
+                }
+            }
+        }
+        driverOf.Remove(actor);
+    }
+
+    /// <summary>True while the bound vehicle still exists and is active.</summary>
+    private bool VehicleAlive(object vehicle)
+    {
+        if (vehicle == null)
+            return false;
+        var go = vehicle as GameObject;
+        if (go != null)
+            return go != null && go.activeInHierarchy;
+        return true;
+    }
+
+    /// <summary>The display name of an occupant or vehicle, from the world or the GameObject.</summary>
+    private string NameOfActor(object actor)
+    {
+        if (actor == null)
+            return "";
+        if (World != null)
+        {
+            string name = World.NameOf(actor);
+            if (!string.IsNullOrEmpty(name))
+                return name;
+        }
+        var go = actor as GameObject;
+        return go != null ? go.name : "";
+    }
+
+    /// <summary>
+    /// `my vehicle speed` (GTA2 gameplay trigger upgrade, item 7): the current speed of the
+    /// vehicle this actor is in; on a vehicle's own sheet, its own `VehicleState.Speed`; else 0.
+    /// </summary>
+    public double VehicleSpeedOf(object actor, SheetInstance ownSheet = null)
+    {
+        object vehicle = VehicleOf(actor);
+        if (vehicle is GameObject vehicleGo && vehicleGo != null)
+        {
+            SheetInstance vehicleSheet = SheetForActor(vehicleGo);
+            if (vehicleSheet != null && vehicleSheet.Vehicle != null)
+                return vehicleSheet.Vehicle.Speed;
+        }
+        if (ownSheet != null && ownSheet.Vehicle != null)
+            return ownSheet.Vehicle.Speed;
+        if (actor is GameObject ownGo && ownGo != null)
+        {
+            SheetInstance own = SheetForActor(ownGo);
+            if (own != null && own.Vehicle != null)
+                return own.Vehicle.Speed;
+        }
+        return 0;
     }
 
     /// <summary>

@@ -266,6 +266,11 @@ public enum ActionVerb
     /// <summary>`lock to grid` (Task 65.4) — freezes the acting piece on its cells, clears its
     /// fall state, and tags the piece and its parented blocks `Locked`.</summary>
     LockToGrid,
+    /// <summary>`enter <thing>` (GTA2 gameplay trigger upgrade, item 7) — binds this actor as an
+    /// occupant of that vehicle (the driver when the seat is free).</summary>
+    EnterVehicle,
+    /// <summary>`exit vehicle` / `exit` — leaves the vehicle this actor is in.</summary>
+    ExitVehicle,
 }
 
 public class ActionSpec
@@ -1589,6 +1594,28 @@ public static class Actions
                 {
                     spec.CrossBlast = true;
                     ReadAmount(words, 2, spec);
+                }
+                break;
+
+            case "enter":
+            {
+                // `enter <thing>` (GTA2 gameplay trigger upgrade, item 7): the actor becomes an
+                // occupant of that vehicle, and its driver when the vehicle has none.
+                if (words.Count >= 2)
+                {
+                    spec.Verb = ActionVerb.EnterVehicle;
+                    spec.Thing = Join(words, 1, words.Count);
+                    spec.Leftover = "";
+                }
+                break;
+            }
+
+            case "exit":
+                // `exit vehicle` / `exit` — leave the vehicle this actor is in.
+                if (words.Count == 1 || (words.Count == 2 && IsWord(words, 1, "vehicle")))
+                {
+                    spec.Verb = ActionVerb.ExitVehicle;
+                    spec.Leftover = "";
                 }
                 break;
 

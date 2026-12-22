@@ -1254,6 +1254,42 @@ public static class TriggerClassifier
             };
         }
 
+        // ---- Vehicle occupancy (GTA2 gameplay trigger upgrade, item 7) ----
+        // `when me enters vehicle` / `when me enters <thing>` and the `exits` pair: pushes raised
+        // by `enter <thing>` / `exit vehicle`. `vehicle` (or `me` / `my`) takes any vehicle.
+        if (baseEnd >= 3 && Is(words, 0, "me") && Is(words, 1, "enters"))
+        {
+            string entered = Join(words, 2, baseEnd);
+            bool anyEntered = string.Equals(entered, "vehicle", System.StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(entered, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(entered, "my", System.StringComparison.OrdinalIgnoreCase);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.EntersVehicle,
+                RequireName = anyEntered ? "" : entered,
+            };
+        }
+        if (baseEnd >= 3 && Is(words, 0, "me") && Is(words, 1, "exits"))
+        {
+            string exited = Join(words, 2, baseEnd);
+            bool anyExited = string.Equals(exited, "vehicle", System.StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(exited, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(exited, "my", System.StringComparison.OrdinalIgnoreCase);
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.ExitsVehicle,
+                RequireName = anyExited ? "" : exited,
+            };
+        }
+        // `when my vehicle is destroyed` — the occupant's poll edge; read before the generic
+        // `<thing> is destroyed` shape, which would take "my vehicle" for an actor name.
+        if (baseEnd == 4 && Is(words, 0, "my") && Is(words, 1, "vehicle") &&
+            Is(words, 2, "is") && Is(words, 3, "destroyed"))
+            return new TriggerDescriptor { Kind = TriggerKind.VehicleDestroyed };
+        // `when driver is <actor>` — polled on the vehicle's own sheet.
+        if (baseEnd >= 3 && Is(words, 0, "driver") && Is(words, 1, "is"))
+            return new TriggerDescriptor { Kind = TriggerKind.DriverIs, RequireName = Join(words, 2, baseEnd) };
+
         // `when <building> lifts off` / `when <building> lands` (62b, Flax `LiftOff` / `Lands`):
         // pushed by the two verbs, named by the building template, or `me` for the acting sheet.
         if (baseEnd == 3 && Is(words, 1, "lifts") && Is(words, 2, "off"))
