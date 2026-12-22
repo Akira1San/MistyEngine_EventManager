@@ -129,6 +129,19 @@ public partial class EventRuntime
             case ActionVerb.ExitVehicle:
                 ExitVehicle(context.Me);
                 break;
+            case ActionVerb.Respray:
+            {
+                // `respray me` / `respray <thing>` (GTA2 §7, Part A).
+                GameObject target = ResolveActor(context, spec.Thing);
+                if (target == null)
+                {
+                    if (warnedActions.Add("respray:" + spec.Thing))
+                        Debug.Log("EventRuntime: I couldn't find \"" + spec.Thing + "\" to respray.");
+                    break;
+                }
+                Respray(target, SheetForActor(target));
+                break;
+            }
             case ActionVerb.Drive:
                 ExecuteDrive(context, spec);
                 break;

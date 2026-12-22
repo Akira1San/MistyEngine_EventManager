@@ -143,6 +143,7 @@ public partial class EventRuntime
         }
         string vehicleName = NameOfActor(vehicle);
         vehicleOf[occupant] = vehicle;
+        RememberColor(vehicle);
         if (!driverOf.TryGetValue(vehicle, out object driver) || driver == null ||
             !vehicleOf.TryGetValue(driver, out object driverVehicle) || !ReferenceEquals(driverVehicle, vehicle))
             driverOf[vehicle] = occupant;
@@ -185,6 +186,91 @@ public partial class EventRuntime
                 Other = vehicle,
             });
         return true;
+    }
+
+    // ---- Respray (GTA2 §7, Part A) ----
+    // `respray me` restores health on the actor and on its vehicle, stops the vehicle, resets
+    // the colour saved for the vehicle (or the actor), and clears the global `WantedLevel`.
+    // The original colour is remembered the first time the runtime sees the object.
+
+    /// <summary>The colour an object had when the runtime first saw it, for `respray`.</summary>
+    private readonly Dictionary<object, Color> originalColors = new Dictionary<object, Color>();
+
+    /// <summary>
+    /// `respray me`: restores `Health` to `MaxHealth` on the actor and on its bound vehicle
+    /// (only when both stats exist), stops the vehicle, resets the saved renderer colour and
+    /// sets the global `WantedLevel` to 0 when that global exists. Returns true when some
+    /// health was restored.
+    /// </summary>
+    public bool Respray(object actor, SheetInstance ownSheet = null)
+    {
+        if (actor == null)
+            return false;
+        object vehicle = VehicleOf(actor);
+        bool restored = RestoreHealth(actor);
+        if (vehicle != null && !ReferenceEquals(vehicle, actor))
+            restored |= RestoreHealth(vehicle);
+        StopVehicleOf(actor, ownSheet);
+        if (vehicle != null)
+            StopVehicleOf(vehicle, SheetForActor(vehicle as GameObject));
+        ResetColor(actor);
+        if (vehicle != null)
+            ResetColor(vehicle);
+        if (Variables != null && Variables.HasGlobal("WantedLevel"))
+            Variables.SetGlobal("WantedLevel", ValueBox.OfNumber(0));
+        return restored;
+    }
+
+    /// <summary>`Health` to `MaxHealth` on that actor, when both stats exist.</summary>
+    private bool RestoreHealth(object target)
+    {
+        if (target == null || Variables == null)
+            return false;
+        if (!HealthManager.Exists(Variables, target, HealthManager.Health) ||
+            !HealthManager.Exists(Variables, target, HealthManager.MaxHealth))
+            return false;
+        double max = HealthManager.Read(Variables, target, HealthManager.MaxHealth);
+        HealthManager.Set(Variables, target, HealthManager.Health, max);
+        return true;
+    }
+
+    /// <summary>Zeroes the speed and turn of that sheet's vehicle state, when it has one.</summary>
+    private static void StopVehicleOf(object target, SheetInstance sheet)
+    {
+        VehicleState state = sheet != null ? sheet.Vehicle : null;
+        if (state == null)
+            return;
+        state.Speed = 0;
+        state.YawSpeed = 0;
+        state.ClearRequests();
+    }
+
+    /// <summary>Remembers the current colour first time; later calls write the remembered colour.</summary>
+    private void RememberColor(object target)
+    {
+        GameObject go = target as GameObject;
+        if (go == null || originalColors.ContainsKey(target))
+            return;
+        Renderer renderer = RendererOf(go);
+        Material material = renderer != null ? renderer.material : null;
+        if (material != null)
+            originalColors[target] = material.color;
+    }
+
+    /// <summary>Writes the remembered colour back, or remembers the current one first.</summary>
+    private void ResetColor(object target)
+    {
+        GameObject go = target as GameObject;
+        if (go == null)
+            return;
+        Renderer renderer = RendererOf(go);
+        Material material = renderer != null ? renderer.material : null;
+        if (material == null)
+            return;
+        if (originalColors.TryGetValue(target, out Color original))
+            material.color = original;
+        else
+            originalColors[target] = material.color;
     }
 
     /// <summary>Drops every occupancy entry for a removed actor or vehicle, silently (no pushes).</summary>

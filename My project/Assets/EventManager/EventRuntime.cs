@@ -1066,6 +1066,7 @@ public partial class EventRuntime
         {
             ClearVehicle(sheet);
             LeaveVehicleFor(sheet.Actor);
+            originalColors.Remove(sheet.Actor);
             buffs.Clear(sheet.Actor);
             skillEffects.Forget(sheet.Actor);
             // A destroyed caster must not stay in target-pick mode (38a).

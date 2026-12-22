@@ -6048,6 +6048,37 @@ when scene starts
                 speedSet.Events[0].Body[1].Statement is SetNode fuelNode &&
                 fuelNode.Target.Name == "fuel");
 
+            // ---- GTA2 §7 Part A: `respray me` ----
+            ActionSpec resprayLine = Actions.Parse(Raw("respray me"));
+            ActionSpec resprayNamed = Actions.Parse(Raw("respray Car"));
+            Check("respray me / respray <thing> parse",
+                resprayLine.Verb == ActionVerb.Respray && resprayLine.Thing == "me" && resprayLine.Leftover == "" &&
+                resprayNamed.Verb == ActionVerb.Respray && resprayNamed.Thing == "Car" &&
+                Actions.Parse(Raw("respray")).Verb == ActionVerb.Unknown);
+            ProgramFile respraySheetProgram = Parse("when scene starts\n  respray me");
+            Check("respray me parses in a sheet",
+                respraySheetProgram.Events.Count == 1 && respraySheetProgram.Events[0].Body.Count == 1);
+            var resprayRuntime = new CaptureRuntime();
+            var resprayActor = new object();
+            var resprayCar = new object();
+            resprayRuntime.Variables.SetLocal(resprayCar, "Health", ValueBox.OfNumber(10));
+            resprayRuntime.Variables.SetLocal(resprayCar, "MaxHealth", ValueBox.OfNumber(100));
+            resprayRuntime.Variables.SetLocal(resprayActor, "Health", ValueBox.OfNumber(5));
+            resprayRuntime.Variables.SetLocal(resprayActor, "MaxHealth", ValueBox.OfNumber(50));
+            resprayRuntime.Variables.SetGlobal("WantedLevel", ValueBox.OfNumber(4));
+            resprayRuntime.EnterVehicle(resprayActor, resprayCar);
+            Check("respray restores actor and vehicle health and clears WantedLevel",
+                resprayRuntime.Respray(resprayActor, null) &&
+                HealthManager.Read(resprayRuntime.Variables, resprayCar, HealthManager.Health) == 100 &&
+                HealthManager.Read(resprayRuntime.Variables, resprayActor, HealthManager.Health) == 50 &&
+                resprayRuntime.Variables.GetGlobal("WantedLevel").AsNumber() == 0);
+            var respraySheet = new SheetInstance { Vehicle = new VehicleState { Speed = 5, YawSpeed = 30 } };
+            Check("respray stops the vehicle",
+                resprayRuntime.Respray(resprayCar, respraySheet) &&
+                respraySheet.Vehicle.Speed == 0 && respraySheet.Vehicle.YawSpeed == 0);
+            Check("respray on an actor with no health does nothing",
+                !resprayRuntime.Respray(new object(), null));
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

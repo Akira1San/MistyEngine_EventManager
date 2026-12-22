@@ -271,6 +271,9 @@ public enum ActionVerb
     EnterVehicle,
     /// <summary>`exit vehicle` / `exit` — leaves the vehicle this actor is in.</summary>
     ExitVehicle,
+    /// <summary>`respray me` / `respray <thing>` (GTA2 §7, Part A) — restores health on the actor
+    /// and its vehicle, stops the vehicle, resets its colour and clears `WantedLevel`.</summary>
+    Respray,
 }
 
 public class ActionSpec
@@ -1594,6 +1597,17 @@ public static class Actions
                 {
                     spec.CrossBlast = true;
                     ReadAmount(words, 2, spec);
+                }
+                break;
+
+            case "respray":
+                // `respray me` / `respray <thing>` (GTA2 §7, Part A): restores health, stops the
+                // vehicle, resets its colour and clears the global WantedLevel.
+                if (words.Count >= 2)
+                {
+                    spec.Verb = ActionVerb.Respray;
+                    spec.Thing = Join(words, 1, words.Count);
+                    spec.Leftover = "";
                 }
                 break;
 
