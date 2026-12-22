@@ -8162,6 +8162,102 @@ when scene starts
             Check("a condition reads a block parameter that holds an actor",
                 Conditions.Evaluate(Conditions.Parse(Cond("Player is touching target")), paramContext));
 
+            // ---- transform fields, math helpers and `delta time` (transform task) ----
+            Check("transform names parse with their axis and angle aliases",
+                TransformValues.TryParseName("position y", out TransformField posField, out int posAxis) &&
+                posField == TransformField.Position && posAxis == 1 &&
+                TransformValues.TryParseName("rotation z", out TransformField rotField, out int rotAxis) &&
+                rotField == TransformField.Rotation && rotAxis == 2 &&
+                TransformValues.TryParseName("scale x", out TransformField sclField, out int sclAxis) &&
+                sclField == TransformField.Scale && sclAxis == 0 &&
+                TransformValues.TryParseName("yaw", out TransformField yawField, out int yawAxis) &&
+                yawField == TransformField.Rotation && yawAxis == 1 &&
+                TransformValues.TryParsePossessive("Tank1's position x", out string ownActor,
+                    out TransformField ownField, out int ownAxis) &&
+                ownActor == "Tank1" && ownField == TransformField.Position && ownAxis == 0 &&
+                TransformValues.TryParsePossessive("yaw of Tank1", out string ofActor,
+                    out TransformField ofField, out int ofAxis) &&
+                ofActor == "Tank1" && ofField == TransformField.Rotation && ofAxis == 1);
+            Check("a null actor reads 0 from every transform component",
+                TransformValues.Read(null, TransformField.Position, 0) == 0 &&
+                TransformValues.Read(null, TransformField.Rotation, 1) == 0 &&
+                TransformValues.Read(null, TransformField.Scale, 2) == 0);
+
+            ProgramFile transformProgram = Parse(
+                "when scene starts\n" +
+                "  set my position x to 1\n" +
+                "  set my yaw to 45\n" +
+                "  set my scale z to 2\n" +
+                "  set A to my position x + 2\n" +
+                "  set B to Tank1's position x\n" +
+                "  set C to position y of Tank1\n" +
+                "  set D to other's rotation y\n" +
+                "  set E to delta time\n");
+            Check("my position/rotation/scale parse as transform targets",
+                transformProgram.Events[0].Body[0].Statement is SetNode posSet &&
+                posSet.Target.Owner == "my" && posSet.Target.Name == "position x" &&
+                transformProgram.Events[0].Body[1].Statement is SetNode yawSet &&
+                yawSet.Target.Owner == "my" && yawSet.Target.Name == "yaw" &&
+                transformProgram.Events[0].Body[2].Statement is SetNode scaleSet &&
+                scaleSet.Target.Owner == "my" && scaleSet.Target.Name == "scale z");
+            Check("a transform component works inside a set expression",
+                transformProgram.Events[0].Body[3].Statement is SetNode posAdd &&
+                posAdd.Op == '+' && posAdd.Value is VariableValue posRead &&
+                posRead.Owner == "my" && posRead.Name == "position x" &&
+                posAdd.Right is NumberValue posTwo && posTwo.Value == 2);
+            Check("cross-actor transform reads parse both shapes",
+                transformProgram.Events[0].Body[4].Statement is SetNode fromActor &&
+                fromActor.Value is VariableValue actorPos && actorPos.Owner == "Tank1" &&
+                actorPos.Name == "position x" &&
+                transformProgram.Events[0].Body[5].Statement is SetNode ofActorSet &&
+                ofActorSet.Value is VariableValue actorPosY && actorPosY.Owner == "Tank1" &&
+                actorPosY.Name == "position y" &&
+                transformProgram.Events[0].Body[6].Statement is SetNode otherRot &&
+                otherRot.Value is VariableValue otherRotY && otherRotY.Owner == "other" &&
+                otherRotY.Name == "rotation y");
+            var deltaRuntime = new EventRuntime(new NullEventWorld()) { DeltaTime = 0.25 };
+            var deltaContext = new EventContext
+            {
+                Runtime = deltaRuntime,
+                Sheet = new SheetInstance { Variables = new EventVariables() },
+            };
+            Check("delta time parses and reads the runtime's scaled tick step",
+                transformProgram.Events[0].Body[7].Statement is SetNode deltaSet &&
+                deltaSet.Value is VariableValue deltaVar && deltaVar.Owner == "" &&
+                deltaVar.Name == "delta time" &&
+                System.Math.Abs(deltaContext.Evaluate(deltaSet.Value).AsNumber() - 0.25) < 1e-12);
+
+            ProgramFile mathProgram = Parse(
+                "when scene starts\n" +
+                "  set A to sqrt(16)\n" +
+                "  set B to sqrt 16\n" +
+                "  set C to atan2(1, 0)\n" +
+                "  set D to atan2 1 and 0\n" +
+                "  set E to sin(30) + cos(60) + lerp(0, 10, 0.5) + sqrt(9)\n");
+            var mathContext = new EventContext
+            {
+                Runtime = new EventRuntime(new NullEventWorld()),
+                Sheet = new SheetInstance { Variables = new EventVariables() },
+            };
+            Func<int, double> mathValue = index =>
+                mathContext.Evaluate(((SetNode)mathProgram.Events[0].Body[index].Statement).Value).AsNumber();
+            Check("sqrt, atan2 and lerp work in word and call form",
+                System.Math.Abs(mathValue(0) - 4) < 1e-9 && System.Math.Abs(mathValue(1) - 4) < 1e-9 &&
+                System.Math.Abs(mathValue(2) - 90) < 1e-9 && System.Math.Abs(mathValue(3) - 90) < 1e-9 &&
+                System.Math.Abs(mathValue(4) - 9) < 1e-9);
+            Check("a helper call parses inside an if comparison",
+                Conditions.Parse(Cond("A is higher than atan2(1, 0)")).Right is HelperValue condAtan &&
+                condAtan.Kind == ValueHelper.Atan2);
+            var condMathVars = new EventVariables();
+            condMathVars.SetGlobal("A", ValueBox.OfNumber(100));
+            var condMathContext = new EventContext
+            {
+                Runtime = new EventRuntime(new NullEventWorld()),
+                Sheet = new SheetInstance { Variables = condMathVars },
+            };
+            Check("atan2(...) evaluates in an if comparison",
+                Conditions.Evaluate(Conditions.Parse(Cond("A is higher than atan2(1, 0)")), condMathContext));
+
             namedSheet.Program = addProgram;
             var restoreContext = new EventContext
             {

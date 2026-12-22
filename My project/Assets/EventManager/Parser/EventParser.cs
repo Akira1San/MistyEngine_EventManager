@@ -1425,6 +1425,47 @@ namespace Game
                     if (negated != null)
                         return negated;
                 }
+                // `Tank1's position x` / `other's yaw` — another actor's transform component.
+                if (t.Text.EndsWith("'s", StringComparison.Ordinal) && t.Text.Length > 2)
+                {
+                    string owner = t.Text.Substring(0, t.Text.Length - 2);
+                    if (index + 2 < words.Count && words[index + 1].Type == TokenType.Word &&
+                        words[index + 2].Type == TokenType.Word &&
+                        TransformValues.IsFieldWord(words[index + 1].Text) &&
+                        TransformValues.IsAxisWord(words[index + 2].Text))
+                    {
+                        string name = words[index + 1].Text.ToLowerInvariant() + " " +
+                                      words[index + 2].Text.ToLowerInvariant();
+                        index += 3;
+                        return new VariableValue { Line = t.Line, Owner = owner, Name = name };
+                    }
+                    if (index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
+                        TransformValues.IsAngleAlias(words[index + 1].Text))
+                    {
+                        string angle = words[index + 1].Text.ToLowerInvariant();
+                        index += 2;
+                        return new VariableValue { Line = t.Line, Owner = owner, Name = angle };
+                    }
+                }
+                // `position x of Tank1` / `yaw of Tank1` — the same cross-actor transform read.
+                if (TransformValues.IsFieldWord(t.Text) && index + 3 < words.Count &&
+                    words[index + 1].Type == TokenType.Word && TransformValues.IsAxisWord(words[index + 1].Text) &&
+                    words[index + 2].Type == TokenType.Word && words[index + 2].Text == "of" &&
+                    words[index + 3].Type == TokenType.Word)
+                {
+                    string name = t.Text.ToLowerInvariant() + " " + words[index + 1].Text.ToLowerInvariant();
+                    string actor = words[index + 3].Text;
+                    index += 4;
+                    return new VariableValue { Line = t.Line, Owner = actor, Name = name };
+                }
+                if (TransformValues.IsAngleAlias(t.Text) && index + 2 < words.Count &&
+                    words[index + 1].Type == TokenType.Word && words[index + 1].Text == "of" &&
+                    words[index + 2].Type == TokenType.Word)
+                {
+                    string actor = words[index + 2].Text;
+                    index += 3;
+                    return new VariableValue { Line = t.Line, Owner = actor, Name = t.Text.ToLowerInvariant() };
+                }
                 // `other's damage`, `Player's gold` — read another actor's `my` variable
                 if (t.Text.EndsWith("'s", StringComparison.Ordinal) && t.Text.Length > 2 &&
                     index + 1 < words.Count && words[index + 1].Type == TokenType.Word)
@@ -1471,6 +1512,11 @@ namespace Game
                 case "floor":
                 case "ceil":
                 case "abs":
+                case "sqrt":
+                case "sin":
+                case "cos":
+                case "atan2":
+                case "lerp":
                     return true;
             }
             return token.Text.Length > 1 && token.Text.EndsWith("%", StringComparison.Ordinal);
@@ -1516,13 +1562,29 @@ namespace Game
                 return helper;
             }
 
-            if (word == "min" || word == "max")
+            if (word == "min" || word == "max" || word == "atan2")
             {
-                helper.Kind = word == "min" ? ValueHelper.Min : ValueHelper.Max;
+                helper.Kind = word == "min" ? ValueHelper.Min
+                    : word == "max" ? ValueHelper.Max : ValueHelper.Atan2;
                 helper.First = ReadOperandExpression(words, ref index, flagLine);
                 ExpectWord(words, ref index, "and", token.Line,
-                           $"`{word}` reads `{word} <a> and <b>`, like `{word} my BaseSpeed and 10`");
+                           word == "atan2"
+                               ? "`atan2` reads `atan2 <y> and <x>`, like `atan2 my dz and my dx`"
+                               : $"`{word}` reads `{word} <a> and <b>`, like `{word} my BaseSpeed and 10`");
                 helper.Second = ReadOperandExpression(words, ref index, flagLine);
+                return helper;
+            }
+
+            if (word == "lerp")
+            {
+                helper.Kind = ValueHelper.Lerp;
+                helper.First = ReadOperandExpression(words, ref index, flagLine);
+                ExpectWord(words, ref index, "and", token.Line,
+                           "`lerp` reads `lerp <a> and <b> and <t>`, like `lerp 0 and 100 and my Half`");
+                helper.Second = ReadOperandExpression(words, ref index, flagLine);
+                ExpectWord(words, ref index, "and", token.Line,
+                           "`lerp` reads `lerp <a> and <b> and <t>`, like `lerp 0 and 100 and my Half`");
+                helper.Third = ReadOperandExpression(words, ref index, flagLine);
                 return helper;
             }
 
@@ -1531,6 +1593,9 @@ namespace Game
                 case "round": helper.Kind = ValueHelper.Round; break;
                 case "floor": helper.Kind = ValueHelper.Floor; break;
                 case "ceil": helper.Kind = ValueHelper.Ceil; break;
+                case "sqrt": helper.Kind = ValueHelper.Sqrt; break;
+                case "sin": helper.Kind = ValueHelper.Sin; break;
+                case "cos": helper.Kind = ValueHelper.Cos; break;
                 default: helper.Kind = ValueHelper.Abs; break;
             }
             if (index >= words.Count)
@@ -1593,11 +1658,16 @@ namespace Game
             {
                 case "clamp": return 3;
                 case "min":
-                case "max": return 2;
+                case "max":
+                case "atan2": return 2;
                 case "round":
                 case "floor":
                 case "ceil":
-                case "abs": return 1;
+                case "abs":
+                case "sqrt":
+                case "sin":
+                case "cos": return 1;
+                case "lerp": return 3;
                 default: return -1;
             }
         }
@@ -1612,6 +1682,11 @@ namespace Game
                 case "round": return "round(my X)";
                 case "floor": return "floor(my X)";
                 case "ceil": return "ceil(my X)";
+                case "sqrt": return "sqrt(my X)";
+                case "sin": return "sin(my Yaw)";
+                case "cos": return "cos(my Yaw)";
+                case "atan2": return "atan2(my dz, my dx)";
+                case "lerp": return "lerp(0, 100, my Half)";
                 default: return "abs(my X)";
             }
         }
@@ -1628,7 +1703,7 @@ namespace Game
             int expected = HelperCallArity(word);
             if (expected < 0)
                 throw new ParseException(
-                    $"`{word}(` is not a helper call — the helpers are `clamp`, `min`, `max`, `round`, `floor`, `ceil` and `abs`",
+                    $"`{word}(` is not a helper call — the helpers are `clamp`, `min`, `max`, `round`, `floor`, `ceil`, `abs`, `sqrt`, `sin`, `cos`, `atan2` and `lerp`",
                     nameToken.Line);
             index += 2; // the helper name and `(`
             var args = new List<ValueNode>();
@@ -1681,6 +1756,20 @@ namespace Game
                 case "round": helper.Kind = ValueHelper.Round; helper.First = args[0]; break;
                 case "floor": helper.Kind = ValueHelper.Floor; helper.First = args[0]; break;
                 case "ceil": helper.Kind = ValueHelper.Ceil; helper.First = args[0]; break;
+                case "sqrt": helper.Kind = ValueHelper.Sqrt; helper.First = args[0]; break;
+                case "sin": helper.Kind = ValueHelper.Sin; helper.First = args[0]; break;
+                case "cos": helper.Kind = ValueHelper.Cos; helper.First = args[0]; break;
+                case "atan2":
+                    helper.Kind = ValueHelper.Atan2;
+                    helper.First = args[0];
+                    helper.Second = args[1];
+                    break;
+                case "lerp":
+                    helper.Kind = ValueHelper.Lerp;
+                    helper.First = args[0];
+                    helper.Second = args[1];
+                    helper.Third = args[2];
+                    break;
                 default: helper.Kind = ValueHelper.Abs; helper.First = args[0]; break;
             }
             return helper;
@@ -1890,6 +1979,25 @@ namespace Game
             }
             if (t.Text == "my")
             {
+                // `my position x` / `my rotation y` / `my scale z` / `my pitch` / `my yaw` /
+                // `my roll` — direct transform read and write targets.
+                if (index + 2 < words.Count && words[index + 1].Type == TokenType.Word &&
+                    words[index + 2].Type == TokenType.Word &&
+                    TransformValues.IsFieldWord(words[index + 1].Text) &&
+                    TransformValues.IsAxisWord(words[index + 2].Text))
+                {
+                    string transformName = words[index + 1].Text.ToLowerInvariant() + " " +
+                                           words[index + 2].Text.ToLowerInvariant();
+                    index += 3;
+                    return new VariableValue { Line = t.Line, Owner = "my", Name = transformName };
+                }
+                if (index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
+                    TransformValues.IsAngleAlias(words[index + 1].Text))
+                {
+                    string angleName = words[index + 1].Text.ToLowerInvariant();
+                    index += 2;
+                    return new VariableValue { Line = t.Line, Owner = "my", Name = angleName };
+                }
                 // `my "stim" time left` — the seconds a buff still has (Task 27 Part C).
                 if (index + 3 < words.Count && words[index + 1].Type == TokenType.Str &&
                     words[index + 2].Text == "time" && words[index + 3].Text == "left")
@@ -2238,6 +2346,13 @@ namespace Game
             {
                 index += 2;
                 return new VariableValue { Line = t.Line, Name = techVariable };
+            }
+            // `delta time` — the scaled event clock step for this tick (same clock as timers).
+            if (index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
+                t.Text == "delta" && words[index + 1].Text == "time")
+            {
+                index += 2;
+                return new VariableValue { Line = t.Line, Name = "delta time" };
             }
             // Level statistics (Task 16 Part G): `kills total`, `kills Zombie`, `accuracy`,
             // `time elapsed`, `level number` and `level name`. These are lowercase words, so

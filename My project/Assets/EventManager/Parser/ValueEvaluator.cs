@@ -215,6 +215,27 @@ namespace Game
                 case ValueHelper.PercentOf:
                     return ValueBox.OfNumber(first * Evaluate(helper.Second, resolve, fieldLookup, runLookup, tableRead,
                         variableNameLookup).AsNumber() / 100.0);
+                case ValueHelper.Sqrt:
+                    return ValueBox.OfNumber(first <= 0 ? 0 : Math.Sqrt(first));
+                case ValueHelper.Sin:
+                    return ValueBox.OfNumber(Math.Sin(first * Math.PI / 180.0));
+                case ValueHelper.Cos:
+                    return ValueBox.OfNumber(Math.Cos(first * Math.PI / 180.0));
+                case ValueHelper.Atan2:
+                {
+                    // `atan2(y, x)` in degrees, the same unit rotation angles use.
+                    double x = Evaluate(helper.Second, resolve, fieldLookup, runLookup, tableRead,
+                        variableNameLookup).AsNumber();
+                    return ValueBox.OfNumber(Math.Atan2(first, x) * 180.0 / Math.PI);
+                }
+                case ValueHelper.Lerp:
+                {
+                    double b = Evaluate(helper.Second, resolve, fieldLookup, runLookup, tableRead,
+                        variableNameLookup).AsNumber();
+                    double t = Evaluate(helper.Third, resolve, fieldLookup, runLookup, tableRead,
+                        variableNameLookup).AsNumber();
+                    return ValueBox.OfNumber(first + (b - first) * t);
+                }
                 default:
                     return ValueBox.OfNumber(0);
             }

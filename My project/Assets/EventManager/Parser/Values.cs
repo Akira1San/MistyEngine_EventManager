@@ -98,7 +98,17 @@ namespace Game
         Floor,
         Ceil,
         Abs,
-        PercentOf
+        PercentOf,
+        /// <summary><c>sqrt &lt;v&gt;</c> / <c>sqrt(v)</c>: square root; a negative value reads 0.</summary>
+        Sqrt,
+        /// <summary><c>sin &lt;deg&gt;</c> / <c>sin(deg)</c>: sine of an angle in degrees.</summary>
+        Sin,
+        /// <summary><c>cos &lt;deg&gt;</c> / <c>cos(deg)</c>: cosine of an angle in degrees.</summary>
+        Cos,
+        /// <summary><c>atan2 &lt;y&gt; and &lt;x&gt;</c> / <c>atan2(y, x)</c>: angle in degrees.</summary>
+        Atan2,
+        /// <summary><c>lerp &lt;a&gt; and &lt;b&gt; and &lt;t&gt;</c> / <c>lerp(a, b, t)</c>.</summary>
+        Lerp
     }
 
     /// <summary>
@@ -1104,6 +1114,11 @@ namespace Game
                 case "floor":
                 case "ceil":
                 case "abs":
+                case "sqrt":
+                case "sin":
+                case "cos":
+                case "atan2":
+                case "lerp":
                     return true;
             }
             return token.Text.Length > 1 && token.Text[token.Text.Length - 1] == '%';
@@ -1153,6 +1168,11 @@ namespace Game
                 case ValueHelper.Floor: return "floor";
                 case ValueHelper.Ceil: return "ceil";
                 case ValueHelper.Abs: return "abs";
+                case ValueHelper.Sqrt: return "sqrt";
+                case ValueHelper.Sin: return "sin";
+                case ValueHelper.Cos: return "cos";
+                case ValueHelper.Atan2: return "atan2";
+                case ValueHelper.Lerp: return "lerp";
                 default: return "percent";
             }
         }
@@ -1169,6 +1189,10 @@ namespace Game
                     return $"max {Describe(helper.First)} and {Describe(helper.Second)}";
                 case ValueHelper.PercentOf:
                     return $"{Describe(helper.First)}% of {Describe(helper.Second)}";
+                case ValueHelper.Atan2:
+                    return $"atan2 {Describe(helper.First)} and {Describe(helper.Second)}";
+                case ValueHelper.Lerp:
+                    return $"lerp {Describe(helper.First)} and {Describe(helper.Second)} and {Describe(helper.Third)}";
                 default:
                     return $"{HelperWord(helper.Kind)} {Describe(helper.First)}";
             }

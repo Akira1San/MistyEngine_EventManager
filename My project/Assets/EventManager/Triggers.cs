@@ -59,9 +59,20 @@ public static class TriggerClassifier
         var parts = new List<ValueNode>();
         var ops = new List<char>();
         int segmentStart = 0;
+        int depth = 0;
         for (int i = 0; i <= tokens.Count; i++)
         {
-            bool atOp = i < tokens.Count && tokens[i].Type == TokenType.Word &&
+            // Glued tokens can carry `(` or `)` (the lexer is whitespace-only), so count
+            // them from the text: operators inside a helper call stay with that call.
+            if (i < tokens.Count && tokens[i].Type == TokenType.Word && tokens[i].Text != null)
+            {
+                for (int c = 0; c < tokens[i].Text.Length; c++)
+                {
+                    if (tokens[i].Text[c] == '(') depth++;
+                    else if (tokens[i].Text[c] == ')') { depth--; if (depth < 0) depth = 0; }
+                }
+            }
+            bool atOp = i < tokens.Count && depth == 0 && tokens[i].Type == TokenType.Word &&
                         tokens[i].Text.Length == 1 && "+-*/".IndexOf(tokens[i].Text[0]) >= 0;
             if (i == tokens.Count || atOp)
             {
@@ -134,6 +145,10 @@ public static class TriggerClassifier
             FieldValues.TryParse(tokens, from, tokens.Count, out FieldValue fieldNode, out int fieldNext, out _) &&
             fieldNext == tokens.Count)
             return fieldNode;
+        // Helper calls in a trigger value: `atan2(my dz, my dx)`, `sqrt(my A * my A)`.
+        if (t.Type == TokenType.Word && HelperCalls.TryParse(tokens, from, tokens.Count,
+                (w, a, b) => ReadExpressionTokens(w.GetRange(a, b - a)), out ValueNode helperNode))
+            return helperNode;
         return ReadVariable(tokens, from, tokens.Count);
     }
 

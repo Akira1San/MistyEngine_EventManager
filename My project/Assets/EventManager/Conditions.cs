@@ -301,9 +301,19 @@ public static class Conditions
         var parts = new List<ValueNode>();
         var ops = new List<char>();
         int segmentStart = from;
+        int depth = 0;
         for (int i = from; i <= toExclusive; i++)
         {
-            bool atOp = i < toExclusive && words[i].Type == TokenType.Word &&
+            // Operators inside a helper call's parentheses belong to that call:
+            // `atan2(my dz, my dx * 2)` stays one segment.
+            if (i < toExclusive && words[i].Type == TokenType.Word &&
+                (words[i].Text == "(" || words[i].Text == ")"))
+            {
+                depth += words[i].Text == "(" ? 1 : -1;
+                if (depth < 0)
+                    depth = 0;
+            }
+            bool atOp = i < toExclusive && depth == 0 && words[i].Type == TokenType.Word &&
                         words[i].Text.Length == 1 && "+-*/".IndexOf(words[i].Text[0]) >= 0;
             if (i == toExclusive || atOp)
             {
@@ -377,6 +387,10 @@ public static class Conditions
             FieldValues.TryParse(words, from, toExclusive, out FieldValue fieldNode, out int fieldNext, out _) &&
             fieldNext == toExclusive)
             return fieldNode;
+        // Helper calls in a condition value: `atan2(my dz, my dx)`, `sqrt(my A * my A)`.
+        if (t.Type == TokenType.Word && HelperCalls.TryParse(words, from, toExclusive,
+                (w, a, b) => ReadExpression(w, a, b), out ValueNode helperNode))
+            return helperNode;
         return ReadVariable(words, from, toExclusive);
     }
 

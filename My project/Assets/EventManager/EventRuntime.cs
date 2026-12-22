@@ -105,6 +105,22 @@ public class EventContext
     {
         variable = Normalize(variable);
         ValueBox box;
+        // `delta time` — the scaled event clock step for this tick (same clock as timers).
+        if (string.IsNullOrEmpty(variable.Owner) &&
+            string.Equals(variable.Name, "delta time", StringComparison.OrdinalIgnoreCase))
+        {
+            box = ValueBox.OfNumber(Runtime != null ? Runtime.DeltaTime : 0);
+            if (variable.Negated)
+                box = ValueBox.OfNumber(-box.AsNumber());
+            return box;
+        }
+        // `my position x` / `Tank1's position x` / `other's rotation y` / `scale z of Box` reads.
+        if (TryReadTransform(variable, out box))
+        {
+            if (variable.Negated)
+                box = ValueBox.OfNumber(-box.AsNumber());
+            return box;
+        }
         if (variable.Owner == "my" || variable.Owner == "me")
             box = ReadMy(variable.Name);
         else if (variable.Owner == "other")
@@ -814,9 +830,80 @@ public class EventContext
         return Sheet.Variables.GetGlobal(name);
     }
 
+    /// <summary>Reads a transform component from `my …`, `other's …` or a named actor's
+    /// `<actor>'s …` / `… of <actor>` spelling. A missing named actor warns once and reads 0.</summary>
+    private bool TryReadTransform(VariableValue variable, out ValueBox box)
+    {
+        box = null;
+        if (variable == null)
+            return false;
+        string owner = variable.Owner ?? "";
+        string name = variable.Name ?? "";
+        if (TransformValues.TryParseName(name, out TransformField field, out int axis))
+        {
+            if (owner == "my" || owner == "me")
+            {
+                box = ValueBox.OfNumber(TransformValues.Read(Me, field, axis));
+                return true;
+            }
+            if (owner == "other")
+            {
+                box = ValueBox.OfNumber(TransformValues.Read(Other as GameObject, field, axis));
+                return true;
+            }
+            if (owner.Length > 0 && !string.Equals(owner, "global", StringComparison.OrdinalIgnoreCase))
+                return ReadActorTransform(owner, field, axis, out box);
+            return false;
+        }
+        if (owner.Length == 0 &&
+            TransformValues.TryParsePossessive(name, out string actorName, out field, out axis))
+            return ReadActorTransform(actorName, field, axis, out box);
+        return false;
+    }
+
+    private bool ReadActorTransform(string actorName, TransformField field, int axis, out ValueBox box)
+    {
+        box = null;
+        GameObject actor = Runtime != null && Runtime.World != null
+            ? Runtime.World.FindActor(actorName) as GameObject
+            : null;
+        if (actor == null && Runtime != null)
+            Runtime.WarnOnce("transform-actor:" + (actorName ?? "").ToLowerInvariant(),
+                "EventRuntime: no actor \"" + actorName + "\" in the scene to read " +
+                TransformValues.Label(field, axis) + " from — it reads 0");
+        box = ValueBox.OfNumber(TransformValues.Read(actor, field, axis));
+        return true;
+    }
+
+    /// <summary>Direct transform write for `set my position x to …`, `set my yaw to …`,
+    /// `set my scale z to …` and the same on `other's …`. Returns true when the target was a
+    /// transform component, so it never lands in a sheet local.</summary>
+    private bool TryWriteTransform(VariableValue variable, ValueBox box)
+    {
+        if (variable == null || Runtime == null)
+            return false;
+        if (!TransformValues.TryParseName(variable.Name, out TransformField field, out int axis))
+            return false;
+        string owner = variable.Owner ?? "";
+        GameObject actor;
+        if (owner == "my" || owner == "me")
+            actor = Me;
+        else if (owner == "other")
+            actor = Other as GameObject;
+        else
+            return false;
+        if (actor == null)
+            return true;
+        string name = Runtime.World != null ? Runtime.World.NameOf(actor) : "";
+        Runtime.WriteTransform(actor, field, axis, box != null ? box.AsNumber() : 0, name);
+        return true;
+    }
+
     public void Write(VariableValue variable, ValueBox box)
     {
         variable = Normalize(variable);
+        if (TryWriteTransform(variable, box))
+            return;
         if (variable.Owner == "my" || variable.Owner == "me")
         {
             // Scratch write-through (round 2 §9.2): while this run holds a `set local` slot
@@ -853,6 +940,8 @@ public partial class EventRuntime
     public readonly OrderManager Orders = new OrderManager();
     public readonly List<SheetInstance> Sheets = new List<SheetInstance>();
     public double Time;
+    /// <summary>The scaled clock step of the last tick — what `delta time` reads.</summary>
+    public double DeltaTime;
     public double TimeScale = 1.0;
     public string SceneName = "";
 
@@ -1122,6 +1211,7 @@ public partial class EventRuntime
         double delta = time - lastTickTime;
         lastTickTime = time;
         Time = time;
+        DeltaTime = delta > 0 ? delta : 0;
         UpdateAudio();
         // Sample movement tracks before anything polls this tick, so `me is moving`
         // reads this frame's displacement however rarely conditions ask.
