@@ -282,9 +282,9 @@ when every 5 seconds
 ### 7. Vehicle System
 - **Goal:** 50+ vehicles, enter/exit, carjack, damage, garages.
 - **TK equivalent:** `CVehicle`, `CGarage`, `CWeapon` bullet types.
-- **Status:** **EXTEND** — no vehicle words exist in the current EventManager. Everything below needs new runtime/C# work.
+- **Status:** **EXTEND (partly landed).** Landed: `enter <thing>` / `exit vehicle`, `when me enters/exits [vehicle|<thing>]`, `when my vehicle is destroyed`, `when driver is <actor>`, `me is in vehicle`, `me is driving`, `my vehicle speed`, `my fuel`, `respray me`, vehicle `Health`/`MaxHealth` with a wreck state on 0, and `my vehicle health` / `my vehicle max health`. Still open: seat placement, saving the in-vehicle binding, a C# `VehicleController`, and `set my control "vehicle"`.
 
-**Missing today (all are load errors or unknown words):** `enter vehicle`, `exit vehicle`, `when me enters ...`, `when me exits vehicle`, `me is in vehicle`, `when me exits vehicle`, `respray me`, `set my control "vehicle"` (missing `to` and no control word).
+**Still a load error or unknown word:** `set my control "vehicle"` (missing `to` and no control word).
 
 **What exists to build on:** Misty 0.5.3 has `Rigidbody` (velocity/AddForce/AddTorque/AddExplosionForce/MovePosition/MoveRotation), `CharacterController`, colliders, `Physics` raycasts, `parent <thing> to <parent>` / `unparent <thing>`, `teleport me to <thing>`, `hide`/`show`, `damage`, `play sound`, `play particle`.
 
@@ -312,7 +312,24 @@ when E is pressed
 - **Notes:**
   - `when Left Mouse is pressed` is not a key: `Left Mouse` is absent from `KeyNames` (`MistyWorld.cs:712`), so it parses as a UI button trigger on an actor named "Left Mouse" and never fires. Use `when Mouse 0 is pressed`.
   - `when me is near Car "FuroreGT"` is a load error (quoted token in a trigger), and `Car`/`FuroreGT` are not type/name pairs; give the actor a single-token name (`FuroreGT`) and use `when me is near FuroreGT by 2`.
-  - `when me enters Garage "PayntSpray"` is invalid; use `when me touches PayntSpray` / `when me is near PayntSpray by 2` once the vehicle/garage behavior exists.
+  - `when me enters Garage "PayntSpray"` is invalid; a garage is a scene actor (`PaynSpray`) and the sheet uses `when me touches PaynSpray` / `when me is near PaynSpray by 2` (see the garage sheet below).
+
+**Garage sheet (Pay 'n' Spray pattern, §7 Part C):** a garage is a scene actor named `PaynSpray` with a trigger volume. No garage runtime type is needed: the sheet uses `touches`, `me is driving`, `my vehicle health` and `respray me`.
+
+```events
+# Pay 'n' Spray: repair, respray and clear WantedLevel when a driven vehicle touches it
+when me touches PaynSpray
+  and me is driving
+  and my vehicle health is lower than my vehicle max health
+  respray me
+  set Money to Money - 100
+
+when me stops touching PaynSpray
+  set my LeftGarage to true
+```
+
+- `respray me` restores the actor's and the driven vehicle's health to max, clears the wreck, stops the vehicle, resets its renderer colour and sets the global `WantedLevel` to 0 when that global exists.
+- Price, payment and cooldown stay in the sheet: gate on `Money` and use `when me stops touching PaynSpray` to re-arm a charge.
 
 ### 8. Side Missions & Collectibles
 - **Goal:** Kill Frenzies, 50 tokens/district, 8 Wang Cars.
