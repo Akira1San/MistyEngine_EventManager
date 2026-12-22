@@ -402,6 +402,17 @@ public static class Program
         Check("a different tag is answered on its own actors",
             Conditions.Evaluate(Conditions.Parse(Cond("Player is touching any Metal")), touchContext) &&
             !Conditions.Evaluate(Conditions.Parse(Cond("Player is touching any Metal by 0.05")), touchContext));
+        object touchBlock = touchWorld.Add("Block1", "Block", 6, 0);
+        touchContext.Other = touchBlock;
+        ConditionNode touchOther = Conditions.Parse(Cond("Player is touching other"));
+        ConditionNode touchNamedBlock = Conditions.Parse(Cond("Player is touching Block1"));
+        Check("Player is touching other is false while they are apart",
+            !Conditions.Evaluate(touchOther, touchContext));
+        touchWorld.Place(touchBlock, 0.2, 0);
+        Check("Player is touching other and Player is touching <name> are true within 0.5 m",
+            Conditions.Evaluate(touchOther, touchContext) &&
+            Conditions.Evaluate(touchNamedBlock, touchContext));
+        touchWorld.Place(touchBlock, 6, 0);
 
         // ---- GTA2 language upgrade 3: `elif` and `switch` ----
         ProgramFile elifFile = Parse(@"

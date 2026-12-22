@@ -473,7 +473,7 @@ public partial class EventRuntime
                     // Contact is the same distance `me is touching` uses. A tag matches every
                     // actor carrying it, and the actor touched (or left) rides along as `other`.
                     object subject = ResolveTriggerSubject(trigger, context);
-                    bool touching = PollTouchContact(subject, trigger, out object touched);
+                    bool touching = PollTouchContact(subject, trigger, context, out object touched);
                     WatchState state = sheet.Watch[i];
                     bool wasTouching = state.HasValue && state.LastValue > 0;
                     if (trigger.Kind == TriggerKind.Touches)
@@ -775,7 +775,7 @@ public partial class EventRuntime
     /// One touch test shared by `Touches` and `StopsTouching`: wall, tag and named target forms.
     /// <paramref name="touched"/> is the actor in contact, or null for wall contact.
     /// </summary>
-    private bool PollTouchContact(object subject, TriggerDescriptor trigger, out object touched)
+    private bool PollTouchContact(object subject, TriggerDescriptor trigger, EventContext context, out object touched)
     {
         touched = null;
         if (subject == null)
@@ -809,7 +809,10 @@ public partial class EventRuntime
             }
             return false;
         }
-        object target = World.FindActor(trigger.RequireName);
+        // Named targets read `other`, `me`, `nearest`/`random` and tags like an action target.
+        object target = context != null
+            ? ResolveThing(context, trigger.RequireName)
+            : World.FindActor(trigger.RequireName);
         if (target != null && IsTouch(subject, target, trigger))
         {
             touched = target;

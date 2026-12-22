@@ -73,10 +73,8 @@ when state is clear
 when every 0.5 seconds state clear
   if me is not touching any blocks_to_destroy
     set state chase
-  elif me is touching block_Concrete
-    face nearest player
-  elif me is touching block_Brick
-    face nearest player
+  otherwise
+    face nearest blocks_to_destroy
 
 when every 0.7 seconds state clear
   run "fire cannon"

@@ -65,8 +65,9 @@ public partial class EventRuntime
     /// <summary>
     /// Names a target the way Flax's <c>ResolveThing</c> does: `nearest &lt;thing&gt;` and
     /// `random &lt;thing&gt;` pick among the actors carrying that name (a level stages several
-    /// `Waypoint`s), and `nearest player` is the closest actor tagged Player. Anything else is an
-    /// ordinary actor name.
+    /// `Waypoint`s), and `nearest player` is the closest actor tagged Player. When no actor has
+    /// that name, the word is read as a tag (`nearest blocks_to_destroy`) and the pick is made
+    /// among the actors carrying it. Anything else is an ordinary actor name.
     /// </summary>
     internal static GameObject ResolveThing(EventContext context, string name)
     {
@@ -90,6 +91,22 @@ public partial class EventRuntime
                 bestDistance = distance;
                 best = go;
             }
+            // No actor has that name: try the tag (`face nearest blocks_to_destroy`). Tags reach
+            // actors with no script, which `World.Actors()` never lists.
+            if (best == null)
+            {
+                foreach (object candidate in context.Runtime.World.ActorsWithTag(thing))
+                {
+                    GameObject go = candidate as GameObject;
+                    if (go == null || go == context.Me)
+                        continue;
+                    double distance = context.Runtime.World.Distance2D(context.Me, go);
+                    if (distance >= bestDistance)
+                        continue;
+                    bestDistance = distance;
+                    best = go;
+                }
+            }
             // A single named actor the engine cannot enumerate (a bare waypoint has no
             // MonoBehaviour) is still reachable by name, so `nearest Waypoint` degrades to it.
             if (best == null)
@@ -107,6 +124,16 @@ public partial class EventRuntime
                 GameObject go = candidate as GameObject;
                 if (go != null && NameIs(go, thing))
                     matches.Add(go);
+            }
+            if (matches.Count == 0)
+            {
+                // No actor has that name: try the tag (`random blocks_to_destroy`).
+                foreach (object candidate in context.Runtime.World.ActorsWithTag(thing))
+                {
+                    GameObject go = candidate as GameObject;
+                    if (go != null && go != context.Me)
+                        matches.Add(go);
+                }
             }
             if (matches.Count == 0)
             {

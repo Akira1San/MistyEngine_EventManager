@@ -1948,7 +1948,7 @@ public static class Conditions
             case ConditionKind.Above:
             {
                 object subject = ResolveSubject(node.Subject, context);
-                object target = context.Runtime.World.FindActor(node.Thing);
+                object target = ResolveRangeTarget(context, node.Thing);
                 double dist = node.HasDistance ? context.Evaluate(node.Right).AsNumber() : 0.0;
                 bool above = subject != null && target != null &&
                              context.Runtime.World.Height(subject) - context.Runtime.World.Height(target) >= dist;
@@ -1978,7 +1978,9 @@ public static class Conditions
             case ConditionKind.Touching:
             {
                 object subject = ResolveSubject(node.Subject, context);
-                object target = context.Runtime.World.FindActor(node.Thing);
+                // `other`, `me`, `nearest <thing>` and tags resolve like the subject side, so
+                // `me is touching other` works inside blocks that push `other`.
+                object target = ResolveRangeTarget(context, node.Thing);
                 bool touching = context.Runtime.World.IsTouching(subject, target);
                 return node.Negated ? !touching : touching;
             }
@@ -2029,7 +2031,7 @@ public static class Conditions
             {
                 if (context.Me == null)
                     return false;
-                object seen = context.Runtime.World.FindActor(node.Thing);
+                object seen = ResolveRangeTarget(context, node.Thing);
                 double reach = node.HasDistance ? context.Evaluate(node.Right).AsNumber() : 8.0;
                 bool sees = seen != null &&
                             context.Runtime.World.Distance2D(context.Me, seen) <= reach &&
@@ -2464,11 +2466,16 @@ public static class Conditions
             TargetingSession session = context.Runtime != null ? context.Runtime.AimSessionOf(context.Me) : null;
             return session != null && session.HasPick ? session.PickActor : null;
         }
-        // `nearest <thing>` / `random <thing>` (66c) picks among the actors carrying that name,
-        // the same rule `damage` and `goto` use; anything else is a plain actor name.
+        // `nearest <thing>` / `random <thing>` (66c) picks among the actors carrying that name or
+        // tag, the same rule `damage` and `goto` use; anything else is a plain actor name, or
+        // `me` / `other`.
         if (thing != null && (thing.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase) ||
                               thing.StartsWith("random ", StringComparison.OrdinalIgnoreCase)))
             return EventRuntime.ResolveThing(context, thing);
+        if (string.IsNullOrEmpty(thing) || thing == "me")
+            return context.Me;
+        if (thing == "other")
+            return context.Other;
         return context.Runtime.World.FindActor(thing);
     }
 
