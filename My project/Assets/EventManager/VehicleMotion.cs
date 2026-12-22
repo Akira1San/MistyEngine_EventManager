@@ -120,6 +120,44 @@ namespace Game
     }
 
     /// <summary>
+    /// The pure half of the physics vehicle path (GTA2 §7, Part G): tuning precedence and the
+    /// velocity / rotation a Rigidbody vehicle takes each tick.
+    /// </summary>
+    public static class VehiclePhysics
+    {
+        /// <summary>Tuning order: the drive line's value, then the component's, then the built-in default.</summary>
+        public static double Tuning(double lineValue, double controllerValue, double fallback)
+        {
+            if (lineValue > 0.0 && !double.IsNaN(lineValue) && !double.IsInfinity(lineValue))
+                return lineValue;
+            if (controllerValue > 0.0 && !double.IsNaN(controllerValue) && !double.IsInfinity(controllerValue))
+                return controllerValue;
+            return fallback;
+        }
+
+        /// <summary>World velocity along <paramref name="forward"/> at <paramref name="speed"/>, keeping the body's Y.</summary>
+        public static Vector3 Velocity(Vector3 forward, double speed, double keepY)
+        {
+            return new Vector3(forward.x * (float)speed, (float)keepY, forward.z * (float)speed);
+        }
+
+        /// <summary>Compose a rotation with a turn of <paramref name="yawDegrees"/> about world Y.
+        /// Plain quaternion math, so the harness can run it without the engine.</summary>
+        public static Quaternion Yaw(Quaternion rotation, double yawDegrees)
+        {
+            double half = yawDegrees * Math.PI / 360.0;
+            float qy = (float)Math.Sin(half);
+            float qw = (float)Math.Cos(half);
+            float x = rotation.x, y = rotation.y, z = rotation.z, w = rotation.w;
+            return new Quaternion(
+                qw * x + qy * z,
+                qw * y + qy * w,
+                qw * z - qy * x,
+                qw * w - qy * y);
+        }
+    }
+
+    /// <summary>
     /// The control rule for `set my control "vehicle"` (GTA2 §7, Part F): which sheet the drive
     /// words act on, and how a control name is normalized.
     /// </summary>

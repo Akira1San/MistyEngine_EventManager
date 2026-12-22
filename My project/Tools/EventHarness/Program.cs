@@ -6206,6 +6206,25 @@ when scene starts
                 VehicleControlRule.Normalize(" VEHICLE ") == "vehicle" &&
                 VehicleControlRule.Normalize("bogus") == "normal");
 
+            // ---- GTA2 §7 Part G: VehicleController physics helpers ----
+            Check("vehicle tuning order: line value, then component, then default",
+                VehiclePhysics.Tuning(7, 9, 3) == 7 &&
+                VehiclePhysics.Tuning(0, 9, 3) == 9 &&
+                VehiclePhysics.Tuning(0, 0, 3) == 3 &&
+                VehiclePhysics.Tuning(-1, 0, 3) == 3 &&
+                VehiclePhysics.Tuning(double.NaN, 4, 3) == 4);
+            Misty.Vector3 physicsVelocity = VehiclePhysics.Velocity(new Misty.Vector3(0f, 0f, 1f), 4.5, 1.5);
+            Check("vehicle velocity goes along forward and keeps the body's Y",
+                Math.Abs(physicsVelocity.x) < 1e-6f &&
+                Math.Abs(physicsVelocity.y - 1.5f) < 1e-6f &&
+                Math.Abs(physicsVelocity.z - 4.5f) < 1e-6f);
+            Misty.Quaternion physicsYaw = VehiclePhysics.Yaw(Misty.Quaternion.identity, 90.0);
+            Check("vehicle yaw turns a quarter turn about Y",
+                Math.Abs(physicsYaw.x) < 1e-5f &&
+                Math.Abs(physicsYaw.y - 0.70710678f) < 1e-4f &&
+                Math.Abs(physicsYaw.z) < 1e-5f &&
+                Math.Abs(physicsYaw.w - 0.70710678f) < 1e-4f);
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

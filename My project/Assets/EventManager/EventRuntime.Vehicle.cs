@@ -20,22 +20,23 @@ public partial class EventRuntime
         sheet = DriveTargetSheet(context);
         if (sheet == null)
             return;
+        VehicleController controller = ControllerOf(sheet);
         // A drive ends a wander, a still park and a face tracker, as a real move does. The vehicle
         // state itself is kept, so the speed already built up carries into this tick.
         ClearWander(context.Sheet);
         VehicleState vehicle = sheet.Vehicle;
         if (vehicle == null)
         {
-            vehicle = new VehicleState();
+            vehicle = NewVehicleState(sheet.Actor);
             sheet.Vehicle = vehicle;
         }
         vehicle.ThrottleRequest = spec.Dir == "back" ? -1.0 : 1.0;
         if (spec.VehicleSpeedNode != null)
-            vehicle.MaxSpeed = VehicleSetting(context, spec.VehicleSpeedNode, VehicleMotion.DefaultSpeed);
+            vehicle.MaxSpeed = VehicleSetting(context, spec.VehicleSpeedNode, VehiclePhysics.Tuning(0, controller != null ? controller.MaxSpeed : 0, VehicleMotion.DefaultSpeed));
         if (spec.VehicleAccelNode != null)
-            vehicle.Accel = VehicleSetting(context, spec.VehicleAccelNode, VehicleMotion.DefaultAccel);
+            vehicle.Accel = VehicleSetting(context, spec.VehicleAccelNode, VehiclePhysics.Tuning(0, controller != null ? controller.Accel : 0, VehicleMotion.DefaultAccel));
         if (spec.VehicleDragNode != null)
-            vehicle.Drag = VehicleSetting(context, spec.VehicleDragNode, VehicleMotion.DefaultDrag);
+            vehicle.Drag = VehicleSetting(context, spec.VehicleDragNode, VehiclePhysics.Tuning(0, controller != null ? controller.Drag : 0, VehicleMotion.DefaultDrag));
     }
 
     /// <summary>`steer left|right [speed …] [accel …] [drag …]` — target turn rate for this tick,
@@ -49,7 +50,7 @@ public partial class EventRuntime
         VehicleState vehicle = sheet.Vehicle;
         if (vehicle == null)
         {
-            vehicle = new VehicleState();
+            vehicle = NewVehicleState(sheet.Actor);
             sheet.Vehicle = vehicle;
         }
         sheet = DriveTargetSheet(context);
@@ -57,13 +58,14 @@ public partial class EventRuntime
             return;
         vehicle = sheet.Vehicle ?? new VehicleState();
         sheet.Vehicle = vehicle;
+        VehicleController controller = ControllerOf(sheet);
         vehicle.SteerRequest = spec.Dir == "left" ? -1.0 : 1.0;
         if (spec.VehicleSpeedNode != null)
-            vehicle.TurnSpeed = VehicleSetting(context, spec.VehicleSpeedNode, VehicleMotion.DefaultTurnSpeed);
+            vehicle.TurnSpeed = VehicleSetting(context, spec.VehicleSpeedNode, VehiclePhysics.Tuning(0, controller != null ? controller.TurnSpeed : 0, VehicleMotion.DefaultTurnSpeed));
         if (spec.VehicleAccelNode != null)
-            vehicle.TurnAccel = VehicleSetting(context, spec.VehicleAccelNode, VehicleMotion.DefaultTurnAccel);
+            vehicle.TurnAccel = VehicleSetting(context, spec.VehicleAccelNode, VehiclePhysics.Tuning(0, controller != null ? controller.TurnAccel : 0, VehicleMotion.DefaultTurnAccel));
         if (spec.VehicleDragNode != null)
-            vehicle.SteerDrag = VehicleSetting(context, spec.VehicleDragNode, VehicleMotion.DefaultTurnAccel);
+            vehicle.SteerDrag = VehicleSetting(context, spec.VehicleDragNode, VehiclePhysics.Tuning(0, controller != null ? controller.TurnAccel : 0, VehicleMotion.DefaultTurnAccel));
     }
 
     /// <summary>`coast` — drop the drive and steer requests, so drag brings both rates down.</summary>
@@ -86,6 +88,27 @@ public partial class EventRuntime
         vehicle.ThrottleRequest = 0;
         vehicle.SteerRequest = 0;
         vehicle.BrakeRequest = true;
+    }
+
+    /// <summary>The optional tuning component on a vehicle actor, or null.</summary>
+    private static VehicleController ControllerOf(SheetInstance sheet)
+    {
+        return sheet != null && sheet.Actor != null ? sheet.Actor.GetComponent<VehicleController>() : null;
+    }
+
+    /// <summary>A new vehicle state seeded from the actor's VehicleController tuning (else defaults).</summary>
+    private static VehicleState NewVehicleState(GameObject actor)
+    {
+        var state = new VehicleState();
+        VehicleController controller = actor != null ? actor.GetComponent<VehicleController>() : null;
+        if (controller == null)
+            return state;
+        state.MaxSpeed = VehiclePhysics.Tuning(0, controller.MaxSpeed, VehicleMotion.DefaultSpeed);
+        state.Accel = VehiclePhysics.Tuning(0, controller.Accel, VehicleMotion.DefaultAccel);
+        state.Drag = VehiclePhysics.Tuning(0, controller.Drag, VehicleMotion.DefaultDrag);
+        state.TurnSpeed = VehiclePhysics.Tuning(0, controller.TurnSpeed, VehicleMotion.DefaultTurnSpeed);
+        state.TurnAccel = VehiclePhysics.Tuning(0, controller.TurnAccel, VehicleMotion.DefaultTurnAccel);
+        return state;
     }
 
     private static double VehicleSetting(EventContext context, ValueNode node, double fallback)
@@ -318,6 +341,18 @@ public partial class EventRuntime
     /// <summary>Zeroes the speed and turn of that sheet's vehicle state, when it has one.</summary>
     private static void StopVehicleOf(object target, SheetInstance sheet)
     {
+        // A physics vehicle at rest too (GTA2 §7, Part G): horizontal velocity and spin go to 0.
+        GameObject go = target as GameObject;
+        if (go != null)
+        {
+            Rigidbody body = go.GetComponent<Rigidbody>();
+            if (body != null && !body.isKinematic)
+            {
+                Vector3 velocity = body.velocity;
+                body.velocity = new Vector3(0f, velocity.y, 0f);
+                body.angularVelocity = Vector3.zero;
+            }
+        }
         VehicleState state = sheet != null ? sheet.Vehicle : null;
         if (state == null)
             return;
@@ -581,6 +616,17 @@ public partial class EventRuntime
             double yaw = vehicle.YawSpeed * delta;
             if (Math.Abs(yaw) > 1e-9)
                 actor.transform.Rotate(0f, (float)yaw, 0f);
+            // Physics path (GTA2 §7, Part G): a non-kinematic Rigidbody vehicle takes velocity
+            // along its forward (Y kept from the body) and turns by MoveRotation; walls and
+            // collisions are the physics engine's job.
+            Rigidbody body = actor.GetComponent<Rigidbody>();
+            if (body != null && !body.isKinematic)
+            {
+                Vector3 currentVelocity = body.velocity;
+                body.velocity = VehiclePhysics.Velocity(actor.transform.forward, vehicle.Speed, currentVelocity.y);
+                body.MoveRotation(VehiclePhysics.Yaw(actor.transform.rotation, yaw));
+                continue;
+            }
             double distance = vehicle.Speed * delta;
             if (Math.Abs(distance) > 1e-9)
             {
