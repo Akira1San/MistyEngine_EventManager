@@ -120,6 +120,32 @@ namespace Game
     }
 
     /// <summary>
+    /// The control rule for `set my control "vehicle"` (GTA2 §7, Part F): which sheet the drive
+    /// words act on, and how a control name is normalized.
+    /// </summary>
+    public static class VehicleControlRule
+    {
+        public const string Normal = "normal";
+        public const string Vehicle = "vehicle";
+
+        /// <summary>`"vehicle"` (any case, trimmed) stays `vehicle`; everything else is `normal`.</summary>
+        public static string Normalize(string mode)
+        {
+            return mode != null && string.Equals(mode.Trim(), Vehicle, StringComparison.OrdinalIgnoreCase)
+                ? Vehicle
+                : Normal;
+        }
+
+        /// <summary>The own sheet under normal control; the vehicle's sheet under vehicle control (null when not in a vehicle).</summary>
+        public static SheetInstance DriveSheet(string control, bool inVehicle, SheetInstance ownSheet, SheetInstance vehicleSheet)
+        {
+            if (Normalize(control) != Vehicle)
+                return ownSheet;
+            return inVehicle ? vehicleSheet : null;
+        }
+    }
+
+    /// <summary>
     /// Seat and exit offsets for `enter` / `exit` (GTA2 §7, Part D). Pure numbers in the
     /// vehicle's local frame: the driver sits at the centre, passengers sit 0.8 m left, then
     /// right, then the back row. Exit steps 1.2 m out to the vehicle's right.

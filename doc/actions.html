@@ -66,7 +66,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Actions</h1>
-    <div class="subtitle">Misty port | 278 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 279 words | <a href="index.html">Index</a></div>
   </header>
   <p>Verbs that run inside a block when its trigger fires and its conditions pass.</p>
   <table>
@@ -260,6 +260,7 @@
       <tr><td><span class="kw">add &lt;amount&gt; to variable named &lt;name&gt;</span></td><td><span class="example">add 5 to variable named my StatName</span></td><td>adds to a variable whose name comes from text (GTA2 language upgrade 8) · <code>add 5 to my variable named my StatName</code> writes one actor's local · a missing variable starts at 0 without a warning · a blank name warns once and adds nothing</td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set text of ScoreLabel to Score</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set my control group to 1</span></td><td></td></tr>
+      <tr><td><span class="kw">set</span></td><td><span class="example">set my control "vehicle"</span></td><td><code>set my control "vehicle"</code> / <code>set my control "normal"</code> (also with <code>to</code>, GTA2 §7 Part F): says which body the actor's drive words act on · <code>vehicle</code> makes <code>drive</code> / <code>steer</code> / <code>coast</code> / <code>brake</code> act on the vehicle the actor is in (and <code>move</code> / <code>goto</code> do nothing, and <code>my current speed</code> / <code>my turn speed</code> read that vehicle); <code>normal</code> (the default) acts on the actor's own <code>VehicleState</code> · in no vehicle, <code>vehicle</code> control makes the drive words do nothing · <code>exit</code>, a wreck, removal and a load put control back to <code>normal</code> · any other name is a load error</td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set light intensity to 2</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set light color to "1 0 0"</span></td><td></td></tr>
       <tr><td><span class="kw">set</span></td><td><span class="example">set light range to 10</span></td><td></td></tr>

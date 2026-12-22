@@ -29,6 +29,9 @@ public partial class EventRuntime
                 GameObject go = ResolveActor(context, spec.Thing);
                 if (go == null)
                     break;
+                // `set my control "vehicle"` (GTA2 §7, Part F): the seated actor does not walk inside the car.
+                if (context.Runtime != null && context.Runtime.ControlsVehicle(go))
+                    break;
                 SheetInstance walker = SheetForActor(go);
                 // A take-off owns the body until it lands: the controller snaps a sideways step back
                 // down to the floor, so a walk while airborne cancels the jump — and a held key
@@ -323,6 +326,8 @@ public partial class EventRuntime
                     break;
                 Vector3 target;
                 GameObject dest = null;
+                if (context.Runtime != null && context.Runtime.ControlsVehicle(me))
+                    break;
                 bool walkThere = string.Equals(spec.Thing, "there", System.StringComparison.OrdinalIgnoreCase);
                 if (walkThere)
                 {

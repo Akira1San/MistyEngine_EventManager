@@ -549,6 +549,13 @@ namespace Game
         public int Group = -1;
     }
 
+    /// <summary><c>set my control "vehicle"</c> / <c>set my control "normal"</c> (GTA2 §7, Part F):
+    /// which body the actor's drive words act on.</summary>
+    public class SetControlModeNode : StatementNode
+    {
+        public string Mode = "normal";
+    }
+
     /// <summary><c>set build progress to &lt;n&gt;</c>: sets the acting building's
     /// construction progress (0–100) on <see cref="ConstructionManager"/>. The
     /// optional <c>of &lt;building&gt;</c> form targets a named actor.</summary>

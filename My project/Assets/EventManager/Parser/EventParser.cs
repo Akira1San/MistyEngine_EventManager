@@ -2406,7 +2406,22 @@ namespace Game
                     CheckEndOfLine(words, 6, line.Line, "set my control group to 1");
                     return groupNode;
                 }
-                throw new ParseException("`set my control group` looks like this: `set my control group to 1`", line.Line);
+                // `set my control "vehicle"` / `set my control "normal"` (GTA2 §7, Part F), with an
+                // optional `to` before the quoted control name.
+                int modeIndex = 3;
+                if (modeIndex < words.Count && words[modeIndex].Type == TokenType.Word &&
+                    words[modeIndex].Text == "to")
+                    modeIndex++;
+                if (modeIndex < words.Count && words[modeIndex].Type == TokenType.Str)
+                {
+                    string rawMode = words[modeIndex].Text.Trim();
+                    if (!string.Equals(rawMode, VehicleControlRule.Vehicle, StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(rawMode, VehicleControlRule.Normal, StringComparison.OrdinalIgnoreCase))
+                        throw new ParseException("`set my control` takes \"vehicle\" or \"normal\" — like `set my control \"vehicle\"`", line.Line);
+                    CheckEndOfLine(words, modeIndex + 1, line.Line, "set my control \"vehicle\"");
+                    return new SetControlModeNode { Line = line.Line, Mode = VehicleControlRule.Normalize(rawMode) };
+                }
+                throw new ParseException("`set my control` looks like this: `set my control \"vehicle\"`, `set my control \"normal\"` or `set my control group to 1`", line.Line);
             }
             // `set weapon to "Pistol"` — Task 16 Part C. This is the current weapon, not a
             // global variable called "weapon", so it gets its own statement.

@@ -6166,6 +6166,46 @@ when scene starts
             Check("exit point is 1.2 m to the vehicle's right",
                 VehicleSeats.ExitOffset() == new Misty.Vector3(1.2f, 0f, 0f));
 
+            // ---- GTA2 §7 Part F: `set my control "vehicle"` ----
+            ProgramFile controlSheet = Parse("when scene starts\n  set my control \"vehicle\"\n  set my control \"normal\"\n  set my control to \"vehicle\"");
+            Check("set my control vehicle / normal parse",
+                controlSheet.Events.Count == 1 && controlSheet.Events[0].Body.Count == 3 &&
+                controlSheet.Events[0].Body[0].Statement is SetControlModeNode controlVehicle &&
+                controlVehicle.Mode == "vehicle" &&
+                controlSheet.Events[0].Body[1].Statement is SetControlModeNode controlNormal &&
+                controlNormal.Mode == "normal" &&
+                controlSheet.Events[0].Body[2].Statement is SetControlModeNode controlTo &&
+                controlTo.Mode == "vehicle");
+            Check("an unknown control name is a load error",
+                ParseFails("when scene starts\n  set my control \"walk\"") &&
+                ParseFails("when scene starts\n  set my control"));
+            Check("set my control group to 1 still parses",
+                !ParseFails("when scene starts\n  set my control group to 1"));
+            var controlRuntime = new CaptureRuntime();
+            var controlActor = new object();
+            var controlCar = new object();
+            controlRuntime.EnterVehicle(controlActor, controlCar);
+            controlRuntime.SetControl(controlActor, "vehicle");
+            Check("set my control vehicle reads back",
+                controlRuntime.ControlsVehicle(controlActor) &&
+                controlRuntime.ControlOf(controlActor) == "vehicle");
+            Check("exiting the vehicle puts control back to normal",
+                controlRuntime.ExitVehicle(controlActor) &&
+                controlRuntime.ControlOf(controlActor) == "normal" &&
+                !controlRuntime.ControlsVehicle(controlActor));
+            controlRuntime.EnterVehicle(controlActor, controlCar);
+            controlRuntime.SetControl(controlActor, "vehicle");
+            Check("a wreck puts control back to normal",
+                controlRuntime.Wreck(controlCar) && controlRuntime.ControlOf(controlActor) == "normal");
+            var controlOwn = new SheetInstance();
+            var controlVehicleSheet = new SheetInstance();
+            Check("control normal drives the own sheet, vehicle drives the bound vehicle's sheet",
+                ReferenceEquals(VehicleControlRule.DriveSheet("normal", true, controlOwn, controlVehicleSheet), controlOwn) &&
+                ReferenceEquals(VehicleControlRule.DriveSheet("vehicle", true, controlOwn, controlVehicleSheet), controlVehicleSheet) &&
+                VehicleControlRule.DriveSheet("vehicle", false, controlOwn, controlVehicleSheet) == null &&
+                VehicleControlRule.Normalize(" VEHICLE ") == "vehicle" &&
+                VehicleControlRule.Normalize("bogus") == "normal");
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

@@ -849,6 +849,12 @@ public partial class EventRuntime
             ExecutePlayStepSound(context, stepSound);
             return false;
         }
+        if (statement is SetControlModeNode controlMode)
+        {
+            if (context.Runtime != null && context.Me != null)
+                context.Runtime.SetControl(context.Me, controlMode.Mode);
+            return false;
+        }
         if (statement is SetControlGroupNode controlGroup)
         {
             ExecuteSetControlGroup(context, controlGroup);

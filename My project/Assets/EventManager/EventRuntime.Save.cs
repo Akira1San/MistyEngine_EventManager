@@ -437,6 +437,7 @@ public partial class EventRuntime : ISaveSceneBridge, ISaveActorWorld
                 vehicleOf.Clear();
                 driverOf.Clear();
                 wrecked.Clear();
+                controlOf.Clear();
                 SaveActors.Restore(store, DataWithActors(records), this, WarnSave);
             },
             RestoreItems = records => SaveItems.Restore(affixes, DataWithItems(records), FindActor, WarnSave),

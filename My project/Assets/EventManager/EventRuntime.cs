@@ -784,7 +784,9 @@ public class EventContext
         if (name != null && (string.Equals(name, "current speed", StringComparison.OrdinalIgnoreCase) ||
                              string.Equals(name, "turn speed", StringComparison.OrdinalIgnoreCase)))
         {
-            VehicleState vehicle = Sheet != null ? Sheet.Vehicle : null;
+            VehicleState vehicle = Runtime != null
+                ? Runtime.ControlledVehicleState(Me, Sheet)
+                : (Sheet != null ? Sheet.Vehicle : null);
             if (vehicle == null)
                 return ValueBox.OfNumber(0);
             return ValueBox.OfNumber(string.Equals(name, "current speed", StringComparison.OrdinalIgnoreCase)
@@ -1078,6 +1080,7 @@ public partial class EventRuntime
             LeaveVehicleFor(sheet.Actor);
             originalColors.Remove(sheet.Actor);
             wrecked.Remove(sheet.Actor);
+            controlOf.Remove(sheet.Actor);
             buffs.Clear(sheet.Actor);
             skillEffects.Forget(sheet.Actor);
             // A destroyed caster must not stay in target-pick mode (38a).

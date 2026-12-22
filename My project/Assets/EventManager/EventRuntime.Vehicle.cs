@@ -17,9 +17,12 @@ public partial class EventRuntime
         SheetInstance sheet = context.Sheet;
         if (sheet == null || context.Me == null)
             return;
+        sheet = DriveTargetSheet(context);
+        if (sheet == null)
+            return;
         // A drive ends a wander, a still park and a face tracker, as a real move does. The vehicle
         // state itself is kept, so the speed already built up carries into this tick.
-        ClearWander(sheet);
+        ClearWander(context.Sheet);
         VehicleState vehicle = sheet.Vehicle;
         if (vehicle == null)
         {
@@ -42,13 +45,18 @@ public partial class EventRuntime
         SheetInstance sheet = context.Sheet;
         if (sheet == null || context.Me == null)
             return;
-        ClearWander(sheet);
+        ClearWander(context.Sheet);
         VehicleState vehicle = sheet.Vehicle;
         if (vehicle == null)
         {
             vehicle = new VehicleState();
             sheet.Vehicle = vehicle;
         }
+        sheet = DriveTargetSheet(context);
+        if (sheet == null)
+            return;
+        vehicle = sheet.Vehicle ?? new VehicleState();
+        sheet.Vehicle = vehicle;
         vehicle.SteerRequest = spec.Dir == "left" ? -1.0 : 1.0;
         if (spec.VehicleSpeedNode != null)
             vehicle.TurnSpeed = VehicleSetting(context, spec.VehicleSpeedNode, VehicleMotion.DefaultTurnSpeed);
@@ -61,7 +69,8 @@ public partial class EventRuntime
     /// <summary>`coast` — drop the drive and steer requests, so drag brings both rates down.</summary>
     private static void ExecuteCoast(EventContext context)
     {
-        VehicleState vehicle = context.Sheet != null ? context.Sheet.Vehicle : null;
+        SheetInstance sheet = DriveTargetSheet(context);
+        VehicleState vehicle = sheet != null ? sheet.Vehicle : null;
         if (vehicle == null)
             return;
         vehicle.ClearRequests();
@@ -70,7 +79,8 @@ public partial class EventRuntime
     /// <summary>`brake` — stop speed and turn at the stronger rate instead of coasting.</summary>
     private static void ExecuteBrake(EventContext context)
     {
-        VehicleState vehicle = context.Sheet != null ? context.Sheet.Vehicle : null;
+        SheetInstance sheet = DriveTargetSheet(context);
+        VehicleState vehicle = sheet != null ? sheet.Vehicle : null;
         if (vehicle == null)
             return;
         vehicle.ThrottleRequest = 0;
@@ -170,6 +180,7 @@ public partial class EventRuntime
         if (occupant == null || !vehicleOf.TryGetValue(occupant, out object vehicle))
             return false;
         vehicleOf.Remove(occupant);
+        controlOf.Remove(occupant);
         if (vehicle != null)
             UnseatOccupant(occupant, vehicle);
         string vehicleName = vehicle != null ? NameOfActor(vehicle) : "";
@@ -193,6 +204,66 @@ public partial class EventRuntime
                 Other = vehicle,
             });
         return true;
+    }
+
+    // ---- Control mode (GTA2 §7, Part F) ----
+    // `set my control "vehicle"` makes this actor's drive words act on the vehicle it sits in;
+    // `set my control "normal"` (the default) makes them act on its own sheet. Runtime-only;
+    // exit, a wreck, removal and a load put control back to normal.
+
+    private readonly Dictionary<object, string> controlOf = new Dictionary<object, string>();
+
+    /// <summary>`vehicle` or `normal`; `normal` when nothing was set.</summary>
+    public string ControlOf(object actor)
+    {
+        return actor != null && controlOf.TryGetValue(actor, out string mode) ? mode : VehicleControlRule.Normal;
+    }
+
+    /// <summary>Sets the acting actor's control mode; `normal` clears the entry.</summary>
+    public void SetControl(object actor, string mode)
+    {
+        if (actor == null)
+            return;
+        string normalized = VehicleControlRule.Normalize(mode);
+        if (normalized == VehicleControlRule.Vehicle)
+            controlOf[actor] = normalized;
+        else
+            controlOf.Remove(actor);
+    }
+
+    /// <summary>True when this actor's drive words act on the vehicle it is in.</summary>
+    public bool ControlsVehicle(object actor)
+    {
+        return ControlOf(actor) == VehicleControlRule.Vehicle;
+    }
+
+    /// <summary>The sheet a drive/steer/coast/brake line acts on: own or bound vehicle's.</summary>
+    private static SheetInstance DriveTargetSheet(EventContext context)
+    {
+        if (context == null || context.Sheet == null || context.Me == null)
+            return null;
+        object vehicle = context.Runtime != null ? context.Runtime.VehicleOf(context.Me) : null;
+        SheetInstance vehicleSheet = null;
+        if (vehicle is GameObject vehicleGo && vehicleGo != null && context.Runtime != null)
+            vehicleSheet = context.Runtime.SheetForActor(vehicleGo);
+        string control = context.Runtime != null ? context.Runtime.ControlOf(context.Me) : VehicleControlRule.Normal;
+        return VehicleControlRule.DriveSheet(control, vehicle != null, context.Sheet, vehicleSheet);
+    }
+
+    /// <summary>The vehicle state for `my current speed` / `my turn speed`: the driven vehicle's under `"vehicle"` control, else the own sheet's.</summary>
+    public VehicleState ControlledVehicleState(object actor, SheetInstance ownSheet)
+    {
+        if (ControlOf(actor) == VehicleControlRule.Vehicle)
+        {
+            object bound = VehicleOf(actor);
+            if (bound is GameObject go && go != null)
+            {
+                SheetInstance sheet = SheetForActor(go);
+                return sheet != null ? sheet.Vehicle : null;
+            }
+            return null;
+        }
+        return ownSheet != null ? ownSheet.Vehicle : null;
     }
 
     // ---- Respray (GTA2 §7, Part A) ----
@@ -412,6 +483,7 @@ public partial class EventRuntime
         if (vehicleOf.TryGetValue(actor, out object vehicle))
         {
             vehicleOf.Remove(actor);
+            controlOf.Remove(actor);
             if (vehicle != null && driverOf.TryGetValue(vehicle, out object driver) && ReferenceEquals(driver, actor))
             {
                 driverOf.Remove(vehicle);
