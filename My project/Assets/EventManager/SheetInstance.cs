@@ -127,6 +127,18 @@ public class SheetInstance
     /// </summary>
     public GameObject FaceTarget;
 
+    /// <summary>
+    /// `turn toward &lt;thing&gt; [at &lt;deg/s&gt;]` — the actor this sheet keeps rotating toward every
+    /// tick, yaw and pitch together, or null. One slot with <see cref="FaceTarget"/>: `turn toward`
+    /// clears the face tracker and `face`, `look at`, `still`, `wander` and a real move clear this
+    /// one. <see cref="TurnRate"/> is the cap in degrees per second.
+    /// </summary>
+    public GameObject TurnTarget;
+
+    /// <summary>Degrees per second cap for `turn toward`; <see cref="TurnToward.DefaultRate"/>
+    /// when the line wrote no `at`.</summary>
+    public double TurnRate = TurnToward.DefaultRate;
+
 
     /// <summary>The actor the last `goto &lt;thing&gt;` walked to, or null — the target `when me
     /// arrives at &lt;thing&gt;` measures against, so a bare waypoint the engine cannot enumerate

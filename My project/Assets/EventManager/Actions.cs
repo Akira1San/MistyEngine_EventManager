@@ -22,6 +22,9 @@ public enum ActionVerb
     Brake,
     LookAt,
     Face,
+    /// <summary>`turn toward &lt;thing&gt; [at &lt;deg/s&gt;]` (optional transform task convenience) —
+    /// keep the actor pointed at the target every tick, yaw and pitch together, at a capped rate.</summary>
+    TurnToward,
     Goto,
     Teleport,
     Scale,
@@ -1690,6 +1693,34 @@ public static class Actions
 
             case "turn":
             {
+                // `turn toward <thing> [at <deg/s>]` (optional transform task convenience): the
+                // continuous tracker `TickWander` steps every tick, like `face` but yaw and pitch
+                // and with an optional turn-rate cap in degrees per second. `at` takes a number or
+                // a value such as `my TurnRate`. No `at` uses `TurnToward.DefaultRate`.
+                if (IsWord(words, 1, "toward"))
+                {
+                    string toward = ReadQualifiedThing(words, 2, out int towardUsed);
+                    if (!string.IsNullOrEmpty(toward))
+                    {
+                        spec.Verb = ActionVerb.TurnToward;
+                        spec.Thing = toward;
+                        int turnAt = 2 + towardUsed;
+                        if (IsWord(words, turnAt, "at"))
+                        {
+                            var amount = new ActionSpec();
+                            if (ReadAmount(words, turnAt + 1, amount) > 0)
+                            {
+                                spec.AmountNode = amount.AmountNode;
+                                if (amount.HasNumber)
+                                {
+                                    spec.Number = amount.Number;
+                                    spec.HasNumber = true;
+                                }
+                            }
+                        }
+                    }
+                    break;
+                }
                 // `turn by <degrees> [on grid]` (Task 65.3): an exact relative turn for a
                 // falling piece. Positive degrees turn right (like `turn right`); `on grid`
                 // rounds the yaw to a quarter turn and snaps the actor and its children onto

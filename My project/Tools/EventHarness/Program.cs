@@ -8258,6 +8258,51 @@ when scene starts
             Check("atan2(...) evaluates in an if comparison",
                 Conditions.Evaluate(Conditions.Parse(Cond("A is higher than atan2(1, 0)")), condMathContext));
 
+            // ---- `turn toward <thing> [at <deg/s>]` (optional transform task convenience) ----
+            ActionSpec turnAt = Actions.Parse(Raw("turn toward Player at 90"));
+            ActionSpec turnNearest = Actions.Parse(Raw("turn toward nearest Enemy"));
+            ActionSpec turnPlain = Actions.Parse(Raw("turn toward Tank1"));
+            ActionSpec turnValue = Actions.Parse(Raw("turn toward Player at my TurnRate"));
+            ActionSpec turnByStill = Actions.Parse(Raw("turn by 90 on grid"));
+            Check("turn toward parses its target and optional at rate",
+                turnAt.Verb == ActionVerb.TurnToward && turnAt.Thing == "Player" &&
+                turnAt.HasNumber && System.Math.Abs(turnAt.Number - 90) < 1e-12 &&
+                turnNearest.Verb == ActionVerb.TurnToward && turnNearest.Thing == "nearest Enemy" &&
+                turnPlain.Verb == ActionVerb.TurnToward && turnPlain.Thing == "Tank1" &&
+                !turnPlain.HasNumber && turnPlain.AmountNode == null &&
+                turnValue.Verb == ActionVerb.TurnToward && turnValue.AmountNode is VariableValue turnRateVar &&
+                turnRateVar.Owner == "my" && turnRateVar.Name == "TurnRate" &&
+                turnByStill.Verb == ActionVerb.Turn && turnByStill.OnGrid);
+            bool faceTurned = TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3(0f, 0f, 10f),
+                90, 0, TurnToward.DefaultRate, 0.5, out double towardZ_Yaw, out double towardZ_Pitch);
+            bool towardX = TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3(10f, 0f, 0f),
+                0, 0, TurnToward.DefaultRate, 0.5, out double towardX_Yaw, out double towardX_Pitch);
+            bool towardUp = TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3(0f, 10f, 10f),
+                0, 0, TurnToward.DefaultRate, 0.5, out double towardUp_Yaw, out double towardUp_Pitch);
+            Check("turn toward points yaw at the target and pitches up at a higher target",
+                faceTurned && System.Math.Abs(towardZ_Yaw) < 1e-6 && System.Math.Abs(towardZ_Pitch) < 1e-6 &&
+                towardX && System.Math.Abs(towardX_Yaw - 90) < 1e-6 && System.Math.Abs(towardX_Pitch) < 1e-6 &&
+                towardUp && System.Math.Abs(towardUp_Pitch + 45) < 1e-6);
+            TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3(10f, 0f, 0f),
+                0, 0, 60, 0.5, out double limitedYaw, out double limitedPitch);
+            TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3(0f, 100f, 0f),
+                0, 0, 5000, 1.0, out double upYaw, out double upPitch);
+            Check("turn toward steps at the rate and stops pitch at 89 degrees",
+                System.Math.Abs(limitedYaw - 30) < 1e-6 && System.Math.Abs(limitedPitch) < 1e-6 &&
+                System.Math.Abs(upYaw) < 1e-6 && System.Math.Abs(upPitch + 89) < 1e-6);
+            double wrapX = System.Math.Sin(-170.0 * System.Math.PI / 180.0) * 10.0;
+            double wrapZ = System.Math.Cos(-170.0 * System.Math.PI / 180.0) * 10.0;
+            TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3((float)wrapX, 0f, (float)wrapZ),
+                170, 0, 40, 0.25, out double wrapYaw, out double wrapPitch);
+            TurnToward.Step(new Misty.Vector3(0f, 0f, 0f), new Misty.Vector3(10f, 0f, 0f),
+                0, 0, 0, 1.0, out double zeroRateYaw, out double zeroRatePitch);
+            Check("turn toward takes the short way around yaw and holds facing at rate 0",
+                System.Math.Abs(System.Math.Abs(wrapYaw) - 180) < 1e-6 &&
+                System.Math.Abs(zeroRateYaw) < 1e-6 && System.Math.Abs(zeroRatePitch) < 1e-6 &&
+                !TurnToward.Step(new Misty.Vector3(1f, 2f, 3f), new Misty.Vector3(1f, 2f, 3f),
+                    45, 10, 90, 0.5, out double sameYaw, out double samePitch) &&
+                System.Math.Abs(sameYaw - 45) < 1e-9 && System.Math.Abs(samePitch - 10) < 1e-9);
+
             namedSheet.Program = addProgram;
             var restoreContext = new EventContext
             {

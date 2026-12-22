@@ -182,6 +182,7 @@ public static class SelectionInfo
             case ActionVerb.StopMoving:
             case ActionVerb.Face:
             case ActionVerb.LookAt:
+            case ActionVerb.TurnToward:
             case ActionVerb.Still:
             case ActionVerb.Wander:
             case ActionVerb.Teleport:

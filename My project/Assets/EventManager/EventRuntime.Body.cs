@@ -388,6 +388,7 @@ public partial class EventRuntime
         sheet.Wander = null;
         sheet.Still = false;
         sheet.FaceTarget = null;
+        sheet.TurnTarget = null;
         sheet.WalkTarget = null;
         sheet.WalkUsesAgent = false;
         sheet.WalkStarted = false;
@@ -581,6 +582,24 @@ public partial class EventRuntime
                 if (WalkHeading(sheet, heading * (float)step, out Vector3 walked))
                     actor.transform.position += walked;
                 FaceHeading(actor, heading);
+                continue;
+            }
+            // `turn toward <thing> [at <deg/s>]` (optional transform task convenience): yaw and pitch
+            // step toward the target through the pure TurnToward rule, up to the sheet's rate. One
+            // slot with the face tracker, so `turn toward` owns the rotation while it is set.
+            if (sheet.TurnTarget != null)
+            {
+                if (!Present(sheet.TurnTarget))
+                {
+                    sheet.TurnTarget = null; // the actor it was turning toward left the scene
+                    continue;
+                }
+                Transform body = actor.transform;
+                double rate = sheet.TurnRate > 0 ? sheet.TurnRate : TurnToward.DefaultRate;
+                Vector3 angles = body.eulerAngles;
+                if (TurnToward.Step(body.position, sheet.TurnTarget.transform.position,
+                        angles.y, angles.x, rate, delta, out double turnYaw, out double turnPitch))
+                    body.eulerAngles = new Vector3((float)turnPitch, (float)turnYaw, angles.z);
                 continue;
             }
             // The face tracker is its own thing, the way Flax's ongoing face move is: it runs while

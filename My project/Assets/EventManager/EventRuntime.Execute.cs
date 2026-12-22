@@ -292,7 +292,10 @@ public partial class EventRuntime
                 // snap ends it rather than letting an older `face` or `still` turn the body back on
                 // the next tick.
                 if (context.Sheet != null)
+                {
                     context.Sheet.FaceTarget = track && lookTarget != null ? lookTarget : null;
+                    context.Sheet.TurnTarget = null;
+                }
                 // `look at there from camera` / `from <actor>` measures the heading from that stable
                 // point, not from the actor, so moving the actor does not swing the aim.
                 Vector3 actorPosition = me.transform.position;
@@ -317,6 +320,31 @@ public partial class EventRuntime
                 Vector3 heading = LookAtHeading(target, actorPosition, fromGiven, origin);
                 if (heading.sqrMagnitude > 1e-6f)
                     FaceHeading(me, heading);
+                break;
+            }
+            case ActionVerb.TurnToward:
+            {
+                // `turn toward <thing> [at <deg/s>]` (optional transform task convenience): record the
+                // target and the rate; TickWander steps yaw and pitch each tick through TurnToward.
+                // It takes the one rotation-tracking slot, so an older `face` stops turning the body.
+                GameObject me = context.Me;
+                if (me == null || context.Sheet == null)
+                    break;
+                GameObject turnTarget = ResolveActor(context, spec.Thing);
+                if (turnTarget == null)
+                {
+                    if (warnedActions.Add("turntoward:" + spec.Thing))
+                        Debug.Log("EventRuntime: turn toward target not found: \"" + spec.Thing + "\"");
+                    break;
+                }
+                double rate = TurnToward.DefaultRate;
+                if (spec.AmountNode != null)
+                    rate = context.Evaluate(spec.AmountNode).AsNumber();
+                else if (spec.HasNumber)
+                    rate = spec.Number;
+                context.Sheet.TurnTarget = turnTarget;
+                context.Sheet.TurnRate = rate > 0 ? rate : 0;
+                context.Sheet.FaceTarget = null;
                 break;
             }
             case ActionVerb.Goto:
@@ -1220,6 +1248,7 @@ public partial class EventRuntime
                 // progress, or the agent would keep walking to the old destination under the wander.
                 context.Sheet.Still = false;
                 context.Sheet.FaceTarget = null;
+                context.Sheet.TurnTarget = null;
                 StopAgent(me, false);
                 break;
             }
@@ -1237,6 +1266,7 @@ public partial class EventRuntime
                 context.Sheet.Wander = null;
                 context.Sheet.Still = true;
                 context.Sheet.FaceTarget = NearestPlayer(me);
+                context.Sheet.TurnTarget = null;
                 StopAgent(me, true);
                 ClearVehicle(context.Sheet);
                 break;
