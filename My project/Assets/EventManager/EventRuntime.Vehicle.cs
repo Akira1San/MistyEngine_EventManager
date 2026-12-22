@@ -147,9 +147,11 @@ public partial class EventRuntime
         string vehicleName = NameOfActor(vehicle);
         vehicleOf[occupant] = vehicle;
         RememberColor(vehicle);
-        if (!driverOf.TryGetValue(vehicle, out object driver) || driver == null ||
-            !vehicleOf.TryGetValue(driver, out object driverVehicle) || !ReferenceEquals(driverVehicle, vehicle))
+        bool driverSeat = !driverOf.TryGetValue(vehicle, out object driver) || driver == null ||
+            !vehicleOf.TryGetValue(driver, out object driverVehicle) || !ReferenceEquals(driverVehicle, vehicle);
+        if (driverSeat)
             driverOf[vehicle] = occupant;
+        SeatOccupant(occupant, vehicle, driverSeat, driverSeat ? -1 : PassengerIndex(vehicle, occupant));
         RaisePush(occupant, new PushSignal
         {
             Kind = TriggerKind.EntersVehicle,
@@ -168,6 +170,8 @@ public partial class EventRuntime
         if (occupant == null || !vehicleOf.TryGetValue(occupant, out object vehicle))
             return false;
         vehicleOf.Remove(occupant);
+        if (vehicle != null)
+            UnseatOccupant(occupant, vehicle);
         string vehicleName = vehicle != null ? NameOfActor(vehicle) : "";
         if (vehicle != null && driverOf.TryGetValue(vehicle, out object driver) && ReferenceEquals(driver, occupant))
         {
@@ -277,6 +281,51 @@ public partial class EventRuntime
             material.color = original;
         else
             originalColors[target] = material.color;
+    }
+
+    // ---- Seat placement (GTA2 §7, Part D) ----
+    // `enter` parents the occupant to the vehicle at a seat offset; `exit` (and a wreck) takes
+    // the parent off and puts the actor 1.2 m out to the vehicle's right. Only scene objects
+    // with transforms move; plain objects keep the binding alone.
+
+    /// <summary>How many other passengers are already in the vehicle, zero-based.</summary>
+    private int PassengerIndex(object vehicle, object occupant)
+    {
+        int others = 0;
+        foreach (KeyValuePair<object, object> pair in vehicleOf)
+        {
+            if (ReferenceEquals(pair.Value, vehicle) && !ReferenceEquals(pair.Key, occupant))
+                others++;
+        }
+        return Math.Max(0, others - 1);
+    }
+
+    /// <summary>Parents the occupant to the vehicle and puts it on its seat.</summary>
+    private static void SeatOccupant(object occupant, object vehicle, bool driver, int passengerIndex)
+    {
+        GameObject body = occupant as GameObject;
+        GameObject car = vehicle as GameObject;
+        if (body == null || car == null)
+            return;
+        Transform seat = body.transform;
+        seat.SetParent(car.transform, false);
+        seat.localPosition = VehicleSeats.Offset(driver, passengerIndex);
+        seat.localRotation = Quaternion.identity;
+    }
+
+    /// <summary>Unparents the occupant when it sits under the vehicle and places it at the exit point.</summary>
+    private static void UnseatOccupant(object occupant, object vehicle)
+    {
+        GameObject body = occupant as GameObject;
+        GameObject car = vehicle as GameObject;
+        if (body == null || car == null)
+            return;
+        Transform t = body.transform;
+        Transform carTransform = car.transform;
+        if (t.parent == carTransform)
+            t.SetParent(null, true);
+        t.position = carTransform.position + carTransform.right * VehicleSeats.ExitSide;
+        t.rotation = carTransform.rotation;
     }
 
     /// <summary>True when this vehicle is a wreck (its Health reached 0 and no respray cleared it).</summary>

@@ -1,4 +1,5 @@
 using System;
+using Misty;
 
 namespace Game
 {
@@ -115,6 +116,34 @@ namespace Game
             if (value > high)
                 return high;
             return value;
+        }
+    }
+
+    /// <summary>
+    /// Seat and exit offsets for `enter` / `exit` (GTA2 §7, Part D). Pure numbers in the
+    /// vehicle's local frame: the driver sits at the centre, passengers sit 0.8 m left, then
+    /// right, then the back row. Exit steps 1.2 m out to the vehicle's right.
+    /// </summary>
+    public static class VehicleSeats
+    {
+        public const float SeatSide = 0.8f;
+        public const float SeatRow = 0.9f;
+        public const float ExitSide = 1.2f;
+
+        /// <summary>Local seat offset: driver at the centre; passenger 0 left-front, 1 right-front, 2 left-back, ...</summary>
+        public static Vector3 Offset(bool driver, int passengerIndex)
+        {
+            if (driver || passengerIndex < 0)
+                return new Vector3(0f, 0f, 0f);
+            float side = passengerIndex % 2 == 0 ? -1f : 1f;
+            float row = passengerIndex / 2;
+            return new Vector3(side * SeatSide, 0f, -row * SeatRow);
+        }
+
+        /// <summary>Local exit point: 1.2 m to the vehicle's right.</summary>
+        public static Vector3 ExitOffset()
+        {
+            return new Vector3(ExitSide, 0f, 0f);
         }
     }
 }

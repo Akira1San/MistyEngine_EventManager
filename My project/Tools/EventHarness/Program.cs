@@ -6125,6 +6125,17 @@ when scene starts
             Check("my vehicle health compares like a number",
                 vehicleHealthCond.Target.Owner == "my" && vehicleHealthCond.Target.Name == "vehicle health");
 
+            // ---- GTA2 §7 Part D: seat placement ----
+            Check("driver seat is the vehicle centre",
+                VehicleSeats.Offset(true, -1) == new Misty.Vector3(0f, 0f, 0f) &&
+                VehicleSeats.Offset(true, 3) == new Misty.Vector3(0f, 0f, 0f));
+            Check("passenger seats go left, right, then the back row",
+                VehicleSeats.Offset(false, 0) == new Misty.Vector3(-0.8f, 0f, 0f) &&
+                VehicleSeats.Offset(false, 1) == new Misty.Vector3(0.8f, 0f, 0f) &&
+                VehicleSeats.Offset(false, 2) == new Misty.Vector3(-0.8f, 0f, -0.9f));
+            Check("exit point is 1.2 m to the vehicle's right",
+                VehicleSeats.ExitOffset() == new Misty.Vector3(1.2f, 0f, 0f));
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",
