@@ -379,6 +379,36 @@ public static class TriggerClassifier
         if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "arrives") && Is(words, 2, "at"))
             return new TriggerDescriptor { Kind = TriggerKind.ArrivesAt, RequireName = Join(words, 3, baseEnd) };
 
+        // `when me hears "<name>" from <thing> [by <dist>]` (GTA2 gameplay trigger upgrade):
+        // the sound must have been made by that actor, which rides along as `other`. Read
+        // before the plain `me hears … by <dist>` shape below.
+        if (baseEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "hears") && trigger[2].Type == TokenType.Str &&
+            Is(words, 3, "from"))
+        {
+            int fromBy = -1;
+            for (int i = 4; i < baseEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    fromBy = i;
+                    break;
+                }
+            }
+            int sourceEnd = fromBy >= 0 ? fromBy : baseEnd;
+            string source = Join(words, 4, sourceEnd);
+            if (!string.IsNullOrEmpty(source))
+            {
+                var heardFrom = new TriggerDescriptor
+                {
+                    Kind = TriggerKind.MeHears,
+                    RequireName = trigger[2].Text,
+                    RequireSource = source,
+                };
+                ReadTriggerDistance(trigger, fromBy, baseEnd, heardFrom);
+                return heardFrom;
+            }
+        }
+
         if (baseEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "hears") && trigger[2].Type == TokenType.Str &&
             Is(words, 3, "by"))
         {
@@ -387,6 +417,20 @@ public static class TriggerClassifier
             if (heard.HasDistance)
                 return heard;
         }
+
+        // `when me makes noise` (GTA2 gameplay trigger upgrade): the polled rising edge of
+        // this actor's `my noise level`.
+        if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "makes") && Is(words, 2, "noise"))
+            return new TriggerDescriptor { Kind = TriggerKind.MakesNoise };
+
+        // `when me is in shadow` / `when me is in light` (GTA2 gameplay trigger upgrade): the
+        // enter edges of the shadow state the `me is in shadow` condition asks about.
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "is") && Is(words, 2, "in") &&
+            (Is(words, 3, "shadow") || Is(words, 3, "light")))
+            return new TriggerDescriptor
+            {
+                Kind = Is(words, 3, "shadow") ? TriggerKind.InShadow : TriggerKind.InLight,
+            };
 
         if (baseEnd >= 3 && Is(words, 0, "every") && trigger[1].Type == TokenType.Number && Is(words, 2, "seconds"))
             return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
@@ -963,6 +1007,37 @@ public static class TriggerClassifier
         // `when me stops seeing Player [by <dist>]` — the falling edge of the same sight test the
         // `sees` branch below builds. Checked first because `stops seeing` is not the word `sees`;
         // a trigger that falls through to the end of this method fails the sheet at load.
+        // `when me is seen by <thing> [by <dist>]` (GTA2 gameplay trigger upgrade): the
+        // observer-side sight edge — <thing> sees this sheet's actor, and the observer rides
+        // along as `other`. Read before the `sees` scan, which would otherwise take `is` as
+        // the subject.
+        if (baseEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "is") && Is(words, 2, "seen") &&
+            Is(words, 3, "by"))
+        {
+            int seenBy = -1;
+            for (int i = 4; i < baseEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    seenBy = i;
+                    break;
+                }
+            }
+            int observerEnd = seenBy >= 0 ? seenBy : baseEnd;
+            string observer = Join(words, 4, observerEnd);
+            if (!string.IsNullOrEmpty(observer))
+            {
+                var seen = new TriggerDescriptor
+                {
+                    Kind = TriggerKind.SeenBy,
+                    RequireName = observer,
+                    Subject = "me",
+                };
+                ReadTriggerDistance(trigger, seenBy, baseEnd, seen);
+                return seen;
+            }
+        }
+
         int stopsIndex = -1;
         for (int i = 1; i < baseEnd - 1; i++)
         {

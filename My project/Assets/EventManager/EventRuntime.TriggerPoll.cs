@@ -293,7 +293,11 @@ public partial class EventRuntime
                 case TriggerKind.StopsSeeing:
                 {
                     object subject = ResolveTriggerSubject(trigger, context);
-                    object target = World.FindActor(trigger.RequireName);
+                    // `when Guard sees me` names this sheet's own actor as the watched target.
+                    object target = string.Equals(trigger.RequireName, "me", System.StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(trigger.RequireName, "my", System.StringComparison.OrdinalIgnoreCase)
+                        ? sheet.Actor
+                        : World.FindActor(trigger.RequireName);
                     double dist = trigger.HasDistance ? TriggerDistance(trigger, sheet) : 8.0;
                     bool sees = subject != null && target != null &&
                                 World.Distance2D(subject, target) <= dist &&
@@ -312,16 +316,76 @@ public partial class EventRuntime
                         contacts.Report(sheet.Actor, target, ContactTable.SightStrength);
                     break;
                 }
+                case TriggerKind.SeenBy:
+                {
+                    // `when me is seen by <thing>` (GTA2 gameplay trigger upgrade): the same
+                    // distance + line-of-sight test as `sees`, asked the other way round, with
+                    // the observer riding along as `other`.
+                    object observer = World.FindActor(trigger.RequireName);
+                    object seenMe = sheet.Actor;
+                    double dist = trigger.HasDistance ? TriggerDistance(trigger, sheet) : 8.0;
+                    bool seen = observer != null && seenMe != null &&
+                                World.Distance2D(observer, seenMe) <= dist &&
+                                WithinSightFieldOfView(sheet.Variables, observer, seenMe) &&
+                                World.CanSee(observer, seenMe);
+                    WatchState state = sheet.Watch[i];
+                    bool wasSeen = state.HasValue && state.LastValue > 0;
+                    fired = seen && !wasSeen;
+                    if (fired)
+                    {
+                        firedOther = observer;
+                        contacts.Report(sheet.Actor, observer, ContactTable.SightStrength);
+                    }
+                    state.LastValue = seen ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.MeHears:
                 {
                     if (context.Me == null)
                         break;
                     float dist = trigger.HasDistance ? (float)TriggerDistance(trigger, sheet) : float.MaxValue;
-                    fired = HeardNew(sheet, trigger.RequireName, context.Me.transform.position, dist);
+                    object source = null;
+                    fired = HeardNew(sheet, trigger.RequireName, context.Me.transform.position, dist,
+                        trigger.RequireSource, out source);
                     // Contact strength (66g): a heard sound is a weaker contact, named after
                     // the sound (a sheet without a seen target still knows something is there).
                     if (fired)
+                    {
+                        if (source != null)
+                            firedOther = source;
                         contacts.Report(sheet.Actor, trigger.RequireName, ContactTable.HearStrength);
+                    }
+                    break;
+                }
+                case TriggerKind.MakesNoise:
+                {
+                    // `when me makes noise` (GTA2 gameplay trigger upgrade): polled rising edge of
+                    // this actor's `my noise level`, so 0 → above 0 fires once.
+                    double level = 0;
+                    if (sheet.Variables != null && sheet.Actor != null &&
+                        sheet.Variables.HasLocal(sheet.Actor, "NoiseLevel"))
+                        level = sheet.Variables.GetLocal(sheet.Actor, "NoiseLevel").AsNumber();
+                    WatchState state = sheet.Watch[i];
+                    bool wasNoisy = state.HasValue && state.LastValue > 0;
+                    bool noisy = level > 0;
+                    fired = noisy && !wasNoisy;
+                    state.LastValue = noisy ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
+                case TriggerKind.InShadow:
+                case TriggerKind.InLight:
+                {
+                    // `when me is in shadow` / `when me is in light`: the enter edges of the
+                    // shadow state the `me is in shadow` condition reads.
+                    bool shadow = ActorInShadow(sheet.Actor);
+                    bool target = trigger.Kind == TriggerKind.InShadow ? shadow : !shadow;
+                    WatchState state = sheet.Watch[i];
+                    bool was = state.HasValue && state.LastValue > 0;
+                    fired = target && !was;
+                    state.LastValue = target ? 1 : 0;
+                    state.HasValue = true;
                     break;
                 }
                 case TriggerKind.ReloadComplete:

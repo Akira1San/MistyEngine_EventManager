@@ -740,6 +740,17 @@ public class EventContext
                 ? Sheet.Variables.GetGlobal(global::Levels.NumberVariable)
                 : ValueBox.OfNumber(0);
         }
+        // `my noise level` (GTA2 gameplay trigger upgrade): how loud this actor is, as a local
+        // the sheet writes (0 before anything was written). `when me makes noise` watches its
+        // rising edge above 0.
+        if (name != null && string.Equals(name, "noise level", StringComparison.OrdinalIgnoreCase))
+        {
+            const string noiseVariable = "NoiseLevel";
+            if (Me == null || Sheet == null || Sheet.Variables == null ||
+                !Sheet.Variables.HasLocal(Me, noiseVariable))
+                return ValueBox.OfNumber(0);
+            return Sheet.Variables.GetLocal(Me, noiseVariable);
+        }
         // `my current speed` / `my turn speed` (Task 67): the vehicle's actual speed in m/s and
         // turn rate in degrees per second; 0 for an actor that is not driving.
         if (name != null && (string.Equals(name, "current speed", StringComparison.OrdinalIgnoreCase) ||

@@ -154,6 +154,11 @@ public enum ConditionKind
     /// <summary>`A or B`, `A and B`, `(A or B) and C` — a grouped condition (GTA2 language upgrade 2).
     /// The parts live in <see cref="ConditionNode.Children"/>; <see cref="ConditionNode.IsAny"/> picks `or` over `and`.</summary>
     Group,
+    /// <summary>`me is in shadow` (GTA2 gameplay trigger upgrade) — the actor stands inside a
+    /// tagged shadow zone, or its `my InShadow` is more than 0.</summary>
+    InShadow,
+    /// <summary>`me is in light` — the actor is not in shadow; `me is not in light` inverts it.</summary>
+    InLight,
 }
 
 public class ConditionNode
@@ -233,6 +238,10 @@ public static class Conditions
         if (count == 3 && words[from].Text == "visible" && words[from + 1].Text == "to" &&
             words[from + 2].Text == "enemy")
             return ConditionKind.IsVisibleToEnemy;
+        if (count == 2 && words[from].Text == "in" && words[from + 1].Text == "shadow")
+            return ConditionKind.InShadow;
+        if (count == 2 && words[from].Text == "in" && words[from + 1].Text == "light")
+            return ConditionKind.InLight;
         return ConditionKind.Unknown;
     }
 
@@ -2384,6 +2393,14 @@ public static class Conditions
             {
                 bool dead = EventRuntime.AllJoinedPlayersDead();
                 return node.Negated ? !dead : dead;
+            }
+            case ConditionKind.InShadow:
+            case ConditionKind.InLight:
+            {
+                bool shadow = context.Runtime != null && context.Me != null &&
+                              context.Runtime.ActorInShadow(context.Me);
+                bool answer = node.Kind == ConditionKind.InShadow ? shadow : !shadow;
+                return node.Negated ? !answer : answer;
             }
             case ConditionKind.IsHidden:
             case ConditionKind.IsVisibleToEnemy:

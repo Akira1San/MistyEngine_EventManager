@@ -5882,6 +5882,69 @@ when scene starts
                 stateTimeNode.Target.Name == "T" && stateTimeNode.Value is VariableValue stateTimeValue &&
                 stateTimeValue.Owner == "my" && stateTimeValue.Name == "state time");
 
+            // ---- GTA2 gameplay trigger upgrade: observer-side perception & sound source ----
+            TriggerDescriptor seenByTrigger = TriggerClassifier.Classify(Triggers("me is seen by Police"));
+            Check("when me is seen by <thing> classifies",
+                seenByTrigger.Kind == TriggerKind.SeenBy && seenByTrigger.RequireName == "Police" &&
+                seenByTrigger.Subject == "me");
+            TriggerDescriptor seenByDist = TriggerClassifier.Classify(Triggers("me is seen by Police by 12"));
+            Check("when me is seen by <thing> takes a distance",
+                seenByDist.Kind == TriggerKind.SeenBy && seenByDist.RequireName == "Police" &&
+                seenByDist.HasDistance && Math.Abs(seenByDist.Distance - 12) < 1e-9);
+            TriggerDescriptor hearsFrom = TriggerClassifier.Classify(Triggers("me hears \"gunshot\" from Player1"));
+            Check("when me hears <name> from <thing> classifies",
+                hearsFrom.Kind == TriggerKind.MeHears && hearsFrom.RequireName == "gunshot" &&
+                hearsFrom.RequireSource == "Player1" && !hearsFrom.HasDistance);
+            TriggerDescriptor hearsFromDist = TriggerClassifier.Classify(Triggers("me hears \"gunshot\" from Player1 by 12"));
+            Check("when me hears <name> from <thing> takes a distance",
+                hearsFromDist.Kind == TriggerKind.MeHears && hearsFromDist.RequireSource == "Player1" &&
+                hearsFromDist.HasDistance && Math.Abs(hearsFromDist.Distance - 12) < 1e-9);
+            Check("when me makes noise classifies",
+                TriggerClassifier.Classify(Triggers("me makes noise")).Kind == TriggerKind.MakesNoise);
+            TriggerDescriptor inShadowTrigger = TriggerClassifier.Classify(Triggers("me is in shadow"));
+            TriggerDescriptor inLightTrigger = TriggerClassifier.Classify(Triggers("me is in light"));
+            Check("when me is in shadow / in light classify",
+                inShadowTrigger.Kind == TriggerKind.InShadow && inLightTrigger.Kind == TriggerKind.InLight);
+            ProgramFile perception = Parse("when me is seen by Police\n  print \"seen\"\nwhen me hears \"gunshot\" from Player1\n  print \"heard\"\nwhen me makes noise\n  print \"noise\"\nwhen me is in shadow\n  print \"dark\"\nwhen me is in light\n  print \"lit\"");
+            Check("perception triggers parse without a state modifier",
+                perception.Events.Count == 5 &&
+                perception.Events[0].RequiredState == "" &&
+                TriggerClassifier.Classify(perception.Events[0].Trigger).Kind == TriggerKind.SeenBy &&
+                TriggerClassifier.Classify(perception.Events[1].Trigger).Kind == TriggerKind.MeHears &&
+                TriggerClassifier.Classify(perception.Events[2].Trigger).Kind == TriggerKind.MakesNoise &&
+                TriggerClassifier.Classify(perception.Events[3].Trigger).Kind == TriggerKind.InShadow &&
+                TriggerClassifier.Classify(perception.Events[4].Trigger).Kind == TriggerKind.InLight);
+            ConditionNode shadowCond = Conditions.Parse(Cond("me is in shadow"));
+            ConditionNode lightCond = Conditions.Parse(Cond("me is in light"));
+            ConditionNode notShadowCond = Conditions.Parse(Cond("me is not in shadow"));
+            ConditionNode notLightCond = Conditions.Parse(Cond("me is not in light"));
+            Check("me is in shadow / in light parse as conditions",
+                shadowCond.Kind == ConditionKind.InShadow && !shadowCond.Negated &&
+                lightCond.Kind == ConditionKind.InLight && !lightCond.Negated &&
+                notShadowCond.Kind == ConditionKind.InShadow && notShadowCond.Negated &&
+                notLightCond.Kind == ConditionKind.InLight && notLightCond.Negated);
+            ProgramFile noiseSet = Parse("when scene starts\n  set my noise level to 2\nwhen me makes noise\n  print my noise level");
+            Check("my noise level parses as a set value",
+                noiseSet.Events.Count == 2 && noiseSet.Events[0].Body.Count == 1 &&
+                noiseSet.Events[0].Body[0].Statement is SetNode noiseNode &&
+                noiseNode.Target.Owner == "my" && noiseNode.Target.Name == "noise level");
+            Check("my noise level reads 0 before it is set",
+                new EventContext { Sheet = timingSheet, Runtime = timingRuntime, Me = null }
+                    .ReadMy("noise level").AsNumber() == 0);
+            EventRuntime.RecordSound("observe_shot", new Misty.Vector3(1, 0, 1), null, "Player1");
+            object heardSource = null;
+            Check("a sound is heard from its named source",
+                EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(1, 0, 1), 5f,
+                    "Player1", out heardSource) &&
+                EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(1, 0, 1), 5f,
+                    "player1", out heardSource));
+            Check("a sound from another source is not heard from the named source",
+                !EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(1, 0, 1), 5f,
+                    "Police", out heardSource));
+            Check("a sound without a source filter is heard as before",
+                EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(1, 0, 1), 5f) &&
+                !EventRuntime.HeardNew(new SheetInstance(), "observe_shot", new Misty.Vector3(9, 0, 9), 5f));
+
             // ---- 62c: `particle "<name>" is playing` (a state, not the `ends` edge) ----
             ConditionNode particleOn = Conditions.Parse(Cond("particle \"smoke\" is playing"));
             Check("particle \"smoke\" is playing names the system",

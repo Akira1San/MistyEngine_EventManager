@@ -294,6 +294,19 @@ public enum TriggerKind
     /// <summary>`when state is <name> for <s> seconds` — polled dwell: fires once the sheet has
     /// stayed in <name> for at least <s> seconds. Appended last so no saved enum value moves.</summary>
     StateIsFor,
+    /// <summary>`when me is seen by <thing> [by <dist>]` — observer-side sight: fires on the
+    /// rising edge of <thing> seeing this actor, with the observer as `other`. Appended last so
+    /// no saved enum value moves.</summary>
+    SeenBy,
+    /// <summary>`when me makes noise` — polled rising edge of this actor's `my noise level` going
+    /// from 0 (or less) to more than 0. Appended last so no saved enum value moves.</summary>
+    MakesNoise,
+    /// <summary>`when me is in shadow` — polled rising edge of this actor being inside a tagged
+    /// shadow zone (or having `my InShadow` set). Appended last so no saved enum value moves.</summary>
+    InShadow,
+    /// <summary>`when me is in light` — the other edge: fires when the actor stops being in
+    /// shadow. Appended last so no saved enum value moves.</summary>
+    InLight,
 }
 
 public class TriggerDescriptor
@@ -321,6 +334,9 @@ public class TriggerDescriptor
     public ValueNode WatchTarget;
     public double Threshold;
     public string Subject = "me";
+    /// <summary>For `when me hears "<name>" from <thing>`: the actor name the sound must come
+    /// from. Empty for any source.</summary>
+    public string RequireSource = "";
     public double Distance;
     public bool HasDistance;
     /// <summary>For a `by my X` / `by X` qualifier on a distance trigger: the owner ("my" or

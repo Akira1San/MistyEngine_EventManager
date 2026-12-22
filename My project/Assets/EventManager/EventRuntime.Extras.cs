@@ -371,7 +371,7 @@ public partial class EventRuntime
             return;
         }
         Vector3 at = context.Me != null ? context.Me.transform.position : World.GroundPoint();
-        EmitShotSound(sound, at);
+        EmitShotSound(sound, at, context.Me, context.Me != null ? context.Me.name : null);
     }
 
     private static string StepSoundName(EventContext context, string material)

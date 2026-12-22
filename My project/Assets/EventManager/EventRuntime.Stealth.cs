@@ -203,15 +203,29 @@ public partial class EventRuntime
     {
         if (player == null)
             return false;
+        bool inShadow = InShadowZone(player);
+        variables.SetLocal(player, StealthInShadowVariable, ValueBox.OfNumber(inShadow ? 1 : 0));
+        return inShadow;
+    }
+
+    /// <summary>True when <paramref name="actor"/> stands inside any actor tagged with the
+    /// `StealthShadowTag` global (default <c>shadow</c>), using that zone's `my ShadowRadius`
+    /// or the `StealthShadowRadius` global.</summary>
+    private bool InShadowZone(GameObject actor)
+    {
+        if (actor == null || World == null)
+            return false;
+        EventVariables variables = Variables;
+        if (variables == null)
+            return false;
         string tag = LocalText(variables, null, StealthShadowTagVariable);
         if (tag.Length == 0)
             tag = "shadow";
         double fallbackRadius = ReadSetting(StealthShadowRadiusVariableName,
             StealthSystem.DefaultShadowRadius);
-        bool inShadow = false;
-        Vector3 at = player.transform.position;
+        Vector3 at = actor.transform.position;
         IReadOnlyList<object> actors = World.Actors();
-        for (int i = 0; i < actors.Count && !inShadow; i++)
+        for (int i = 0; i < actors.Count; i++)
         {
             GameObject zone = actors[i] as GameObject;
             if (zone == null || !World.HasTag(zone, tag))
@@ -220,10 +234,26 @@ public partial class EventRuntime
             if (variables.HasLocal(zone, StealthShadowRadiusVariable))
                 radius = variables.GetLocal(zone, StealthShadowRadiusVariable).AsNumber();
             Vector3 centre = zone.transform.position;
-            inShadow = StealthSystem.InShadow(at.x, at.z, centre.x, centre.z, radius);
+            if (StealthSystem.InShadow(at.x, at.z, centre.x, centre.z, radius))
+                return true;
         }
-        variables.SetLocal(player, StealthInShadowVariable, ValueBox.OfNumber(inShadow ? 1 : 0));
-        return inShadow;
+        return false;
+    }
+
+    /// <summary>
+    /// The shadow state `if me is in shadow` and `when me is in shadow` read (GTA2 gameplay
+    /// trigger upgrade): inside a tagged shadow zone, or the actor's own `my InShadow` written by
+    /// the stealth tick (or by a sheet) is more than 0. Never writes, so polling it cannot stick.
+    /// </summary>
+    internal bool ActorInShadow(GameObject actor)
+    {
+        if (actor == null)
+            return false;
+        if (InShadowZone(actor))
+            return true;
+        EventVariables variables = Variables;
+        return variables != null && variables.HasLocal(actor, StealthInShadowVariable) &&
+               variables.GetLocal(actor, StealthInShadowVariable).AsNumber() > 0;
     }
 
     /// <summary>A number global, or <paramref name="fallback"/> when the sheet never wrote it.</summary>

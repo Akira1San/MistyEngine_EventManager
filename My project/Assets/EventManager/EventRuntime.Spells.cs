@@ -48,7 +48,7 @@ public partial class EventRuntime
             target = context.Me;
 
         if (!string.IsNullOrEmpty(spell.Sound))
-            EmitShotSound(spell.Sound, context.Me.transform.position);
+            EmitShotSound(spell.Sound, context.Me.transform.position, context.Me, context.Me.name);
 
         if (string.IsNullOrEmpty(spell.Bullet))
         {

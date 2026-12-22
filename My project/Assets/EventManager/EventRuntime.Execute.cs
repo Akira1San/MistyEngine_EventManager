@@ -648,7 +648,7 @@ public partial class EventRuntime
                 }
                 else if (warnedActions.Add("audio:" + spec.Thing))
                     Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
-                RecordSound(spec.Thing, target.transform.position);
+                RecordSound(spec.Thing, target.transform.position, target, target.name);
                 break;
             }
             case ActionVerb.Rebind:

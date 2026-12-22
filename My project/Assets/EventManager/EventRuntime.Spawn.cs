@@ -90,7 +90,7 @@ public partial class EventRuntime
         // A shot is heard as well as seen, so enemies react to gunfire without the shooter's
         // sheet remembering a `play sound` line. One sound per shot, not one per pellet.
         if (weapon != null && !string.IsNullOrEmpty(weapon.Sound))
-            EmitShotSound(weapon.Sound, spawnAt);
+            EmitShotSound(weapon.Sound, spawnAt, dest, dest != null ? dest.name : null);
     }
 
     /// <summary>Starts every Particle System on a spawned clone (its own and its children).</summary>

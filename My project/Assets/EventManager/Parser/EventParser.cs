@@ -2042,6 +2042,7 @@ namespace Game
                         pair == "selected kind" || pair == "selected count" ||
                         pair == "cell x" || pair == "cell z" ||
                         pair == "state time" || pair == "old state" || pair == "previous state" ||
+                        pair == "noise level" ||
                         pair == "selection count")
                     {
                         index += 3;

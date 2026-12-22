@@ -13,6 +13,10 @@ public partial class EventRuntime
         public string Name;
         public Vector3 Position;
         public float Time;
+        /// <summary>The actor that made the sound (GTA2 gameplay trigger upgrade), read as
+        /// `other` by `when me hears "<name>" from <thing>`.</summary>
+        public object Source;
+        public string SourceName;
     }
 
     private static readonly List<HeardSound> heardSounds = new List<HeardSound>();
@@ -20,11 +24,19 @@ public partial class EventRuntime
     private static int nextSoundId = 1;
     private const float HeardWindow = 1.0f;
 
-    public static void RecordSound(string name, Vector3 position)
+    public static void RecordSound(string name, Vector3 position, object source = null, string sourceName = null)
     {
         if (string.IsNullOrEmpty(name))
             return;
-        heardSounds.Add(new HeardSound { Id = nextSoundId++, Name = name, Position = position, Time = Misty.Time.time });
+        heardSounds.Add(new HeardSound
+        {
+            Id = nextSoundId++,
+            Name = name,
+            Position = position,
+            Time = Misty.Time.time,
+            Source = source,
+            SourceName = sourceName ?? "",
+        });
         float cutoff = Misty.Time.time - 2.0f;
         for (int i = heardSounds.Count - 1; i >= 0; i--)
             if (heardSounds[i].Time < cutoff)
@@ -51,11 +63,25 @@ public partial class EventRuntime
 
     public static bool HeardNew(SheetInstance sheet, string name, Vector3 listener, float dist)
     {
+        return HeardNew(sheet, name, listener, dist, "", out _);
+    }
+
+    /// <summary>
+    /// The `when me hears "<name>" from <thing>` form (GTA2 gameplay trigger upgrade): like
+    /// <see cref="HeardNew(SheetInstance,string,Vector3,float)"/>, but a non-empty
+    /// <paramref name="sourceName"/> only accepts a sound made by that actor, and
+    /// <paramref name="source"/> hands the actor that made the matching sound back as `other`.
+    /// </summary>
+    public static bool HeardNew(SheetInstance sheet, string name, Vector3 listener, float dist,
+        string sourceName, out object source)
+    {
+        source = null;
         if (sheet == null || string.IsNullOrEmpty(name))
             return false;
         int last = lastHeardBySheet.TryGetValue(sheet, out int seen) ? seen : 0;
         float cutoff = Misty.Time.time - HeardWindow;
         int best = last;
+        object bestSource = null;
         bool found = false;
         for (int i = 0; i < heardSounds.Count; i++)
         {
@@ -66,15 +92,39 @@ public partial class EventRuntime
                 continue;
             if ((h.Position - listener).magnitude > dist)
                 continue;
+            if (!string.IsNullOrEmpty(sourceName) && !SoundSourceMatches(h.SourceName, sourceName))
+                continue;
             if (h.Id > best)
             {
                 best = h.Id;
+                bestSource = h.Source;
                 found = true;
             }
         }
         if (found)
+        {
             lastHeardBySheet[sheet] = best;
+            source = bestSource;
+        }
         return found;
+    }
+
+    /// <summary>True when a recorded sound source name is the actor the trigger names, ignoring
+    /// case and a numbered clone suffix (`Guard 2`) or `(Clone)` tail.</summary>
+    private static bool SoundSourceMatches(string recorded, string wanted)
+    {
+        if (string.IsNullOrEmpty(recorded) || string.IsNullOrEmpty(wanted))
+            return false;
+        string a = recorded.Trim();
+        string b = wanted.Trim();
+        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+            return true;
+        const string cloneSuffix = "(Clone)";
+        if (a.EndsWith(cloneSuffix, StringComparison.OrdinalIgnoreCase))
+            a = a.Substring(0, a.Length - cloneSuffix.Length).Trim();
+        if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return a.StartsWith(b + " ", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -117,7 +167,7 @@ public partial class EventRuntime
         source.volume = (float)Audio.EffectiveSoundVolume;
         source.Play();
         voiceSource = source;
-        RecordSound(clip, bank.transform.position);
+        RecordSound(clip, bank.transform.position, bank, bank.name);
     }
 
     /// <summary>Cuts the dialogue voice-over: a skip, `clear dialogue` or the close. Nothing
@@ -135,11 +185,11 @@ public partial class EventRuntime
     /// answers) and is played by a sound-bank object of that name when the scene has one, exactly
     /// like `play sound` does.
     /// </summary>
-    private void EmitShotSound(string name, Vector3 position)
+    private void EmitShotSound(string name, Vector3 position, object sourceActor = null, string fromName = null)
     {
         if (string.IsNullOrEmpty(name))
             return;
-        RecordSound(name, position);
+        RecordSound(name, position, sourceActor, fromName);
         GameObject bank = FindNamedActor(name);
         AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
         if (source == null)
