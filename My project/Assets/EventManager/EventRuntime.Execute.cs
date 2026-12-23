@@ -823,10 +823,27 @@ public partial class EventRuntime
                 // actor named `Player<n>` (13.7g).
                 if (ps.Actor == null && context.Me != null)
                     ps.Actor = context.Me;
-                if (!ps.Joined)
+                if (!ps.Joined || ps.Left)
                 {
+                    ps.Left = false;
+                    ps.Dead = false;
                     ps.Joined = true;
                     ps.JoinVersion++;
+                }
+                break;
+            }
+            case ActionVerb.PlayerLeaves:
+            {
+                // Leaving ends the slot's participation: it stops counting as joined (so
+                // `all players dead` ignores it) and its body is unbound until it joins again.
+                PlayerState ps = Player((int)spec.Number);
+                if (!ps.Left && (ps.Joined || ps.Actor != null))
+                {
+                    ps.Joined = false;
+                    ps.Dead = false;
+                    ps.Actor = null;
+                    ps.Left = true;
+                    ps.LeaveVersion++;
                 }
                 break;
             }

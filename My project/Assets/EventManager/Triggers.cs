@@ -1114,6 +1114,8 @@ public static class TriggerClassifier
             return new TriggerDescriptor { Kind = TriggerKind.PlayerJoins, PlayerId = (int)trigger[1].Number };
         if (baseEnd == 3 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "dies"))
             return new TriggerDescriptor { Kind = TriggerKind.PlayerDies, PlayerId = (int)trigger[1].Number };
+        if (baseEnd == 3 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "leaves"))
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerLeaves, PlayerId = (int)trigger[1].Number };
         if (baseEnd == 4 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, 2, "score") && Is(words, 3, "changes"))
             return new TriggerDescriptor { Kind = TriggerKind.PlayerScoreChanges, PlayerId = (int)trigger[1].Number };
         // `when new high score` (round 2 §10.3): the `BestScore` global rose since last poll.
@@ -1379,6 +1381,13 @@ public static class TriggerClassifier
 
         // `when game saves` / `when game loads` (40e): raised on every sheet after the work is
         // done, with the slot name on the signal.
+        // `when game pauses` / `when game resumes` (input / session extras): polled on the
+        // runtime's own `TimeScale`, the value `set time scale` writes. Read before the generic
+        // shapes so `game` is never taken for a variable.
+        if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "pauses"))
+            return new TriggerDescriptor { Kind = TriggerKind.GamePauses };
+        if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "resumes"))
+            return new TriggerDescriptor { Kind = TriggerKind.GameResumes };
         if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "saves"))
             return new TriggerDescriptor { Kind = TriggerKind.GameSaves };
         if (baseEnd == 2 && Is(words, 0, "game") && Is(words, 1, "loads"))

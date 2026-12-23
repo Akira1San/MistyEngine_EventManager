@@ -26,6 +26,8 @@ public partial class EventRuntime
         public bool Joined;
         public bool Dead;
         public int Score;
+        public bool Left;
+        public int LeaveVersion;
         public int JoinVersion;
         public int DeathVersion;
         public int KillVersion;
@@ -111,6 +113,10 @@ public partial class EventRuntime
             string name = World.NameOf(sheet.Actor);
             for (int number = 1; number <= Players.MaxPlayers; number++)
             {
+                // A slot that left stays unbound until it joins again (`player <n> joins`),
+                // so its scene actor is not silently taken back on the next tick.
+                if (Player(number).Left)
+                    continue;
                 if (string.Equals(name, Players.ActorName(number), StringComparison.OrdinalIgnoreCase))
                     Player(number).Actor = sheet.Actor;
             }

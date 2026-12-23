@@ -106,6 +106,9 @@ public enum ActionVerb
     SetLevel,
     PlayerJoins,
     PlayerDies,
+    /// <summary>`player &lt;n&gt; leaves` — ends that player slot's participation (input / session
+    /// extras): it stops counting as joined and unbinds its body until it joins again.</summary>
+    PlayerLeaves,
     PlayerKills,
     /// <summary>`player <n> uses keyboard|gamepad|both` — gates that slot's actions to one input device.</summary>
     PlayerUses,
@@ -2045,6 +2048,12 @@ public static class Actions
                 else if (IsNumber(words, 1) && IsWord(words, 2, "dies"))
                 {
                     spec.Verb = ActionVerb.PlayerDies;
+                    spec.Number = words[1].Number;
+                    spec.HasNumber = true;
+                }
+                else if (IsNumber(words, 1) && IsWord(words, 2, "leaves"))
+                {
+                    spec.Verb = ActionVerb.PlayerLeaves;
                     spec.Number = words[1].Number;
                     spec.HasNumber = true;
                 }

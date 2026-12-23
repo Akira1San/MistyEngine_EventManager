@@ -5824,6 +5824,32 @@ when scene starts
                 mouseMyYSet.Value is VariableValue mouseMyYVar && mouseMyYVar.Owner == "my" &&
                 mouseMyYVar.Name == "mouse delta y");
 
+            // ---- input / session extras: player leave, pause and resume ----
+            ActionSpec playerLeave = Actions.Parse(Raw("player 2 leaves"));
+            Check("player <n> leaves parses as an action",
+                playerLeave.Verb == ActionVerb.PlayerLeaves && playerLeave.Number == 2);
+            TriggerDescriptor playerLeaveTrigger = TriggerClassifier.Classify(Triggers("player 2 leaves"));
+            Check("when player <n> leaves classifies",
+                playerLeaveTrigger.Kind == TriggerKind.PlayerLeaves && playerLeaveTrigger.PlayerId == 2);
+            Check("the player leave edge fires on a version change after the baseline",
+                !EventRuntime.PlayerLeaveEdgeFires(false, 0, 1) &&
+                EventRuntime.PlayerLeaveEdgeFires(true, 0, 1) &&
+                !EventRuntime.PlayerLeaveEdgeFires(true, 1, 1) &&
+                EventRuntime.PlayerLeaveEdgeFires(true, 1, 2));
+            Check("when game pauses and when game resumes classify",
+                TriggerClassifier.Classify(Triggers("game pauses")).Kind == TriggerKind.GamePauses &&
+                TriggerClassifier.Classify(Triggers("game resumes")).Kind == TriggerKind.GameResumes);
+            Check("pause fires on a drop to 0 and resume fires on a rise from 0",
+                !EventRuntime.GamePauseEdgeFires(TriggerKind.GamePauses, false, 1, 0) &&
+                EventRuntime.GamePauseEdgeFires(TriggerKind.GamePauses, true, 1, 0) &&
+                !EventRuntime.GamePauseEdgeFires(TriggerKind.GamePauses, true, 0, 0) &&
+                !EventRuntime.GamePauseEdgeFires(TriggerKind.GamePauses, true, 1, 0.5) &&
+                !EventRuntime.GamePauseEdgeFires(TriggerKind.GameResumes, true, 1, 0) &&
+                EventRuntime.GamePauseEdgeFires(TriggerKind.GameResumes, true, 0, 1) &&
+                EventRuntime.GamePauseEdgeFires(TriggerKind.GameResumes, true, 0, 0.5) &&
+                !EventRuntime.GamePauseEdgeFires(TriggerKind.GameResumes, true, 0.5, 1) &&
+                !EventRuntime.GamePauseEdgeFires(TriggerKind.GameResumes, false, 0, 1));
+
             TriggerDescriptor overlapTrigger = TriggerClassifier.Classify(Triggers("me overlaps Enemy"));
             Check("when me overlaps classifies",
                 overlapTrigger.Kind == TriggerKind.Overlaps && overlapTrigger.RequireName == "Enemy" &&

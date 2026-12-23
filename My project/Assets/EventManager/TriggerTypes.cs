@@ -355,6 +355,16 @@ public enum TriggerKind
     /// moved fires once and a still mouse fires nothing. Appended last so no saved enum value
     /// moves.</summary>
     MouseMoved,
+    /// <summary>`when player &lt;n&gt; leaves` (input / session extras) — polled version edge raised
+    /// by `player &lt;n&gt; leaves`. Appended last so no saved enum value moves.</summary>
+    PlayerLeaves,
+    /// <summary>`when game pauses` — polled on the runtime's `TimeScale`: fires when
+    /// `set time scale` takes it from above 0 to 0. Appended last so no saved enum value
+    /// moves.</summary>
+    GamePauses,
+    /// <summary>`when game resumes` — the mirror: `TimeScale` goes from 0 to above 0. Appended
+    /// last so no saved enum value moves.</summary>
+    GameResumes,
 }
 
 public class TriggerDescriptor

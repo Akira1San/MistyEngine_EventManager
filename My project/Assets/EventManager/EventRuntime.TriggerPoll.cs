@@ -692,6 +692,17 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.PlayerLeaves:
+                {
+                    PlayerState ps;
+                    bool has = players.TryGetValue(trigger.PlayerId, out ps);
+                    WatchState state = sheet.Watch[i];
+                    fired = has && PlayerLeaveEdgeFires(state.HasValue, (int)state.LastValue, ps.LeaveVersion);
+                    if (has)
+                        state.LastValue = ps.LeaveVersion;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.PlayerKills:
                 {
                     PlayerState ps;
@@ -772,6 +783,18 @@ public partial class EventRuntime
                 {
                     Vector2 pointerDelta = Input.mouseDelta;
                     fired = MouseInput.Moved(MouseInput.DeltaX(pointerDelta.x), MouseInput.DeltaY(pointerDelta.y));
+                    break;
+                }
+                // `when game pauses` / `when game resumes` (input / session extras): polled on
+                // the runtime's TimeScale, the value `set time scale` writes.
+                case TriggerKind.GamePauses:
+                case TriggerKind.GameResumes:
+                {
+                    WatchState state = sheet.Watch[i];
+                    double scale = TimeScale;
+                    fired = GamePauseEdgeFires(trigger.Kind, state.HasValue, state.LastValue, scale);
+                    state.LastValue = scale;
+                    state.HasValue = true;
                     break;
                 }
                 case TriggerKind.Hovered:
@@ -1230,6 +1253,29 @@ public partial class EventRuntime
     public static bool TeamScoreEdgeFires(bool hadValue, double last, double now)
     {
         return Teams.ScoreRoseEdge(hadValue, last, now);
+    }
+
+    /// <summary>The edge `when player "&lt;n&gt;" leaves` follows: fires when the slot's leave
+    /// version moved since the last poll. The first poll only records the baseline. Kept here so
+    /// the harness can test the rule.</summary>
+    public static bool PlayerLeaveEdgeFires(bool hadValue, int lastVersion, int version)
+    {
+        return hadValue && lastVersion != version;
+    }
+
+    /// <summary>The edges `when game pauses` / `when game resumes` follow: pause fires when
+    /// `set time scale` takes the runtime from above 0 to 0, resume when it takes it from 0 to
+    /// above 0. A change like 1 to 0.5 is neither. The first poll only records the baseline.
+    /// Kept here so the harness can test the rule.</summary>
+    public static bool GamePauseEdgeFires(TriggerKind kind, bool hadValue, double last, double now)
+    {
+        if (!hadValue)
+            return false;
+        if (kind == TriggerKind.GamePauses)
+            return last > 0 && now == 0;
+        if (kind == TriggerKind.GameResumes)
+            return last == 0 && now > 0;
+        return false;
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
