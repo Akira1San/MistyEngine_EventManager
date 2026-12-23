@@ -4351,6 +4351,77 @@ when scene starts
             !Conditions.Evaluate(Conditions.Parse(Cond("objective \"nobody\" is failed")), objectiveContext) &&
             Conditions.Evaluate(Conditions.Parse(Cond("objective \"nobody\" is not pending")), objectiveContext));
 
+        // ---- team / faction relations (GTA2 gameplay trigger upgrade) ----
+        TriggerDescriptor teamScore = TriggerClassifier.Classify(Triggers("team \"Red Team\" scores"));
+        Check("when team ... scores parses the team name",
+            teamScore.Kind == TriggerKind.TeamScores && teamScore.RequireName == "Red Team");
+        Check("the team score edge fires on a rise and skips the baseline",
+            !EventRuntime.TeamScoreEdgeFires(false, 0, 3) &&
+            EventRuntime.TeamScoreEdgeFires(true, 0, 3) &&
+            !EventRuntime.TeamScoreEdgeFires(true, 3, 3) &&
+            !EventRuntime.TeamScoreEdgeFires(true, 3, 2) &&
+            EventRuntime.TeamScoreEdgeFires(true, 2, 3));
+        Check("the team score global is named by its canonical id",
+            Teams.ScoreVariable("Red Team") == "Team_redteam_Score" &&
+            Teams.ScoreVariable("red") == "Team_red_Score" &&
+            Teams.ScoreVariable("!!!") == "");
+        var teamWorld = new FacingWorld();
+        object redOne = teamWorld.Add("RedOne", 0, 0, 0);
+        object redTwo = teamWorld.Add("RedTwo", 1, 0, 0);
+        object blueOne = teamWorld.Add("BlueOne", 2, 0, 0);
+        object teamLoner = teamWorld.Add("Loner", 3, 0, 0);
+        var teamVars = new EventVariables();
+        teamVars.SetLocal(redOne, "Team", ValueBox.OfText("Red Team"));
+        teamVars.SetLocal(redTwo, "Team", ValueBox.OfText("red-team"));
+        teamVars.SetLocal(blueOne, "Team", ValueBox.OfText("Blue"));
+        teamVars.SetGlobal("Team_red_Score", ValueBox.OfNumber(2));
+        var teamContext = new EventContext
+        {
+            Runtime = new EventRuntime(teamWorld),
+            Sheet = new SheetInstance { Variables = teamVars },
+        };
+        ConditionNode alliedParse = Conditions.Parse(Cond("me is allied with RedOne"));
+        ConditionNode hostileParse = Conditions.Parse(Cond("other is hostile to BlueOne"));
+        ConditionNode notHostileParse = Conditions.Parse(Cond("me is not hostile to nearest Enemy"));
+        Check("allied and hostile conditions parse subject, target and negation",
+            alliedParse.Kind == ConditionKind.Allied && alliedParse.Subject == "me" &&
+            alliedParse.Thing == "RedOne" && !alliedParse.Negated &&
+            hostileParse.Kind == ConditionKind.Hostile && hostileParse.Subject == "other" &&
+            hostileParse.Thing == "BlueOne" && !hostileParse.Negated &&
+            notHostileParse.Kind == ConditionKind.Hostile && notHostileParse.Negated &&
+            notHostileParse.Thing == "nearest Enemy");
+        Check("same teams are allied and different teams are hostile",
+            Conditions.Evaluate(Conditions.Parse(Cond("RedOne is allied with RedTwo")), teamContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("RedOne is hostile to RedTwo")), teamContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("RedOne is hostile to BlueOne")), teamContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("RedOne is allied with BlueOne")), teamContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("RedOne is not allied with BlueOne")), teamContext));
+        Check("an actor with no team is neither allied nor hostile, its negation true",
+            !Conditions.Evaluate(Conditions.Parse(Cond("RedOne is allied with Loner")), teamContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("RedOne is hostile to Loner")), teamContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("Loner is hostile to RedOne")), teamContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("RedOne is not allied with Loner")), teamContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("RedOne is not hostile to Loner")), teamContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("RedOne is allied with Missing")), teamContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("RedOne is not hostile to Missing")), teamContext));
+        ConditionNode playerTeam = Conditions.Parse(Cond("player 2 is on team \"Red\""));
+        ConditionNode playerNotTeam = Conditions.Parse(Cond("player 1 is not on team \"Blue\""));
+        Check("player <n> is on team parses the slot, name and negation",
+            playerTeam.Kind == ConditionKind.PlayerOnTeam && playerTeam.PlayerId == 2 &&
+            playerTeam.Tag == "Red" && !playerTeam.Negated &&
+            playerNotTeam.Kind == ConditionKind.PlayerOnTeam && playerNotTeam.PlayerId == 1 &&
+            playerNotTeam.Tag == "Blue" && playerNotTeam.Negated);
+        Check("player <n> is on team reads false with no player body, its negation true",
+            EventRuntime.PlayerActor(2) == null && !Conditions.Evaluate(playerTeam, teamContext) &&
+            Conditions.Evaluate(playerNotTeam, teamContext));
+        Check("a team name matches ignoring case, spaces and punctuation",
+            Teams.SameTeam("Red Team", "red-team") &&
+            Teams.IsOnTeam(teamVars, redOne, "red-team") &&
+            Teams.IsOnTeam(teamVars, redTwo, "RED TEAM") &&
+            !Teams.IsOnTeam(teamVars, redOne, "Blue") &&
+            !Teams.IsOnTeam(teamVars, teamLoner, "Red") &&
+            Teams.ScoreOf(teamVars, "RED") == 2 && Teams.ScoreOf(teamVars, "Blue") == 0);
+
         // The shipped LabMission sheet prints the tracker by gating on each objective's own
         // state global, so that gate has to read the variable Quests writes and not a literal.
         ConditionNode trackerGate = Conditions.Parse(Body(@"when Z is pressed

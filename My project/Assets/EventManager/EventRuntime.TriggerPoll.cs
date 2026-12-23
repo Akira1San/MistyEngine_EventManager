@@ -237,6 +237,9 @@ public partial class EventRuntime
                 case TriggerKind.ObjectiveStaged:
                     fired = PollObjectiveStaged(sheet, i, trigger);
                     break;
+                case TriggerKind.TeamScores:
+                    fired = PollTeamScores(sheet, i, trigger);
+                    break;
                 case TriggerKind.ResourceChanges:
                     fired = PollResourceChanges(sheet, i);
                     break;
@@ -1199,6 +1202,26 @@ public partial class EventRuntime
     public static bool ObjectiveStagedEdgeFires(bool hadValue, bool wasStaged, bool stagedNow)
     {
         return hadValue && stagedNow && !wasStaged;
+    }
+
+    /// <summary>`when team "<name>" scores` (GTA2 gameplay trigger upgrade, team / faction
+    /// relations): polled rising edge of the `Team_<id>_Score` global. The first tick only records
+    /// the baseline, so a loaded score does not fire.</summary>
+    private bool PollTeamScores(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        double score = Teams.ScoreOf(sheet.Variables, trigger.RequireName);
+        WatchState state = sheet.Watch[index];
+        bool fired = TeamScoreEdgeFires(state.HasValue, state.LastValue, score);
+        state.LastValue = score;
+        state.HasValue = true;
+        return fired;
+    }
+
+    /// <summary>The edge `when team "<name>" scores` follows: fires when the team's score is
+    /// higher than at the last poll. Kept here so the harness can test the rule.</summary>
+    public static bool TeamScoreEdgeFires(bool hadValue, double last, double now)
+    {
+        return Teams.ScoreRoseEdge(hadValue, last, now);
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)

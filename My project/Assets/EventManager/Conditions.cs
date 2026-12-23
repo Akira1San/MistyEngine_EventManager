@@ -182,6 +182,17 @@ public enum ConditionKind
     /// objective words write (0 pending, 1 complete, 2 failed). An objective nobody staged reads
     /// false for all three states.</summary>
     ObjectiveState,
+    /// <summary>`&lt;subject&gt; is allied with &lt;thing&gt;` (GTA2 gameplay trigger upgrade, team /
+    /// faction relations): both actors carry a `my Team` local and the teams are the same
+    /// ignoring case, spaces and punctuation. `is not allied with` negates it; an actor with no
+    /// team, or a missing target, reads false.</summary>
+    Allied,
+    /// <summary>`&lt;subject&gt; is hostile to &lt;thing&gt;` — both actors carry a `my Team` local and
+    /// the teams differ. `is not hostile to` negates it; an actor with no team reads false.</summary>
+    Hostile,
+    /// <summary>`player &lt;n&gt; is on team "&lt;name&gt;"` — slot n has a body whose `my Team` local
+    /// is that team. `is not on team` negates it; a slot with no body reads false.</summary>
+    PlayerOnTeam,
 }
 
 public class ConditionNode
@@ -1341,6 +1352,20 @@ public static class Conditions
                 node.Negated = tagNegated;
                 return node;
             }
+            // `player <n> is on team "<name>"` / `is not on team "<name>"` — the slot body's
+            // `my Team` local, compared ignoring case, spaces and punctuation.
+            int teamNot = first + 3 < toExclusive && words[first + 3].Text == "not" ? 1 : 0;
+            int teamAt = first + 3 + teamNot;
+            if (first + 2 < toExclusive && words[first + 2].Text == "is" &&
+                teamAt + 3 == toExclusive && words[teamAt].Text == "on" &&
+                words[teamAt + 1].Text == "team" && words[teamAt + 2].Type == TokenType.Str)
+            {
+                node.Kind = ConditionKind.PlayerOnTeam;
+                node.PlayerId = slot;
+                node.Tag = words[teamAt + 2].Text;
+                node.Negated = teamNot == 1;
+                return node;
+            }
         }
 
         // `all players dead` (62c) — the state the `when all players dead` trigger watches.
@@ -1857,6 +1882,23 @@ public static class Conditions
                 return node;
             }
         }
+        // Team / faction relations (GTA2 gameplay trigger upgrade): `<subject> is allied with
+        // <thing>` and `<subject> is hostile to <thing>`. Read before the geometry relations so
+        // the relation word is never taken for a thing name. A team is the actor's `my Team` local.
+        if (opIndex + 2 < toExclusive &&
+            ((words[opIndex].Text == "allied" && words[opIndex + 1].Text == "with") ||
+             (words[opIndex].Text == "hostile" && words[opIndex + 1].Text == "to")))
+        {
+            string relationThing = Join(words, opIndex + 2, toExclusive);
+            if (relationThing.Length > 0)
+            {
+                node.Kind = words[opIndex].Text == "allied" ? ConditionKind.Allied : ConditionKind.Hostile;
+                node.Subject = Join(words, first, isIndex);
+                node.Thing = relationThing;
+                node.Negated = neg;
+                return node;
+            }
+        }
         // Facing / relative geometry (GTA2 gameplay trigger upgrade): `<subject> is behind
         // <thing>`, `<subject> is in front of <thing>`, `<subject> is facing <thing>` and
         // `<subject> is facing away from <thing>`. Read before `near` / `above` / `touching` so
@@ -2083,6 +2125,23 @@ public static class Conditions
                     (context.Runtime != null ? context.Runtime.Variables : null);
                 bool holds = ObjectiveStateHolds(objectiveVars, node.Thing, node.Key);
                 return node.Negated ? !holds : holds;
+            }
+            case ConditionKind.Allied:
+            case ConditionKind.Hostile:
+            {
+                string subjectTeam = TeamFor(context, ResolveSubject(node.Subject, context));
+                string targetTeam = TeamFor(context, ResolveRangeTarget(context, node.Thing));
+                bool related = node.Kind == ConditionKind.Allied
+                    ? Teams.Allied(subjectTeam, targetTeam)
+                    : Teams.Hostile(subjectTeam, targetTeam);
+                return node.Negated ? !related : related;
+            }
+            case ConditionKind.PlayerOnTeam:
+            {
+                object playerActor = EventRuntime.PlayerActor(node.PlayerId);
+                bool onTeam = playerActor != null &&
+                              Teams.IsOnTeam(TeamVariables(context), playerActor, node.Tag);
+                return node.Negated ? !onTeam : onTeam;
             }
             case ConditionKind.Near:
             {
@@ -2666,6 +2725,30 @@ public static class Conditions
             ? context.Runtime.SheetForActor(go)
             : null;
         return sheet != null ? sheet.Variables : null;
+    }
+
+    /// <summary>The variable store team reads use: the acting sheet's, else the shared
+    /// runtime store, the same pair the objective conditions read.</summary>
+    private static EventVariables TeamVariables(EventContext context)
+    {
+        return context.Variables ?? (context.Runtime != null ? context.Runtime.Variables : null);
+    }
+
+    /// <summary>An actor's team from its `my Team` local. A scene actor whose own sheet keeps a
+    /// separate store is asked as a fallback, so a team set on that sheet is still found.</summary>
+    private static string TeamFor(EventContext context, object actor)
+    {
+        if (actor == null)
+            return "";
+        EventVariables vars = TeamVariables(context);
+        string team = Teams.TeamOf(vars, actor);
+        if (team.Length == 0 && context.Runtime != null && actor is GameObject go)
+        {
+            SheetInstance sheet = context.Runtime.SheetForActor(go);
+            if (sheet != null && !ReferenceEquals(sheet.Variables, vars))
+                team = Teams.TeamOf(sheet.Variables, actor);
+        }
+        return team;
     }
 
     private static bool Compare(ConditionNode node, EventContext context, int mode)

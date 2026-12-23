@@ -1333,6 +1333,12 @@ public static class TriggerClassifier
         if (baseEnd == 2 && Is(words, 0, "dialogue") && Is(words, 1, "ends"))
             return new TriggerDescriptor { Kind = TriggerKind.DialogueEnds };
 
+        // `when team "<name>" scores` (GTA2 gameplay trigger upgrade, team / faction relations):
+        // polled rising edge of the `Team_<id>_Score` global. Read before the generic `when <var>
+        // changes` shapes so `team` is never watched as a variable.
+        if (baseEnd == 3 && Is(words, 0, "team") && trigger[1].Type == TokenType.Str && Is(words, 2, "scores"))
+            return new TriggerDescriptor { Kind = TriggerKind.TeamScores, RequireName = trigger[1].Text };
+
         // `when objective "<id>" is completed` / `... is failed` and the `my` spelling (task 41,
         // Flax's `ObjectiveCompleted` / `ObjectiveFailed`). Read before the generic `is` shapes so
         // `objective` is never watched as a variable; the id matches ignoring case, spaces and

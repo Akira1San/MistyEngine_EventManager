@@ -346,6 +346,10 @@ public enum TriggerKind
     /// sugar) — polled rising edge of a staged objective (its `Objective_&lt;id&gt;_State` /
     /// `_Text` globals appeared). Appended last so no saved enum value moves.</summary>
     ObjectiveStaged,
+    /// <summary>`when team "&lt;name&gt;" scores` (GTA2 gameplay trigger upgrade, team / faction
+    /// relations) — polled rising edge of the `Team_&lt;id&gt;_Score` global. Appended last so no
+    /// saved enum value moves.</summary>
+    TeamScores,
 }
 
 public class TriggerDescriptor
