@@ -1098,7 +1098,7 @@ Grouped by area; each is a candidate task. The parser already recognizes most of
 - `bounce` and `explode` are **projectile** verbs, as in Flax: `bounce` mirrors the heading off the surface a short ray finds (reusing `BulletMath.Reflect`) and steps 8 cm clear; `explode` spawns the `Explosion` actor, emits the `explosion` sound, sends a `damage` message from the projectile to every sheet inside the radius (qualifier → `my blast` → 1.5), skips other projectiles, then destroys itself.
 - `wall jump` is refused on the ground and refused with no wall within about a metre, then springs **away** from the probed wall at 2.2 m/s — the first pass had the gate inverted and pushed along the facing direction.
 - `me is airborne` is `a take-off in flight || nothing underfoot`, so walking off a ledge reads airborne and `me is on ground` is exactly its negation (the old pair could both be true on a jump's first frames).
-- `when me touches wall` is a trigger of its own (`TriggerDescriptor.RequireWall`), because Flax keyed it off a physics material the port does not have. It reads the same four side probes as `me is touching wall` / `wall jump` but measured from the **body's own surface** (0.15 m clearance, or `by <d>`), so a bullet bounces where it visually touches the wall; the condition and `wall jump` keep the humanoid 50 cm + 60 cm reach. `Bullet.events` keeps a wall branch on it (`my Bounce` ricochets, `my Explosive` bursts, anything else stops there) and an enemy branch that sends its damage and bursts when explosive.
+- `when me touches wall` is a trigger of its own (`TriggerDescriptor.RequireWall`): Flax keyed it off a physics material named "wall"; Misty 0.5.4 now exposes collider physics materials (task 77), but the wall trigger still reads the same four side probes as `me is touching wall` / `wall jump` but measured from the **body's own surface** (0.15 m clearance, or `by <d>`), so a bullet bounces where it visually touches the wall; the condition and `wall jump` keep the humanoid 50 cm + 60 cm reach. `Bullet.events` keeps a wall branch on it (`my Bounce` ricochets, `my Explosive` bursts, anything else stops there) and an enemy branch that sends its damage and bursts when explosive.
 - Files: `SheetInstance.cs`, `Actions.cs`, `EventRuntime.cs`, `Conditions.cs`, `IEventWorld.cs`, `MistyWorld.cs`, `TriggerTypes.cs`, `Triggers.cs`, `Parser/WordRegistry.cs`, `GameFiles/JumpTest.events`, `GameFiles/Bullet.events`.
 
 #### 27b — Stance, speed & push
@@ -2791,6 +2791,18 @@ when any slot of grid InventoryGrid is dropped
 **Acceptance**
 - EventHarness `ALL OK`, `SheetSweep` clean.
 - Play: press-drag-release moves grid items with a pointer-following ghost; click-then-click (`hold inventory slot` + `move held item to slot`) unchanged; invalid drop refuses and keeps the item; release outside cancels; `my HeldCell` is 0 after drop/cancel; no stuck ghost after closing the panel (I/Escape).
+
+### 77. Physics materials (Misty 0.5.4 C# API)
+
+**Status: DONE (code, docs and headless checks) 2026-12-23 — not run in Play.** Misty 0.5.4 exposes `Collider.sharedPhysicMaterial` / `PhysicMaterial` (friction, bounciness, combine modes; `PhysicMaterial.name` is the `.physicmat` asset file name), so the old "no physics material in the port" note was stale. `tasks.md` §27a and the `WordRegistry.cs` row for `when me touches any <tag>` were the outdated places; neither §62h nor the other API-gap lists named it.
+
+- `IEventWorld.cs` / `MistyWorld.cs`: added `MaterialOf(actor)` (first material on the actor's own or child colliders) and `ActorsNear(actor, radius)` (`Physics.OverlapSphere`, because `Actors()` lists only scripted actors, not collider-only ground); `NullEventWorld` stubs.
+- `TriggerTypes.cs` / `Triggers.cs`: `TriggerDescriptor.RequireMaterial`; `when me touches <thing>` and `when me stops touching <thing>` (plain and `by <d>`) carry the word as both actor name and material name, so an actor-name match still works in a scene with no material (Flax's `NameMatches || MaterialMatches`).
+- `EventRuntime.TriggerPoll.cs` (`PollTouchContact`): when the named actor is not in contact, scans `ActorsNear` and matches `World.MaterialOf(candidate)` against `RequireMaterial` (case-insensitive), with the same touch edge, `other`, and exit edge.
+- `Assets/Materials/New Physics Material.physicmat` renamed to `Grass.physicmat` (same GUID; scene path and `asset_guids` updated); the four `GrassPatch` Box Colliders now carry it too (the Ground already did).
+- `GameFiles/FPSLookTest.events`: `when me touches any Grass` -> `when me touches Grass` (physics material; comments updated). The stride loop `if me is touching Ground` is unchanged (actor name).
+- Registry rows for `when me touches <thing>`, `any <tag>` and `stops touching` updated; `doc/` and `GameFilesEmbedded.cs` regenerated; `misty-eventmanager-porting.md` mapping row added.
+- **Checks:** EventHarness `ALL OK` (classification carries `RequireMaterial`; a material-only collider matches `Grass` and a missing material does not); SheetSweep clean. **Not run in Play:** no walk on the Ground/GrassPatch has been watched in the editor.
 
 ## Open notes
 

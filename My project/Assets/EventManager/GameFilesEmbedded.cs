@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -2108,12 +2108,14 @@ when Shift is held
 when Shift is released
   walk
 
-# Step-sound tag test: the Ground and the four GrassPatch slabs in this scene carry the
-# Grass tag (the Ground also carries the physics material). The event lives on the PLAYER
-# sheet because `me` is the walker touching the surface; the ground needs only the tag.
+# Step-sound surface test: the Ground and the four GrassPatch slabs in this scene carry the
+# Grass physics material (Assets/Materials/Grass.physicmat). `when me touches Grass` matches
+# that material by name on the touched collider (it also matches an actor named Grass). The
+# event lives on the PLAYER sheet because `me` is the walker touching the surface; the ground
+# needs only the material.
 # Add a GrassStepSound bank actor (AudioSource + a clip) in the scene to hear it; the
 # print makes the trigger observable either way. Fires once per entry onto a patch.
-when me touches any Grass
+when me touches Grass
   me is moving
   play step sound ""Grass""
   print ""step sound: grass""
@@ -5578,24 +5580,76 @@ when my Health becomes 0
     show text ""Game Over""
     wait 3 seconds
     restart scene" },
-        { "Tanks_StaticTurret", @"# Tanks_StaticTurret.events — stationary defensive turret.
-# Never moves; `face Tank1` is the engine's continuous face tracker, which
-# rotates the actor each tick without translating it. Fires Tanks_EnemyBullet
-# when Tank1 is within my Range, paced by the ""TurretCannon"" timer.
+        { "Tanks_Rocket", @"# Tanks_Rocket.events — homing rocket fired by the rocket turret.
+# The parked template actor ""Tanks_Rocked"" also runs this sheet, so every
+# block checks `my IsClone is true`; only spawned clones move, hit and expire.
+#
+# Heat seeking: `turn toward` aims the rocket at the nearest Player at a capped
+# rate (deg/s), and the position writes advance it along its own yaw. Position
+# writes keep the `turn toward` tracker alive — a `move forward` would clear it —
+# so the rocket curves after a moving player.
+#
+# The rocket is tagged `Enemy` with 1 Health, so a player tank bullet
+# (`when me touches any Enemy` -> `damage other by 1`) destroys it in flight.
+
+when me appears
+  set my Speed to 6
+  set my TurnRate to 160
+  set my Health to 1
+
+when every 0.02 seconds
+  my IsClone is true
+  turn toward nearest Player at my TurnRate
+  set my position x to my position x + sin(my yaw) * my Speed * delta time
+  set my position z to my position z + cos(my yaw) * my Speed * delta time
+
+when every 5 seconds
+  my IsClone is true
+  spawn HitExplosion at me
+  destroy me
+
+# Player bullet hit: `damage other by 1` from Tanks_Bullet brings Health to 0.
+when my Health becomes 0
+  my IsClone is true
+  play sound ""tank_explosion"" at me
+  destroy me
+
+when me touches wall
+  my IsClone is true
+  spawn HitExplosion at me
+  play sound ""tank_explosion"" at me
+  destroy me
+
+when me touches any blocks_to_destroy
+  my IsClone is true
+  spawn HitExplosion at me
+  play sound ""tank_explosion"" at me
+  damage other by 1
+  destroy me
+
+when me touches any Player
+  my IsClone is true
+  spawn HitExplosion at me
+  play sound ""tank_explosion"" at me
+  damage other by 1
+  destroy me" },
+        { "Tanks_StaticTurret", @"# Tanks_StaticTurret.events — stationary rocket turret (TurretCannon / TurretRockedCannon).
+# `still` faces the nearest actor tagged Player (yaw only) and stays armed while hidden.
+# Fires one homing Tanks_Rocked rocket every FireDelay seconds while the player is in Range.
 # 1 HP: one player bullet destroys it.
 
 when me appears
   set my Health to 1
-  set my Range to 8
+  set my Range to 9
   set my FireDelay to 2
-  face Tank1
+  still
 
-# FaceTarget is dropped while Tank1 is hidden (death/respawn wait), so re-arm it.
+# `still` is re-issued so facing re-arms after a player death/respawn hides the player.
 when every 0.25 seconds
-  face Tank1
+  still
 
 when every 0.25 seconds
-  if me is near Tank1 by my Range
+  if distance to nearest Player is lower than my Range
     run ""fire""
 
 when my Health becomes 0
@@ -5604,10 +5658,10 @@ when my Health becomes 0
   destroy me
 
 == fire ==
-  if my ""TurretCannon"" is ready
+  if my ""Rocket"" is ready
     spawn Tanks_EnemyBullet at me offset 1.2
     play sound ""tank_turret_fires""
-    put ""TurretCannon"" on cooldown for my FireDelay" },
+    put ""Rocket"" on cooldown for my FireDelay" },
         { "Tanks_Turret", @"# Tanks_Turret.events — chieftain_turret_aim (child of Tank1): aim at the mouse.
 # `look at there from camera` measures the heading from the ground point under the middle
 # of the view (a fixed point) to the live mouse ground point, so the aim follows only the
@@ -5948,6 +6002,35 @@ when message ""boom"" arrives
 
 when my hits becomes 3
   set my flag to ""three""" },
+        { "TurretRockedCannon", @"# TurretRockedCannon.events — stationary rocket turret (TurretCannon / TurretRockedCannon).
+# `still` faces the nearest actor tagged Player (yaw only) and stays armed while hidden.
+# Fires one homing Tanks_Rocked rocket every FireDelay seconds while the player is in Range.
+# 1 HP: one player bullet destroys it.
+
+when me appears
+  set my Health to 1
+  set my Range to 9
+  set my FireDelay to 2
+  still
+
+# `still` is re-issued so facing re-arms after a player death/respawn hides the player.
+when every 0.25 seconds
+  still
+
+when every 0.25 seconds
+  if distance to nearest Player is lower than my Range
+    run ""fire""
+
+when my Health becomes 0
+  spawn DestroyExplosion at me
+  play sound ""tank_explosion""
+  destroy me
+
+== fire ==
+  if my ""Rocket"" is ready
+    spawn Tanks_Rocked at me offset 1.2
+    play sound ""tank_turret_fires""
+    put ""Rocket"" on cooldown for my FireDelay" },
         { "TwoPlayerTest", @"# TwoPlayerTest.events — 13.7g acceptance sheet for local two-player.
 # Put it on the actor named `Player1` (and a second copy on `Player2` if you want both sides):
 # the runtime binds each slot to the actor of that name, so `player 2 is near me`,

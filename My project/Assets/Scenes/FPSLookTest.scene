@@ -190,7 +190,7 @@
           "convex": false,
           "enabled": true,
           "is_trigger": false,
-          "material": "Assets/Materials/New Physics Material.physicmat",
+          "material": "Assets/Materials/Grass.physicmat",
           "surface": {
             "bounciness": 0.0,
             "friction": 0.6
@@ -1299,6 +1299,7 @@
           ],
           "enabled": true,
           "is_trigger": true,
+          "material": "Assets/Materials/Grass.physicmat",
           "size": [
             1.0,
             1.0,
@@ -1367,6 +1368,7 @@
           ],
           "enabled": true,
           "is_trigger": true,
+          "material": "Assets/Materials/Grass.physicmat",
           "size": [
             1.0,
             1.0,
@@ -1435,6 +1437,7 @@
           ],
           "enabled": true,
           "is_trigger": true,
+          "material": "Assets/Materials/Grass.physicmat",
           "size": [
             1.0,
             1.0,
@@ -1503,6 +1506,7 @@
           ],
           "enabled": true,
           "is_trigger": true,
+          "material": "Assets/Materials/Grass.physicmat",
           "size": [
             1.0,
             1.0,
@@ -1620,7 +1624,7 @@
     "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
     "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
     "Assets/Materials/Accent.mat": "903af1aa0f3e307b9e15d4abf993e570",
-    "Assets/Materials/New Physics Material.physicmat": "e1f3e1f0b5bbe85d9fefe863741886bd",
+    "Assets/Materials/Grass.physicmat": "e1f3e1f0b5bbe85d9fefe863741886bd",
     "Assets/Materials/box.mat": "0c980b7ece4aa9ac7e35a2d05691a0b3",
     "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101",
     "Assets/Scripts/EnterRotateTest.cs": "f0c4c8e91a484d3f81fa57c899ce99c4",

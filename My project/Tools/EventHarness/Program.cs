@@ -414,6 +414,39 @@ public static class Program
             Conditions.Evaluate(touchNamedBlock, touchContext));
         touchWorld.Place(touchBlock, 6, 0);
 
+        // ---- `when me touches <material>` reads a collider's physics material (Misty 0.5.4) ----
+        TriggerDescriptor touchMaterial = TriggerClassifier.Classify(Triggers("me touches Grass"));
+        TriggerDescriptor touchMaterialReach = TriggerClassifier.Classify(Triggers("me touches Grass by 3"));
+        Check("`me touches Grass` classifies with the material name",
+            touchMaterial.Kind == TriggerKind.Touches && touchMaterial.RequireName == "Grass" &&
+            touchMaterial.RequireMaterial == "Grass" &&
+            touchMaterialReach.RequireMaterial == "Grass" && touchMaterialReach.HasDistance);
+        TriggerDescriptor stopsMaterial = TriggerClassifier.Classify(Triggers("me stops touching Grass by 3"));
+        Check("`me stops touching Grass` carries the material name too",
+            stopsMaterial.Kind == TriggerKind.StopsTouching &&
+            stopsMaterial.RequireMaterial == "Grass" && stopsMaterial.HasDistance);
+        var materialWorld = new TouchTagWorld();
+        object materialPlayer = materialWorld.Add("Player", "", 0, 0);
+        object materialGrass = materialWorld.Add("Ground", "", 0.2, 0, "Grass");
+        materialWorld.Add("MetalGround", "", 0.2, 0, "Metal");
+        var materialRuntime = new EventRuntime(materialWorld);
+        var materialContext = new EventContext
+        {
+            Runtime = materialRuntime,
+            Sheet = new SheetInstance { Variables = new EventVariables() },
+        };
+        System.Reflection.MethodInfo pollTouch = typeof(EventRuntime).GetMethod("PollTouchContact",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        object[] materialArgs = { materialPlayer, touchMaterial, materialContext, null };
+        bool materialTouch = pollTouch != null && (bool)pollTouch.Invoke(materialRuntime, materialArgs);
+        Check("`me touches Grass` matches a collider with the Grass physics material",
+            materialTouch && ReferenceEquals(materialArgs[3], materialGrass));
+        TriggerDescriptor stoneMaterial = TriggerClassifier.Classify(Triggers("me touches Stone"));
+        object[] stoneArgs = { materialPlayer, stoneMaterial, materialContext, null };
+        bool stoneTouch = pollTouch != null && (bool)pollTouch.Invoke(materialRuntime, stoneArgs);
+        Check("a physics material no collider carries does not match",
+            !stoneTouch && stoneArgs[3] == null);
+
         // ---- GTA2 language upgrade 3: `elif` and `switch` ----
         ProgramFile elifFile = Parse(@"
 when scene starts
@@ -10638,14 +10671,16 @@ when scene starts
         private readonly Dictionary<string, object> byName = new Dictionary<string, object>();
         private readonly List<object> actors = new List<object>();
         private readonly Dictionary<object, string> tags = new Dictionary<object, string>();
+        private readonly Dictionary<object, string> materials = new Dictionary<object, string>();
         private readonly Dictionary<object, double[]> spots = new Dictionary<object, double[]>();
 
-        public object Add(string name, string tag, double x, double z)
+        public object Add(string name, string tag, double x, double z, string material = null)
         {
             var actor = new object();
             byName[name] = actor;
             actors.Add(actor);
             tags[actor] = tag ?? "";
+            materials[actor] = material ?? "";
             spots[actor] = new[] { x, z };
             return actor;
         }
@@ -10680,6 +10715,26 @@ when scene starts
         {
             return target != null && tags.ContainsKey(target) &&
                    string.Equals(tags[target], tag ?? "", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public new string MaterialOf(object actor)
+        {
+            return actor != null && materials.TryGetValue(actor, out string material) ? material : "";
+        }
+
+        public new IReadOnlyList<object> ActorsNear(object actor, double radius)
+        {
+            var found = new List<object>();
+            if (actor == null || !spots.ContainsKey(actor))
+                return found;
+            for (int i = 0; i < actors.Count; i++)
+            {
+                if (actors[i] == actor)
+                    continue;
+                if (Distance2D(actor, actors[i]) <= radius)
+                    found.Add(actors[i]);
+            }
+            return found;
         }
 
         public new double Distance2D(object from, object to)

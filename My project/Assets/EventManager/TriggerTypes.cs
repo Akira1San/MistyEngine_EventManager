@@ -375,6 +375,10 @@ public class TriggerDescriptor
     /// <summary>For <c>when me touches any &lt;tag&gt;</c>: the tag that matches, so contact does
     /// not depend on one hardcoded actor name (Task 38g).</summary>
     public string RequireTag = "";
+    /// <summary>For <c>when me touches &lt;material&gt;</c> (and the stops-touching form): the
+    /// collider physics-material name Flax keyed contact off. Matched alongside the actor name so
+    /// `when me touches Key` still works in a scene with no material.</summary>
+    public string RequireMaterial = "";
     /// <summary>For `when &lt;building&gt; finishes training &lt;unit&gt;` / `starts producing
     /// &lt;unit&gt;`: the unit the edge must name (13.7d).</summary>
     public string RequireUnit = "";

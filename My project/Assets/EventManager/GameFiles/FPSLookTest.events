@@ -98,12 +98,14 @@ when Shift is held
 when Shift is released
   walk
 
-# Step-sound tag test: the Ground and the four GrassPatch slabs in this scene carry the
-# Grass tag (the Ground also carries the physics material). The event lives on the PLAYER
-# sheet because `me` is the walker touching the surface; the ground needs only the tag.
+# Step-sound surface test: the Ground and the four GrassPatch slabs in this scene carry the
+# Grass physics material (Assets/Materials/Grass.physicmat). `when me touches Grass` matches
+# that material by name on the touched collider (it also matches an actor named Grass). The
+# event lives on the PLAYER sheet because `me` is the walker touching the surface; the ground
+# needs only the material.
 # Add a GrassStepSound bank actor (AudioSource + a clip) in the scene to hear it; the
 # print makes the trigger observable either way. Fires once per entry onto a patch.
-when me touches any Grass
+when me touches Grass
   me is moving
   play step sound "Grass"
   print "step sound: grass"

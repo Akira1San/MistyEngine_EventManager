@@ -820,7 +820,8 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// One touch test shared by `Touches` and `StopsTouching`: wall, tag and named target forms.
+    /// One touch test shared by `Touches` and `StopsTouching`: wall, tag, named target and
+    /// physics-material forms.
     /// <paramref name="touched"/> is the actor in contact, or null for wall contact.
     /// </summary>
     private bool PollTouchContact(object subject, TriggerDescriptor trigger, EventContext context, out object touched)
@@ -865,6 +866,28 @@ public partial class EventRuntime
         {
             touched = target;
             return true;
+        }
+        // `when me touches <material>`: the same trigger also matches a collider whose physics
+        // material carries that name (Misty 0.5.4), even when no actor is named it. Scan the
+        // colliders near the subject because Actors() lists only scripted actors, not bare ground.
+        if (!string.IsNullOrEmpty(trigger.RequireMaterial))
+        {
+            double radius = (trigger.HasDistance ? trigger.Distance : 0.5) + 2.0;
+            IReadOnlyList<object> near = World.ActorsNear(subject, radius);
+            for (int c = 0; c < near.Count; c++)
+            {
+                object candidate = near[c];
+                if (candidate == null || candidate == subject || World.IsDescendantOf(candidate, subject))
+                    continue;
+                string material = World.MaterialOf(candidate);
+                if (string.IsNullOrEmpty(material) ||
+                    !string.Equals(material, trigger.RequireMaterial, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (!IsTouch(subject, candidate, trigger))
+                    continue;
+                touched = candidate;
+                return true;
+            }
         }
         return false;
     }

@@ -986,13 +986,19 @@ public static class TriggerClassifier
                 HasDistance = true,
             };
         if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching"))
-            return new TriggerDescriptor { Kind = TriggerKind.StopsTouching, RequireName = trigger[3].Text };
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsTouching,
+                RequireName = trigger[3].Text,
+                RequireMaterial = trigger[3].Text,
+            };
         if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "touching") &&
             Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
             return new TriggerDescriptor
             {
                 Kind = TriggerKind.StopsTouching,
                 RequireName = trigger[3].Text,
+                RequireMaterial = trigger[3].Text,
                 Distance = trigger[5].Number,
                 HasDistance = true,
             };
@@ -1019,12 +1025,13 @@ public static class TriggerClassifier
                 HasDistance = true,
             };
 
-        // `when me touches <thing>` — the moment this actor comes into contact with anything
-        // (Task 38g). Flax keyed this off a physics material; the port has none, so the thing is
-        // an actor name and contact is the same 0.5 m the `me is touching` condition uses.
+        // `when me touches <thing>` — the moment this actor comes into contact with an actor of
+        // that name or a collider carrying that physics material (Flax's material contact; Misty
+        // 0.5.4 exposes Collider.sharedPhysicMaterial). Contact is the same 0.5 m the
+        // `me is touching` condition uses.
         // `when me touches wall` — a wall is not an actor, so it gets its own descriptor: Flax
-        // keyed this off a physics material named "wall", and with no materials in the port the
-        // answer comes from the side probes `me is touching wall` and `wall jump` already read.
+        // keyed this off a physics material named "wall"; the port answers from the side probes
+        // `me is touching wall` and `wall jump` already read, because not every wall carries one.
         // Checked before the plain thing form below, which would look for an actor called "wall".
         if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "wall"))
             return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireWall = true };
@@ -1066,13 +1073,19 @@ public static class TriggerClassifier
         }
 
         if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches"))
-            return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireName = trigger[2].Text };
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Touches,
+                RequireName = trigger[2].Text,
+                RequireMaterial = trigger[2].Text,
+            };
         if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 3, "by") &&
             trigger[4].Type == TokenType.Number)
             return new TriggerDescriptor
             {
                 Kind = TriggerKind.Touches,
                 RequireName = trigger[2].Text,
+                RequireMaterial = trigger[2].Text,
                 Distance = trigger[4].Number,
                 HasDistance = true,
             };
@@ -1093,8 +1106,8 @@ public static class TriggerClassifier
             };
 
         // `when me touches any <tag>` — any actor carrying that tag, so a bullet reacts to every
-        // enemy instead of one hardcoded name (Task 38g). The tag is Misty's own `tag` field, the
-        // closest thing the engine has to the physics material Flax keyed contact off.
+        // enemy instead of one hardcoded name (Task 38g). The plain `when me touches <material>`
+        // form above reads a collider's physics material instead.
         if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "any"))
             return new TriggerDescriptor { Kind = TriggerKind.Touches, RequireTag = trigger[3].Text };
         if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "touches") && Is(words, 2, "any") &&

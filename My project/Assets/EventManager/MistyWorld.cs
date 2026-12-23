@@ -52,6 +52,42 @@ public class MistyWorld : IEventWorld
         return go != null && go.CompareTag(tag);
     }
 
+    public string MaterialOf(object actor)
+    {
+        var go = Go(actor);
+        if (go == null)
+            return "";
+        Collider[] colliders = CollectColliders(go);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] == null)
+                continue;
+            PhysicMaterial material = colliders[i].sharedPhysicMaterial;
+            if (material != null && !string.IsNullOrEmpty(material.name))
+                return material.name;
+        }
+        return "";
+    }
+
+    public IReadOnlyList<object> ActorsNear(object actor, double radius)
+    {
+        var go = Go(actor);
+        if (go == null || radius <= 0.0)
+            return noActors;
+        Collider[] hits = Physics.OverlapSphere(go.transform.position, (float)radius);
+        var seen = new HashSet<GameObject>();
+        var result = new List<object>();
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i] == null)
+                continue;
+            GameObject hitGo = hits[i].gameObject;
+            if (hitGo != null && seen.Add(hitGo))
+                result.Add(hitGo);
+        }
+        return result;
+    }
+
     public string NameOf(object actor)
     {
         var go = Go(actor);
@@ -613,6 +649,16 @@ public class NullEventWorld : IEventWorld
     public bool HasTag(object target, string tag)
     {
         return false;
+    }
+
+    public string MaterialOf(object actor)
+    {
+        return "";
+    }
+
+    public IReadOnlyList<object> ActorsNear(object actor, double radius)
+    {
+        return new object[0];
     }
 
     public string NameOf(object actor)

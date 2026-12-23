@@ -24,6 +24,7 @@ what is missing is `tasks.md` §62d–§62j.
 | `GameObject.Find(name)` | `GameObject.Find(name)` (active objects only) |
 | `GameObject.FindGameObjectsWithTag` | `GameObject.FindGameObjectsWithTag` |
 | `Physics.Raycast` | `Physics.Raycast` |
+| Actor collider's `PhysicalMaterial` surface tag | `Collider.sharedPhysicMaterial` / `PhysicMaterial.name` (the `.physicmat` asset file name; `when me touches <material>` matches it, alongside the actor name) |
 | `Rigidbody.velocity` | `Rigidbody.velocity` |
 | `Input.GetKey(KeyCode)` | `Input.GetKey(KeyCode)`, plus gamepad buttons and sticks (`PlayerInput`; buttons are data rows `Player<n> <Action>Button` beside the key ones) |
 | `Object.Instantiate` / `Object.Destroy` | `Misty.Object.Instantiate` / `Misty.Object.Destroy` |

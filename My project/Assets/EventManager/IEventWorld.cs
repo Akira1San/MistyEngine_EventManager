@@ -7,6 +7,15 @@ public interface IEventWorld
     double Distance(object from, object to);
     double Distance2D(object from, object to);
     bool HasTag(object target, string tag);
+    /// <summary>The physics-material name of the actor's colliders (the asset file name
+    /// without its extension, e.g. "Grass"), or empty when it has no collider or no material
+    /// assigned. Misty 0.5.4 exposes Collider.sharedPhysicMaterial; `when me touches
+    /// &lt;material&gt;` reads it.</summary>
+    string MaterialOf(object actor);
+    /// <summary>Every actor with a collider overlapping the sphere around the actor's position
+    /// (radius in metres), or an empty list when it has no transform. The surface-material scan
+    /// needs this because Actors() lists only scripted actors, not collider-only ground.</summary>
+    IReadOnlyList<object> ActorsNear(object actor, double radius);
     string NameOf(object actor);
     bool IsTouching(object a, object b);
     bool CanSee(object from, object to);
