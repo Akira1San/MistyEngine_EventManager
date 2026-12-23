@@ -5923,6 +5923,92 @@ when scene starts
                 stateTimeNode.Target.Name == "T" && stateTimeNode.Value is VariableValue stateTimeValue &&
                 stateTimeValue.Owner == "my" && stateTimeValue.Name == "state time");
 
+            // ---- GTA2 gameplay trigger upgrade: dwell / sustained-condition triggers ----
+            TriggerDescriptor staysNearTrigger = TriggerClassifier.Classify(Triggers("me stays near Player for 3 seconds"));
+            Check("when me stays near <thing> for <n> seconds classifies",
+                staysNearTrigger.Kind == TriggerKind.StaysNear && staysNearTrigger.RequireName == "Player" &&
+                Math.Abs(staysNearTrigger.Seconds - 3) < 1e-9 && staysNearTrigger.Subject == "me" &&
+                !staysNearTrigger.HasDistance);
+            TriggerDescriptor staysNearBy = TriggerClassifier.Classify(Triggers("me stays near Safe House by 4 for 2.5 seconds"));
+            Check("a near dwell keeps a multiword target and takes `by <dist>`",
+                staysNearBy.Kind == TriggerKind.StaysNear && staysNearBy.RequireName == "Safe House" &&
+                staysNearBy.HasDistance && Math.Abs(staysNearBy.Distance - 4) < 1e-9 &&
+                Math.Abs(staysNearBy.Seconds - 2.5) < 1e-9);
+            TriggerDescriptor staysNearVar = TriggerClassifier.Classify(Triggers("me stays near Player by my Reach for 2 seconds"));
+            Check("a near dwell reads `by my <var>` live",
+                staysNearVar.Kind == TriggerKind.StaysNear && staysNearVar.HasDistance &&
+                staysNearVar.DistanceOwner == "my" && staysNearVar.DistanceName == "Reach");
+            TriggerDescriptor staysAway = TriggerClassifier.Classify(Triggers("me stays away from Police by 12 for 10 seconds"));
+            Check("when me stays away from <thing> by <dist> for <n> seconds classifies",
+                staysAway.Kind == TriggerKind.StaysAwayFrom && staysAway.RequireName == "Police" &&
+                staysAway.HasDistance && Math.Abs(staysAway.Distance - 12) < 1e-9 &&
+                Math.Abs(staysAway.Seconds - 10) < 1e-9);
+            TriggerDescriptor conditionDwell = TriggerClassifier.Classify(Triggers("WantedLevel is 0 for 10 seconds"));
+            Check("when <condition> for <n> seconds classifies as a condition dwell",
+                conditionDwell.Kind == TriggerKind.ConditionStays && Math.Abs(conditionDwell.Seconds - 10) < 1e-9 &&
+                conditionDwell.DwellCondition != null && !Conditions.HasUnknown(conditionDwell.DwellCondition));
+            TriggerDescriptor conditionStaysTrue = TriggerClassifier.Classify(Triggers("my Health is higher than 50 stays true for 4 seconds"));
+            Check("a condition dwell accepts `stays true` too",
+                conditionStaysTrue.Kind == TriggerKind.ConditionStays &&
+                Math.Abs(conditionStaysTrue.Seconds - 4) < 1e-9 && conditionStaysTrue.DwellCondition != null);
+            TriggerDescriptor conditionCompound = TriggerClassifier.Classify(Triggers("WantedLevel is 0 and AlarmRaised is false or my Score is higher than 5 stays true for 2 seconds"));
+            Check("a condition dwell keeps `and`/`or` inside its condition",
+                conditionCompound.Kind == TriggerKind.ConditionStays &&
+                conditionCompound.DwellCondition != null &&
+                conditionCompound.DwellCondition.Kind == ConditionKind.Group &&
+                conditionCompound.ExtraConditions.Count == 0 &&
+                Math.Abs(conditionCompound.Seconds - 2) < 1e-9);
+            TriggerDescriptor dwellExtra = TriggerClassifier.Classify(Triggers("me stays near Player for 3 seconds and WantedLevel is 0"));
+            Check("a near dwell still takes an `and` condition",
+                dwellExtra.Kind == TriggerKind.StaysNear && dwellExtra.RequireName == "Player" &&
+                dwellExtra.ExtraConditions.Count == 1);
+            ProgramFile dwellFile = Parse("when me stays near Payphone by 3 for 5 seconds\n  print \"held\"\nwhen me stays away from Police by 12 for 10 seconds\n  print \"clear\"\nwhen WantedLevel is 0 for 10 seconds\n  print \"calm\"\nwhen my Health is higher than 50 stays true for 4 seconds\n  print \"healthy\"");
+            Check("the three dwell forms parse without a state modifier",
+                dwellFile.Events.Count == 4 &&
+                TriggerClassifier.Classify(dwellFile.Events[0].Trigger).Kind == TriggerKind.StaysNear &&
+                dwellFile.Events[0].RequiredState == "" &&
+                TriggerClassifier.Classify(dwellFile.Events[1].Trigger).Kind == TriggerKind.StaysAwayFrom &&
+                TriggerClassifier.Classify(dwellFile.Events[2].Trigger).Kind == TriggerKind.ConditionStays &&
+                TriggerClassifier.Classify(dwellFile.Events[3].Trigger).Kind == TriggerKind.ConditionStays);
+            Check("a dwell without a number of seconds fails at load",
+                ParseFails("when me stays near Player for my Wait seconds\n  print \"x\"") &&
+                ParseFails("when WantedLevel is 0 for five seconds\n  print \"x\"") &&
+                ParseFails("when WantedLevel is 0 for 10\n  print \"x\""));
+            Check("a dwell with an unknown condition fails at load",
+                ParseFails("when blah blah frobnicate for 3 seconds\n  print \"x\"") &&
+                ParseFails("when me is wearing a hat for 3 seconds\n  print \"x\""));
+            Check("a dwell with a bad condition group fails at load",
+                ParseFails("when (WantedLevel is 0 for 3 seconds\n  print \"x\"") &&
+                ParseFails("when WantedLevel is 0 and for 3 seconds\n  print \"x\""));
+            Check("a near dwell without a thing fails at load",
+                ParseFails("when me stays near by 3 for 2 seconds\n  print \"x\""));
+            var dwellRuntime = new EventRuntime(new NullEventWorld());
+            var dwellSheet = new SheetInstance();
+            dwellSheet.Variables.SetGlobal("WantedLevel", ValueBox.OfNumber(0));
+            var dwellContext = new EventContext { Sheet = dwellSheet, Runtime = dwellRuntime, Me = null };
+            Check("a dwell condition evaluates every tick",
+                Conditions.Evaluate(conditionDwell.DwellCondition, dwellContext));
+            dwellSheet.Variables.SetGlobal("WantedLevel", ValueBox.OfNumber(2));
+            Check("a dwell condition turns false when the value changes",
+                !Conditions.Evaluate(conditionDwell.DwellCondition, dwellContext));
+            Check("dwell fires once after the hold time is reached",
+                !EventRuntime.DwellFires(true, 10, 3, -1, false, out double dwellSince, out bool dwellFired) &&
+                Math.Abs(dwellSince - 10) < 1e-9 && !dwellFired &&
+                !EventRuntime.DwellFires(true, 12.9, 3, 10, false, out dwellSince, out dwellFired) &&
+                !dwellFired &&
+                EventRuntime.DwellFires(true, 13, 3, 10, false, out dwellSince, out dwellFired) &&
+                Math.Abs(dwellSince - 10) < 1e-9 && dwellFired &&
+                !EventRuntime.DwellFires(true, 20, 3, 10, true, out dwellSince, out dwellFired) &&
+                dwellFired);
+            Check("dwell re-arms when the condition turns false",
+                !EventRuntime.DwellFires(false, 20, 3, 10, true, out double dwellReset, out bool resetFired) &&
+                dwellReset < 0 && !resetFired &&
+                !EventRuntime.DwellFires(true, 21, 3, dwellReset, false, out dwellSince, out dwellFired) &&
+                Math.Abs(dwellSince - 21) < 1e-9 && !dwellFired &&
+                EventRuntime.DwellFires(true, 24, 3, dwellSince, dwellFired, out _, out dwellFired) && dwellFired);
+            Check("a zero-second dwell fires on the first holding poll",
+                EventRuntime.DwellFires(true, 5, 0, -1, false, out _, out bool zeroFired) && zeroFired);
+
             // ---- GTA2 gameplay trigger upgrade: observer-side perception & sound source ----
             TriggerDescriptor seenByTrigger = TriggerClassifier.Classify(Triggers("me is seen by Police"));
             Check("when me is seen by <thing> classifies",

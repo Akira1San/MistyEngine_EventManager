@@ -287,15 +287,127 @@ public static class TriggerClassifier
         return true;
     }
 
+    /// <summary>
+    /// Reads a dwell trigger ending in `for <number> seconds` (GTA2 gameplay trigger upgrade,
+    /// dwell): `me stays near <thing> [by <dist>]`, `me stays away from <thing> [by <dist>]` or
+    /// any `&lt;condition&gt; [stays true]`. &lt;paramref name="trigger"/&gt; is the token list,
+    /// with `when` at &lt;paramref name="start"/> - 1 when it is there. Returns false when the
+    /// words are not a dwell shape (no `for &lt;n&gt; seconds` tail, or the `state is` dwell
+    /// that has its own kind); true with an error message when the shape is a dwell but the
+    /// number or the condition is wrong.
+    /// </summary>
+    internal static bool TryReadDwell(List<Token> trigger, int start, int end,
+        out TriggerDescriptor descriptor, out string error, out List<Token> conditionTokens)
+    {
+        descriptor = null;
+        error = null;
+        conditionTokens = null;
+        if (trigger == null || end - start < 4)
+            return false;
+        List<Token> body = trigger.GetRange(start, end - start);
+        int n = body.Count;
+        if (body[n - 1].Type != TokenType.Word || body[n - 1].Text != "seconds")
+            return false;
+        int forIndex = -1;
+        for (int i = n - 2; i >= 1; i--)
+        {
+            if (body[i].Type == TokenType.Word && body[i].Text == "for")
+            {
+                forIndex = i;
+                break;
+            }
+        }
+        if (forIndex < 0)
+            return false;
+        if (forIndex != n - 3)
+            return false;
+        // `when state is <name> for <n> seconds` has its own kind and its own error message.
+        if (body[0].Type == TokenType.Word && body[0].Text == "state" &&
+            body.Count > 1 && body[1].Type == TokenType.Word && body[1].Text == "is")
+            return false;
+        if (body[n - 2].Type != TokenType.Number)
+        {
+            error = "a dwell trigger needs a number of seconds \u2014 like `when WantedLevel is 0 for 10 seconds`";
+            return true;
+        }
+        double seconds = body[n - 2].Number;
+        int cEnd = forIndex;
+        if (cEnd >= 3 && body[cEnd - 1].Type == TokenType.Word && body[cEnd - 1].Text == "true" &&
+            body[cEnd - 2].Type == TokenType.Word && body[cEnd - 2].Text == "stays")
+            cEnd -= 2;
+        string[] words = Words(body, 0, cEnd);
+        bool staysNear = cEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "stays") && Is(words, 2, "near");
+        bool staysAway = cEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "stays") &&
+                         Is(words, 2, "away") && Is(words, 3, "from");
+        if (staysNear || staysAway)
+        {
+            int targetStart = staysNear ? 3 : 4;
+            int byIndex = -1;
+            for (int i = targetStart; i < cEnd; i++)
+            {
+                if (Is(words, i, "by"))
+                {
+                    byIndex = i;
+                    break;
+                }
+            }
+            int thingEnd = byIndex >= 0 ? byIndex : cEnd;
+            if (thingEnd <= targetStart)
+            {
+                error = "`stays near` needs a thing after it \u2014 like `when me stays near Player for 3 seconds`";
+                return true;
+            }
+            descriptor = new TriggerDescriptor
+            {
+                Kind = staysNear ? TriggerKind.StaysNear : TriggerKind.StaysAwayFrom,
+                RequireName = Join(words, targetStart, thingEnd),
+                Subject = "me",
+                Seconds = seconds,
+            };
+            ReadTriggerDistance(body, byIndex, cEnd, descriptor);
+            return true;
+        }
+        if (cEnd < 1)
+        {
+            error = "a dwell trigger needs a condition before `for` \u2014 like `when WantedLevel is 0 for 10 seconds`";
+            return true;
+        }
+        ConditionNode condition = Conditions.Parse(body, 0, cEnd);
+        if (condition == null || Conditions.HasUnknown(condition))
+        {
+            error = "I don't know that dwell condition \u2014 `when <condition> for <n> seconds` needs a condition like `WantedLevel is 0`";
+            return true;
+        }
+        conditionTokens = body.GetRange(0, cEnd);
+        descriptor = new TriggerDescriptor
+        {
+            Kind = TriggerKind.ConditionStays,
+            Seconds = seconds,
+            DwellCondition = condition,
+        };
+        return true;
+    }
+
     public static TriggerDescriptor Classify(List<Token> trigger)
     {
+        // A condition dwell may carry `and`/`or` inside its condition, so a trigger that ends in
+        // `for <n> seconds` is kept whole for TryReadDwell (GTA2 gameplay trigger upgrade, dwell).
+        bool dwellTail = trigger.Count >= 4 &&
+            trigger[trigger.Count - 1].Type == TokenType.Word &&
+            trigger[trigger.Count - 1].Text == "seconds" &&
+            trigger[trigger.Count - 2].Type == TokenType.Number &&
+            trigger[trigger.Count - 3].Type == TokenType.Word &&
+            trigger[trigger.Count - 3].Text == "for";
         int andIndex = -1;
-        for (int i = 0; i < trigger.Count; i++)
+        if (!dwellTail)
         {
-            if (trigger[i].Type == TokenType.Word && trigger[i].Text == "and")
+            for (int i = 0; i < trigger.Count; i++)
             {
-                andIndex = i;
-                break;
+                if (trigger[i].Type == TokenType.Word && trigger[i].Text == "and")
+                {
+                    andIndex = i;
+                    break;
+                }
             }
         }
         int baseEnd = andIndex < 0 ? trigger.Count : andIndex;
@@ -502,6 +614,13 @@ public static class TriggerClassifier
             };
         if (baseEnd >= 3 && Is(words, 0, "state") && Is(words, 1, "is"))
             return new TriggerDescriptor { Kind = TriggerKind.StateIs, RequireName = Join(words, 2, baseEnd) };
+
+        // Dwell triggers (GTA2 gameplay trigger upgrade, dwell): `when me stays near <thing> [by
+        // <dist>] for <s> seconds`, `when me stays away from <thing> [by <dist>] for <s> seconds`
+        // and `when <condition> [stays true] for <s> seconds`. Read after the `state is` dwell,
+        // which keeps its own kind, and before the generic near shapes.
+        if (TryReadDwell(trigger, 0, baseEnd, out TriggerDescriptor dwell, out _, out _))
+            return dwell ?? new TriggerDescriptor { Kind = TriggerKind.Unknown };
 
         int pIs = -1;
         for (int i = 2; i < baseEnd; i++)

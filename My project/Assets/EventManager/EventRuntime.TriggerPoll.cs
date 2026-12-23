@@ -227,6 +227,13 @@ public partial class EventRuntime
                 case TriggerKind.StateIsFor:
                     fired = PollStateIsFor(sheet, i, trigger);
                     break;
+                case TriggerKind.StaysNear:
+                case TriggerKind.StaysAwayFrom:
+                    fired = PollNearDwell(sheet, i, trigger, context);
+                    break;
+                case TriggerKind.ConditionStays:
+                    fired = PollConditionDwell(sheet, i, trigger, context);
+                    break;
                 case TriggerKind.ResourceChanges:
                     fired = PollResourceChanges(sheet, i);
                     break;
@@ -1112,6 +1119,61 @@ public partial class EventRuntime
         return !firedThisVisit &&
                string.Equals(currentState ?? "", wantedState ?? "", StringComparison.OrdinalIgnoreCase) &&
                elapsed >= seconds;
+    }
+
+    /// <summary>`when me stays near <thing> [by <dist>] for <s> seconds` and the away variant
+    /// (GTA2 gameplay trigger upgrade, dwell): polled like `is near`, with the shared dwell rule.
+    /// The away variant holds while the distance is past the reach.</summary>
+    private bool PollNearDwell(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
+    {
+        object subject = ResolveTriggerSubject(trigger, context);
+        object target = World.FindActor(trigger.RequireName);
+        double dist = trigger.HasDistance ? TriggerDistance(trigger, sheet) : 2.0;
+        bool near = World.Distance2D(subject, target) <= dist;
+        bool holds = trigger.Kind == TriggerKind.StaysNear ? near : !near;
+        WatchState state = sheet.Watch[index];
+        bool fired = DwellFires(holds, Time, trigger.Seconds, state.Since, state.HasValue,
+            out double since, out bool firedThisVisit);
+        state.Since = since;
+        state.HasValue = firedThisVisit;
+        return fired;
+    }
+
+    /// <summary>`when <condition> [stays true] for <s> seconds` (GTA2 gameplay trigger upgrade,
+    /// dwell): evaluates the condition every poll and fires once when it has held without a
+    /// break for at least <c>Seconds</c>.</summary>
+    private bool PollConditionDwell(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
+    {
+        bool holds = trigger.DwellCondition != null && Conditions.Evaluate(trigger.DwellCondition, context);
+        WatchState state = sheet.Watch[index];
+        bool fired = DwellFires(holds, Time, trigger.Seconds, state.Since, state.HasValue,
+            out double since, out bool firedThisVisit);
+        state.Since = since;
+        state.HasValue = firedThisVisit;
+        return fired;
+    }
+
+    /// <summary>The dwell rule every dwell trigger follows: while the condition holds, the clock
+    /// starts at the first poll it holds and fires once when the time reaches <paramref name="seconds"/>;
+    /// the trigger fires once per hold, and it re-arms when the condition turns false. Kept here
+    /// so the harness can test the rule.</summary>
+    public static bool DwellFires(bool holds, double now, double seconds, double since,
+        bool firedThisVisit, out double newSince, out bool newFired)
+    {
+        if (!holds)
+        {
+            newSince = -1;
+            newFired = false;
+            return false;
+        }
+        if (since < 0)
+            since = now;
+        newSince = since;
+        double elapsed = now - since;
+        if (elapsed < 0)
+            elapsed = 0;
+        newFired = firedThisVisit || elapsed >= seconds;
+        return !firedThisVisit && elapsed >= seconds;
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)

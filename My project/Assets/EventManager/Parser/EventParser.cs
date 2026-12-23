@@ -218,6 +218,17 @@ namespace Game
         {
             var full = new List<Token> { whenToken };
             full.AddRange(trigger);
+            // Dwell triggers (GTA2 gameplay trigger upgrade, dwell): checked first, before the
+            // `and` split, because a condition dwell may carry `and`/`or` inside its condition.
+            if (TriggerClassifier.TryReadDwell(full, 1, full.Count,
+                    out _, out string dwellError, out List<Token> dwellCondition))
+            {
+                if (dwellError != null)
+                    throw new ParseException(dwellError, whenToken.Line);
+                if (dwellCondition != null)
+                    Conditions.ValidateGrouping(dwellCondition);
+                return;
+            }
             var basePart = full;
             int extraFrom = -1;
             for (int i = 1; i < full.Count; i++)

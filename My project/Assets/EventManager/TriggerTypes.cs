@@ -331,6 +331,17 @@ public enum TriggerKind
     /// target cell; carries the source slot/grid and the target slot/grid. Appended last so no
     /// saved enum value moves.</summary>
     SlotDropped,
+    /// <summary>`when me stays near <thing> [by <dist>] for <s> seconds` — polled dwell: fires
+    /// once when the actor has stayed inside the reach without a break for at least <s> seconds.
+    /// Appended last so no saved enum value moves.</summary>
+    StaysNear,
+    /// <summary>`when me stays away from <thing> [by <dist>] for <s> seconds` — the away variant:
+    /// fires once when the actor has stayed outside the reach for at least <s> seconds.
+    /// Appended last so no saved enum value moves.</summary>
+    StaysAwayFrom,
+    /// <summary>`when <condition> [stays true] for <s> seconds` — polled dwell on any condition.
+    /// Appended last so no saved enum value moves.</summary>
+    ConditionStays,
 }
 
 public class TriggerDescriptor
@@ -384,6 +395,9 @@ public class TriggerDescriptor
     /// matched as a pattern, with its numbers captured on the receiving sheet (Task 18 Part G).</summary>
     public bool MessagePattern;
     public List<ConditionNode> ExtraConditions = new List<ConditionNode>();
+    /// <summary>For `when <condition> [stays true] for <s> seconds`: the condition the dwell
+    /// polls every tick (GTA2 gameplay trigger upgrade, dwell).</summary>
+    public ConditionNode DwellCondition;
 }
 
 public class WatchState
@@ -396,6 +410,9 @@ public class WatchState
     /// can hand it back as `other` (runtime-only, not saved).</summary>
     public object LastOther;
     public bool HasValue;
+    /// <summary>For dwell triggers: the runtime time the condition started holding, or -1 while
+    /// it does not hold. `HasValue` then means "already fired for this hold".</summary>
+    public double Since = -1;
 }
 
 public class PushSignal
