@@ -1349,6 +1349,12 @@ public static class TriggerClassifier
                     Kind = TriggerKind.ObjectiveCompleted,
                     RequireName = trigger[objectiveAt + 1].Text,
                 };
+            if (edge == "staged")
+                return new TriggerDescriptor
+                {
+                    Kind = TriggerKind.ObjectiveStaged,
+                    RequireName = trigger[objectiveAt + 1].Text,
+                };
             if (edge == "failed" || edge == "fails")
                 return new TriggerDescriptor
                 {

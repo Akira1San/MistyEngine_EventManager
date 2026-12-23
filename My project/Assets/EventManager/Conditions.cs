@@ -177,6 +177,11 @@ public enum ConditionKind
     /// <summary>`&lt;subject&gt; is facing away from &lt;thing&gt;` — the subject's own forward
     /// points away from the target (the target lies in the subject's back half-space).</summary>
     FacingAway,
+    /// <summary>`[my] objective "&lt;id&gt;" is [not] pending|completed|failed` (GTA2 gameplay
+    /// trigger upgrade, objective sugar): reads the same `Objective_&lt;id&gt;_State` global the
+    /// objective words write (0 pending, 1 complete, 2 failed). An objective nobody staged reads
+    /// false for all three states.</summary>
+    ObjectiveState,
 }
 
 public class ConditionNode
@@ -826,6 +831,41 @@ public static class Conditions
                     node.Right = ReadValue(words, keyFrom, toExclusive);
                     node.Negated = negative;
                     return node;
+                }
+            }
+        }
+
+        // `[my] objective "<id>" is [not] pending|completed|failed` (GTA2 gameplay trigger
+        // upgrade, objective sugar): the state words the objective actions write, asked as a
+        // condition instead of reading `Objective_<id>_State` by hand.
+        {
+            int objectiveAt = first;
+            if (objectiveAt + 1 < toExclusive && words[objectiveAt].Type == TokenType.Word &&
+                words[objectiveAt].Text == "my" && words[objectiveAt + 1].Type == TokenType.Word &&
+                words[objectiveAt + 1].Text == "objective")
+                objectiveAt++;
+            if (objectiveAt + 3 < toExclusive && words[objectiveAt].Type == TokenType.Word &&
+                words[objectiveAt].Text == "objective" && words[objectiveAt + 1].Type == TokenType.Str &&
+                words[objectiveAt + 2].Type == TokenType.Word && words[objectiveAt + 2].Text == "is")
+            {
+                int stateAt = objectiveAt + 3;
+                bool objectiveNegated = words[stateAt].Type == TokenType.Word && words[stateAt].Text == "not";
+                if (objectiveNegated)
+                    stateAt++;
+                if (stateAt + 1 == toExclusive && words[stateAt].Type == TokenType.Word)
+                {
+                    string stateWord = words[stateAt].Text;
+                    string state = stateWord == "pending" ? "pending" :
+                        (stateWord == "completed" || stateWord == "complete") ? "completed" :
+                        (stateWord == "failed" || stateWord == "fails") ? "failed" : "";
+                    if (state.Length > 0)
+                    {
+                        node.Kind = ConditionKind.ObjectiveState;
+                        node.Thing = words[objectiveAt + 1].Text;
+                        node.Key = state;
+                        node.Negated = objectiveNegated;
+                        return node;
+                    }
                 }
             }
         }
@@ -2037,6 +2077,13 @@ public static class Conditions
                 }
                 return node.Negated ? !sideAnswer : sideAnswer;
             }
+            case ConditionKind.ObjectiveState:
+            {
+                EventVariables objectiveVars = context.Variables ??
+                    (context.Runtime != null ? context.Runtime.Variables : null);
+                bool holds = ObjectiveStateHolds(objectiveVars, node.Thing, node.Key);
+                return node.Negated ? !holds : holds;
+            }
             case ConditionKind.Near:
             {
                 object subject = ResolveSubject(node.Subject, context);
@@ -2543,6 +2590,23 @@ public static class Conditions
             }
             default:
                 return false;
+        }
+    }
+
+    /// <summary>`objective "<id>" is pending|completed|failed`: true only for a staged objective
+    /// whose `Objective_<id>_State` global is that state (0 pending, 1 complete, 2 failed). An
+    /// objective nobody staged reads false for all three.</summary>
+    internal static bool ObjectiveStateHolds(EventVariables variables, string id, string state)
+    {
+        if (!Quests.Exists(variables, id))
+            return false;
+        int value = Quests.StateOf(variables, id);
+        switch (state)
+        {
+            case "pending": return value == Quests.StatePending;
+            case "completed": return value == Quests.StateComplete;
+            case "failed": return value == Quests.StateFailed;
+            default: return false;
         }
     }
 

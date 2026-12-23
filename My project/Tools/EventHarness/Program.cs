@@ -4291,6 +4291,66 @@ when scene starts
             objFail.Kind == TriggerKind.ObjectiveFailed && objFail.RequireName == "find_key" &&
             objAll.Kind == TriggerKind.AllObjectivesCompleted);
 
+        // ---- objective conditions and `is staged` edge (GTA2 gameplay trigger upgrade, objective sugar) ----
+        TriggerDescriptor objStaged = TriggerClassifier.Classify(Triggers("objective \"reach_lab\" is staged"));
+        TriggerDescriptor objMyStaged = TriggerClassifier.Classify(Triggers("my objective \"find key\" is staged"));
+        Check("when objective ... is staged parses both spellings",
+            objStaged.Kind == TriggerKind.ObjectiveStaged && objStaged.RequireName == "reach_lab" &&
+            objMyStaged.Kind == TriggerKind.ObjectiveStaged && objMyStaged.RequireName == "find key");
+        Check("the staged edge fires once when an objective becomes staged",
+            !EventRuntime.ObjectiveStagedEdgeFires(false, false, true) &&
+            EventRuntime.ObjectiveStagedEdgeFires(true, false, true) &&
+            !EventRuntime.ObjectiveStagedEdgeFires(true, true, true) &&
+            !EventRuntime.ObjectiveStagedEdgeFires(true, true, false) &&
+            EventRuntime.ObjectiveStagedEdgeFires(true, false, true));
+        ConditionNode objPending = Conditions.Parse(Cond("objective \"reach_lab\" is pending"));
+        ConditionNode objCompleted = Conditions.Parse(Cond("my objective \"reach-lab\" is completed"));
+        ConditionNode objFailed = Conditions.Parse(Cond("objective \"find_key\" is failed"));
+        ConditionNode objNotFailed = Conditions.Parse(Cond("objective \"find_key\" is not failed"));
+        Check("objective state conditions parse all three states",
+            objPending.Kind == ConditionKind.ObjectiveState && objPending.Thing == "reach_lab" &&
+            objPending.Key == "pending" && !objPending.Negated &&
+            objCompleted.Kind == ConditionKind.ObjectiveState && objCompleted.Thing == "reach-lab" &&
+            objCompleted.Key == "completed" &&
+            objFailed.Kind == ConditionKind.ObjectiveState && objFailed.Key == "failed" && !objFailed.Negated &&
+            objNotFailed.Kind == ConditionKind.ObjectiveState && objNotFailed.Key == "failed" &&
+            objNotFailed.Negated);
+        var objectiveVars = new EventVariables();
+        Quests.Set(objectiveVars, "reach_lab", "Reach the lab");
+        var objectiveContext = new EventContext
+        {
+            Sheet = new SheetInstance { Variables = objectiveVars },
+        };
+        Check("a staged pending objective reads pending only",
+            Conditions.Evaluate(objPending, objectiveContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"reach_lab\" is completed")), objectiveContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"reach_lab\" is failed")), objectiveContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("objective \"reach lab\" is pending")), objectiveContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("objective \"reach_lab\" is not completed")), objectiveContext));
+        Quests.Complete(objectiveVars, "reach_lab");
+        Check("a completed objective reads completed only",
+            !Conditions.Evaluate(objPending, objectiveContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("objective \"reach_lab\" is completed")), objectiveContext) &&
+            Conditions.Evaluate(objCompleted, objectiveContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"reach_lab\" is failed")), objectiveContext));
+        var objectiveFailedVars = new EventVariables();
+        Quests.Set(objectiveFailedVars, "find_key", "Find the key");
+        Quests.Fail(objectiveFailedVars, "find_key");
+        var objectiveFailedContext = new EventContext
+        {
+            Sheet = new SheetInstance { Variables = objectiveFailedVars },
+        };
+        Check("a failed objective reads failed only",
+            Conditions.Evaluate(objFailed, objectiveFailedContext) &&
+            !Conditions.Evaluate(objNotFailed, objectiveFailedContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"find_key\" is pending")), objectiveFailedContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"find_key\" is completed")), objectiveFailedContext));
+        Check("an unstaged objective reads false for every state, its negation true",
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"nobody\" is pending")), objectiveContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"nobody\" is completed")), objectiveContext) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("objective \"nobody\" is failed")), objectiveContext) &&
+            Conditions.Evaluate(Conditions.Parse(Cond("objective \"nobody\" is not pending")), objectiveContext));
+
         // The shipped LabMission sheet prints the tracker by gating on each objective's own
         // state global, so that gate has to read the variable Quests writes and not a literal.
         ConditionNode trackerGate = Conditions.Parse(Body(@"when Z is pressed

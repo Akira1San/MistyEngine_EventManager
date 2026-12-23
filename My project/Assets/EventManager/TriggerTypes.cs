@@ -342,6 +342,10 @@ public enum TriggerKind
     /// <summary>`when <condition> [stays true] for <s> seconds` — polled dwell on any condition.
     /// Appended last so no saved enum value moves.</summary>
     ConditionStays,
+    /// <summary>`when objective "&lt;id&gt;" is staged` (GTA2 gameplay trigger upgrade, objective
+    /// sugar) — polled rising edge of a staged objective (its `Objective_&lt;id&gt;_State` /
+    /// `_Text` globals appeared). Appended last so no saved enum value moves.</summary>
+    ObjectiveStaged,
 }
 
 public class TriggerDescriptor

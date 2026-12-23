@@ -234,6 +234,9 @@ public partial class EventRuntime
                 case TriggerKind.ConditionStays:
                     fired = PollConditionDwell(sheet, i, trigger, context);
                     break;
+                case TriggerKind.ObjectiveStaged:
+                    fired = PollObjectiveStaged(sheet, i, trigger);
+                    break;
                 case TriggerKind.ResourceChanges:
                     fired = PollResourceChanges(sheet, i);
                     break;
@@ -1174,6 +1177,28 @@ public partial class EventRuntime
             elapsed = 0;
         newFired = firedThisVisit || elapsed >= seconds;
         return !firedThisVisit && elapsed >= seconds;
+    }
+
+    /// <summary>`when objective "<id>" is staged` (GTA2 gameplay trigger upgrade, objective
+    /// sugar): polled rising edge of a staged objective — the same `Objective_<id>_State` /
+    /// `_Text` globals `set objective` writes. The first tick only records the baseline, so an
+    /// objective already staged (or restored by a load) does not fire.</summary>
+    private bool PollObjectiveStaged(SheetInstance sheet, int index, TriggerDescriptor trigger)
+    {
+        bool staged = Quests.Exists(sheet.Variables, trigger.RequireName);
+        WatchState state = sheet.Watch[index];
+        bool fired = ObjectiveStagedEdgeFires(state.HasValue, state.LastValue > 0, staged);
+        state.LastValue = staged ? 1 : 0;
+        state.HasValue = true;
+        return fired;
+    }
+
+    /// <summary>The edge `when objective "<id>" is staged` follows: fires when the objective
+    /// became staged since the last poll, and re-arms if it disappears and is staged again. Kept
+    /// here so the harness can test the rule.</summary>
+    public static bool ObjectiveStagedEdgeFires(bool hadValue, bool wasStaged, bool stagedNow)
+    {
+        return hadValue && stagedNow && !wasStaged;
     }
 
     private bool PollWatch(SheetInstance sheet, int index, TriggerDescriptor trigger, EventContext context)
