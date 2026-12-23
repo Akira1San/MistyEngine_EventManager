@@ -210,10 +210,10 @@ internal static class Program
         html.AppendLine("  </table>");
 
         html.AppendLine("  <h2>Worked examples</h2>");
-        html.AppendLine("  <p>Complete <code>.events</code> files for common setups — movement, combat, weapons, UI, animation (Animator states and legacy clips), enemies, states, and a full mini-game — live in <a href=\"examples.html\">examples.html</a>. Numbers there are metres and seconds, like the shipped sheets under <code>GameFiles/</code>. Four hand-written guides cover what the word tables cannot: <a href=\"physics.html\">physics.html</a> (how movement words meet bodies), <a href=\"dialogue.html\">dialogue.html</a> (the <code>.dialog</code> file format), <a href=\"globals.html\">globals.html</a> (variable scopes, built-in reads, and the data-file conventions), and <a href=\"keys.html\">keys.html</a> (keyboard and mouse key names, mouse forms, and player bindings).</p>");
+        html.AppendLine("  <p>Complete <code>.events</code> files for common setups — movement, combat, weapons, UI, animation (Animator states and legacy clips), enemies, states, and a full mini-game — live in <a href=\"examples.html\">examples.html</a>. Numbers there are metres and seconds, like the shipped sheets under <code>GameFiles/</code>. Five hand-written guides cover what the word tables cannot: <a href=\"physics.html\">physics.html</a> (how movement words meet bodies), <a href=\"dialogue.html\">dialogue.html</a> (the <code>.dialog</code> file format), <a href=\"globals.html\">globals.html</a> (variable scopes, built-in reads, and the data-file conventions), <a href=\"keys.html\">keys.html</a> (keyboard and mouse key names, mouse forms, and player bindings), and <a href=\"optimizations.html\">optimizations.html</a> (what actually costs time in the sheet runtime and which common tips do not apply).</p>");
 
         html.AppendLine("  <h2>Regenerating these pages</h2>");
-        html.AppendLine("  <p>The category pages under <code>doc/</code> are generated from <code>Parser/WordRegistry.cs</code> — the one row per word, with its caveats in the notes column. Do not edit those pages by hand: fix the registry row, then run <code>dotnet run --project \"My project/Tools/KeywordsGenerator\"</code> from the repo root. (<code>examples.html</code> and the <code>physics.html</code> / <code>dialogue.html</code> / <code>globals.html</code> / <code>keys.html</code> guides are hand-written and kept as-is.)</p>");
+        html.AppendLine("  <p>The category pages under <code>doc/</code> are generated from <code>Parser/WordRegistry.cs</code> — the one row per word, with its caveats in the notes column. Do not edit those pages by hand: fix the registry row, then run <code>dotnet run --project \"My project/Tools/KeywordsGenerator\"</code> from the repo root. (<code>examples.html</code> and the <code>physics.html</code> / <code>dialogue.html</code> / <code>globals.html</code> / <code>keys.html</code> / <code>optimizations.html</code> guides are hand-written and kept as-is.)</p>");
         html.AppendLine("  <div class=\"footnote\">Project docs: <a href=\"../README.md\">README</a> · <a href=\"../misty-eventmanager-porting.md\">Porting notes</a> · <a href=\"../tasks.md\">Task list</a></div>");
         html.AppendLine("</div>");
         html.AppendLine("</body>");
@@ -273,6 +273,7 @@ internal static class Program
         html.AppendLine("  <a href=\"dialogue.html\">Dialogue</a>");
         html.AppendLine("  <a href=\"globals.html\">Globals</a>");
         html.AppendLine("  <a href=\"keys.html\">Keys</a>");
+        html.AppendLine("  <a href=\"optimizations.html\">Optimizations</a>");
         foreach (KeyValuePair<Category, List<WordEntry>> page in pages)
         {
             string cls = page.Key.File == currentFile ? " class=\"here\"" : "";

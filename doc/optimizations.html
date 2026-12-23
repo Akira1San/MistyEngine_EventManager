@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Manager — Optimizations (Misty port)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; background: #0f172a; color: #e2e8f0; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  header { background: #1e293b; border-bottom: 1px solid #334155; padding: 24px 32px; margin-bottom: 24px; }
+  h1 { margin: 0; font-size: 26px; color: #f8fafc; letter-spacing: -0.5px; }
+  h2 { margin: 32px 0 12px; font-size: 20px; color: #cbd5e1; border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  h3 { color: #f8fafc; font-size: 16px; margin: 20px 0 8px; }
+  p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+  .subtitle { color: #94a3b8; font-size: 14px; margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 24px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+  th { background: #334155; color: #f8fafc; font-size: 13px; text-align: left; padding: 10px 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  td { color: #cbd5e1; font-size: 14px; padding: 9px 14px; border-bottom: 1px solid #334155; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #243447; }
+  .kw { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #818cf8; font-size: 13px; }
+  a.kw { text-decoration: none; }
+  a.kw:hover { text-decoration: underline; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; background: #0f172a; border-radius: 4px; padding: 1px 5px; color: #a5b4fc; }
+  pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 12px 16px; color: #cbd5e1; overflow-x: auto; margin: 8px 0 16px; }
+  pre.bad { border-left: 3px solid #f87171; }
+  pre.good { border-left: 3px solid #34d399; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-bottom: 4px; }
+  .tag.bad { background: #7f1d1d; color: #fecaca; }
+  .tag.good { background: #064e3b; color: #a7f3d0; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  .card h3 { margin-top: 0; }
+  .card p:last-child { margin-bottom: 0; }
+  .note { background: #1e293b; border-left: 3px solid #818cf8; border-radius: 6px; padding: 12px 16px; margin: 12px 0 20px; color: #cbd5e1; font-size: 14px; line-height: 1.55; }
+  .note b { color: #f8fafc; }
+  .alt { color: #94a3b8; font-size: 12px; }
+  nav { background: #1e293b; border-bottom: 1px solid #334155; padding: 12px 32px; }
+  nav a { color: #818cf8; text-decoration: none; margin-right: 16px; font-size: 13px; }
+  nav a:hover { text-decoration: underline; color: #a5b4fc; }
+  nav a.here { color: #f8fafc; font-weight: 600; }
+  .footnote { color: #64748b; font-size: 13px; margin-top: 32px; border-top: 1px solid #334155; padding-top: 16px; line-height: 1.6; }
+  .footnote a { color: #818cf8; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html">Index</a>
+  <a href="examples.html">Examples</a>
+  <a href="triggers.html">Triggers</a>
+  <a href="conditions.html">Conditions</a>
+  <a href="actions.html">Actions</a>
+  <a href="values.html">Values</a>
+  <a href="structural.html">Structural</a>
+  <a href="directives.html">Directives</a>
+  <a href="physics.html">Physics</a>
+  <a href="dialogue.html">Dialogue</a>
+  <a href="globals.html">Globals</a>
+  <a href="keys.html">Keys</a>
+  <a href="optimizations.html" class="here">Optimizations</a>
+</nav>
+
+<div class="container">
+  <header>
+    <h1>Event Manager — Optimizations in Misty</h1>
+    <div class="subtitle">What actually costs time in the sheet runtime | <a href="index.html">Index</a></div>
+  </header>
+
+  <p>Event Manager is a polling interpreter: every tick it walks every active sheet, checks every trigger on it, drains
+  queued pushes, and runs the bodies whose triggers fired. Optimization is therefore about <b>which triggers a sheet
+  carries</b>, <b>how often a body runs</b>, and <b>which actors are active at all</b> — not about micro-rewriting
+  variable reads. This guide describes the rules the Misty port actually follows, and corrects several common myths.</p>
+
+  <h2>Myths vs facts</h2>
+  <table>
+    <thead><tr><th style="width:40%">Common claim</th><th style="width:60%">What the runtime does</th></tr></thead>
+    <tbody>
+      <tr><td>“Edge triggers like <code>when me sees</code> and <code>when me is near</code> are event-based and cost nothing per frame.”</td><td><b>False.</b> They are re-evaluated every tick by the trigger poll. Edge detection only stops the <i>body</i> from repeating; the distance/FOV/raycast test still runs every tick on every active sheet carrying the trigger.</td></tr>
+      <tr><td>“<code>when every 2 seconds</code> runs only once every 2 seconds.”</td><td><b>Half true.</b> The timer is checked every tick; only the body is gated to the interval. <code>when every 0 seconds</code> fires every tick.</td></tr>
+      <tr><td>“<code>if me is near Player by 15</code> then <code>if me sees Player by 10</code> avoids the raycast.”</td><td><b>False.</b> <code>me sees … by 10</code> already checks distance at 10 m before the raycast, so the wider <code>is near</code> gate adds work and gates nothing.</td></tr>
+      <tr><td>“Triggers can be joined with <code>or</code>, like <code>when W is pressed or W is held</code>.”</td><td><b>False — load error.</b> A trigger takes extra conditions only after <code>and</code>. <code>when W is held</code> alone already covers the press frame.</td></tr>
+      <tr><td>“<code>wait</code> blocks the whole sheet.”</td><td><b>False.</b> It suspends only that run of the block; other triggers on the sheet keep firing, and the same block can start another run while the first waits.</td></tr>
+      <tr><td>“Globals are polled across all sheets and should be avoided.”</td><td><b>False.</b> All sheets share one variable store; a variable is read only when a trigger, condition or action evaluates it. Use <code>my</code> for per-actor state and globals for shared state — a correctness choice, not a speed one.</td></tr>
+      <tr><td>“Building an object pool in a sheet is a standard optimization.”</td><td><b>False.</b> There is no <code>find</code> action, no test for an inactive actor, and no <code>move actor to actor</code>. <code>spawn</code> always instantiates; pooling is C# engine work.</td></tr>
+      <tr><td>“Self-tests are free in a shipping build.”</td><td><b>False.</b> Any block containing <code>expect</code> is registered as a case and runs whenever its trigger fires on every play. There is no editor gate or compile-out.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>1. How a sheet spends time</h2>
+  <p>Each tick the runtime snapshots the live sheets and then, for every sheet whose actor is active in the hierarchy:</p>
+  <ul>
+    <li><b>Push drain</b> — queued signals (messages, clicks, scene/game start, <code>set state</code> edges, <code>play anim</code> starts, collision callbacks, objective edges) are matched against triggers.</li>
+    <li><b>Trigger poll</b> — every trigger on the sheet is checked in declaration order. Timers, variable edges, distance checks, sight checks, key-held, touches/tag scans, <code>when all … are gone</code> and similar all live here.</li>
+    <li><b>Body run</b> — when a trigger fires, its conditions are evaluated and its actions run. Every body run allocates a small scratch table, so keeping per-tick bodies short matters.</li>
+  </ul>
+  <div class="note"><b>The big lever:</b> a sheet whose actor is hidden (<code>!activeInHierarchy</code>) is skipped entirely by both phases. Pushes queued while hidden are held and delivered when the actor is shown again — not dropped. This is why hiding UI groups and unused actors is the largest and most reliable saving in the runtime.</div>
+
+  <h2>2. Triggers</h2>
+  <h3>Know which triggers are pushed and which are polled</h3>
+  <table>
+    <thead><tr><th style="width:28%">Trigger family</th><th style="width:20%">How it fires</th><th style="width:52%">Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>when scene starts</code>, <code>when game starts</code>, <code>when me appears</code></td><td>Pushed once</td><td>No per-tick trigger check.</td></tr>
+      <tr><td><code>when message "…" arrives</code>, <code>when event "…" arrives</code></td><td>Pushed</td><td>Sent with <code>send message</code> / <code>send event</code>.</td></tr>
+      <tr><td><code>when state is … / changes / leaves …</code></td><td>Pushed (queued by <code>set state</code>)</td><td>Per sheet instance. Setting the same state again re-fires <code>when state is</code> and restarts <code>my state time</code> — avoid doing that every tick.</td></tr>
+      <tr><td><code>when anim "…" starts</code></td><td>Pushed by <code>play anim</code> / <code>loop anim</code></td><td><code>when anim "…" ends</code>, <code>reaches</code> and <code>hits</code> are polled against the active play.</td></tr>
+      <tr><td><code>when me collides with …</code></td><td>Pushed (engine contact callback)</td><td>Both actors need colliders; the relay is attached only to sheets that use a collides trigger.</td></tr>
+      <tr><td><code>when &lt;thing&gt; is destroyed</code></td><td>Pushed for a single-word name</td><td>A multi-word name such as <code>when Player 1 is destroyed</code> polls for disappearance every tick.</td></tr>
+      <tr><td>UI clicks, <code>when objective "…" is completed</code>, <code>when "…" is ready</code>, <code>when tween … ends</code></td><td>Pushed</td><td>Prefer these edges over polling the same state with <code>when every</code>.</td></tr>
+      <tr><td><code>when every N seconds</code></td><td>Polled timer</td><td>Checked every tick; the body runs when the interval has elapsed on the scaled event clock.</td></tr>
+      <tr><td><code>when &lt;key&gt; is held</code></td><td>Polled every tick</td><td>Reads the key once per trigger per sheet per tick.</td></tr>
+      <tr><td><code>when &lt;key&gt; is pressed</code> / <code>is released</code></td><td>Edge pass, once per tick</td><td>The runtime reads each referenced key once per tick and enqueues the matching sheets. Cheaper than <code>is held</code> when many sheets listen to the same key.</td></tr>
+      <tr><td><code>when me is near</code>, <code>when me sees</code>, <code>when me touches</code>, <code>when me arrives at</code>, <code>when &lt;var&gt; becomes / changes / rises above / falls below</code></td><td>Polled with edge detection</td><td>The body fires once per transition; the underlying test runs every tick. <code>sees</code> does a distance check, FOV check, then a physics raycast (only when the first two pass).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Replace per-tick repeated bodies with edge triggers</h3>
+  <p>An edge trigger is still the right choice over “<code>when every 0 seconds</code> plus an <code>if</code>” — it removes
+  the repeated body (and, for state, stops re-firing the state entry every tick), even though the check itself is polled.</p>
+  <pre class="bad"><span class="tag bad">Avoid</span>
+# Fires every tick; re-setting the same state restarts my state time every tick
+when every 0 seconds
+  if me is near Player
+    set state chase</pre>
+  <pre class="good"><span class="tag good">Prefer</span>
+# Fires once on each transition (still polled each tick)
+when me is near Player by 8
+  set state chase
+
+when me is no longer near Player by 8
+  set state patrol</pre>
+  <p class="alt">Reaches are explicit here: <code>when me is near</code> defaults to 2 m and <code>when me sees</code> to 8 m.</p>
+
+  <h3>When latency is acceptable, a slower poll saves real raycasts</h3>
+  <p>Because <code>when me sees</code> is polled every tick, a sight-heavy scene can do one raycast per observer per tick
+  while the target stands in range. A slower timer does fewer of them:</p>
+  <pre class="good"><span class="tag good">Trade latency for raycast cost</span>
+when every 0.25 seconds
+  if me sees Player by 10
+    set state chase</pre>
+  <p>This is the one case where <code>when every</code> directly reduces the cost of the expensive check itself. For
+  one-shot reactions where a frame of latency matters, keep the edge trigger.</p>
+
+  <h2>3. Conditions</h2>
+  <h3>Let the expensive condition do its own cheap gate first</h3>
+  <p><code>me sees &lt;thing&gt; by &lt;dist&gt;</code> checks XZ distance first, then the sight cone (<code>my SightFOV</code>),
+  and only then calls the line-of-sight raycast. A wider <code>me is near</code> guard in front of it is pure overhead:</p>
+  <pre class="bad"><span class="tag bad">Extra work</span>
+when every 0.5 seconds
+  if me is near Player by 15
+    if me sees Player by 10
+      attack</pre>
+  <pre class="good"><span class="tag good">Already gated</span>
+when every 0.5 seconds
+  if me sees Player by 10
+    attack</pre>
+  <p>Gate on a cheap condition first when the expensive work is in the <b>body</b> (or a condition with no distance limit),
+  not when the expensive condition already begins with the same distance test.</p>
+
+  <h3>Use threshold edges instead of repeated checks</h3>
+  <p>Conditions inside a looping body are re-evaluated every time the body runs. A trigger edge runs once per crossing:</p>
+  <pre class="bad"><span class="tag bad">Repeats every second</span>
+when every 1 seconds
+  if my Health is lower than 30
+    play sound "low_health"
+  if my Health is lower than 30
+    show LowHealthIcon</pre>
+  <pre class="good"><span class="tag good">Once per crossing</span>
+when my Health is lower than 30
+  play sound "low_health"
+  show LowHealthIcon</pre>
+  <p><code>when my Health is lower than 30</code> is a polled downward edge for the built-in stats
+  (<code>my Health</code>, <code>my Shield</code>, <code>my Armor</code>). For any other variable or a live threshold use the
+  generic edges: <code>when &lt;var&gt; falls below &lt;n&gt;</code>, <code>rises above</code>, <code>crosses</code>,
+  <code>becomes &lt;v&gt;</code>, <code>changes</code>, and the percent forms such as
+  <code>when my Health falls below 25% of my MaxHealth</code>.</p>
+
+  <h2>4. Sheets and actors</h2>
+  <h3>Hide UI panels and unused groups</h3>
+  <p>A hidden actor's sheet is skipped by trigger polling and push draining, so hiding a whole tagged panel removes all of
+  its sheets from the tick. Put the toggle block on an <b>always-active</b> actor — a sheet inside the hidden group stops
+  running and can never show itself. Author the panel active and hide it on <code>when scene starts</code>, because the tag
+  lookup only finds active actors on its first call.</p>
+  <pre class="good"><span class="tag good">HUD root / Game sheet</span>
+when scene starts
+  hide group bag
+
+when I is pressed
+  show group bag
+
+when Escape is pressed
+  hide group bag</pre>
+  <p>Things to keep in mind:</p>
+  <ul>
+    <li>Hiding deactivates the whole GameObject: renderers, colliders, Animator, and the sheet. A hidden enemy cannot be hit, seen by a raycast, or counted by a <code>touches</code> test.</li>
+    <li>Pushes queued while hidden are delivered when the actor is shown again. They are not dropped, but they are late.</li>
+    <li><code>wait</code> timers keep resuming while the actor is hidden — the respawn pattern in <code>Tanks_Player.events</code> relies on it: <code>hide me</code>, <code>wait 2 seconds</code>, <code>respawn</code>, <code>show me</code>.</li>
+  </ul>
+
+  <h3>Keep per-actor work small</h3>
+  <ul>
+    <li>Every active actor pays for every trigger on its sheet, every tick. A background NPC with a sight trigger, a touch-tag trigger and two timers costs that much more per tick than a simple patrol sheet.</li>
+    <li>There is no sheet priority and no per-sheet tick rate. “Run AI every 0.1 s” means the body is gated by <code>when every 0.1 seconds</code>; the trigger is still visited every tick.</li>
+    <li>There is no built-in distance LOD. A manager sheet can hide/show tagged groups by distance, but that is a design you write, and hidden actors stop simulating.</li>
+    <li>Each actor registers one <code>EventSheet</code>. A second component on the same actor is ignored; use <code>include "…"</code> to split a large sheet into files, or put extra sheets on child or manager actors.</li>
+  </ul>
+
+  <h2>5. Variables and scratch values</h2>
+  <p>All sheets share one variable store: globals are project-wide; <code>my &lt;name&gt;</code> locals are keyed by actor, so two
+  actors running one sheet keep separate values. Nothing polls variables continuously — a variable is read when a trigger,
+  condition or action asks for it. <code>when &lt;var&gt; changes</code> polls that variable once per tick per trigger.</p>
+  <ul>
+    <li>Use <code>my</code> for per-actor state and globals for shared state. Other sheets can still read an actor local with <code>other's Score</code> or <code>Player1's Score</code>.</li>
+    <li><code>set local &lt;name&gt; to &lt;value&gt;</code> is event-scoped scratch: it is read and written as <code>my &lt;name&gt;</code> for that run (shadowing the actor local), survives a <code>wait</code> inside the run, and is dropped when the run ends. A bare <code>HP</code> is a global, not the scratch slot.</li>
+    <li>Caching a variable with <code>set local</code> is <b>not</b> a performance win: both reads are dictionary lookups, every event run already allocates a scratch table, and <code>set local</code> adds copies and writes. Use it to compute a derived value once or to keep loop intermediates out of actor/global space.</li>
+  </ul>
+  <pre class="good"><span class="tag good">Readable, not a speed trick</span>
+when every 0.1 seconds
+  set local HalfHP to my MaxHealth * 0.5
+  if my Health is lower than my HalfHP
+    set text of HealthBar to my Health / my MaxHealth * 100</pre>
+
+  <h2>6. UI: bind instead of polling</h2>
+  <p>Polling <code>set text of</code> or <code>set progress of</code> from a timer evaluates and writes the control every time
+  the body runs, whether or not the value changed. The <code>bind</code> directives expand at parse time into
+  <code>when &lt;variable&gt; changes</code> events, and a bound value is written only when its text actually changed. A
+  cooldown label bound to a timer also rounds to whole seconds and repaints once a second.</p>
+  <pre class="bad"><span class="tag bad">Polls and rewrites</span>
+when every 0.2 seconds
+  set text of ScoreLabel to Score
+  set progress of HealthBar to Health
+  set slider VolumeSlider to MasterVolume</pre>
+  <pre class="good"><span class="tag good">Repaint only on change</span>
+bind ScoreLabel to Score
+bind progress of HealthBar to Health
+bind HealthLabel to my Health and my MaxHealth format "Health: {0}/{1}"
+set slider VolumeSlider to MasterVolume</pre>
+  <p class="alt">A bound label is written only when its formatted text differs from the last write. An explicit
+  <code>set text of</code> writes the label unconditionally. The slider example still belongs in the event that changes the
+  volume; it is a one-off action, not a poll.</p>
+
+  <h2>7. Actions and waits</h2>
+  <h3>Do not combine press and hold with <code>or</code></h3>
+  <p>A <code>when</code> line takes extra <i>conditions</i> after <code>and</code> only; <code>or</code> cannot join two
+  triggers, so the combined line fails at load. Two separate blocks are also wrong — both run on the press frame and move
+  the actor twice. A held trigger already covers the press frame.</p>
+  <pre class="bad"><span class="tag bad">Load error / double step</span>
+when W is pressed or W is held
+  move forward speed 5</pre>
+  <pre class="good"><span class="tag good">One block</span>
+when W is held
+  move forward speed 5</pre>
+
+  <h3>Understand what a wait does</h3>
+  <p><code>wait</code> suspends only the current run of the block (it is stored on the sheet and resumed on a later tick).
+  Other triggers on the same sheet keep firing; conditions and state gates are not re-checked when the run resumes. Prefer
+  state/edge triggers when a time delay is really “when this finishes”:</p>
+  <pre class="bad"><span class="tag bad">Deferred chain, no re-check</span>
+when Space is pressed
+  wait 0.5 seconds
+  jump
+  wait 0.3 seconds
+  land</pre>
+  <pre class="good"><span class="tag good">Driven by the animation edge</span>
+when Space is pressed
+  play anim "Jump"
+
+when anim "Jump" ends
+  set state grounded</pre>
+  <p class="alt"><code>when anim "…" ends</code> is polled while the play is active. A legacy clip needs
+  <code>play anim "Jump" length &lt;s&gt;</code> for accurate <code>reaches</code>, <code>hits</code> and end timing. Also note
+  that <code>land</code> is the building-landing verb; a character's landing is a state or flag.</p>
+  <p>To end a long body early use <code>stop this event</code> (ends the run) or <code>stop repeating</code> (leaves the
+  innermost loop).</p>
+
+  <h2>8. Physics and contact words</h2>
+  <table>
+    <thead><tr><th style="width:26%">Word</th><th style="width:74%">What it actually does</th></tr></thead>
+    <tbody>
+      <tr><td><code>when me touches &lt;thing&gt;</code> / <code>touches any &lt;tag&gt;</code></td><td>Polled 2D (XZ) contact test. Without colliders it is a 0.5 m centre-distance check. When the target has colliders it walks the target's subtree and measures surface-to-surface <code>ClosestPoint</code> distance in 3D — accurate, but not the cheap path. <code>touches any &lt;tag&gt;</code> scans tagged actors every tick per sheet.</td></tr>
+      <tr><td><code>when me overlaps &lt;thing&gt;</code></td><td>Polled 3D <b>centre-to-centre distance</b> check (default 0.5 m, <code>by &lt;d&gt;</code> overrides). It is not a collider/volume overlap; it is the 3D counterpart of <code>touches</code>, so a body flying above another is not “overlapping” it.</td></tr>
+      <tr><td><code>when me collides with &lt;thing&gt;</code></td><td>Real physics contact, pushed from the engine's contact callbacks. Both actors need colliders; the runtime attaches the relay only to actors whose sheet uses a collides trigger. Not per-tick polled by the event runtime.</td></tr>
+    </tbody>
+  </table>
+  <pre class="good"><span class="tag good">Right word per job</span>
+# Edge on touching a tagged ground surface (once per contact)
+when me touches any Grass
+  play step sound "Grass"
+
+# Real contact for combat; damage needs a target and a number
+when me collides with Enemy
+  damage other by 10</pre>
+  <p class="alt"><code>damage 10</code> is not a valid line — the shape is <code>damage &lt;target&gt; by &lt;n&gt; [type]</code>.
+  <code>play step sound "&lt;material&gt;"</code> resolves a sound bank through <code>my &lt;Material&gt;Step</code> (or the
+  global, or the <code>GrassStepSound</code> / <code>StepSoundGrass</code> / <code>Step</code> fallbacks); it fires on the
+  contact edge, not on every footstep.</p>
+  <p>There is no collision-layer setting in the sheet language. Removing colliders does cut physics and raycast work, but
+  it also changes what <code>touches</code>, <code>me sees</code>, <code>me is on ground</code> and collides triggers
+  report. Static geometry never needs an <code>EventSheet</code>.</p>
+
+  <h2>9. Animation and root motion</h2>
+  <ul>
+    <li><b>Animator vs legacy Animation.</b> An Animator state reports its normalized time and length (<code>GetCurrentAnimatorStateInfo</code>), so <code>when anim "…" ends</code>, <code>reaches</code> and <code>hits</code> time themselves. A legacy clip ends when it stops playing and needs <code>play anim "…" length &lt;s&gt;</code> for percentage timing. “Animator is faster” is not a documented rule — the difference is timing support, upper-body slots and root motion.</li>
+    <li><b>Root motion.</b> <code>set root motion on|off</code> switches the actor's Animator <code>applyRootMotion</code>. Leave it off for actors that move through <code>move</code> / <code>goto</code>, and on only for characters whose animation drives the displacement. Legacy Animation has no root motion.</li>
+    <li><b>Animation edges.</b> <code>when anim "…" starts</code> is pushed by <code>play anim</code>. <code>ends</code>, <code>reaches</code> and <code>hits</code> are polled against the active play, so they cost little when nothing is playing and a little per tick while a clip runs.</li>
+  </ul>
+
+  <h2>10. Debugging and self-tests</h2>
+  <ul>
+    <li><code>watch my Health</code> logs only when the value changes (the first sight announces the starting value). It is the quiet choice for a loop or per-tick body; a bare <code>watch</code> takes a single-word name.</li>
+    <li><code>print "Active enemies: " + EnemyCount</code> substitutes top-level <code>+</code> parts. <code>debug "…"</code> is literal text only and does not substitute <code>+</code> parts — use <code>print</code> for composed messages.</li>
+    <li><code>debug sight &lt;n&gt;</code> / <code>debug post …</code> overlays draw in every configuration while set (there is no editor gate in Misty). Turn them off or remove them before shipping.</li>
+  </ul>
+  <p>Self-tests are part of the sheet language, not a separate test build:</p>
+  <pre class="good"><span class="tag good">Self-test case</span>
+when scene starts
+  test "enemy AI responds to player"
+  expect my state is "patrol"
+  pass</pre>
+  <ul>
+    <li><code>test "&lt;label&gt;"</code> is a statement inside the block, not a header above <code>when</code>. The block's label comes from the first <code>test</code> in its body.</li>
+    <li>Every block containing an <code>expect</code> is registered as a case at load and runs whenever its trigger fires on every play. The runtime tracks pass/fail/timeout, writes <code>TestPassed</code> and <code>TestFailed</code>, raises <code>when self test ends</code>, and defaults the deadline to 5 s (<code>self test timeout &lt;n&gt; seconds</code> overrides).</li>
+    <li>Nothing compiles these blocks out. Regression cases left in a shipping sheet still run and still cost what their triggers and bodies cost; move test cases to a test scene or guard them if that matters.</li>
+  </ul>
+
+  <h2>11. What not to optimize this way</h2>
+  <h3>Sheet-level object pooling</h3>
+  <p>There is no sheet-language object pool. <code>find nearest hidden Bullet</code> does not exist (<code>nearest</code> is only a
+  target pick for verbs), <code>me is hidden</code> is a fog-of-war visibility test rather than <code>activeSelf</code>, and
+  there is no <code>move other to me</code> action. <code>spawn</code> always instantiates a clone, and
+  <code>hide me</code> hides the actor running the block — a <code>when game starts</code> block that ends in
+  <code>hide me</code> disables its own sheet, so later key blocks never run. Reuse through <code>hide me</code> /
+  <code>show me</code> is supported for respawn-style flows (see <code>Tanks_Player.events</code>) and whole tagged groups
+  can be toggled with <code>show group</code> / <code>hide group</code>; real pooling belongs in C#.</p>
+
+  <h3>Cleanup on destruction</h3>
+  <p><code>when me is destroyed</code> is this sheet's own building edge (a sheet that wrote <code>my Building</code> and lost
+  its last health) or an actor removed by the <code>destroy</code> verb. It is not a general actor-death hook — a unit's
+  death does not raise it. <code>stop sound</code> also requires a quoted sound name.</p>
+  <pre class="good"><span class="tag good">Building cleanup</span>
+when Barracks is destroyed
+  stop particle "smoke"
+  stop sound "barracks_hum"
+  clear dialogue</pre>
+  <p>For a unit, run cleanup on its own death edge (<code>when my Health becomes 0</code>) before removing it, or let a manager
+  sheet listen for a message.</p>
+
+  <h3>Repeated state writes from a timer</h3>
+  <p><code>set state chase</code> inside a per-tick block re-fires <code>when state is chase</code>, restarts
+  <code>my state time</code> and raises no <code>when state changes</code>. Gate the write on a real transition trigger, or
+  check <code>my state is not "chase"</code> first.</p>
+
+  <h2>12. Checklist</h2>
+  <div class="card">
+    <ol>
+      <li>Hide UI panels and unused groups on <code>when scene starts</code> from an always-active sheet; show them only when open.</li>
+      <li>Count the triggers on each active actor's sheet — every one is checked every tick. Move rarely-needed logic behind a push trigger or off hidden actors.</li>
+      <li>Prefer pushed triggers (messages, <code>anim starts</code>, state edges, collides, clicks, objective edges) over polling the same fact.</li>
+      <li>Use edge triggers (<code>is near</code>, <code>sees</code>, <code>touches</code>, <code>becomes</code>, <code>falls below</code>) to stop repeated bodies, but remember they still poll.</li>
+      <li>For sight-heavy scenes where latency is affordable, gate <code>if me sees</code> behind a slower <code>when every</code> timer; do not add a wider <code>is near</code> in front of a reach-limited <code>sees</code>.</li>
+      <li>Replace <code>set text of</code> / <code>set progress of</code> polling with <code>bind</code>.</li>
+      <li>Keep per-tick bodies short; every body run allocates a scratch table, and <code>set local</code> is not a caching optimization.</li>
+      <li>Do not use <code>or</code> between triggers; use <code>when W is held</code> alone for continuous movement.</li>
+      <li>Do not reach for a sheet-level object pool; use <code>spawn</code> / <code>destroy</code> or C# pooling.</li>
+      <li>Turn off <code>debug sight</code> overlays before shipping, and keep self-test cases out of shipping sheets.</li>
+    </ol>
+  </div>
+
+  <div class="footnote">Hand-written guide for the Misty port — the word-by-word reference lives in the <a href="triggers.html">trigger</a>, <a href="conditions.html">condition</a> and <a href="actions.html">action</a> pages; variable scopes are in <a href="globals.html">globals.html</a> and the engine-side words are in <a href="physics.html">physics.html</a>.</div>
+</div>
+</body>
+</html>
