@@ -35,6 +35,13 @@ public interface IEventWorld
     /// visually touches instead of a metre short.</summary>
     bool IsTouchingWallWithin(object actor, double margin, out double headingX, out double headingZ);
     double Height(object actor);
+    /// <summary>The actor's world position and yaw in degrees (yaw 0 = +Z, positive turns right),
+    /// for the facing / relative-geometry conditions and values. False when the actor is gone or
+    /// hidden.</summary>
+    bool TryPose(object actor, out double x, out double y, out double z, out double yaw);
+    /// <summary>How many metres the actor stands above the ground under it, for
+    /// `height above ground`.</summary>
+    double HeightAboveGround(object actor);
     object FindActor(string name);
     IReadOnlyList<object> Actors();
     IReadOnlyList<object> ActorsWithTag(string tag);

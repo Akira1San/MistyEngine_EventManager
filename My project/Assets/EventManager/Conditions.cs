@@ -164,6 +164,19 @@ public enum ConditionKind
     InVehicle,
     /// <summary>`me is driving` — the actor is the driver of the vehicle it is in.</summary>
     Driving,
+    /// <summary>`&lt;subject&gt; is behind &lt;thing&gt;` (GTA2 gameplay trigger upgrade, facing /
+    /// relative geometry) — the subject lies in the back half-space of the target's facing on the
+    /// ground plane. `is not behind` and `unless` negate it.</summary>
+    Behind,
+    /// <summary>`&lt;subject&gt; is in front of &lt;thing&gt;` — the subject lies in the forward
+    /// half-space of the target's facing on the ground plane.</summary>
+    InFrontOf,
+    /// <summary>`&lt;subject&gt; is facing &lt;thing&gt;` — the subject's own forward points at
+    /// the target (the target lies in the subject's forward half-space).</summary>
+    Facing,
+    /// <summary>`&lt;subject&gt; is facing away from &lt;thing&gt;` — the subject's own forward
+    /// points away from the target (the target lies in the subject's back half-space).</summary>
+    FacingAway,
 }
 
 public class ConditionNode
@@ -1804,6 +1817,50 @@ public static class Conditions
                 return node;
             }
         }
+        // Facing / relative geometry (GTA2 gameplay trigger upgrade): `<subject> is behind
+        // <thing>`, `<subject> is in front of <thing>`, `<subject> is facing <thing>` and
+        // `<subject> is facing away from <thing>`. Read before `near` / `above` / `touching` so
+        // `facing` is never taken for a thing name. `is not` negates the whole test.
+        if (opIndex < toExclusive && (words[opIndex].Text == "behind" || words[opIndex].Text == "facing" ||
+            (words[opIndex].Text == "in" && opIndex + 2 < toExclusive &&
+             words[opIndex + 1].Text == "front" && words[opIndex + 2].Text == "of")))
+        {
+            ConditionKind sideKind;
+            int sideThing;
+            if (words[opIndex].Text == "behind")
+            {
+                sideKind = ConditionKind.Behind;
+                sideThing = opIndex + 1;
+            }
+            else if (words[opIndex].Text == "facing")
+            {
+                if (opIndex + 2 < toExclusive && words[opIndex + 1].Text == "away" &&
+                    words[opIndex + 2].Text == "from")
+                {
+                    sideKind = ConditionKind.FacingAway;
+                    sideThing = opIndex + 3;
+                }
+                else
+                {
+                    sideKind = ConditionKind.Facing;
+                    sideThing = opIndex + 1;
+                }
+            }
+            else
+            {
+                sideKind = ConditionKind.InFrontOf;
+                sideThing = opIndex + 3;
+            }
+            string sideThingText = Join(words, sideThing, toExclusive);
+            if (sideThingText.Length > 0)
+            {
+                node.Kind = sideKind;
+                node.Subject = Join(words, first, isIndex);
+                node.Thing = sideThingText;
+                node.Negated = neg;
+                return node;
+            }
+        }
         if (opIndex < toExclusive && (words[opIndex].Text == "near" || words[opIndex].Text == "above" || words[opIndex].Text == "touching"))
         {
             node.Subject = Join(words, first, isIndex);
@@ -1948,6 +2005,37 @@ public static class Conditions
             {
                 bool hasKey = context.HasTableKey(node.Target, context.Evaluate(node.Right));
                 return node.Negated ? !hasKey : hasKey;
+            }
+            case ConditionKind.Behind:
+            case ConditionKind.InFrontOf:
+            case ConditionKind.Facing:
+            case ConditionKind.FacingAway:
+            {
+                object sideSubject = ResolveSubject(node.Subject, context);
+                object sideTarget = ResolveRangeTarget(context, node.Thing);
+                bool sideAnswer = false;
+                if (sideSubject != null && sideTarget != null && !ReferenceEquals(sideSubject, sideTarget) &&
+                    context.Runtime != null && context.Runtime.World != null &&
+                    context.Runtime.World.TryPose(sideSubject, out double sx, out _, out double sz, out double syaw) &&
+                    context.Runtime.World.TryPose(sideTarget, out double tx, out _, out double tz, out double tyaw))
+                {
+                    switch (node.Kind)
+                    {
+                        case ConditionKind.Behind:
+                            sideAnswer = FacingGeometry.IsBehind(sx, sz, tx, tz, tyaw);
+                            break;
+                        case ConditionKind.InFrontOf:
+                            sideAnswer = FacingGeometry.IsInFrontOf(sx, sz, tx, tz, tyaw);
+                            break;
+                        case ConditionKind.Facing:
+                            sideAnswer = FacingGeometry.IsFacing(sx, sz, syaw, tx, tz);
+                            break;
+                        case ConditionKind.FacingAway:
+                            sideAnswer = FacingGeometry.IsFacingAway(sx, sz, syaw, tx, tz);
+                            break;
+                    }
+                }
+                return node.Negated ? !sideAnswer : sideAnswer;
             }
             case ConditionKind.Near:
             {
@@ -2458,7 +2546,7 @@ public static class Conditions
         }
     }
 
-    private static object ResolveSubject(string subject, EventContext context)
+    internal static object ResolveSubject(string subject, EventContext context)
     {
         if (string.IsNullOrEmpty(subject) || subject == "me")
             return context.Me;
@@ -2476,7 +2564,7 @@ public static class Conditions
     /// `my aim target` reads, so a crosshair sheet with no aim of its own sees the Player's pick —
     /// and anything else is a scene actor name.
     /// </summary>
-    private static object ResolveRangeTarget(EventContext context, string thing)
+    internal static object ResolveRangeTarget(EventContext context, string thing)
     {
         if (thing == "my aim target" || thing == "my aim" || thing == "aim target" || thing == "aim")
         {

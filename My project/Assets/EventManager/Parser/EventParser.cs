@@ -1427,6 +1427,38 @@ namespace Game
                 return ReadFieldValue(words, ref index, flagLine);
             if (t.Type == TokenType.Word)
             {
+                // `distance to <thing>` / `angle to <thing>` / `height above ground` (GTA2
+                // gameplay trigger upgrade: facing / relative geometry). The thing runs to the end
+                // of the value or the next arithmetic operator; EventContext.Read answers it.
+                if ((t.Text == "distance" || t.Text == "angle") && index + 2 < words.Count &&
+                    words[index + 1].Type == TokenType.Word && words[index + 1].Text == "to")
+                {
+                    var relativeParts = new List<string>();
+                    int relativeScan = index + 2;
+                    while (relativeScan < words.Count && words[relativeScan].Type == TokenType.Word &&
+                           !(words[relativeScan].Text.Length == 1 &&
+                             "+-*/".IndexOf(words[relativeScan].Text[0]) >= 0))
+                    {
+                        relativeParts.Add(words[relativeScan].Text);
+                        relativeScan++;
+                    }
+                    if (relativeParts.Count > 0)
+                    {
+                        index = relativeScan;
+                        return new VariableValue
+                        {
+                            Line = t.Line,
+                            Name = t.Text.ToLowerInvariant() + " to " + string.Join(" ", relativeParts),
+                        };
+                    }
+                }
+                if (t.Text == "height" && index + 2 < words.Count &&
+                    words[index + 1].Type == TokenType.Word && words[index + 1].Text == "above" &&
+                    words[index + 2].Type == TokenType.Word && words[index + 2].Text == "ground")
+                {
+                    index += 3;
+                    return new VariableValue { Line = t.Line, Name = "height above ground" };
+                }
                 // `-my DamageTaken`, `-Score` — a negated value (Task 18 Part G): the lexer keeps
                 // the sign attached to the first word, so a captured damage number can be spent in
                 // one action, `add -my DamageTaken to Health`.
@@ -1458,16 +1490,31 @@ namespace Game
                         return new VariableValue { Line = t.Line, Owner = owner, Name = angle };
                     }
                 }
-                // `position x of Tank1` / `yaw of Tank1` — the same cross-actor transform read.
+                // `position x of Tank1` / `position x of nearest Enemy` — the cross-actor
+                // transform read (GTA2 gameplay trigger upgrade: the target may be `nearest
+                // <thing>`, `random <thing>`, `other`, `me` or an actor name). The thing runs to
+                // the end of the value or the next arithmetic operator.
                 if (TransformValues.IsFieldWord(t.Text) && index + 3 < words.Count &&
                     words[index + 1].Type == TokenType.Word && TransformValues.IsAxisWord(words[index + 1].Text) &&
                     words[index + 2].Type == TokenType.Word && words[index + 2].Text == "of" &&
                     words[index + 3].Type == TokenType.Word)
                 {
                     string name = t.Text.ToLowerInvariant() + " " + words[index + 1].Text.ToLowerInvariant();
-                    string actor = words[index + 3].Text;
-                    index += 4;
-                    return new VariableValue { Line = t.Line, Owner = actor, Name = name };
+                    var actorParts = new List<string>();
+                    int actorScan = index + 3;
+                    while (actorScan < words.Count && words[actorScan].Type == TokenType.Word &&
+                           !(words[actorScan].Text.Length == 1 &&
+                             "+-*/".IndexOf(words[actorScan].Text[0]) >= 0))
+                    {
+                        actorParts.Add(words[actorScan].Text);
+                        actorScan++;
+                    }
+                    index = actorScan;
+                    return new VariableValue
+                    {
+                        Line = t.Line,
+                        Name = name + " of " + string.Join(" ", actorParts),
+                    };
                 }
                 if (TransformValues.IsAngleAlias(t.Text) && index + 2 < words.Count &&
                     words[index + 1].Type == TokenType.Word && words[index + 1].Text == "of" &&

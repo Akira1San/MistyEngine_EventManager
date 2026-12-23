@@ -462,6 +462,50 @@ public class MistyWorld : IEventWorld
         return go == null ? 0.0 : go.transform.position.y;
     }
 
+    public bool TryPose(object actor, out double x, out double y, out double z, out double yaw)
+    {
+        x = 0.0;
+        y = 0.0;
+        z = 0.0;
+        yaw = 0.0;
+        var go = Go(actor);
+        if (go == null || !go.activeInHierarchy)
+            return false;
+        Vector3 position = go.transform.position;
+        x = position.x;
+        y = position.y;
+        z = position.z;
+        yaw = go.transform.eulerAngles.y;
+        return true;
+    }
+
+    public double HeightAboveGround(object actor)
+    {
+        var go = Go(actor);
+        if (go == null)
+            return 0.0;
+        Vector3 position = go.transform.position;
+        // A downward probe from the actor; hits on the actor itself or its own child parts are
+        // skipped, so a CharacterController capsule does not report itself as the floor. With no
+        // floor below, the y = 0 plane is the ground, so the height is the actor's own Y.
+        RaycastHit[] hits = Physics.RaycastAll(position, Vector3.down, 10000f);
+        float best = float.MaxValue;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Transform hitTransform = hits[i].transform;
+            if (hitTransform == null)
+                continue;
+            GameObject hitObject = hitTransform.gameObject;
+            if (hitObject == go || IsDescendantOf(hitObject, go))
+                continue;
+            if (hits[i].distance < best)
+                best = hits[i].distance;
+        }
+        if (best == float.MaxValue)
+            return position.y;
+        return best;
+    }
+
     public object FindActor(string name)
     {
         return GameObject.Find(name);
@@ -636,6 +680,20 @@ public class NullEventWorld : IEventWorld
     }
 
     public double Height(object actor)
+    {
+        return 0.0;
+    }
+
+    public bool TryPose(object actor, out double x, out double y, out double z, out double yaw)
+    {
+        x = 0.0;
+        y = 0.0;
+        z = 0.0;
+        yaw = 0.0;
+        return false;
+    }
+
+    public double HeightAboveGround(object actor)
     {
         return 0.0;
     }

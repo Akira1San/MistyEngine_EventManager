@@ -8296,8 +8296,8 @@ when scene starts
                 fromActor.Value is VariableValue actorPos && actorPos.Owner == "Tank1" &&
                 actorPos.Name == "position x" &&
                 transformProgram.Events[0].Body[5].Statement is SetNode ofActorSet &&
-                ofActorSet.Value is VariableValue actorPosY && actorPosY.Owner == "Tank1" &&
-                actorPosY.Name == "position y" &&
+                ofActorSet.Value is VariableValue actorPosY && actorPosY.Owner == "" &&
+                actorPosY.Name == "position y of Tank1" &&
                 transformProgram.Events[0].Body[6].Statement is SetNode otherRot &&
                 otherRot.Value is VariableValue otherRotY && otherRotY.Owner == "other" &&
                 otherRotY.Name == "rotation y");
@@ -8343,6 +8343,120 @@ when scene starts
             };
             Check("atan2(...) evaluates in an if comparison",
                 Conditions.Evaluate(Conditions.Parse(Cond("A is higher than atan2(1, 0)")), condMathContext));
+
+            // ---- facing / relative geometry conditions and values (GTA2 gameplay trigger upgrade) ----
+            ConditionNode behindCond = Conditions.Parse(Cond("me is behind Guard"));
+            ConditionNode inFrontCond = Conditions.Parse(Cond("me is in front of Guard"));
+            ConditionNode facingCond = Conditions.Parse(Cond("me is facing Guard"));
+            ConditionNode facingAwayCond = Conditions.Parse(Cond("me is facing away from Guard"));
+            ConditionNode otherBehindCond = Conditions.Parse(Cond("other is behind me"));
+            ConditionNode notBehindCond = Conditions.Parse(Cond("me is not behind Guard"));
+            ConditionNode nearestFacingCond = Conditions.Parse(Cond("me is facing nearest Enemy"));
+            Check("facing conditions parse their shapes",
+                behindCond.Kind == ConditionKind.Behind && behindCond.Subject == "me" &&
+                behindCond.Thing == "Guard" && !behindCond.Negated &&
+                inFrontCond.Kind == ConditionKind.InFrontOf && inFrontCond.Thing == "Guard" &&
+                facingCond.Kind == ConditionKind.Facing && facingCond.Thing == "Guard" &&
+                facingAwayCond.Kind == ConditionKind.FacingAway && facingAwayCond.Thing == "Guard" &&
+                otherBehindCond.Kind == ConditionKind.Behind && otherBehindCond.Subject == "other" &&
+                otherBehindCond.Thing == "me" &&
+                notBehindCond.Kind == ConditionKind.Behind && notBehindCond.Negated &&
+                nearestFacingCond.Kind == ConditionKind.Facing && nearestFacingCond.Thing == "nearest Enemy");
+            Check("angle to is a signed bearing from the forward (positive right)",
+                Math.Abs(FacingGeometry.AngleTo(0, 0, 0, 0, 5)) < 1e-9 &&
+                Math.Abs(FacingGeometry.AngleTo(0, 0, 0, 5, 0) - 90) < 1e-9 &&
+                Math.Abs(FacingGeometry.AngleTo(0, 0, 0, 0, -5) - 180) < 1e-9 &&
+                Math.Abs(FacingGeometry.AngleTo(0, 0, 0, -5, 0) + 90) < 1e-9 &&
+                Math.Abs(FacingGeometry.AngleTo(0, 0, 90, 5, 0)) < 1e-9 &&
+                FacingGeometry.AngleTo(2, 2, 45, 2, 2) == 0);
+            Check("forward follows yaw (0 = +Z, positive turns right)",
+                FacingGeometry.IsBehind(0, -3, 0, 0, 0) && !FacingGeometry.IsBehind(0, 3, 0, 0, 0) &&
+                FacingGeometry.IsInFrontOf(0, 3, 0, 0, 0) &&
+                FacingGeometry.IsInFrontOf(3, 0, 0, 0, 90) &&
+                FacingGeometry.IsFacing(0, 0, 0, 0, 3) &&
+                FacingGeometry.IsFacingAway(0, 0, 0, 0, -3) &&
+                !FacingGeometry.IsFacing(0, 0, 90, 0, 3));
+
+            var facingWorld = new FacingWorld();
+            facingWorld.Add("Player", 0, -3, 0);
+            facingWorld.Add("Guard", 0, 0, 0);
+            facingWorld.Add("Front", 0, 3, 0);
+            facingWorld.Add("Away", 0, -5, 180);
+            var facingRuntime = new EventRuntime(facingWorld) { CapturedWarnings = new List<string>() };
+            var facingContext = new EventContext
+            {
+                Runtime = facingRuntime,
+                Sheet = new SheetInstance { Variables = new EventVariables() },
+            };
+            Check("behind and in front of read the target's facing",
+                Conditions.Evaluate(Conditions.Parse(Cond("Player is behind Guard")), facingContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("Player is in front of Guard")), facingContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Front is in front of Guard")), facingContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Player is not in front of Guard")), facingContext));
+            Check("facing and facing away read the subject's own forward",
+                Conditions.Evaluate(Conditions.Parse(Cond("Player is facing Guard")), facingContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("Player is facing away from Guard")), facingContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Away is facing away from Guard")), facingContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Away is not facing Guard")), facingContext));
+            Check("a facing condition with no target or the same actor reads false, its negation true",
+                !Conditions.Evaluate(Conditions.Parse(Cond("Player is behind Nobody")), facingContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("Player is not behind Nobody")), facingContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("Guard is behind Guard")), facingContext));
+
+            Misty.GameObject facingMe = (Misty.GameObject)Activator.CreateInstance(typeof(Misty.GameObject),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null, new object[] { 11UL }, null);
+            facingWorld.Track(facingMe, 0, 0, 0, 0, 1.5);
+            object facingEnemy = facingWorld.Add("Enemy", 3, 4, 0);
+            facingWorld.Track(facingEnemy, 3, 2, 4, 0, 0);
+            var facingValueContext = new EventContext
+            {
+                Runtime = facingRuntime,
+                Me = facingMe,
+                Sheet = new SheetInstance { Variables = new EventVariables() },
+            };
+            ProgramFile relativeProgram = Parse(
+                "when scene starts\n" +
+                "  set my D to distance to Enemy\n" +
+                "  set my A to angle to Enemy + 360\n" +
+                "  set my H to height above ground\n" +
+                "  set my X to position x of nearest Enemy\n" +
+                "  set my Z to position z of Enemy\n" +
+                "  if distance to Enemy is lower than 10\n" +
+                "    set my Near to 1\n" +
+                "  if me is behind Guard\n" +
+                "    set my Behind to 1\n");
+            SetNode relDist = relativeProgram.Events[0].Body[0].Statement as SetNode;
+            SetNode relAngle = relativeProgram.Events[0].Body[1].Statement as SetNode;
+            SetNode relHeight = relativeProgram.Events[0].Body[2].Statement as SetNode;
+            SetNode relPosX = relativeProgram.Events[0].Body[3].Statement as SetNode;
+            SetNode relPosZ = relativeProgram.Events[0].Body[4].Statement as SetNode;
+            VariableValue relDistVar = relDist != null ? relDist.Value as VariableValue : null;
+            VariableValue relAngleVar = relAngle != null ? relAngle.Value as VariableValue : null;
+            VariableValue relHeightVar = relHeight != null ? relHeight.Value as VariableValue : null;
+            VariableValue relPosXVar = relPosX != null ? relPosX.Value as VariableValue : null;
+            VariableValue relPosZVar = relPosZ != null ? relPosZ.Value as VariableValue : null;
+            Check("relative values parse in set lines and if lines",
+                relDistVar != null && relDistVar.Owner == "" && relDistVar.Name == "distance to Enemy" &&
+                relAngleVar != null && relAngleVar.Name == "angle to Enemy" && relAngle.Op == '+' &&
+                relHeightVar != null && relHeightVar.Name == "height above ground" &&
+                relPosXVar != null && relPosXVar.Name == "position x of nearest Enemy" &&
+                relPosZVar != null && relPosZVar.Name == "position z of Enemy");
+            Check("relative values read live from the world pose",
+                Math.Abs(facingValueContext.Evaluate(relDistVar).AsNumber() - 5.0) < 1e-9 &&
+                Math.Abs(facingValueContext.Evaluate(relAngleVar).AsNumber() -
+                    Math.Atan2(3.0, 4.0) * 180.0 / Math.PI) < 1e-9 &&
+                Math.Abs(facingValueContext.Evaluate(relHeightVar).AsNumber() - 1.5) < 1e-9 &&
+                Math.Abs(facingValueContext.Evaluate(relPosZVar).AsNumber() - 4.0) < 1e-9 &&
+                Math.Abs(facingValueContext.Evaluate(new VariableValue { Name = "position y of Enemy" }).AsNumber() - 2.0) < 1e-9);
+            Check("relative values and conditions evaluate in comparisons",
+                Conditions.Evaluate(Conditions.Parse(Cond("distance to Enemy is lower than 10")), facingValueContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("distance to Enemy is lower than 5")), facingValueContext) &&
+                !Conditions.Evaluate(Conditions.Parse(Cond("distance to Nobody is lower than 5")), facingValueContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("position x of Enemy is 3")), facingValueContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("angle to Enemy is higher than 30")), facingValueContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("height above ground is 1.5")), facingValueContext) &&
+                Conditions.Evaluate(Conditions.Parse(Cond("me is facing Enemy")), facingValueContext));
 
             // ---- `turn toward <thing> [at <deg/s>]` (optional transform task convenience) ----
             ActionSpec turnAt = Actions.Parse(Raw("turn toward Player at 90"));
@@ -10232,6 +10346,70 @@ when scene starts
     /// <summary>A world with named actors on the XZ plane, for the `is in range of` checks.
     /// The actors are plain objects: the engine's own Object compares through native code.
     /// Only the two reads the range condition asks are replaced.</summary>
+    /// <summary>A world of name/pose actors on the ground plane for the facing / relative
+    /// geometry checks: `TryPose` returns the stored x, y, z and yaw, `HeightAboveGround` the
+    /// stored height, and `Distance2D` the XZ distance.</summary>
+    private sealed class FacingWorld : NullEventWorld, IEventWorld
+    {
+        private readonly Dictionary<string, object> byName = new Dictionary<string, object>();
+        // x, y, z, yaw, height above ground; reference equality, so a stand-in GameObject key
+        // never reaches Misty's native Object.Equals.
+        private readonly Dictionary<object, double[]> poses =
+            new Dictionary<object, double[]>(ReferenceEqualityComparer.Instance);
+
+        public object Add(string name, double x, double z, double yaw)
+        {
+            var actor = new object();
+            byName[name] = actor;
+            poses[actor] = new[] { x, 0.0, z, yaw, 0.0 };
+            return actor;
+        }
+
+        public void Track(object actor, double x, double y, double z, double yaw, double height)
+        {
+            if (actor != null)
+                poses[actor] = new[] { x, y, z, yaw, height };
+        }
+
+        public new object FindActor(string name)
+        {
+            object actor;
+            return name != null && byName.TryGetValue(name, out actor) ? actor : null;
+        }
+
+        public new double Distance2D(object from, object to)
+        {
+            double[] a, b;
+            if (from == null || to == null || !poses.TryGetValue(from, out a) || !poses.TryGetValue(to, out b))
+                return double.MaxValue;
+            double dx = a[0] - b[0];
+            double dz = a[2] - b[2];
+            return Math.Sqrt(dx * dx + dz * dz);
+        }
+
+        public new bool TryPose(object actor, out double x, out double y, out double z, out double yaw)
+        {
+            x = 0;
+            y = 0;
+            z = 0;
+            yaw = 0;
+            double[] p;
+            if (actor == null || !poses.TryGetValue(actor, out p))
+                return false;
+            x = p[0];
+            y = p[1];
+            z = p[2];
+            yaw = p[3];
+            return true;
+        }
+
+        public new double HeightAboveGround(object actor)
+        {
+            double[] p;
+            return actor != null && poses.TryGetValue(actor, out p) ? p[4] : 0.0;
+        }
+    }
+
     private sealed class RangeWorld : NullEventWorld, IEventWorld
     {
         private readonly Dictionary<string, object> byName = new Dictionary<string, object>();

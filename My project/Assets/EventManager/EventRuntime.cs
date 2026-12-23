@@ -114,6 +114,19 @@ public class EventContext
                 box = ValueBox.OfNumber(-box.AsNumber());
             return box;
         }
+        // `distance to <thing>`, `angle to <thing>`, `height above ground` and
+        // `position x|y|z of <thing>` (GTA2 gameplay trigger upgrade: facing / relative geometry).
+        if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&
+            FacingGeometry.TryParseValueName(variable.Name, out RelativeValueKind relativeKind,
+                out int relativeAxis, out string relativeThing))
+        {
+            box = Runtime != null
+                ? Runtime.ReadRelativeValue(this, relativeKind, relativeAxis, relativeThing)
+                : ValueBox.OfNumber(0);
+            if (variable.Negated)
+                box = ValueBox.OfNumber(-box.AsNumber());
+            return box;
+        }
         // `my position x` / `Tank1's position x` / `other's rotation y` / `scale z of Box` reads.
         if (TryReadTransform(variable, out box))
         {
