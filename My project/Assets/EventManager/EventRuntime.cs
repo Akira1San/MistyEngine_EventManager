@@ -114,6 +114,22 @@ public class EventContext
                 box = ValueBox.OfNumber(-box.AsNumber());
             return box;
         }
+        // `mouse delta x` / `mouse delta y`, and the `my` spelling (input / session extras): the
+        // pointer movement since the last tick in pixels, x right and y down positive.
+        if ((string.IsNullOrEmpty(variable.Owner) || variable.Owner == "my" || variable.Owner == "me") &&
+            variable.Name != null &&
+            (string.Equals(variable.Name, "mouse delta x", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(variable.Name, "mouse delta y", StringComparison.OrdinalIgnoreCase)))
+        {
+            Vector2 mouseDelta = Input.mouseDelta;
+            bool mouseY = string.Equals(variable.Name, "mouse delta y", StringComparison.OrdinalIgnoreCase);
+            box = ValueBox.OfNumber(mouseY
+                ? MouseInput.DeltaY(mouseDelta.y)
+                : MouseInput.DeltaX(mouseDelta.x));
+            if (variable.Negated)
+                box = ValueBox.OfNumber(-box.AsNumber());
+            return box;
+        }
         // `distance to <thing>`, `angle to <thing>`, `height above ground` and
         // `position x|y|z of <thing>` (GTA2 gameplay trigger upgrade: facing / relative geometry).
         if (string.IsNullOrEmpty(variable.Owner) && variable.Name != null &&

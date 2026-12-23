@@ -5796,6 +5796,34 @@ when scene starts
                 TriggerClassifier.Classify(Triggers("wheel scrolls up")).RequireName == "" &&
                 TriggerClassifier.Classify(Triggers("wheel scrolls down")).Kind != TriggerKind.WheelScrollUp);
 
+            // ---- input / session extras: `when mouse moves` and `mouse delta x|y` ----
+            Check("when mouse moves classifies",
+                TriggerClassifier.Classify(Triggers("mouse moves")).Kind == TriggerKind.MouseMoved &&
+                TriggerClassifier.Classify(Triggers("mouse moves")).RequireName == "");
+            Check("mouse delta is right-positive on X and down-positive on Y",
+                MouseInput.DeltaX(3f) == 3.0 && MouseInput.DeltaY(4f) == -4.0 &&
+                MouseInput.Moved(0.0, 0.0) == false &&
+                !MouseInput.Moved(0.00001, -0.00001) &&
+                MouseInput.Moved(0.5, 0.0) && MouseInput.Moved(0.0, -0.5));
+            ProgramFile mouseProgram = Parse(
+                "when scene starts\n" +
+                "  set X to mouse delta x\n" +
+                "  set Y to mouse delta y\n" +
+                "  set MX to my mouse delta x\n" +
+                "  set MY to my mouse delta y\n");
+            Check("mouse delta values parse with and without my",
+                mouseProgram.Events[0].Body[0].Statement is SetNode mouseXSet &&
+                mouseXSet.Value is VariableValue mouseXVar && mouseXVar.Owner == "" &&
+                mouseXVar.Name == "mouse delta x" &&
+                mouseProgram.Events[0].Body[1].Statement is SetNode mouseYSet &&
+                mouseYSet.Value is VariableValue mouseYVar && mouseYVar.Name == "mouse delta y" &&
+                mouseProgram.Events[0].Body[2].Statement is SetNode mouseMyXSet &&
+                mouseMyXSet.Value is VariableValue mouseMyXVar && mouseMyXVar.Owner == "my" &&
+                mouseMyXVar.Name == "mouse delta x" &&
+                mouseProgram.Events[0].Body[3].Statement is SetNode mouseMyYSet &&
+                mouseMyYSet.Value is VariableValue mouseMyYVar && mouseMyYVar.Owner == "my" &&
+                mouseMyYVar.Name == "mouse delta y");
+
             TriggerDescriptor overlapTrigger = TriggerClassifier.Classify(Triggers("me overlaps Enemy"));
             Check("when me overlaps classifies",
                 overlapTrigger.Kind == TriggerKind.Overlaps && overlapTrigger.RequireName == "Enemy" &&

@@ -350,6 +350,11 @@ public enum TriggerKind
     /// relations) — polled rising edge of the `Team_&lt;id&gt;_Score` global. Appended last so no
     /// saved enum value moves.</summary>
     TeamScores,
+    /// <summary>`when mouse moves` (GTA2 gameplay trigger upgrade, input / session extras) —
+    /// polled on the pointer delta, the same read as `mouse delta x|y`, so each tick the mouse
+    /// moved fires once and a still mouse fires nothing. Appended last so no saved enum value
+    /// moves.</summary>
+    MouseMoved,
 }
 
 public class TriggerDescriptor

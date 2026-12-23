@@ -802,6 +802,11 @@ public static class TriggerClassifier
                 return new TriggerDescriptor { Kind = TriggerKind.WheelScrollDown };
         }
 
+        // `when mouse moves` (input / session extras): polled from the pointer delta the
+        // `mouse delta x|y` values read. Read before the click shapes so `mouse` is never a thing.
+        if (baseEnd == 2 && Is(words, 0, "mouse") && Is(words, 1, "moves"))
+            return new TriggerDescriptor { Kind = TriggerKind.MouseMoved };
+
         if (baseEnd == 3 && Is(words, 1, "is") && Is(words, 2, "clicked"))
         {
             if (Is(words, 0, "ground"))

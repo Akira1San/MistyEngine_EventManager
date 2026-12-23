@@ -766,6 +766,14 @@ public partial class EventRuntime
                 case TriggerKind.WheelScrollDown:
                     fired = Input.mouseScrollDelta.y < -0.0001f;
                     break;
+                // `when mouse moves` (input / session extras): fires on each tick the pointer
+                // moved, from the same Input.mouseDelta the mouse delta values read.
+                case TriggerKind.MouseMoved:
+                {
+                    Vector2 pointerDelta = Input.mouseDelta;
+                    fired = MouseInput.Moved(MouseInput.DeltaX(pointerDelta.x), MouseInput.DeltaY(pointerDelta.y));
+                    break;
+                }
                 case TriggerKind.Hovered:
                 {
                     bool hover = PickMatches(sheet, trigger.RequireName);

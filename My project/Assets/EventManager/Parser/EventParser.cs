@@ -2177,6 +2177,17 @@ namespace Game
                         Name = EventRuntime.BagRoomPrefix + roomItem,
                     };
                 }
+                // `my mouse delta x` / `my mouse delta y` — pointer movement this tick in pixels
+                // (input / session extras), the same read as the bare spelling.
+                if (index + 3 < words.Count && words[index + 1].Type == TokenType.Word &&
+                    words[index + 2].Type == TokenType.Word && words[index + 3].Type == TokenType.Word &&
+                    words[index + 1].Text == "mouse" && words[index + 2].Text == "delta" &&
+                    (words[index + 3].Text == "x" || words[index + 3].Text == "y"))
+                {
+                    string mouseAxis = words[index + 3].Text;
+                    index += 4;
+                    return new VariableValue { Line = t.Line, Owner = "my", Name = "mouse delta " + mouseAxis };
+                }
                 if (index + 2 < words.Count && words[index + 1].Type == TokenType.Word &&
                     words[index + 2].Type == TokenType.Word)
                 {
@@ -2410,6 +2421,17 @@ namespace Game
             {
                 index += 2;
                 return new VariableValue { Line = t.Line, Name = techVariable };
+            }
+            // `mouse delta x` / `mouse delta y` — pointer movement this tick in pixels, x right
+            // and y down positive (input / session extras).
+            if (index + 2 < words.Count && t.Type == TokenType.Word && t.Text == "mouse" &&
+                words[index + 1].Type == TokenType.Word && words[index + 2].Type == TokenType.Word &&
+                words[index + 1].Text == "delta" &&
+                (words[index + 2].Text == "x" || words[index + 2].Text == "y"))
+            {
+                string mouseAxis = words[index + 2].Text;
+                index += 3;
+                return new VariableValue { Line = t.Line, Name = "mouse delta " + mouseAxis };
             }
             // `delta time` — the scaled event clock step for this tick (same clock as timers).
             if (index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
