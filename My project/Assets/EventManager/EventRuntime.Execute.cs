@@ -252,7 +252,10 @@ public partial class EventRuntime
                 if (go == null)
                     break;
                 float sign = spec.Dir == "left" ? -1f : 1f;
-                go.transform.Rotate(0, sign * (float)spec.Number, 0);
+                double turnDeg = spec.AmountNode != null
+                    ? context.Evaluate(spec.AmountNode).AsNumber()
+                    : spec.Number;
+                go.transform.Rotate(0, sign * (float)turnDeg, 0);
                 break;
             }
             case ActionVerb.LookAt:

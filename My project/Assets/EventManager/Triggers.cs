@@ -633,6 +633,8 @@ public static class TriggerClassifier
         }
         if (pIs > 2 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, baseEnd - 1, "pressed"))
             return new TriggerDescriptor { Kind = TriggerKind.PlayerPressed, PlayerId = (int)trigger[1].Number, RequireName = Join(words, 2, pIs) };
+        if (pIs > 2 && Is(words, 0, "player") && trigger[1].Type == TokenType.Number && Is(words, baseEnd - 1, "held"))
+            return new TriggerDescriptor { Kind = TriggerKind.PlayerHeld, PlayerId = (int)trigger[1].Number, RequireName = Join(words, 2, pIs) };
 
         // `when shoot is pressed` / `when turn left is held` (62f): an action name or alias from the
         // player input catalogue is a player action, not a UI button on an actor called "shoot".

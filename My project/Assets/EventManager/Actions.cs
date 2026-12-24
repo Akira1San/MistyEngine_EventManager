@@ -1744,11 +1744,11 @@ public static class Actions
                 spec.Verb = ActionVerb.Turn;
                 if (words.Count >= 2)
                     spec.Dir = words[1].Text;
-                if (IsNumber(words, 3))
-                {
-                    spec.Number = words[3].Number;
+                // `turn left 2` / `turn left degrees 2` / `turn left degrees my TurnSpeed`
+                // Index 2 may be the optional word "degrees"; the amount starts at 2 or 3.
+                int turnAmountAt = IsWord(words, 2, "degrees") ? 3 : 2;
+                if (ReadAmount(words, turnAmountAt, spec) > 0)
                     spec.HasNumber = true;
-                }
                 break;
             }
 
