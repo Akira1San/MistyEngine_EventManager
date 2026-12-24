@@ -29,15 +29,15 @@ This file documents porting GTA 2 features to the **Misty Engine 0.5.3 EventMana
 - Units: Flax uses centimetres, Misty uses metres (divide Flax cm by 100). A few word notes in the registry still say centimetres (e.g. `goto ... by`), so verify values per word; all snippets here use metres.
 - Constants for the examples: `Player1` is the player actor (or `player 1 joins` binds the sheet's actor to slot 1); custom actors (`Payphone_Green1`, `NearPlayer`, `PoliceCar`, `SWATVan`, `ArmyTank`, `FuroreGT`, `PaynSpray`, `Waypoint`, `TokenGTA2`, `Church_JesusSaves`) are staged scene actors/templates, and sound/music names are pre-authored `AudioSource` actors.
 
-## Misty 0.5.3 API facts that shape the port
+## Misty 0.5.4 API facts that shape the port
 
-- **Audio:** `AudioSource` exposes `Play/Stop/Pause/UnPause/isPlaying/volume/pitch/loop/mute/time` only. There is no `AudioClip` and no runtime clip loading: every sound/music/voice is a scene actor with an authored `AudioSource`, found by name. No audio mixer assets/buses; the runtime owns volume levels.
+- **Audio:** `AudioSource` exposes `Play/Stop/Pause/UnPause/isPlaying/volume/pitch/loop/mute/time` plus `clip` and `PlayOneShot`, and static `PlayClipAtPoint(clip, position, volume, pitch)`. Misty 0.5.4 also has `AudioClip` (`name`, `length`), `Resources.LoadAudioClip` and `Resources.Load<T>` (task 78 in `tasks.md`): one-shot sounds and steps load clip files by name/path without a prepared source, and a missing clip file falls back to a sound-bank actor. Music and voice still need a scene `AudioSource` as the player. No audio mixer assets/buses; the runtime owns volume levels.
 - **Animation:** full `Animator` API (states, parameters, speed, root motion, IK) plus the legacy `Animation` component (clip events reach C# methods by name). There is no Animator clip-event list or sheet bridge; authored percentage markers (`hits "<marker>" at <n>%`) are the sheet path.
 - **Physics:** `Rigidbody` (velocity, AddForce, AddTorque, AddExplosionForce, MovePosition, MoveRotation), `CharacterController`, `Physics` raycasts and colliders exist. `EventSheet.UsePhysicsMovement` exists as a field (`EventSheet.cs:6`) but is not read anywhere; movement uses `CharacterController`/`Rigidbody` automatically when present.
 - **Scenes:** `SceneManager.LoadScene/LoadSceneAsync/UnloadSceneAsync`, additive scenes via `add scene`/`unload scene`; a level is a scene (set `EventManager.SceneName` in each scene for `restart scene` and saves).
 - **UI:** `Text`, `Image`, `Button`, `Slider`, `Toggle`, `InputField` are scene-authored components. There is no `Canvas`, `RectTransform`, layout/anchoring API, UI creation from C#, or runtime sprite/texture setter; image art is a hidden child actor named `Sprite_<name>` under its box.
 - **Files:** `Application.persistentDataPath` now exists in 0.5.3 (`MistyEngine.cs:2232`). EventManager still resolves `GameFiles` by walking up from base/CWD/assembly dir and stores saves under `<project root>/Saves`.
-- **Missing:** networking classes, video playback, weather/atmospheric fog/day-night, runtime audio clip loading, audio mixer.
+- **Missing:** networking classes, video playback, weather/atmospheric fog/day-night, audio mixer.
 
 ---
 
@@ -188,7 +188,7 @@ when objective "delivery" is completed
   - `start Mission "Delivery" tier "easy"` is not supported; `when Mission "Delivery" completes` is not a trigger. Use objectives: `set objective "<id>" to "<text>"`, `complete objective "<id>"`, `fail objective "<id>"`, `when objective "<id>" is completed`, `when objective "<id>" is failed`, `when all objectives are completed`. Objective state lives in ordinary globals (`Objective_<id>_Text`, `Objective_<id>_State`) and pending objectives paint the scene's `ObjectiveList` in id order.
   - Tiers are your own gating (respect globals, `set state`/`my state`, or flags). `unless my Respect "Zaibatsu" becomes > 30` is invalid; use `unless RespectZaibatsu is higher than 30`.
   - `multiply my ScoreMultiplier by 1.1` is not a word; `set ScoreMultiplier to ScoreMultiplier * 1.1`.
-  - `play sound "locked"` needs a pre-authored sound-bank actor named `locked` (no runtime clip loading).
+  - `play sound "locked"` loads a clip file named `locked` from `Assets/` at run time (task 78); a name with no clip file still needs a pre-authored sound-bank actor named `locked`.
 
 ### 5. Living City Simulation
 - **Goal:** Pedestrians, carjackers, pickpockets, gang patrols, emergent fights.
@@ -414,7 +414,7 @@ when my RadioEnabled changes
 - **Notes:**
   - `play radio`, `loop radio`, `stop radio` are not words. Use `play music "<bank>"`, `loop music "<bank>"`, `stop music`, `fade music to <0-1> in <s>`, `duck music by <n> for <s>`, plus `set music volume to <n>`.
   - `loop radio my RadioStation` and `loop music my RadioStation` do not work: `loop music` parses only a quoted string literal (`Actions.cs:2112-2123`). Branch on the station name and use literals as above.
-  - Tracks are pre-authored `AudioSource` actors named `"K-JAH"`, `"WCTR"`, `"V-Rock"`; no runtime clip loading. `play music random from "a, b"` picks from a quoted list if a shuffle station is wanted.
+  - Tracks are pre-authored looping `AudioSource` actors named `"K-JAH"`, `"WCTR"`, `"V-Rock"`; a clip file of that name is loaded into the actor at run time when one exists (task 78), otherwise its authored clip plays. `play music random from "a, b"` picks from a quoted list if a shuffle station is wanted.
   - Top-level `set my RadioStation "K-JAH"` lines are a load error (no `when`, missing `to`); wrap in `when game starts` and write `set ... to ...`.
   - `when me enters vehicle` / `when me exits vehicle` do not exist yet; until the vehicle extension lands, toggle `my RadioEnabled` from your placeholder/driver input. In a real vehicle extension, set `RadioEnabled` true/false on enter/exit and call the station branch.
   - `when Left Shift is pressed` is a valid key name (`KeyNames` maps `left shift`).
@@ -471,7 +471,7 @@ when player 1 dies
   - Music: `play music "<bank>"`, `loop music "<bank>"`, `play music random from "a, b"`, `stop music`, `fade music to <0-1> in <s>`, `duck music by <n> for <s>`, `when music ends`, `when "<name>" is done`.
   - Volumes: `set master volume to <n>`, `set music volume to <n>`, `set sound volume to <n>`; the runtime writes volumes onto each source it plays.
   - Weapon shots: `WeaponData.events` rows (`<Weapon>Sound`) and `play sound` use the same bank-actor rule. Footsteps: `play step sound "<material>"` reads `my <Material>Step` / `<Material>Step` / `GrassStepSound` / `StepSoundGrass` / `Step` fallbacks.
-- **Limits:** no runtime audio clip loading (`AudioSource` has no clip property), no audio mixer assets/buses, no 3D attenuation settings exposed beyond positional playback at an actor, and `play sound ... at` takes a single actor name. Every sound/music/voice must be staged as a scene actor with an authored `AudioSource`.
+  - **Limits:** run-time clips are available (task 78: `play sound`, `play step sound` and weapon sounds load clip files with `PlayClipAtPoint`/`PlayOneShot`; a missing file falls back to a bank actor), but music and voice still need a scene `AudioSource` actor as the player, there are no audio mixer assets/buses, and `play sound ... at` takes a single actor name.
 
 ### 13. Weapon/Ammo System
 - **Status:** **READY** — already implemented; do not list as new work.
@@ -1202,7 +1202,7 @@ Implementation notes for this group:
 - [ ] **Video playback** — no `VideoPlayer`/VideoTexture/streaming video API; GTA 2's live-action intro is blocked (use an in-engine cutscene).
 - [ ] **UI beyond scene-authored components** — no `Canvas`, `RectTransform`/layout, UI creation from C#, per-control focus/activate, pointer hover/tooltips (and true UI pointer drag events — the 2-D inventory grid drag works by polling projected slot boxes, task 68), runtime sprite/texture setter, or `Camera.targetTexture`/viewport rect (screen-space minimap).
 - [ ] **Weather / day-night / atmosphere** — no rain/weather system, atmospheric fog volume or day/night clock; use custom C# + scene-authored lights/particles.
-- [ ] **Runtime audio clips / sound mixer** — `AudioSource` exposes only `Play/Stop/Pause/UnPause/isPlaying/volume/pitch/loop/mute/time`; no `AudioClip`/clip loading, no audio mixer assets/buses. All sound/music is pre-authored bank actors.
+- [ ] **Audio mixer** — no audio mixer assets/buses; the runtime owns volume levels. Runtime audio clips are supported since Misty 0.5.4 (task 78: `AudioClip`, `PlayClipAtPoint`, `PlayOneShot`, `AudioSource.clip`, `Resources.LoadAudioClip`); music and voice still need a scene `AudioSource` as the player, and a missing clip file falls back to a bank actor.
 - [ ] **Animator clip events / legacy clip-event sheet bridge** — legacy `Animation` clip events reach C# methods by name, but there is no Animator clip-event list and no EventManager sheet bridge; authored percentage markers (`hits "<marker>" at <n>%`) are the shipped path.
 - [ ] **Runtime object creation** — no static `new GameObject` / `AddComponent` hierarchy building from sheets/C# scripts; scene templates + `spawn` are the route.
 

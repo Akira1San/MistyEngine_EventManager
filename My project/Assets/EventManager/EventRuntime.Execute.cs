@@ -691,9 +691,14 @@ public partial class EventRuntime
             }
             case ActionVerb.PlaySound:
             {
+                bool positional = !string.IsNullOrEmpty(spec.To);
                 GameObject target;
-                if (!string.IsNullOrEmpty(spec.To))
+                if (positional)
+                {
                     target = ResolveActor(context, spec.To);
+                    if (target == null)
+                        target = context.Me;
+                }
                 else if (!string.IsNullOrEmpty(spec.Thing))
                 {
                     target = FindNamedActor(spec.Thing);
@@ -702,17 +707,46 @@ public partial class EventRuntime
                 }
                 else
                     target = context.Me;
+                Vector3 position = target != null ? target.transform.position : World.GroundPoint();
+                // Misty 0.5.4 AudioClip API: the clip is loaded from its file at run time, so no
+                // prepared Audio Source is needed. `at <actor>` is a 3D one-shot at that actor;
+                // a plain play sound stays 2D through a bank/target AudioSource with PlayOneShot
+                // when one exists, else plays at the target's spot.
+                AudioClip clip = !string.IsNullOrEmpty(spec.Thing) ? LoadClip(spec.Thing) : null;
+                if (clip != null)
+                {
+                    bool played = false;
+                    if (!positional)
+                    {
+                        GameObject bank = FindNamedActor(spec.Thing);
+                        AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
+                        if (source == null && target != null)
+                            source = target.GetComponent<AudioSource>();
+                        if (source != null)
+                        {
+                            source.volume = (float)Audio.EffectiveSoundVolume;
+                            played = source.PlayOneShot(clip, 1f);
+                        }
+                    }
+                    if (!played)
+                        played = AudioSource.PlayClipAtPoint(clip.path, position,
+                            (float)Audio.EffectiveSoundVolume, 1f);
+                    RecordSound(AssetNames.Key(spec.Thing ?? ""), position, target,
+                        target != null ? target.name : "");
+                    break;
+                }
                 if (target == null)
                     break;
-                AudioSource source = target.GetComponent<AudioSource>();
-                if (source != null)
+                // No clip file under Assets: keep the old sound-bank actor rule.
+                AudioSource fallback = target.GetComponent<AudioSource>();
+                if (fallback != null)
                 {
-                    source.volume = (float)Audio.EffectiveSoundVolume;
-                    source.Play();
+                    fallback.volume = (float)Audio.EffectiveSoundVolume;
+                    fallback.Play();
                 }
                 else if (warnedActions.Add("audio:" + spec.Thing))
-                    Debug.Log("EventRuntime: no AudioSource on \"" + target.name + "\" for play sound \"" + spec.Thing + "\" — add a sound-bank object named after the clip with an AudioSource + clip");
-                RecordSound(spec.Thing, target.transform.position, target, target.name);
+                    Debug.Log("EventRuntime: no clip file named \"" + spec.Thing + "\" and no AudioSource on \"" + target.name + "\" for play sound — add an audio file under Assets or a sound-bank object named after the clip");
+                RecordSound(spec.Thing, position, target, target.name);
                 break;
             }
             case ActionVerb.Rebind:
@@ -905,11 +939,16 @@ public partial class EventRuntime
                 if (source == null)
                 {
                     if (warnedActions.Add("music:" + name))
-                        Debug.Log("EventRuntime: no AudioSource on \"" + name + "\" for play music — add a music-bank object named after the clip with an AudioSource + clip (loop)");
+                        Debug.Log("EventRuntime: no AudioSource on \"" + name + "\" for play music — add a music-bank object named after the clip with an AudioSource (its clip is loaded at run time when a sound file of that name exists)");
                     break;
                 }
                 if (currentMusic != null && currentMusic != source)
                     currentMusic.Stop();
+                // Misty 0.5.4 AudioSource.clip: a sound file of that name replaces the source's
+                // authored clip; a bare bank actor keeps its own clip.
+                AudioClip musicClip = LoadClip(name);
+                if (musicClip != null)
+                    source.clip = musicClip;
                 source.loop = true;
                 // The mix owns the level: a new track returns it to `set music volume`'s number, fading
                 // in from a faded-out level (62g, the source's crossfade).

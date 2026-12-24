@@ -15,9 +15,10 @@ namespace Game
     /// returns the music level to what <c>set music volume</c> wrote, fading in when it was left
     /// lower: that is the crossfade the menu → level hand-off needs, with no extra word.
     ///
-    /// Misty has no mixer asset, so this class is the mixer: the track itself is still a
-    /// pre-authored looping <c>AudioSource</c> on a bank actor (the engine cannot load a clip at
-    /// run time). Ported 2026-12-12 for 62g's audio gap.
+    /// Misty has no mixer asset, so this class is the mixer: the track itself is a looping
+    /// <c>AudioSource</c> on a bank actor, and its clip file is loaded at run time with
+    /// <c>Resources.LoadAudioClip</c> / <c>AudioSource.clip</c> since Misty 0.5.4 (section 78).
+    /// Ported 2026-12-12 for 62g's audio gap.
     /// </summary>
     public class AudioMix
     {

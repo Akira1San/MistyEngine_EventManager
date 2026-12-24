@@ -1564,59 +1564,6 @@
         }
       },
       "parent": null
-    },
-    {
-      "components": {
-        "Audio Source": {
-          "clip": "Assets/sounds/walk-on-grass.mp3",
-          "enabled": true,
-          "loop": false,
-          "max_distance": 500.0,
-          "min_distance": 1.0,
-          "mute": false,
-          "pitch": 1.0,
-          "play_on_awake": false,
-          "rolloff": "Logarithmic",
-          "spatial_blend": 0.0,
-          "stereo_pan": 0.0,
-          "volume": 1.0
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Audio Source"
-          ],
-          "is_static": false,
-          "layer": 0,
-          "name": "GrassStepSound",
-          "tag": "Untagged"
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            9.0,
-            -7.0,
-            5.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": null
     }
   ],
   "version": 1,
@@ -1627,7 +1574,6 @@
     "Assets/Materials/Grass.physicmat": "e1f3e1f0b5bbe85d9fefe863741886bd",
     "Assets/Materials/box.mat": "0c980b7ece4aa9ac7e35a2d05691a0b3",
     "Assets/Materials/ground.mat": "6e0b9a5ff1e5ca49a5ee00ae7248b101",
-    "Assets/Scripts/EnterRotateTest.cs": "f0c4c8e91a484d3f81fa57c899ce99c4",
-    "Assets/sounds/walk-on-grass.mp3": "ef8c4f0d05ad1cefbc1637be4c7ce2ec"
+    "Assets/Scripts/EnterRotateTest.cs": "f0c4c8e91a484d3f81fa57c899ce99c4"
   }
 }

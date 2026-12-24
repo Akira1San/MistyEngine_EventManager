@@ -1,6 +1,6 @@
 # Porting the Flax EventManager to Misty
 
-This document records how the Flax **EventManager** was ported to Misty 0.5.0. It
+This document records how the Flax **EventManager** was ported to Misty 0.5.4. It
 covers the API mapping, word coverage, architecture, caveats, and what is still
 open. It is written from the port backlog in `tasks.md` §62 (2026-12-12), so it
 describes the port as it stands and not the 2026 MVP.
@@ -29,7 +29,7 @@ what is missing is `tasks.md` §62d–§62j.
 | `Input.GetKey(KeyCode)` | `Input.GetKey(KeyCode)`, plus gamepad buttons and sticks (`PlayerInput`; buttons are data rows `Player<n> <Action>Button` beside the key ones) |
 | `Object.Instantiate` / `Object.Destroy` | `Misty.Object.Instantiate` / `Misty.Object.Destroy` |
 | Prefab path (`Content.Load<Prefab>`) | **absent** — a scene template actor named after the prefab is cloned |
-| `AudioClip` at run time | **absent** — a sound, music or voice clip is a bank actor with a pre-authored `AudioSource` |
+| `AudioClip` at run time | `Resources.LoadAudioClip` / `Resources.Load<AudioClip>`, `AudioClip` name/length, `AudioSource.clip`, `PlayOneShot`, static `PlayClipAtPoint(clip, position, volume, pitch)` (loose names resolved by `AudioClips.cs`; a name with no clip file still falls back to a bank actor; music/voice still need a bank `AudioSource` actor as the player) |
 | Audio mix asset / buses | **absent** — `AudioMix.cs` is the mixer and the runtime sets each source's volume |
 | Sprite / texture at run time | **absent** — UI art is a hidden child actor named `Sprite_<name>` (`UiSprites.cs`) |
 | `Canvas` / `RectTransform` | **absent** — `Text`, `Image`, `Button` and `Slider` sit on ordinary GameObjects |
@@ -60,7 +60,9 @@ kinds**. They cover the Flax vocabulary of these areas:
 - **Dialogue:** `.dialog` files with speaker, portrait, voice, choices, backlog
   history, `clear dialogue`, and a load-time audit.
 - **Audio:** `play sound`, `play music`/`loop music` (+ `random from`), step
-  sounds, the music mix (fades, duck, three volume levels), `@voice`.
+  sounds (a material variable can list clips; one is picked at random with pitch and
+  volume variation), the music mix (fades, duck, three volume levels), `@voice`;
+  sound files load at run time from `Assets/` (section 78 of `tasks.md`).
 - **Camera:** follow, look-at, snap, switch, free pan, zoom, edge and key pan,
   framing, camera-relative movement, shake.
 - **Animation:** `play anim`/`loop anim` with authored length, `ends`, `reaches`,
@@ -107,7 +109,7 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
   waits, anim play, watch state).
 - **Engine-free model classes.** The Flax `Runtime/` rules that do not touch the
   engine are ported as their own classes in namespace `Game` and tested without
-  a scene: `AudioMix`, `Buffs`, `CameraState`/`CameraShake`/`CameraFollow`,
+  a scene:   `AudioClips`, `AudioMix`, `Buffs`, `CameraState`/`CameraShake`/`CameraFollow`,
   `CombatHit`/`DamageTypes`, `ConstructionManager`, `DialogueRunner`/
   `DialogueAudit`, `FogOfWar`/`FogDraw`, `GridInventory`, `ItemAffixes`, `Loot`,
   `Minimap`, `OrderManager`, `PlayerInput`, `ProductionManager`, `Quests`,
@@ -129,10 +131,15 @@ and a legacy `Animation` component with events are in upstream Misty PR #25
 
 ## 4. Caveats
 
-- **No runtime asset loading.** A sound, a music track and a voice-over are each
-  an actor with an authored `AudioSource`, found by name. A UI image is a hidden
-  child actor named `Sprite_<name>` under its box. A prefab is a template actor
-  in the scene. A missing one warns once and the line does nothing.
+- **Audio clip loading is real; other assets are still scene content.** Misty 0.5.4
+  loads sound files with `Resources.LoadAudioClip` / `Resources.Load<AudioClip>`:
+  `play sound` and `play step sound` play a clip with `PlayClipAtPoint` or
+  `PlayOneShot` without a prepared source, and a missing clip file falls back to a
+  sound-bank actor named after it. `play music` and `@voice` still need a bank
+  `AudioSource` actor as the player, and the clip file of that name is assigned to
+  `AudioSource.clip` when one exists. A UI image is a hidden child actor named
+  `Sprite_<name>` under its box. A prefab is a template actor in the scene. A
+  missing one warns once and the line does nothing.
 - **No mixer.** `AudioMix.cs` keeps the master, music and sound levels, the fade
   ramp and the duck; the runtime writes the volume onto each source it plays.
 - **No Canvas or RectTransform in the C# API.** `Text`, `Image`, `Button` and

@@ -355,22 +355,41 @@ public partial class EventRuntime
 
     /// <summary>
     /// `play step sound "<material>"`. This engine has no per-sheet step-sound map, so the material
-    /// names its bank through a variable: `my GrassStep` (per actor) or the global `GrassStep`,
-    /// with `GrassStepSound`, `StepSoundGrass` and plain `Step` as fallbacks. The value is the name
-    /// of the scene's sound-bank actor, which is played exactly like `play sound` plays one.
+    /// names its clips through a variable: `my GrassStep` (per actor) or the global `GrassStep`,
+    /// with `GrassStepSound`, `StepSoundGrass` and plain `Step` as fallbacks. The value is one clip
+    /// name/path, a sound-bank actor name, or a comma/semicolon list of clips. A list picks one at
+    /// random (never the previous one twice, 62 audio clips) and plays it with `PlayClipAtPoint`
+    /// at the actor, with slight pitch and volume changes; a name with no clip file falls back to
+    /// the sound-bank actor rule.
     /// </summary>
     internal void ExecutePlayStepSound(EventContext context, PlayStepSoundNode step)
     {
         string material = step.Material ?? "";
-        string sound = StepSoundName(context, material);
-        if (string.IsNullOrEmpty(sound))
+        List<string> choices = AudioClips.Split(StepSoundName(context, material));
+        if (choices.Count == 0)
         {
             WarnOnce("step:" + material,
-                "`play step sound \"" + material + "\"` found no bank — set my " + material +
-                "Step to the name of a sound actor (or the same global), like `set my GrassStep to \"Grass\"`.");
+                "`play step sound \"" + material + "\"` found no clip or bank — set my " + material +
+                "Step to a clip name or list of clips (or the same global), like `set my GrassStep to \"footstep_grass_01, footstep_grass_02\"`.");
             return;
         }
+        string key = (context.Me != null ? context.Me.name : "") + "|" + material;
+        int last = lastStepIndex.TryGetValue(key, out int seen) ? seen : -1;
+        int pick = AudioClips.Pick(choices.Count, last, Rng.NextDouble());
+        lastStepIndex[key] = pick;
+        string sound = choices[pick];
         Vector3 at = context.Me != null ? context.Me.transform.position : World.GroundPoint();
+        AudioClip clip = LoadClip(sound);
+        if (clip != null)
+        {
+            double volume = AudioClips.VaryVolume(Audio.EffectiveSoundVolume, Rng.NextDouble());
+            double pitch = AudioClips.Pitch(Rng.NextDouble());
+            if (AudioSource.PlayClipAtPoint(clip.path, at, (float)volume, (float)pitch))
+            {
+                RecordSound(AssetNames.Key(sound), at, context.Me, context.Me != null ? context.Me.name : null);
+                return;
+            }
+        }
         EmitShotSound(sound, at, context.Me, context.Me != null ? context.Me.name : null);
     }
 

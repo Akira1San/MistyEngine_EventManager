@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game;
 using Misty;
 
 /// <summary>
@@ -20,9 +21,28 @@ public partial class EventRuntime
     }
 
     private static readonly List<HeardSound> heardSounds = new List<HeardSound>();
+    /// <summary>Last random step-clip index per actor and material, so a step never repeats the
+    /// previous clip when the list has more than one entry (62 audio clips).</summary>
+    private readonly Dictionary<string, int> lastStepIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<SheetInstance, int> lastHeardBySheet = new Dictionary<SheetInstance, int>();
     private static int nextSoundId = 1;
     private const float HeardWindow = 1.0f;
+
+    /// <summary>
+    /// Loads a sound file by loose name or path (Misty 0.5.4 <c>Resources.LoadAudioClip</c>):
+    /// <c>hurt</c>, <c>sounds/hurt.wav</c> and <c>Assets/sounds/WAVS/HIT.WAV</c> all find their
+    /// clip, and a full path wins over a basename match. Null when no clip file answers.
+    /// </summary>
+    internal static AudioClip LoadClip(string written)
+    {
+        foreach (string candidate in AudioClips.CandidatePaths(written))
+        {
+            AudioClip clip = Resources.LoadAudioClip(candidate);
+            if (clip != null)
+                return clip;
+        }
+        return null;
+    }
 
     public static void RecordSound(string name, Vector3 position, object source = null, string sourceName = null)
     {
@@ -145,11 +165,11 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// One dialogue voice-over (Task 50 Part C, wired for 62g). Misty cannot load a clip at run
-    /// time, so the clip name resolves to a bank actor of that name — the same rule `play sound`
-    /// and `play music` follow. One channel: the playing clip stops first. The bank plays flat (it
-    /// is a plain `AudioSource`, not a spatial one), and the voice is put on the sound bus so
-    /// `when me hears` can answer it.
+    /// One dialogue voice-over (Task 50 Part C, wired for 62g and runtime clips). The name resolves
+    /// to a bank actor of that name for the flat source, and the clip file is loaded into it when
+    /// one answers (<c>AudioSource.clip</c>, Misty 0.5.4) — else its authored clip plays. One
+    /// channel: the playing clip stops first. The voice is put on the sound bus so `when me hears`
+    /// can answer it.
     /// </summary>
     private void PlayVoiceClip(EventContext context, string clip)
     {
@@ -161,9 +181,12 @@ public partial class EventRuntime
         if (source == null)
         {
             WarnOnce("voice:" + clip,
-                "`@voice " + clip + "` has no bank actor of that name with an AudioSource — add one with the clip, the way `play sound` finds its banks");
+                "`@voice " + clip + "` has no bank actor of that name with an AudioSource — add one (its clip is loaded at run time when a sound file of that name exists)");
             return;
         }
+        AudioClip loaded = LoadClip(clip);
+        if (loaded != null)
+            source.clip = loaded;
         source.volume = (float)Audio.EffectiveSoundVolume;
         source.Play();
         voiceSource = source;
@@ -181,15 +204,19 @@ public partial class EventRuntime
     }
 
     /// <summary>
-    /// Plays a shot: the weapon's sound goes on the sound bus (so `when me hears "gunshot"`
-    /// answers) and is played by a sound-bank object of that name when the scene has one, exactly
-    /// like `play sound` does.
+    /// Plays a shot or a fallback step sound: the noise goes on the sound bus (so `when me hears`
+    /// answers), and a clip file of that name plays as a 3D one-shot with `PlayClipAtPoint` (no
+    /// prepared Audio Source). A name with no clip file falls back to a sound-bank object of that
+    /// name, the old rule.
     /// </summary>
     private void EmitShotSound(string name, Vector3 position, object sourceActor = null, string fromName = null)
     {
         if (string.IsNullOrEmpty(name))
             return;
         RecordSound(name, position, sourceActor, fromName);
+        AudioClip clip = LoadClip(name);
+        if (clip != null && AudioSource.PlayClipAtPoint(clip.path, position, (float)Audio.EffectiveSoundVolume, 1f))
+            return;
         GameObject bank = FindNamedActor(name);
         AudioSource source = bank != null ? bank.GetComponent<AudioSource>() : null;
         if (source == null)

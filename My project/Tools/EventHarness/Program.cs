@@ -10303,6 +10303,10 @@ when scene starts
             Check("the embedded FPSLookTest parses and still binds W",
                 fpsText != null && new EventParser().Parse(fpsText) != null &&
                 fpsText.Contains("when W is held"));
+            Check("the embedded FPSLookTest lists six grass step clips",
+                fpsText != null && fpsText.Contains("footstep_grass_01.wav") &&
+                fpsText.Contains("footstep_grass_06.wav") &&
+                !fpsText.Contains("GrassStepSound"));
             // LoadAll itself logs through the engine (its Debug calls are native in the shim),
             // so the merge is checked at its inputs instead: every embedded sheet parses, and
             // TryGetProgram — the save words' on-demand loader — resolves from the snapshot
@@ -10335,6 +10339,72 @@ when scene starts
                 DialogueFiles.LoadEmbeddedText(GameFilesEmbedded.DialogueEntries[0].Name,
                     GameFilesEmbedded.DialogueEntries[0].Text).Error.Length == 0);
         }
+
+        // ---- Runtime audio clips (Misty 0.5.4 AudioClip API) ----
+        List<string> stepSplit = AudioClips.Split("a.wav, b.wav; c.wav ,, ;");
+        Check("audio clip list splits on comma and semicolon",
+            stepSplit.Count == 3 && stepSplit[0] == "a.wav" && stepSplit[1] == "b.wav" && stepSplit[2] == "c.wav");
+        Check("an empty audio clip list has no choices", AudioClips.Split(" , ; ").Count == 0);
+        Check("audio pick on an empty list is -1", AudioClips.Pick(0, -1, 0.5) == -1);
+        Check("audio pick with one clip always returns 0",
+            AudioClips.Pick(1, -1, 0.9) == 0 && AudioClips.Pick(1, 0, 0.1) == 0);
+        bool pickStayedInRange = true;
+        bool pickNeverRepeated = true;
+        for (int last = 0; last < 6; last++)
+        {
+            for (int step = 0; step <= 20; step++)
+            {
+                double roll = step / 20.0;
+                int picked = AudioClips.Pick(6, last, roll);
+                if (picked < 0 || picked >= 6)
+                    pickStayedInRange = false;
+                if (picked == last)
+                    pickNeverRepeated = false;
+            }
+        }
+        Check("audio pick stays in range for every roll", pickStayedInRange);
+        Check("audio pick never repeats the previous clip", pickNeverRepeated);
+        Check("audio pick handles an invalid previous index",
+            AudioClips.Pick(3, 99, 0.5) >= 0 && AudioClips.Pick(3, 99, 0.5) < 3);
+        Check("footstep pitch varies around 1 by 6 percent",
+            Math.Abs(AudioClips.Pitch(0) - 0.94) < 1e-9 &&
+            Math.Abs(AudioClips.Pitch(0.5) - 1.0) < 1e-9 &&
+            Math.Abs(AudioClips.Pitch(1) - 1.06) < 1e-9);
+        Check("footstep volume varies around the level by 15 percent and clamps",
+            Math.Abs(AudioClips.VaryVolume(0.5, 0.5) - 0.5) < 1e-9 &&
+            Math.Abs(AudioClips.VaryVolume(0.5, 0) - 0.425) < 1e-9 &&
+            Math.Abs(AudioClips.VaryVolume(0.5, 1) - 0.575) < 1e-9 &&
+            Math.Abs(AudioClips.VaryVolume(1.0, 1) - 1.0) < 1e-9);
+        var fakeClips = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "hurt", "Assets/sounds/hurt.wav" },
+            { "hit", "Assets/sounds/WAVS/HIT.WAV" },
+            { "walk", "Assets/sounds/bge dragon 2.07 animation walk.wav" },
+        };
+        Check("audio loose name ignores folder and extension",
+            AudioClips.MatchKey(fakeClips, "sounds/hurt.wav") == "Assets/sounds/hurt.wav");
+        Check("audio full path resolves to the indexed clip",
+            AudioClips.MatchKey(fakeClips, "Assets/sounds/WAVS/HIT.WAV") == "Assets/sounds/WAVS/HIT.WAV");
+        Check("audio loose name tries the filename suffix",
+            AudioClips.MatchKey(fakeClips, "bge dragon 2.07 animation walk") == "Assets/sounds/bge dragon 2.07 animation walk.wav");
+        Check("audio loose name misses when no clip matches", AudioClips.MatchKey(fakeClips, "nope") == null);
+        AudioClips.ResetIndex();
+        IReadOnlyDictionary<string, string> realClips = AudioClips.Index;
+        bool foundGrassSteps = true;
+        for (int i = 1; i <= 6; i++)
+        {
+            string fileName = "footstep_grass_0" + i;
+            string expected = "Assets/sounds/Footsteps/" + fileName + ".wav";
+            if (!realClips.TryGetValue(fileName, out string indexedPath) || indexedPath != expected)
+                foundGrassSteps = false;
+        }
+        Check("the audio index finds the six grass step clips", foundGrassSteps);
+        List<string> looseGrass = AudioClips.CandidatePaths("footstep_grass_01");
+        Check("a loose audio name tries its indexed project path first",
+            looseGrass.Count > 0 && looseGrass[0] == "Assets/sounds/Footsteps/footstep_grass_01.wav");
+        List<string> pathGrass = AudioClips.CandidatePaths("Assets/sounds/Footsteps/footstep_grass_02.wav");
+        Check("an explicit audio path stays first",
+            pathGrass.Count > 0 && pathGrass[0] == "Assets/sounds/Footsteps/footstep_grass_02.wav");
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

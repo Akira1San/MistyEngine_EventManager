@@ -2043,7 +2043,7 @@ when scene starts
   set my Gravity to 9.81
   set my AimZoom to 0.75
   set my AimSpread to 0.5
-  set my GrassStep to ""GrassStepSound""
+  set my GrassStep to ""Assets/sounds/Footsteps/footstep_grass_01.wav, Assets/sounds/Footsteps/footstep_grass_02.wav, Assets/sounds/Footsteps/footstep_grass_03.wav, Assets/sounds/Footsteps/footstep_grass_04.wav, Assets/sounds/Footsteps/footstep_grass_05.wav, Assets/sounds/Footsteps/footstep_grass_06.wav""
   set weapon to ""Pistol""
   print ""FPS look: mouse looks, WASD walks, Q/E strafes, Shift sprints, Space jumps, Ctrl crouches, Tab frees the pointer, Right Mouse aims, Left Mouse fires""
   lock cursor
@@ -2113,8 +2113,10 @@ when Shift is released
 # that material by name on the touched collider (it also matches an actor named Grass). The
 # event lives on the PLAYER sheet because `me` is the walker touching the surface; the ground
 # needs only the material.
-# Add a GrassStepSound bank actor (AudioSource + a clip) in the scene to hear it; the
-# print makes the trigger observable either way. Fires once per entry onto a patch.
+# The six grass step clips live under Assets/sounds/Footsteps and are loaded at run time.
+# `play step sound` picks one at random (never the same one twice in a row) with a small
+# pitch and volume change, so no prepared Audio Source actor is needed. The print makes the
+# trigger observable either way. Fires once per entry onto a patch.
 when me touches Grass
   me is moving
   play step sound ""Grass""
