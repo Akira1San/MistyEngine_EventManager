@@ -10461,6 +10461,9 @@ when scene starts
             ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "random goal", refSlot, refNearestPlayer, refWarn), refGoal));
         Check("random falls back to FindActor",
             ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "random HiddenThing", refSlot, refNearestPlayer, refWarn), refHidden));
+        Check("ResolveThing falls back to other and a scratch block actor",
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "other", refSlot, refNearestPlayer, refWarn, refOther, refScratch), refOther) &&
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "target", refSlot, refNearestPlayer, refWarn, refOther, refScratch), refOther));
 
         // self/descendant exclusion on the tag scan
         var refTagWorld = new TouchTagWorld();
@@ -10550,6 +10553,15 @@ when scene starts
         object[] refNamedArgs = { refMe, refNamedTouch, refContext, null };
         bool refNamedHit = refPollTouch != null && (bool)refPollTouch.Invoke(refRuntime, refNamedArgs);
         Check("a named touch resolves through the shared helper", refNamedHit && ReferenceEquals(refNamedArgs[3], refMeGo));
+        TriggerDescriptor refOtherTouch = TriggerClassifier.Classify(Triggers("me touches other"));
+        refWorld.Place(refMe, 0, 0);
+        refWorld.Place(refMeGo, 0.2, 0);
+        refContext.Other = refMeGo;
+        object[] refOtherArgs = { refMe, refOtherTouch, refContext, null };
+        bool refOtherHit = refPollTouch != null && (bool)refPollTouch.Invoke(refRuntime, refOtherArgs);
+        Check("a touch trigger naming other resolves it through ResolveThing",
+            refOtherHit && ReferenceEquals(refOtherArgs[3], refMeGo));
+        refContext.Other = refOther;
         TriggerDescriptor refNamedExit = TriggerClassifier.Classify(Triggers("me stops touching Block1"));
         TriggerDescriptor refTagExit = TriggerClassifier.Classify(Triggers("me stops touching any goal"));
         TriggerDescriptor refWallExit = TriggerClassifier.Classify(Triggers("me stops touching wall"));

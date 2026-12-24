@@ -79,7 +79,8 @@ public partial class EventRuntime
         object resolved = ActorRefs.ResolveThing(world, context.Me, name,
             number => PlayerActor(number),
             owner => runtime != null ? runtime.NearestPlayer(owner as GameObject) : null,
-            (resolvedName, random) => WarnNoThing(runtime, resolvedName, random));
+            (resolvedName, random) => WarnNoThing(runtime, resolvedName, random),
+            context.Other, scratchName => ScratchActorBox(context, scratchName));
         return resolved as GameObject;
     }
 

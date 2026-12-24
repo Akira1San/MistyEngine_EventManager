@@ -60,7 +60,7 @@ public static class ActorRefs
         Func<string, ValueBox> scratch, Func<object, object> nearestPlayer, Action<string, bool> warnNoThing)
     {
         if (thing != null && IsNearestOrRandom(thing))
-            return ResolveThing(world, me, thing, null, nearestPlayer, warnNoThing);
+            return ResolveThing(world, me, thing, null, nearestPlayer, warnNoThing, other, scratch);
         return ResolveSubject(world, me, other, thing, scratch);
     }
 
@@ -92,7 +92,7 @@ public static class ActorRefs
                 return player;
         }
         if (IsNearestOrRandom(name))
-            return ResolveThing(world, me, name, playerSlot, nearestPlayer, warnNoThing);
+            return ResolveThing(world, me, name, playerSlot, nearestPlayer, warnNoThing, other, scratch);
         return world != null ? world.FindActor(name) : null;
     }
 
@@ -111,7 +111,8 @@ public static class ActorRefs
     /// pick. Anything else resolves as an action target (<see cref="ResolveTarget"/>).
     /// </summary>
     public static object ResolveThing(IEventWorld world, object me, string name,
-        Func<int, object> playerSlot, Func<object, object> nearestPlayer, Action<string, bool> warnNoThing)
+        Func<int, object> playerSlot, Func<object, object> nearestPlayer, Action<string, bool> warnNoThing,
+        object other = null, Func<string, ValueBox> scratch = null)
     {
         if (string.IsNullOrEmpty(name))
             return null;
@@ -187,7 +188,7 @@ public static class ActorRefs
             }
             return matches[Misty.Random.Range(0, matches.Count)];
         }
-        return ResolveTarget(world, me, null, name, null, playerSlot, nearestPlayer, warnNoThing);
+        return ResolveTarget(world, me, other, name, scratch, playerSlot, nearestPlayer, warnNoThing);
     }
 
     private static bool NameIs(IEventWorld world, object actor, string name)
