@@ -1,0 +1,62 @@
+# GTA_Vehicles.events — GTA 2 vehicles: classes, driving, wreck points.
+#
+# Sheet only: no C#, no scene actors. Attach it to every vehicle actor in the
+# scene; one actor runs one sheet, so a car that also needs another system gets
+# its own rows here. The class is data: the scene sets `my Class` on the actor,
+# or the sheet falls back to "sedan".
+#
+# `when driver is <actor>` names ONE actor, so this sheet drives for Player1.
+# A second player needs a second line with `player 2`'s actor name.
+
+when game starts
+  set VehicleTopSpeed key "sedan" to 12
+  set VehicleAccel key "sedan" to 8
+  set VehicleDrag key "sedan" to 6
+  set VehicleTurnSpeed key "sedan" to 90
+  set VehicleTurnAccel key "sedan" to 180
+  set VehicleTopSpeed key "sports" to 18
+  set VehicleAccel key "sports" to 12
+  set VehicleDrag key "sports" to 8
+  set VehicleTurnSpeed key "sports" to 120
+  set VehicleTurnAccel key "sports" to 240
+  set VehicleTopSpeed key "tank" to 8
+  set VehicleAccel key "tank" to 5
+  set VehicleDrag key "tank" to 10
+  set VehicleTurnSpeed key "tank" to 60
+  set VehicleTurnAccel key "tank" to 120
+
+# One row per class. A parked clone template takes no keys.
+when me appears
+  if my Class is ""
+    set my Class to "sedan"
+  set my TopSpeed to VehicleTopSpeed[my Class]
+  set my Accel to VehicleAccel[my Class]
+  set my Drag to VehicleDrag[my Class]
+  set my TurnSpeed to VehicleTurnSpeed[my Class]
+  set my TurnAccel to VehicleTurnAccel[my Class]
+  if my IsClone is true
+    stop this event
+
+# The driver got in: the radio starts (GTA_Radio.events owns the music bus).
+when driver is Player1
+  send event "radio on"
+
+# The driver holds the keys; the car reads them on its own sheet and moves its
+# own body. `stop this event` above keeps a clone from reading them twice.
+when driver is Player1 and W is held
+  drive forward speed my TopSpeed accel my Accel drag my Drag
+
+when driver is Player1 and S is held
+  drive back speed my TopSpeed accel my Accel drag my Drag
+
+when driver is Player1 and A is held
+  steer left speed my TurnSpeed accel my TurnAccel
+
+when driver is Player1 and D is held
+  steer right speed my TurnSpeed accel my TurnAccel
+
+# Wreck: the health path runs the `destroy` verb, and the car pays the points.
+when me is destroyed
+  play particle "explosion"
+  play sound "explosion"
+  send event "score" with source "car"

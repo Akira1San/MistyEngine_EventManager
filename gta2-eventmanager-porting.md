@@ -46,191 +46,379 @@ This file documents porting GTA 2 features to the **Misty Engine 0.5.3 EventMana
 ### 1. Faction & Respect System (GTA 2 Core)
 - **Goal:** Replicate 7 gangs across 3 districts with mutual rivalry and respect meters.
 - **TK equivalent:** Gang states, respect-based mission gating.
-- **Status:** **SHEET** — no faction engine; shared globals, keyed tables (`Respect key "Zaibatsu"`) and messages.
-- **EventManager equivalent:**
+- **Status:** **SHEET (built 2026-12-24)** — no faction engine is needed. Keyed tables (upgrade 1) hold one respect per gang, and team relations (upgrade list below, `Teams.cs`) give alliance and hostility. The working sheet is `GameFiles/GTA_Factions.events`.
+- **Gang data (GTA 2):**
+  | District | Gangs | Rivals |
+  |---|---|---|
+  | Downtown | Zaibatsu, Loonies, Yakuza | Zaibatsu→Loonies, Loonies→Yakuza, Yakuza→Zaibatsu |
+  | Residential | Zaibatsu, Rednecks, Scientists | Zaibatsu→Rednecks, Rednecks→Scientists, Scientists→Zaibatsu |
+  | Industrial | Zaibatsu, Russian Mafia, Hare Krishna | Zaibatsu→Hare Krishna, Hare Krishna→Russian Mafia, Russian Mafia→Zaibatsu |
+
+  Zaibatsu is the only gang in all three districts and faces a different rival in each, so the sheet keeps one rival table per district (`RivalDowntown`, `RivalResidential`, `RivalIndustrial`).
+- **EventManager equivalent** (`GTA_Factions.events`):
 
 ```events
-# Faction definitions — one shared global per gang (single-word variable names)
+# One respect table, one data row per gang. Seeded in `when game starts`.
 when game starts
-  set my Faction to "Zaibatsu"
-  set RespectZaibatsu to 0
-  set RespectLoonies to 0
-  set RespectRednecks to 0
+  set RespectMax to 100
+  set HostileBelow to 25
+  set GangDistrict key "Loonies" to "Downtown"
+  set RivalDowntown key "Zaibatsu" to "Loonies"
+  set Respect key "Zaibatsu" to 0
+  set UnlockAt key "Zaibatsu" to 20
 
-# Respect gain/loss. There is no `me kills gang "Loonies"` trigger: feed this from
-# the real kill path (a "loonie killed" message sent by the victim/bullet, an
-# `add 1 to kills Loonie` enemy-type counter, or `when player 1 kills player 2`).
-when message "loonie killed" arrives
-  add 5 to RespectZaibatsu
-  add -3 to RespectLoonies
+# Any sheet changes respect with one typed event:
+#   send event "respect" with gang "Loonies" and amount 5
+# Fields arrive as `my event_gang` and `my event_amount`. This handler is the only
+# place that writes, clamps and gates, so no `when <table key> changes` is needed.
+when event "respect" arrives
+  set my GangRespect to Respect[my event_gang] + my event_amount
+  set my GangRespect to clamp my GangRespect to 0 and RespectMax
+  set Respect[my event_gang] to my GangRespect
+  if my GangRespect is lower than HostileBelow
+    set GangFights key my event_gang to true
+  if my GangRespect is higher than UnlockAt[my event_gang]
+    unless Unlocked[my event_gang] is true
+      set Unlocked[my event_gang] to true
 
-# Respect gates mission access — `becomes` is exact-value only, so watch changes
-# and test the threshold, guarded so the unlock fires once.
-when RespectZaibatsu changes
-  if RespectZaibatsu is higher than 50
-    unless PayphoneGreenUnlocked is true
-      set PayphoneGreenUnlocked to true
-      play sound "mission_unlock"
+# Killing a gang member costs respect: the victim sends it from its death path.
+when my Health becomes 0
+  if my Team is not ""
+    send event "respect" with gang my Team and amount -5
 
-when RespectLoonies changes
-  if RespectLoonies is lower than -30
-    set LooniesHostile to true
+# The shooting legs are not here: they run on the gang actors in GTA_City.events
+# (`when me sees GangMember by 12 and my Role is "gang" and me is hostile to GangMember`).
 ```
 
 - **Notes:**
-  - `set my Respect "Zaibatsu" to 0` is a load error; variables are one token (`RespectZaibatsu`). Keep shared respect as a global so HUD/gang sheets read the same number; use `my` only for per-actor state.
-  - `when my RespectZaibatsu becomes > 50` is invalid on two counts (indexed name, `becomes >`). `when RespectZaibatsu becomes 50` fires only on the exact value; use `changes` + `if ... is higher/lower than`.
+  - Keyed tables, not one global per gang: `set Respect key "Zaibatsu" to 10`, `add 5 to Respect["Zaibatsu"]`, `deduct 5 from Respect["Zaibatsu"]`, `if Respect has key "Zaibatsu"`, `count of Respect`, `repeat for each key in Respect`. The table is a shared global and is saved, so `save game` keeps every meter. A missing key reads 0 and warns once, so seed each gang in `when game starts`.
+  - `when RespectZaibatsu becomes > 50` and `when Respect["Zaibatsu"] becomes 50` are invalid: `becomes` takes one exact value and is not a threshold. The sheet tests the threshold in the same handler that writes the value, guarded by `Unlocked[<gang>]` so the unlock fires once. For a change made outside that handler, use `when Respect["Zaibatsu"] changes` + `if ... is higher than <n>`.
+  - A trigger's extra condition stays on one line: `when me sees GangMember by 12 and me is hostile to GangMember`. An indented `and ...` line under a trigger is a load error (`and` needs a condition on both sides).
+  - Attach `GTA_Factions.events` to one actor only: the handler is a write path, so two copies would add each respect change twice.
+  - One actor runs one `EventSheet`: `EventManager.RegisterInternal` keeps the first sheet of an actor and drops the rest, and locals (`my X`) belong to the actor, not to the sheet. Two sheets on one actor therefore need two actors, and a sheet that must read a moving actor names it (`if Player1 is near <thing> by <n>` inside a poll).
   - `unlock Mission "Payphone Green"` is not a word. Gate access with a flag or an objective (`set objective "payphone_green" to "Payphone Green unlocked"`).
-  - `gang "Loonies" attacks on sight`: model hostility with a flag/state plus gang sheet blocks (`when LooniesHostile changes` / `when me sees Player by ...` -> `damage Player by ...`), or use `enemy type` + `EnemyTypes.events`.
+  - `gang "Loonies" attacks on sight` is sheet logic, not a word: set `my Team` on each gang actor, then write `when me sees <actor> by <n>` + `and me is hostile to <actor>` + `damage <actor> by my Damage`. The relations are `Teams.cs`: `is allied with`, `is hostile to`, `player 1 is on team "Zaibatsu"` and `when team "Zaibatsu" scores` (`Team_<id>_Score`). The sheet keeps a `GangFights` table so a hostile gang can be found by name. `enemy type` + `EnemyTypes.events` still works for one-type enemies.
+  - No `.scene` exists yet, so the sheet is data and rules only: the actor it names (`GangMember`) and the respect bars arrive with the scene. No `.events` file is renamed to add the `GTA_` prefix silently — every GTA sheet uses that prefix from now on (`GTA_Factions`, then `GTA_Wanted`, `GTA_Missions`, ...).
 
 ### 2. Wanted / Law Enforcement System
 - **Goal:** 6-level escalation → Police → SWAT → FBI → Army.
 - **TK equivalent:** `CGameState` wanted level, police spawn per tier.
-- **Status:** **SHEET** (spawns use template actors; vehicle systems for cop cars arrive with §7).
-- **EventManager equivalent:**
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Wanted.events`. No wanted-level manager is needed: the global `WantedLevel`, a `CrimePoints` table and `spawn <template> at nearest player` do the work. Cop cars drive only when §7 vehicle words meet the scene.
+- **Tiers:**
+  | Level | Unit sent |
+  |---|---|
+  | 0 | none |
+  | 1–3 | `PoliceCar` |
+  | 4–5 | `SWATVan` |
+  | 6 | `ArmyTank` |
+
+  GTA 2 also sends FBI agents near level 5. Split the 4–5 branch and add one spawn line and one unit if FBI must be its own tier.
+- **EventManager equivalent** (`GTA_Wanted.events`):
 
 ```events
-# Wanted level management — compute first, then clamp with the helper words
-when message "bounty" arrives
-  add 1 to WantedLevel
-  set WantedLevel to clamp WantedLevel to 0 and 6
-
-# Spawn law enforcement per level. Stage PoliceCar / SWATVan / ArmyTank as template
-# actors and one or more NearPlayer actors (or spawn at nearest player).
-when WantedLevel becomes 1
-  spawn PoliceCar at NearPlayer
-
-when WantedLevel becomes 4
-  spawn SWATVan at NearPlayer
-
-when WantedLevel becomes 6
-  spawn ArmyTank at NearPlayer
-
-# Escape mechanics — single-token actor name; `by 3` extends touch reach to 3 m
-when me touches PaynSpray by 3
+# Crime points in one table, one row per crime. Seeded in `when game starts`.
+when game starts
+  set WantedMax to 6
+  set WantedDecaySeconds to 30
   set WantedLevel to 0
+  set my WantedTimer to 0
+  set CrimePoints key "assault" to 1
+  set CrimePoints key "cop killed" to 2
+  set CrimePoints key "explosion" to 3
+  clear TierSpawned
+
+# Any sheet raises the level with one typed event:
+#   send event "wanted" with crime "cop killed" and amount 1
+# Fields arrive as `my event_crime` and `my event_amount`. `becomes` is exact-value
+# only, so the tier test runs here, in the same run that writes the value.
+when event "wanted" arrives
+  set my WantedDelta to my event_amount
+  if CrimePoints has key my event_crime
+    set my WantedDelta to CrimePoints[my event_crime]
+  set WantedLevel to WantedLevel + my WantedDelta
+  set WantedLevel to clamp WantedLevel to 0 and WantedMax
+  set my WantedTimer to WantedDecaySeconds
+
+  if WantedLevel is 0
+    clear TierSpawned
+    stop this event
+  if WantedLevel is higher than 5
+    set my WantedTier to 6
+  otherwise
+    if WantedLevel is higher than 3
+      set my WantedTier to 4
+    otherwise
+      set my WantedTier to 1
+
+  # One unit per tier, not one per change: TierSpawned holds the tiers already sent.
+  if TierSpawned[my WantedTier] is not true
+    set TierSpawned[my WantedTier] to true
+    if my WantedTier is 6
+      spawn ArmyTank at nearest player
+    elif my WantedTier is 4
+      spawn SWATVan at nearest player
+    elif my WantedTier is 1
+      spawn PoliceCar at nearest player
+
+# The chase cools down: each quiet second spends the timer, each spent timer drops a level.
+when every 1 seconds
+  if WantedLevel is higher than 0
+    add -1 to my WantedTimer
+  if my WantedTimer is lower than 0
+    set my WantedTimer to 0
+  if my WantedTimer is 0 and WantedLevel is higher than 0
+    set WantedLevel to WantedLevel - 1
+    set my WantedTimer to WantedDecaySeconds
+    if WantedLevel is 0
+      clear TierSpawned
+
+# Pay 'n' Spray: the garage is a scene actor named `PaynSpray`. `respray me` repairs
+# the car and the sheet clears the level, once per visit.
+when me touches PaynSpray and me is driving and Money is higher than 99
+  unless my GarageUsed is true
+    set my GarageUsed to true
+    respray me
+    set Money to Money - 100
+    set WantedLevel to 0
+    clear TierSpawned
 ```
 
 - **Notes:**
   - `clamp` takes two forms: `clamp <value> to <min> and <max>` and `clamp(value, min, max)`. Both accept expressions, so `set WantedLevel to clamp(WantedLevel + 1, 0, 6)` and `set WantedLevel to clamp WantedLevel + 1 to 0 and 6` work.
   - `spawn PoliceCar "Patrol" at Waypoint "NearPlayer"` is invalid: the shape is `spawn <template> at <spot>` with single actor names and no inline clone names. Stage the template `PoliceCar` and waypoint `NearPlayer` in the scene; `at nearest player` also works. Clones get the template sheet, so guard template movement/lifecycle with `my IsClone is true`.
   - `when me enters Respawn "Pay'n'Spray"` is invalid (`enters` is not a trigger; quoted tokens fail trigger shapes). Use `when me touches PaynSpray by 3` or `when me is near PaynSpray by 2`.
-  - `when WantedLevel becomes N` fires only when the value lands exactly on N; incrementing by 1 keeps the tiers working. For jumping levels use `when WantedLevel changes` + `if WantedLevel is higher than ...`.
+  - `when WantedLevel becomes N` fires only when the value lands exactly on N, so it skips a jump from 1 to 4. `when WantedLevel becomes 4` is not a threshold either. The sheet tests the tier in the run that writes the value and holds it in `TierSpawned`, so each tier sends its unit once. For a level changed outside that run, use `when WantedLevel changes` + `if WantedLevel is higher than <n>`.
+  - `respray me` already sets `WantedLevel` to 0 when that global exists, so the explicit `set WantedLevel to 0` in the sheet is only there to clear `TierSpawned` in the same run.
+  - Attach `GTA_Wanted.events` to one actor only: the handler is a write path, so two copies would add each crime twice. `when player 1 dies` clears the level.
+  - That one actor must be the player. `me is driving` and `respray me` read the sheet's own actor, so a sheet on a data host can never run the garage block. One actor also runs one sheet, so the demo keys ride at the end of `GTA_Wanted.events` under a marked scaffolding section.
+  - `GTA_Demo.scene` stages `PaynSpray` (a solid garage block) and `Car`. Press E to sit in the car, then drive into the garage: the sheet clears the level and takes 100 from `Money`. The demo starts `Money` at 200. `touches` measures collider surface to collider surface, so both actors need colliders.
+  - `PoliceCar`, `SWATVan`, `ArmyTank` and `PaynSpray` are staged with `GTA_Demo.scene`, and `at nearest player` needs a joined player body.
 
 ### 3. District / Level Streaming
 - **Goal:** 3 districts (Downtown/Residential/Industrial), score unlocks the next.
 - **TK equivalent:** `CLevel` tile-based, level progression.
-- **Status:** **READY** for scene loading/level run; **SHEET** for score gating. No `DistrictManager` needed.
-- **EventManager equivalent:**
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Districts.events`. No `DistrictManager` is needed: scene loading is READY and the score gate is sheet logic over keyed tables.
+- **Districts:**
+  | Number | Name | Scene | Points to pass |
+  |---|---|---|---|
+  | 1 | Downtown | `GTA_Downtown` | 10000 |
+  | 2 | Residential | `GTA_Residential` | 20000 |
+  | 3 | Industrial | `GTA_Industrial` | 30000 |
+
+  The scene names are placeholders until the scenes exist. Four tables hold one row per district: `DistrictName`, `DistrictScene`, `DistrictScore` and `DistrictLoaded`.
+- **EventManager equivalent** (`GTA_Districts.events`):
 
 ```events
+# One row per district in four tables, the same style as GTA_Factions.events.
 when game starts
-  set CurrentDistrict to "Downtown"
+  set DistrictCount to 3
+  set CurrentDistrict to 1
+  set DistrictName key "1" to "Downtown"
+  set DistrictScene key "1" to "GTA_Downtown"
+  set DistrictScore key "1" to 10000
+  set TargetScore to DistrictScore[1]
   set Score to 0
-  set TargetScore to 10000
+  set DistrictLoaded key "1" to true
 
-# Score progression — `becomes >=` is not a trigger; watch changes and test in an if.
-# No `elif`: otherwise + nested if.
+# Per-scene setup: the title for HUD labels and saves.
+when scene starts
+  set DistrictTitle to DistrictName[CurrentDistrict]
+
+# Score opens the next district. `becomes` is exact-value only, so watch changes,
+# test the threshold, and hold each load in the DistrictLoaded table.
 when Score changes
-  if Score is higher than TargetScore
-    if CurrentDistrict is "Downtown"
-      set CurrentDistrict to "Residential"
-      set TargetScore to 20000
-      load scene "Residential"
-    otherwise
-      if CurrentDistrict is "Residential"
-        set CurrentDistrict to "Industrial"
-        set TargetScore to 30000
-        load scene "Industrial"
+  if CurrentDistrict is DistrictCount
+    stop this event
+  if Score is lower than TargetScore
+    stop this event
+  set NextDistrict to CurrentDistrict + 1
+  if DistrictLoaded[NextDistrict] is true
+    stop this event
+  set DistrictLoaded[NextDistrict] to true
+  set CurrentDistrict to NextDistrict
+  set TargetScore to DistrictScore[NextDistrict]
+  set Score to 0
+  send message "district unlocked"
+  # `load scene` takes a quoted literal, so each district names its own scene.
+  if CurrentDistrict is 2
+    load scene "GTA_Residential"
+  elif CurrentDistrict is 3
+    load scene "GTA_Industrial"
 ```
 
 - **Notes:**
   - Top-level `set` lines (`set my CurrentDistrict "Downtown"`) are both a load error and missing `to`; wrap setup in `when game starts`/`when scene starts` and always write `set ... to ...`.
   - Districts are scenes. `load scene "<SceneName>"` loads one; `next level` + `when level complete` and `restart scene` also exist (see `LevelProgressTest.events`). `when level starts` is the same as `when scene starts`. Set `EventManager.SceneName` in each scene so `restart scene` and `save game`/`load game` know the level.
   - `reload District "Residential"` is not a word; use `load scene`.
-  - If the score can jump by more than one target at once, guard with a state/flag or set `TargetScore`/`CurrentDistrict` before loading (the scene reload resets the sheet anyway).
+  - If the score can jump past more than one target at once, the sheet still moves one district per load: `NextDistrict` clamps to the next number and `DistrictLoaded` refuses a second load of a district already entered. Moving `CurrentDistrict`/`TargetScore` before `load scene` keeps the new scene correct.
+  - `CurrentDistrict` is a number now, not a text name, so comparisons are `is`, `is higher than` and `is DistrictCount`; read the name with `DistrictName[CurrentDistrict]`.
+  - `load scene` takes one quoted literal (`Actions.cs`), so each district names its own scene in an `if`/`elif`. A table value cannot be passed to it.
+  - Attach `GTA_Districts.events` to one actor that survives `load scene`, or the gate dies on the load it triggers. `when game starts` seeds the tables once per session; `when scene starts` runs on every load.
+  - The last district does not open a new scene: the sheet stops and sends `"final district complete"` (the final job belongs to §4). `when message "restart district" arrives` resets the score and calls `restart scene`.
+  - No `.scene` exists yet: `GTA_Downtown`, `GTA_Residential` and `GTA_Industrial` are the names to create.
 
 ### 4. Mission Manager (Payphone-Gated)
 - **Goal:** Green/yellow/red payphones, respect-tiered missions, rewards.
 - **TK equivalent:** `CPayphone` missions, `CGameState` mission tracking.
-- **Status:** **READY** objectives + **SHEET** gating. No `Mission` or `tier` word exists.
-- **EventManager equivalent:**
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Missions.events`. Objectives are READY and the gating is sheet logic over keyed tables. No `Mission` or `tier` word exists, and none is needed.
+- **Missions:**
+  | Phone | Colour | Mission id | Needs | Money | Score | Respect |
+  |---|---|---|---|---|---|---|
+  | `Payphone_Green1` | green | `delivery` | open | 500 | 100 | +5 Zaibatsu |
+  | `Payphone_Yellow1` | yellow | `hit` | Zaibatsu 30 | 1500 | 300 | +10 Zaibatsu |
+  | `Payphone_Red1` | red | `assassinate` | Loonies 70 | 3000 | 800 | +15 Loonies |
+
+  Six tables hold one row per mission: `MissionText`, `MissionGang`, `MissionRespect`, `MissionReward`, `MissionScore` and `MissionRespectReward`. `MissionId` maps a phone colour to a mission id.
+- **EventManager equivalent** (`GTA_Missions.events`):
 
 ```events
-# Mission tiers via payphones — actor names are single tokens
-when me is near Payphone_Green1 by 2
-  set objective "delivery" to "Deliver the package"
-  set state mission_delivery
+# One row per mission. Add a mission by adding a row to each table plus one phone trigger.
+when game starts
+  set MissionId key "green" to "delivery"
+  set MissionText key "delivery" to "Deliver the package"
+  set MissionGang key "delivery" to "Zaibatsu"
+  set MissionRespect key "delivery" to 0
+  set MissionReward key "delivery" to 500
+  set MissionScore key "delivery" to 100
+  set MissionRespectReward key "delivery" to 5
+  set MissionActive to ""
+  set MissionsDone to 0
+  clear DoneMissions
+  clear LockedSound
 
-when me is near Payphone_Yellow1 by 2
-  unless RespectZaibatsu is higher than 30
-    play sound "locked"
-  otherwise
-    set objective "hit" to "Take out the target"
-    set state mission_hit
+# Yellow phone: needs Zaibatsu respect 30. The gate reads the respect table, not a global.
+# `when me is near <thing>` reads the sheet's own actor and `when <actor> is near <thing>`
+# is not a trigger, so the sheet polls instead and watches the player by name.
+when every 0.2 seconds
+  if Player1 is near Payphone_Yellow1 by 2
+    set my PhoneMission to MissionId["yellow"]
+    if MissionActive is ""
+      unless DoneMissions has key my PhoneMission
+        set my PhoneGang to MissionGang[my PhoneMission]
+        if Respect[my PhoneGang] is lower than MissionRespect[my PhoneMission]
+          unless LockedSound["yellow"] is true
+            set LockedSound key "yellow" to true
+            play sound "locked"
+        otherwise
+          set objective "hit" to MissionText[my PhoneMission]
+          set MissionActive to my PhoneMission
 
-when me is near Payphone_Red1 by 2
-  unless RespectLoonies is higher than 70
-    play sound "locked"
-  otherwise
-    set objective "assassinate" to "Eliminate the rival boss"
-    set state mission_assassinate
+# `when objective` takes a literal id, so each mission names its own gate.
+when objective "hit" is completed
+  send event "mission done" with id "hit"
 
-# Mission rewards — objective completion fires on every sheet
-when objective "delivery" is completed
-  add 500 to Money
-  add 10 to RespectZaibatsu
-  set ScoreMultiplier to ScoreMultiplier * 1.1
+when objective "hit" is failed
+  if MissionActive is "hit"
+    set MissionActive to ""
+
+# One reward path. Fields arrive as `my event_id`; respect is written by GTA_Factions.
+when event "mission done" arrives
+  set my DoneId to my event_id
+  if MissionActive is my DoneId
+    set MissionActive to ""
+  if DoneMissions has key my DoneId
+    stop this event
+  set DoneMissions key my DoneId to true
+  set my DoneGang to MissionGang[my DoneId]
+  set my DoneAmount to MissionRespectReward[my DoneId]
+  set Money to Money + MissionReward[my DoneId]
+  set Score to Score + MissionScore[my DoneId]
+  set MissionsDone to MissionsDone + 1
+  send event "respect" with gang my DoneGang and amount my DoneAmount
 ```
 
 - **Notes:**
   - `when me is near Payphone "Green1"` is a load error (quoted token inside a trigger thing). Use one-token actor names (`Payphone_Green1`) or multi-word unquoted names matching the scene actor exactly.
   - `start Mission "Delivery" tier "easy"` is not supported; `when Mission "Delivery" completes` is not a trigger. Use objectives: `set objective "<id>" to "<text>"`, `complete objective "<id>"`, `fail objective "<id>"`, `when objective "<id>" is completed`, `when objective "<id>" is failed`, `when all objectives are completed`. Objective state lives in ordinary globals (`Objective_<id>_Text`, `Objective_<id>_State`) and pending objectives paint the scene's `ObjectiveList` in id order.
-  - Tiers are your own gating (respect globals, `set state`/`my state`, or flags). `unless my Respect "Zaibatsu" becomes > 30` is invalid; use `unless RespectZaibatsu is higher than 30`.
+  - Tiers are rows, not globals: `set MissionRespect key "hit" to 30` and the gate reads `Respect[MissionGang[my PhoneMission]]` by name. `unless my Respect "Zaibatsu" becomes > 30` is invalid, and so is one global per gang (`RespectZaibatsu`); use the shared `Respect` table (see §1) and test it with `if Respect[my PhoneGang] is lower than MissionRespect[my PhoneMission]`.
+  - One mission at a time: `MissionActive` holds a mission id or `""`, and the three phone triggers start a mission only when it is empty. `set state mission_hit` also works, but a shared id is easier to compare across sheets.
+  - The failure and reward paths both free the phone only when the id equals `MissionActive`, so a late reward or a stale failed objective cannot end a different mission. `DoneMissions` holds the missions already paid, so a reward fires once.
+  - Money and score rewards write the shared globals `Money` and `Score`, so `GTA_Districts` reads the score for its gate. Respect goes through `send event "respect"` to `GTA_Factions`.
   - `multiply my ScoreMultiplier by 1.1` is not a word; `set ScoreMultiplier to ScoreMultiplier * 1.1`.
   - `play sound "locked"` loads a clip file named `locked` from `Assets/` at run time (task 78); a name with no clip file still needs a pre-authored sound-bank actor named `locked`.
 
 ### 5. Living City Simulation
 - **Goal:** Pedestrians, carjackers, pickpockets, gang patrols, emergent fights.
 - **TK equivalent:** `CCivilian`, `CTraffic`, `CGangAI`.
-- **Status:** **READY** for AI/patrol/chase/flee patterns (see `GuardTest.events`, `CivilianTest.events`, `EnemyTypes.events`); traffic/vehicles need §7.
-- **EventManager equivalent:**
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_City.events`. One sheet drives both roles; the scene sets `my Role` on the actor. Traffic and carjacking need §7.
+- **Roles:**
+  | Role | Walks | Flees | Chases | Damage | Behaviour |
+  |---|---|---|---|---|---|
+  | `civilian` | 1 | 1.7 | 1.7 | 0 | `calm`: wander, `flee` on gunfire |
+  | `gang` | 1.2 | 2.2 | 2.5 | 1 | `patrol`: waypoints, `engage` hostiles |
+
+  Five tables hold one row per role: `RoleWalkSpeed`, `RoleFleeSpeed`, `RoleChaseSpeed`, `RoleDamage` and `RoleHealth`. An actor with no role is a civilian.
+- **EventManager equivalent** (`GTA_City.events`):
 
 ```events
-# Civilian behaviors
+# One row per role. The scene sets `set my Role to "gang"` on a gang actor.
+when game starts
+  set RoleWalkSpeed key "civilian" to 1
+  set RoleFleeSpeed key "civilian" to 1.7
+  set RoleChaseSpeed key "civilian" to 1.7
+  set RoleDamage key "civilian" to 0
+  set RoleHealth key "civilian" to 40
+  set RoleWalkSpeed key "gang" to 1.2
+  set RoleFleeSpeed key "gang" to 2.2
+  set RoleChaseSpeed key "gang" to 2.5
+  set RoleDamage key "gang" to 1
+  set RoleHealth key "gang" to 100
+
 when me appears
-  set my Speed to 1
-  set my FleeSpeed to my Speed + 0.7
-  set my behavior to "wander"
+  if my Role is ""
+    set my Role to "civilian"
+  set my Speed to RoleWalkSpeed[my Role]
+  set my FleeSpeed to RoleFleeSpeed[my Role]
+  set my ChaseSpeed to RoleChaseSpeed[my Role]
+  set my Damage to RoleDamage[my Role]
+  # A `.scene` holds no stat component, so health is a sheet value, seeded here.
+  if my MaxHealth is lower than 1
+    set my MaxHealth to RoleHealth[my Role]
+    set my Health to RoleHealth[my Role]
+  if my Role is "gang"
+    set state patrol
+  otherwise
+    set state calm
+
+# Civilians wander; gangs walk their waypoints.
+when state is calm
   wander speed my Speed
-  loop anim "Walk"
-
-# Gunshots are heard through the sound bus: play them with `play sound "gunshot"`.
-# `other` is only set by message/contact triggers, so hearing just picks a flee leg.
-when me hears "gunshot" by 12
-  unless my Invulnerable is true
-    set my behavior to "flee"
-    wander speed my FleeSpeed
-```
-
-```events
-# Gang patrol sheet (GuardTest.events pattern) — sheet state, not a string mode
-when me appears
-  set state patrol
 
 when state is patrol
   goto random Waypoint speed my Speed facing forward
-  loop anim "Walk"
 
 when me arrives at Waypoint state patrol
   wait random 0.5 to 2 seconds
-  my state is "patrol"
   set state patrol
 
-when me sees Police by 10 state patrol
+# Gunshots come through the sound bus. A hearing trigger sets no `other`, so the
+# flee leg only picks a speed and a direction.
+when me hears "gunshot" by 12
+  unless my Invulnerable is true
+    if my Role is "civilian"
+      set state flee
+
+when state is flee
+  wander speed my FleeSpeed
+  wait random 2 to 4 seconds
+  if my state is "flee"
+    set state calm
+
+# Hostility is team relations (`Teams.cs`), not a name list: one line covers every
+# rival pair, and a friendly gang member is never attacked.
+when me sees GangMember by 12 and my Role is "gang" and me is hostile to GangMember
   set state engage
-  play anim "Attack"
-  damage nearest Police by my Damage
+
+when state is engage
+  if me is near GangMember by 1.5
+    play anim "Attack"
+    damage GangMember by my Damage
+    wait 1 seconds
+  otherwise
+    goto GangMember speed my ChaseSpeed facing forward
+
+when me stops seeing GangMember by 12 state engage
+  set state patrol
 ```
 
 - **Notes:**
@@ -239,50 +427,73 @@ when me sees Police by 10 state patrol
   - `when message "gunshot" near me` is not a trigger; use `when me hears "gunshot" by 12`.
   - `send message "hurt" to nearest Police` is valid, but the built-in hit path is `damage <target> by <n> [type]` (health/armor/resistances + `"damage"` message + death edges).
   - `when me appears` also fires on parked spawn templates; guard template actors with `my IsClone is true` (see `SpawnTest.events`).
+  - One sheet, two roles: the role is data (`my Role`) and the speeds come from `RoleWalkSpeed[my Role]` and the other three tables, so a new role (a guard, a pickpocket) is one row per table plus one `if`. Do not attach the old separate civilian and gang sheets as well, or the actor gets two `wander` and `goto` legs in the same frame.
+  - A gang actor takes its team from the `GangOfActor` table, keyed by the scene actor name (`GangMember_Zaibatsu1` → `Zaibatsu`), so one sheet covers every gang and the scene places no code. A different name needs a row here or `set my Team to "<gang>"` in its own sheet. Without a team, `me is hostile to <actor>` is false and the gang never fights. Rival pairs come from §1; the same `GangMember` name is used for the other side, so the scene actor name matters more than the gang name.
 
 ### 6. Scoring & Progression
 - **Goal:** Target score per level, multiplier, destruction points.
 - **TK equivalent:** `CGameState` score, multiplier, level progression.
-- **Status:** **SHEET** — globals + `set` math + `clamp`. No score manager or vehicle condition needed.
-- **EventManager equivalent:**
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Score.events`. Globals + `set` math + `clamp`; no score manager needed. Runs on its own empty host actor.
+- **Points:** one row per source in the `ScoreSource` table: `kill` 50, `car` 100, `bonus` 500. A source with no row sends its own `amount`. The multiplier starts at 1 and stops at 3.
+- **EventManager equivalent** (`GTA_Score.events`):
 
 ```events
 when game starts
   set Score to 0
   set ScoreMultiplier to 1
-  set TargetScore to 10000
-  set my InVehicle to false
+  set ScoreSource key "kill" to 50
+  set ScoreSource key "car" to 100
+  set ScoreSource key "bonus" to 500
+  set my Award to 0
+  set my ScoredRecently to false
 
-# Point sources — `add` takes one plain value, so do the math in a `set` line.
-# `when Car is destroyed` fires when the `destroy` verb removes a `Car` (or a
-# `my Building` sheet loses its last health point). For "the player destroyed it",
-# have the car send a message on its death path instead.
-when Car is destroyed
-  set Score to Score + 100 * ScoreMultiplier
-
-when objective "delivery" is completed
-  set Score to Score + 500 * ScoreMultiplier
+# One award. An amount of 0 falls back to the table row for that source.
+when event "score" arrives
+  set my Award to my event_amount
+  if my Award is 0
+    if ScoreSource has key my event_source
+      set my Award to ScoreSource[my event_source]
+  if my Award is 0
+    stop this event
+  set Score to Score + my Award * ScoreMultiplier
+  set my ScoredRecently to true
   add 0.1 to ScoreMultiplier
   set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
 
-# Multiplier decay — timed triggers need `when`; use a flag until vehicles exist.
-when every 5 seconds
-  unless my InVehicle is true
-    add -0.1 to ScoreMultiplier
-    set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+# Decay: one quiet window passes, the next one takes 0.1 off the multiplier.
+when every 10 seconds
+  if my ScoredRecently is true
+    set my ScoredRecently to false
+  otherwise
+    if ScoreMultiplier is higher than 1
+      add -0.1 to ScoreMultiplier
+      set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+
+when Car is destroyed
+  send event "score" with source "car"
+
+when event "score_reset" arrives
+  set Score to 0
+  set ScoreMultiplier to 1
+  set my ScoredRecently to false
 ```
 
 - **Notes:**
+  - `Score` has one write path: this sheet. `GTA_Missions` sends `send event "score" with source "mission" and amount my DonePoints`, `GTA_Districts` sends `send event "score_reset"`, and the demo P key sends a `bonus` award. No other sheet writes the number.
+  - A sheet can send a table read as its amount, but keeping it in a local (`my DonePoints`) is clearer and keeps the send line short.
   - `add 100 * my Multiplier to my Score` is rejected by the parser ("`add` takes one plain value — do the math in a `set` line instead"). Use `set Score to Score + 100 * ScoreMultiplier` (up to 3 operators).
-  - `clamp(my Multiplier + 0.1, 1, 3)` is valid now, and so is `set ScoreMultiplier to clamp ScoreMultiplier + 0.1 to 1 and 3`; the two-line `add 0.1 to ScoreMultiplier` then `clamp ScoreMultiplier to 1 and 3` shown above still works.
-  - `when me destroys car` is not a trigger; `when me completes mission` is not a trigger (use objectives/messages).
+  - `clamp(my Multiplier + 0.1, 1, 3)` is valid, and so is `set ScoreMultiplier to clamp ScoreMultiplier + 0.1 to 1 and 3`; the two-line `add 0.1 to ScoreMultiplier` then `clamp ScoreMultiplier to 1 and 3` shown above still works.
+  - `when me destroys car` is not a trigger; `when me completes mission` is not a trigger (use objectives and events). Points from a kill arrive as an award, not from a score manager.
   - `every 5 seconds` at body/top level is a load error; write `when every 5 seconds`.
-  - `me is in vehicle` is not a condition (no vehicle system yet); use `my InVehicle is true/false` (see §7) or wait for the vehicle extension.
+  - Decay needs a quiet window, not a vehicle test: `my ScoredRecently` skips the first window after an award, so a steady scorer never loses the multiplier.
+  - `GTA_Districts` reads `Score` for the gate and `when Score changes`, but never writes it. A district change and a restart both send `score_reset`.
 
 ### 7. Vehicle System
 - **Goal:** 50+ vehicles, enter/exit, carjack, damage, garages.
 - **TK equivalent:** `CVehicle`, `CGarage`, `CWeapon` bullet types.
-- **Status:** **EXTEND (partly landed).** Landed: `enter <thing>` / `exit vehicle`, `when me enters/exits [vehicle|<thing>]`, `when my vehicle is destroyed`, `when driver is <actor>`, `me is in vehicle`, `me is driving`, `my vehicle speed`, `my fuel`, `respray me`, vehicle `Health`/`MaxHealth` with a wreck state on 0, and `my vehicle health` / `my vehicle max health`. Landed in Parts F–G: `set my control "vehicle"` / `"normal"`, and the optional `VehicleController` component with a physics path on a non-kinematic `Rigidbody` (velocity + MoveRotation), a `CharacterController` (`controller.Move`) or a plain transform. All planned §7 words and runtime are in.
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Vehicles.events`. The engine words exist: `enter <thing>` / `exit vehicle`, `when me enters/exits [vehicle|<thing>]`, `when my vehicle is destroyed`, `when driver is <actor>`, `me is in vehicle`, `me is driving`, `drive` / `steer` / `coast`, `my vehicle speed`, `my vehicle health` / `my vehicle max health`, and `respray me`. The sheet only carries the data and the key lines.
+- **Classes:** one row per class in five tables: `VehicleTopSpeed`, `VehicleAccel`, `VehicleDrag`, `VehicleTurnSpeed`, `VehicleTurnAccel`. The scene sets `my Class`; with no class the actor is a `sedan`.
+- **Out of the sheet:** fuel drain needs a per-tick "someone is driving" state that no trigger gives, seats and carjacking are §7 Part D, and the 50+ vehicle types are scene actors with a class row.
 
 **Words now in:** `set my control "vehicle"` / `set my control "normal"` (also with `to`), plus `enter`/`exit`, `respray me`, the vehicle triggers and conditions, `my vehicle speed` / `my fuel` / `my vehicle health` / `my vehicle max health`.
 
@@ -294,22 +505,56 @@ when every 5 seconds
 - Actions: `enter <thing>` / `exit vehicle`, `respray me` (restore health/colour, optionally clear `WantedLevel`).
 - Runtime: occupant/driver binding per vehicle, seat transform, exit point, vehicle health/wreck, garage trigger via `when me touches PaynSpray`.
 
-**Placeholder sheet only (NOT a drivable car — no real vehicle words exist yet):**
+**Sheet** (`GTA_Vehicles.events`, one copy on every vehicle actor):
 
 ```events
-# Placeholder logic until the vehicle system lands
-when Mouse 0 is pressed
-  and my InVehicle is false
-  and me is near FuroreGT by 2
-  set my InVehicle to true
-  teleport me to FuroreGT
+when game starts
+  set VehicleTopSpeed key "sedan" to 12
+  set VehicleAccel key "sedan" to 8
+  set VehicleDrag key "sedan" to 6
+  set VehicleTurnSpeed key "sedan" to 90
+  set VehicleTurnAccel key "sedan" to 180
+  set VehicleTopSpeed key "sports" to 18
+  set VehicleAccel key "sports" to 12
+  set VehicleDrag key "sports" to 8
+  set VehicleTurnSpeed key "sports" to 120
+  set VehicleTurnAccel key "sports" to 240
 
-when E is pressed
-  and my InVehicle is true
-  set my InVehicle to false
+# One row per class. A parked clone template takes no keys.
+when me appears
+  if my Class is ""
+    set my Class to "sedan"
+  set my TopSpeed to VehicleTopSpeed[my Class]
+  set my Accel to VehicleAccel[my Class]
+  set my Drag to VehicleDrag[my Class]
+  set my TurnSpeed to VehicleTurnSpeed[my Class]
+  set my TurnAccel to VehicleTurnAccel[my Class]
+  if my IsClone is true
+    stop this event
+
+# The driver holds the keys; the car reads them on its own sheet.
+when driver is Player1 and W is held
+  drive forward speed my TopSpeed accel my Accel drag my Drag
+
+when driver is Player1 and S is held
+  drive back speed my TopSpeed accel my Accel drag my Drag
+
+when driver is Player1 and A is held
+  steer left speed my TurnSpeed accel my TurnAccel
+
+when driver is Player1 and D is held
+  steer right speed my TurnSpeed accel my TurnAccel
+
+# Wreck: the health path runs `destroy`, and the car pays the points.
+when me is destroyed
+  play particle "explosion"
+  play sound "explosion"
+  send event "score" with source "car"
 ```
 
 - **Notes:**
+  - `when driver is <actor>` names one actor, and the trigger polls on the vehicle's own sheet. A second player needs a second line with that player's actor name.
+  - The walk lines on the player's sheet must be gated with `me is not in vehicle`, or the player body moves inside the car and fights the drive lines.
   - `when Left Mouse is pressed` is not a key: `Left Mouse` is absent from `KeyNames` (`MistyWorld.cs:712`), so it parses as a UI button trigger on an actor named "Left Mouse" and never fires. Use `when Mouse 0 is pressed`.
   - `when me is near Car "FuroreGT"` is a load error (quoted token in a trigger), and `Car`/`FuroreGT` are not type/name pairs; give the actor a single-token name (`FuroreGT`) and use `when me is near FuroreGT by 2`.
   - `when me enters Garage "PayntSpray"` is invalid; a garage is a scene actor (`PaynSpray`) and the sheet uses `when me touches PaynSpray` / `when me is near PaynSpray by 2` (see the garage sheet below).
@@ -318,9 +563,7 @@ when E is pressed
 
 ```events
 # Pay 'n' Spray: repair, respray and clear WantedLevel when a driven vehicle touches it
-when me touches PaynSpray
-  and me is driving
-  and my vehicle health is lower than my vehicle max health
+when me touches PaynSpray and me is driving and my vehicle health is lower than my vehicle max health
   respray me
   set Money to Money - 100
 
@@ -334,113 +577,166 @@ when me stops touching PaynSpray
 ### 8. Side Missions & Collectibles
 - **Goal:** Kill Frenzies, 50 tokens/district, 8 Wang Cars.
 - **TK equivalent:** `CKillFrenzy`, `CTokens`, `CWangCars`.
-- **Status:** **SHEET** for Frenzy and tokens; Wang Cars **EXTEND** (needs §7).
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_SideJobs.events` (frenzy clock, kill count, token count) and `GameFiles/GTA_Token.events` (one copy on each token pickup). Wang Cars stays **EXTEND**: it needs the §2 garage delivery path.
+- **Frenzy:** one row per frenzy weapon in three tables: `FrenzySeconds`, `FrenzyTarget`, `FrenzyReward`. A frenzy starts from `send event "frenzy start" with weapon "pistol"`; kills arrive as `send event "kill"`.
+- **EventManager equivalent** (`GTA_SideJobs.events`):
 
 ```events
-# Kill Frenzy
-when me appears
-  set my FrenzyTimer to 60
+when game starts
+  set FrenzySeconds key "pistol" to 60
+  set FrenzyTarget key "pistol" to 20
+  set FrenzyReward key "pistol" to 2000
+  set FrenzySeconds key "flame" to 30
+  set FrenzyTarget key "flame" to 10
+  set FrenzyReward key "flame" to 1500
+  set TokenCount to 0
+  set TokenTarget to 50
+  set my FrenzyLeft to 0
   set my FrenzyCount to 0
+  set my FrenzyWeapon to ""
+
+when event "frenzy start" arrives
+  set my FrenzyWeapon to my event_weapon
+  set my FrenzyLeft to FrenzySeconds[my FrenzyWeapon]
+  set my FrenzyCount to 0
+  print "GTA: kill frenzy, " + my FrenzyLeft + " seconds"
 
 when every 1 seconds
-  add -1 to my FrenzyTimer
-  set my FrenzyTimer to clamp my FrenzyTimer to 0 and 60
+  if my FrenzyLeft is higher than 0
+    add -1 to my FrenzyLeft
+    if my FrenzyLeft is lower than 1
+      set my FrenzyLeft to 0
+      set my FrenzyCount to 0
+      print "GTA: kill frenzy over"
 
-# There is no `when me kills pedestrian` trigger; the victim's death path sends
-# the message (or use the built-in `damage`/health edges).
-when message "pedestrian killed" arrives
-  if my FrenzyTimer is higher than 0
+when event "kill" arrives
+  if my FrenzyLeft is higher than 0
     add 1 to my FrenzyCount
     play sound "frenzy"
-
-when my FrenzyTimer becomes 0
-  if my FrenzyCount is higher than 19
-    add 2000 to Score
-    play sound "frenzy_complete"
-  set my FrenzyTimer to 60
-  set my FrenzyCount to 0
-
-# Tokens — one unquoted actor name, or `when me touches any Token` with a `Token` tag
-when me touches TokenGTA2 by 1
-  add 1 to TokenCount
-  destroy TokenGTA2
-
-when TokenCount becomes 50
-  set DistrictsUnlocked to 2
-  play sound "district_unlock"
+    set my Target to FrenzyTarget[my FrenzyWeapon] - 1
+    if my FrenzyCount is higher than my Target
+      set my Reward to FrenzyReward[my FrenzyWeapon]
+      send event "score" with source "bonus" and amount my Reward
+      set my FrenzyLeft to 0
+      set my FrenzyCount to 0
 ```
+
+- **Tokens** (`GTA_Token.events`, one copy on each token actor):
+
+```events
+when other touches me
+  send event "token"
+  play sound "token"
+  destroy me
+```
+
+  `GTA_SideJobs` counts them: `when event "token" arrives` -> `add 1 to TokenCount`; at `set TokenTarget to 50` it pays one `bonus` award.
 
 - **Notes:**
   - `every 1 second` is a load error on two counts (missing `when`, singular `second`); use `when every 1 seconds`.
-  - `clamp(my FrenzyTimer - 1, 0, 60)` is valid now, and so is `set my FrenzyTimer to clamp my FrenzyTimer - 1 to 0 and 60`; the `add -1 to my FrenzyTimer` then `clamp` shown above still works.
-  - `when me kills pedestrian and my FrenzyTimer > 0` is invalid (unknown trigger, no `>` in conditions); use a message/death edge and `if my FrenzyTimer is higher than 0`.
-  - `if my FrenzyCount >= 20` is invalid; use `if my FrenzyCount is higher than 19`.
-  - `when my FrenzyTimer becomes 0` is valid (exact arrival at 0).
-  - `when me touches Token "GTA2"` is a load error (quoted token); use `TokenGTA2` or `touches any Token` (tag). The token's own sheet can do `when other touches me` -> `add 1 to TokenCount` (global) and `destroy me`, which handles many tokens.
-  - `when my TokenCount becomes 50` works as an exact threshold; for "at least 50" use `when TokenCount changes` + `if TokenCount is higher than 49`.
-  - `unlock District "next"` is not a word; set a flag/variable and load the next scene (`load scene "Residential"` / `next level`).
-  - Wang Cars needs the vehicle system (§7) plus a per-car collection counter/list.
+  - The frenzy clock is a value, not `when my FrenzyTimer becomes 0`: the tick that reaches 0 also resets the count, so a late kill cannot land after the end.
+  - `when me kills pedestrian and my FrenzyTimer > 0` is invalid (unknown trigger, no `>` in conditions). Kills come as typed events, and the `if` tests the clock.
+  - `if my FrenzyCount >= 20` is invalid; use `if my FrenzyCount is higher than 19`, or `set my Target to ... - 1` and compare, as the sheet does.
+  - A gang death sends the event from `GTA_City.events`: `when my Health becomes 0` + `if my MaxHealth is higher than 0` + `if my Role is "gang"` -> `send event "kill"`. `when me dies` is not a trigger.
+  - A table read cannot be a `send event` amount (`Unknown`); copy it into a local (`my Reward`) first.
+  - `when me touches Token "GTA2"` is a load error (quoted token). The token carries its own sheet, so one sheet serves every pickup.
+  - `when my TokenCount becomes 50` fails on a global; the sheet tests `if TokenCount is TokenTarget` inside the token event.
+  - Wang Cars needs the §7 vehicle words plus a per-car delivery counter; the natural home is the §2 garage block.
 
 ### 9. Radio / Audio Channels
 - **Goal:** Multiple stations, dynamic in-vehicle playback.
 - **TK equivalent:** `CSoundPlayer`, `CSoundEffect`.
-- **Status:** **SHEET** over the existing music words; station playback needs pre-authored music-bank actors. Vehicle triggers are pending §7.
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Radio.events`, on its own empty host actor. Station playback needs one music-bank actor per station; the sheet cannot create them.
+- **Stations:** one row per station in `StationName`, plus a volume and a music line in each switch branch, because both words take a literal.
+- **Wiring:** `GTA_Vehicles.events` sends `radio on` from `when driver is Player1`, and the player's sheet sends `radio off` from `when me exits vehicle`. `Left Shift` sends `radio next`.
+- **EventManager equivalent** (`GTA_Radio.events`):
 
 ```events
 when game starts
-  set RadioStation to "K-JAH"
-  set my RadioEnabled to false
+  set RadioCount to 3
+  set StationName key "1" to "K-JAH"
+  set StationName key "2" to "WCTR"
+  set StationName key "3" to "V-Rock"
+  set RadioIndex to 1
+  set RadioStation to StationName[1]
+  set RadioOn to false
 
-# Station switching — no `set ... to:` arrow map and no `elif`; branch with if/otherwise.
-# `loop music` takes a quoted literal, not a variable, so each branch names its bank actor.
-when Left Shift is pressed
-  and my RadioEnabled is true
+when event "radio on" arrives
+  set RadioOn to true
   if RadioStation is "K-JAH"
-    set RadioStation to "WCTR"
-    loop music "WCTR"
+    set music volume to 0.7
+    loop music "K-JAH"
   otherwise
     if RadioStation is "WCTR"
-      set RadioStation to "V-Rock"
-      loop music "V-Rock"
+      set music volume to 0.7
+      loop music "WCTR"
     otherwise
-      set RadioStation to "K-JAH"
-      loop music "K-JAH"
+      set music volume to 0.8
+      loop music "V-Rock"
 
-when my RadioEnabled changes
-  unless my RadioEnabled is true
-    stop music
+when event "radio off" arrives
+  set RadioOn to false
+  stop music
+
+when event "radio next" arrives
+  if RadioOn is true
+    set RadioIndex to RadioIndex + 1
+    if RadioIndex is higher than RadioCount
+      set RadioIndex to 1
+    set RadioStation to StationName[RadioIndex]
+    if RadioStation is "K-JAH"
+      set music volume to 0.7
+      loop music "K-JAH"
+    otherwise
+      if RadioStation is "WCTR"
+        set music volume to 0.7
+        loop music "WCTR"
+      otherwise
+        set music volume to 0.8
+        loop music "V-Rock"
 ```
 
 - **Notes:**
   - `play radio`, `loop radio`, `stop radio` are not words. Use `play music "<bank>"`, `loop music "<bank>"`, `stop music`, `fade music to <0-1> in <s>`, `duck music by <n> for <s>`, plus `set music volume to <n>`.
-  - `loop radio my RadioStation` and `loop music my RadioStation` do not work: `loop music` parses only a quoted string literal (`Actions.cs:2112-2123`). Branch on the station name and use literals as above.
-  - Tracks are pre-authored looping `AudioSource` actors named `"K-JAH"`, `"WCTR"`, `"V-Rock"`; a clip file of that name is loaded into the actor at run time when one exists (task 78), otherwise its authored clip plays. `play music random from "a, b"` picks from a quoted list if a shuffle station is wanted.
+  - `loop music` and `set music volume to` take a quoted string or a plain number only, so a station table cannot feed them: `set music volume to StationVolume[1]` and `set music volume to my Volume` are both load errors. Each station keeps its own branch with its own literal.
+  - Tracks are pre-authored looping `AudioSource` actors named `K-JAH`, `WCTR`, `V-Rock`; a clip file of that name is loaded into the actor at run time when one exists, otherwise its authored clip plays. `play music random from "a, b"` picks from a quoted list if a shuffle station is wanted.
   - Top-level `set my RadioStation "K-JAH"` lines are a load error (no `when`, missing `to`); wrap in `when game starts` and write `set ... to ...`.
-  - `when me enters vehicle` / `when me exits vehicle` do not exist yet; until the vehicle extension lands, toggle `my RadioEnabled` from your placeholder/driver input. In a real vehicle extension, set `RadioEnabled` true/false on enter/exit and call the station branch.
+  - The radio is not on the player's own sheet, because one actor runs one sheet and the player already runs `GTA_Wanted`. The vehicle edge and the exit edge send events instead, so the music bus still has one owner.
   - `when Left Shift is pressed` is a valid key name (`KeyNames` maps `left shift`).
 
 ### 10. Save System
 - **Goal:** "Jesus Saves" church, pay points to save, load on death.
 - **TK equivalent:** `CSaveGame`, `CGameState` persistence.
-- **Status:** **READY** — the EventManager already has full game saves, slots, autosave, checkpoints and load events. Church trigger + payment is sheet logic.
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Save.events`, on its own empty host actor. The EventManager has full saves, slots, autosave and load events; the church and the price are sheet logic.
+- **EventManager equivalent** (`GTA_Save.events`):
 
 ```events
-# Save at church — actor name single-token; pay before saving; use `clamp ... to ... and ...`
-when me is near Church_JesusSaves by 2
-  and Money is higher than 999
-  add -1000 to Money
-  set Money to clamp Money to 0 and 999999
-  save game to "slot1"
-  play sound "save"
-  set text of StatusLabel to "Game Saved"
+when game starts
+  set SavePrice to 1000
+  set my AtChurch to false
 
-# Load on death — slot 1's player body (actor `Player1` or a sheet that ran `player 1 joins`)
+# `when me is near <thing>` is not a trigger, so the church is polled.
+when every 0.5 seconds
+  if Player1 is near Church_JesusSaves by 2
+    if my AtChurch is false
+      set my AtChurch to true
+      if Money is higher than 999
+        set Money to Money - SavePrice
+        save game to "slot1"
+        play sound "save"
+        print "GTA: game saved"
+      otherwise
+        print "GTA: the church wants 1000"
+  otherwise
+    set my AtChurch to false
+
+# A new district is a checkpoint.
+when message "district unlocked" arrives
+  autosave
+
 when player 1 dies
   if save slot exists "slot1"
     load game from "slot1"
-    set WantedLevel to 0
-  otherwise
-    set text of StatusLabel to "No save file - start over"
 ```
 
 - **Notes:**
@@ -453,6 +749,8 @@ when player 1 dies
   - `when me is near Church "JesusSaves"` is a load error (quoted token); use `Church_JesusSaves` (or `when me touches Church_JesusSaves by 2`).
   - `and me has enough Money 1000` is not a condition; use `and Money is higher than 999`. `max` in `clamp(..., 0, max)` is not a keyword; use a number or a declared variable (`my MaxMoney`).
   - `when game starts` runs once per session; `when scene starts` runs on every scene load (including after `load game`). Use `when game starts` for run initialization like `set WantedLevel to 0`; use `when scene starts` for per-scene setup.
+  - One write path: this sheet is the only place that saves. `GTA_Districts` already sends `district unlocked`, so the checkpoint costs no extra line there.
+  - The demo stages `Church_JesusSaves` at `(-6, 1.5, 3)` with a Mesh Collider. Walk to it with at least 1000 `Money` to save.
 
 ---
 
@@ -464,7 +762,62 @@ when player 1 dies
 - Misty 0.5.3 exposes `CharacterController` (`Move`, `SimpleMove`, `isGrounded`, `velocity`, `slopeLimit`, `stepOffset`, ...) and `Rigidbody` (`velocity`, `AddForce`, `AddTorque`, `AddExplosionForce`, `MovePosition`, `MoveRotation`, ...). If physics-velocity movement is needed for vehicles/gang AI, implement it in the new vehicle/controller C# scripts (§7), not via this flag.
 
 ### 12. Sound System Integration
-- **Status:** **READY** via sound-bank actors + **EXTEND** for anything needing clips mixed at runtime.
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Audio.events`, on its own empty host actor. The engine words are ready; the sheet holds the tables, the cue routing and the mute switch.
+- **Cues:** one row per cue in `CueCategory` (`gunshot`, `explosion`, `horn` -> `sfx`; `siren` -> `voice`), plus a `CategoryMute` row per category. Another sheet asks with `send event "cue" with cue "gunshot"`, and a silent category drops the cue before a clip is chosen.
+- **Owner split:** this sheet owns the sound bus; `GTA_Radio.events` owns the music bus. This sheet only ducks music for a moment, so two sheets never write one level.
+- **EventManager equivalent** (`GTA_Audio.events`):
+
+```events
+when game starts
+  set CueCategory key "gunshot" to "sfx"
+  set CueCategory key "explosion" to "sfx"
+  set CueCategory key "horn" to "sfx"
+  set CueCategory key "siren" to "voice"
+  set CategoryMute key "sfx" to false
+  set CategoryMute key "voice" to false
+  set GrassStep to "foot_grass"
+  set StoneStep to "foot_stone"
+  set MetalStep to "foot_metal"
+  set sound volume to 0.9
+
+# A silent category drops the cue before the clip is chosen.
+when event "cue" arrives
+  set my Cat to CueCategory[my event_cue]
+  if CategoryMute[my Cat] is true
+    stop this event
+  if my event_cue is "gunshot"
+    play sound "gunshot" at Player1
+  otherwise
+    if my event_cue is "explosion"
+      play sound "explosion" at Player1
+    otherwise
+      if my event_cue is "horn"
+        play sound "horn" at Player1
+      otherwise
+        play sound "siren" at Player1
+
+when event "step" arrives
+  if my event_material is "grass"
+    play step sound "grass"
+  otherwise
+    if my event_material is "stone"
+      play step sound "stone"
+    otherwise
+      play step sound "metal"
+
+when event "announcement" arrives
+  duck music by 0.6 for 4
+
+# One category at a time; this is the only writer of `CategoryMute`.
+when event "audio mute" arrives
+  if my event_category is ""
+    stop this event
+  if CategoryMute[my event_category] is true
+    set CategoryMute[my event_category] to false
+  otherwise
+    set CategoryMute[my event_category] to true
+```
+
 - **Mapping:**
   - Sound effects: a scene actor with an `AudioSource` named after the sound (`play sound "locked"`, `play sound "shot" at Enemy`). Asset paths resolve loosely (`"sounds/hurt.wav"` -> bank actor `hurt`; folder/extension stripped, suffixes tried via `AssetNames`/`FindNamedActor`). No `at` = 2D; `at <actor>` = positional one-shot.
   - Sound bus: any `play sound` can be heard with `when me hears "<name>" by <distance>` (metres, e.g. `when me hears "gunshot" by 12`).
@@ -472,9 +825,68 @@ when player 1 dies
   - Volumes: `set master volume to <n>`, `set music volume to <n>`, `set sound volume to <n>`; the runtime writes volumes onto each source it plays.
   - Weapon shots: `WeaponData.events` rows (`<Weapon>Sound`) and `play sound` use the same bank-actor rule. Footsteps: `play step sound "<material>"` reads `my <Material>Step` / `<Material>Step` / `GrassStepSound` / `StepSoundGrass` / `Step` fallbacks.
   - **Limits:** run-time clips are available (task 78: `play sound`, `play step sound` and weapon sounds load clip files with `PlayClipAtPoint`/`PlayOneShot`; a missing file falls back to a bank actor), but music and voice still need a scene `AudioSource` actor as the player, there are no audio mixer assets/buses, and `play sound ... at` takes a single actor name.
+- **Notes:**
+  - `play sound`, `play step sound`, `set music volume to` and `set sound volume to` take a literal only. The table picks the category; a branch names the clip and the number. `play sound my event_cue` and `set sound volume to CategoryVolume[my Cat]` are load errors.
+  - A step clip comes from the material's own variable (`set GrassStep to ...`), so each material is one `set` line plus one branch. A table cannot build a variable name.
+  - `loop sound` and `stop sound` are not words. A looping city ambience or a siren must be a looping `AudioSource` actor started through the music bus (`loop music`) or left running in the scene.
+  - `duck music by <n> for <s>` is a short dip that restores itself, so it does not fight `GTA_Radio`'s station level.
+  - `CategoryMute` has one writer: the `audio mute` event, which flips one row. A table with no writer is dead: the first draft seeded `CategoryMute` but nothing ever set a row, so the guard in `when event "cue" arrives` could never fire.
+  - The demo wires Space to `send event "cue" with cue "gunshot"` and the M key to `send event "audio mute" with category "sfx"`. Cue clips still need the `gunshot`, `explosion`, `horn` and `siren` clip files or bank actors, or the sheet is silent.
 
 ### 13. Weapon/Ammo System
-- **Status:** **READY** — already implemented; do not list as new work.
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Weapons.events`. The engine words were already there; the sheet carries the GTA 2 roster, the ammo, the fire gate and the reload.
+- **Guns:** one row per gun in three tables: `WeaponAmmo`, `WeaponDamage` and `WeaponFireRate` (`pistol` 12 / 5 / 0.4, `shotgun` 6 / 15 / 0.9). The scene sets `my Gun`; with no gun the actor carries a pistol.
+- **EventManager equivalent** (`GTA_Weapons.events`):
+
+```events
+when game starts
+  set WeaponAmmo key "pistol" to 12
+  set WeaponDamage key "pistol" to 5
+  set WeaponFireRate key "pistol" to 0.4
+  set WeaponAmmo key "shotgun" to 6
+  set WeaponDamage key "shotgun" to 15
+  set WeaponFireRate key "shotgun" to 0.9
+
+when me appears
+  if my Gun is ""
+    set my Gun to "pistol"
+  set my Mag to WeaponAmmo[my Gun]
+  set my ShotDamage to WeaponDamage[my Gun]
+  set my FireWindow to WeaponFireRate[my Gun]
+  if my Gun is "shotgun"
+    set weapon to "Shotgun"
+    set ammo Shotgun to my Mag
+  otherwise
+    set my Gun to "pistol"
+    set weapon to "Pistol"
+    set ammo Pistol to my Mag
+
+# One shot per window: the `"fire"` timer is the fire rate.
+when every 0.5 seconds
+  if me is near Player1 by 10
+    if ammo Pistol is higher than 0
+      if my "fire" is ready
+        damage Player1 by my ShotDamage
+        add -1 to ammo Pistol
+        put "fire" on cooldown for my FireWindow seconds
+        send event "cue" with cue "gunshot"
+    otherwise
+      play sound "reload"
+      reload
+
+when reload completes
+  if my Gun is "shotgun"
+    set ammo Shotgun to my Mag
+  otherwise
+    set ammo Pistol to my Mag
+```
+
+- **Notes:**
+  - `set weapon to "Pistol"` and `set ammo Pistol to <n>` need a literal weapon name, so each gun keeps a branch; every number still comes from a table row. A table with only literals beside it is dead weight, so the row values feed `my Mag`, `my ShotDamage` and `my FireWindow`.
+  - `put "fire" on cooldown for my FireWindow seconds` and `my "fire" is ready` are the fire rate. No `when every <s>` poll is needed for a cooldown.
+  - The demo shooter fires a direct `damage` line instead of `spawn Bullet`, so the demo needs no bullet template and no bullet sheet. A real gun swaps that line for `spawn Bullet at me offset 0.6`.
+  - The fire leg reads `ammo Pistol` only, because the demo shooter carries a pistol. A shotgun shooter needs its own `ammo Shotgun` leg.
+  - Demo: `Gunner1` at `(-8, 0.75, -8)` runs this sheet. Walk within 10 m and it fires every 0.4 s; the player now starts with `my MaxHealth` 100 and `my Health` 100 in the demo scaffolding, or `damage` would do nothing.
 - **Data-driven weapon types:**
   - `GameFiles/WeaponData.events` writes globals per weapon: `FlamerBullet`, `FlamerDamage`, `FlamerFireRate`, `FlamerSpread`, `FlamerMultiplier`, `FlamerReload`, `FlamerSound`, `FlamerSmoke`, `FlamerAmmoPerShot`, `FlamerAmmo`, `FlamerSpeed`, `FlamerKnockback`, `FlamerLife`, `FlamerBlast`, `FlamerBounce`, `FlamerExplosive`, `FlamerPierce`. Add Pistol/Shotgun/other rows the same way.
   - Bullet sheets (`Bullet.events`, `Tanks_Bullet.events`, `Tanks_EnemyBullet.events`) read `my BulletSpeed`, `my damage`, `my shooter`, etc.
@@ -497,31 +909,68 @@ when player 1 dies
   - The GTA2 examples `loop anim "Walk"`, `loop anim "Run"`, `play anim "Attack"`, `when anim "Name" ends` are already valid — keep them.
 
 ### 15. Invulnerability / Hurt State
-- **Status:** **READY** health/damage + **SHEET** variable/flag logic.
+- **Status:** **SHEET (built 2026-12-24)** — `GameFiles/GTA_Hurt.events`. Health, damage, resistances and the 0-health edge are built in; the sheet adds lives, the hurt sound and a safe window.
 - **Built-in health/damage:** `damage <target> by <n> [<type>]`, `damage area around <spot> by <n> <type> for radius <r>`, `my Health`, `my MaxHealth`, `my Armor`, `my Shield`, `<Type>Resist` / `my AllResist`, `when my Health becomes 0`, `when my Health is lower than <n>`, `add -<n> to Health` (never below 0), `add -my DamageTaken to Health` (spends a `"damage <amount>"` message capture), `explode`.
-- **EventManager equivalent:**
+- **Lives and health:** one row per role in three tables: `RoleLives`, `RoleRespawnSeconds` and `RoleHealth`. The scene sets `my HurtRole`; with no role the actor is a civilian with one life and 40 health.
+- **EventManager equivalent** (`GTA_Hurt.events`):
 
 ```events
+when game starts
+  set RoleLives key "civilian" to 1
+  set RoleLives key "gang" to 2
+  set RoleLives key "player" to 3
+  set RoleRespawnSeconds key "civilian" to 1
+  set RoleRespawnSeconds key "gang" to 5
+  set RoleRespawnSeconds key "player" to 3
+  set RoleHealth key "civilian" to 40
+  set RoleHealth key "gang" to 100
+  set RoleHealth key "player" to 100
+
+when me appears
+  if my HurtRole is ""
+    set my HurtRole to "civilian"
+  set my Lives to RoleLives[my HurtRole]
+  set my DownTime to RoleRespawnSeconds[my HurtRole]
+  if my MaxHealth is lower than 1
+    set my MaxHealth to RoleHealth[my HurtRole]
+    set my Health to RoleHealth[my HurtRole]
+  set my Invulnerable to false
+
+# One hit: a hurt sound and a short safe window, so a burst cannot chain-kill.
 when message "damage <amount>" arrives
   unless my Invulnerable is true
-    add -my DamageTaken to Health
     play sound "hurt"
+    set my Invulnerable to true
+    wait 0.5 seconds
+    set my Invulnerable to false
 
 when my Health becomes 0
-  add -1 to Lives
-  hide me
-  set my Invulnerable to true
-  wait 1 seconds
-  show me
-  set my Invulnerable to false
+  if my MaxHealth is higher than 0
+    if my Lives is higher than 1
+      add -1 to my Lives
+      set my Health to my MaxHealth
+      set my Invulnerable to true
+      play anim "Down" length 1
+      hide me
+      wait my DownTime seconds
+      show me
+      set my Invulnerable to false
+    otherwise
+      set my Lives to 0
+      play sound "die"
+      set my Invulnerable to false
 ```
 
 - **Notes:**
-  - `my Invulnerable` is an ordinary variable; the runtime has no built-in invulnerability flag. `when message "hurt" arrives` only fires if something sends `"hurt"`; prefer the built-in `damage` word/health edges or `when message "damage <amount>" arrives`.
-  - `hide me` / `show me` work (they call `SetActive`). A hidden actor's sheet runs **no triggers** while inactive (queued pushes wait), but its pending `wait` blocks still resume, so the snippet above can `show me`; active-only lookups (`GameObject.Find`) cannot find it while hidden. Use `hide group <tag>`/`show group <tag>` for panels.
-  - `add -1 to Lives` works if `Lives` is initialized (declare `set Lives to 3` in `when game starts`); player death is also an edge: `when player 1 dies` / `when all players dead`, and player counters exist (`Player1 Lives`, `Player1 Score`, `Player1 Kills`).
-  - `play sound "hurt.wav"` resolves to a bank actor named `hurt` if one exists (folder/extension stripped); stage the `hurt` audio actor.
-  - `wait 1 second` should be written `wait 1 seconds` (the documented form; `seconds` is what the registry/examples use).
+  - `damage` already takes the health off and sends `"damage <amount>"`, so the sheet must not subtract a second time. The doc's old `add -my DamageTaken to Health` line doubled every hit that came through `damage`; it is gone.
+  - `my Invulnerable` is an ordinary variable; the runtime has no built-in invulnerability flag. It is only a guard for the message leg and the respawn wait.
+  - `hide me` / `show me` work (they call `SetActive`). A hidden actor's sheet runs **no triggers** while inactive (queued pushes wait), but its pending `wait` blocks still resume, so the block above can `show me`. Active-only lookups (`GameObject.Find`) cannot find it while hidden.
+  - `wait` takes a value, so `wait my DownTime seconds` works and keeps the number in the table. `wait 1 second` must be `wait 1 seconds`.
+  - `play sound "hurt.wav"` resolves to a bank actor named `hurt` if one exists (folder and extension stripped); stage the `hurt` and `die` audio actors, or the sound is silent.
+  - `my MaxHealth` at 0 marks an actor with no stats: it is left out, the same guard `GTA_City` uses for gang deaths. A `.scene` file has no stat component, so every actor that must take damage needs a `RoleHealth` row and the seed block above; a scene alone cannot give an actor health.
+  - Demo: `Y` hits `GangMember_Zaibatsu1` for 40, so a real gang death sends `kill` to `GTA_SideJobs`. The `H` key stays as a manual kill for a scene with no health.
+  - Every actor runs one sheet, so an actor that also has a role sheet (`GTA_City`) cannot take this one. Use this sheet on the actors that need lives, or copy the two table legs into the role sheet.
+  - Demo: `Thug1` at `(-3, 0.75, 4)` and `Thug2` at `(-4, 0.75, -5)` run this sheet; the `T` key hits `Thug1` for 20, so two hits take its first life.
 
 ### 16. Line-of-Sight Detection
 - **Status:** **DONE (code and headless checks, 2026-12-19; not watched in Play)** — distance + raycast sight/hearing plus an optional horizontal FOV cone on `sees`.
@@ -576,7 +1025,7 @@ when my Health becomes 0
 
 | GTA 2 system | Misty EventManager status / what to add |
 |---|---|
-| Faction/Respect System | **SHEET**: shared globals + keyed tables (`Respect key "Zaibatsu"`) + messages; no class. Optional `Factions.events` data table only if designers want it. |
+| Faction/Respect System | **SHEET (built)**: `GameFiles/GTA_Factions.events` — keyed tables (`Respect["Zaibatsu"]`, `RivalDowntown`, `UnlockAt`, `GangFights`) over shared globals + team relations (`my Team`, `is allied with`, `is hostile to`, `when team "<name>" scores`); no class. |
 | Wanted Level | **SHEET**: global `WantedLevel` + `clamp` + `spawn <template> at <spot>`; exact `becomes` edges. |
 | District Streaming | **READY/SHEET**: districts are scenes (`load scene`, `next level`, `restart scene`, `when level starts/completes`); score gates in sheets; no DistrictManager. |
 | Mission Manager | **READY/SHEET**: objectives (`set/complete/fail objective`, completion/failure edges, `when all objectives are completed`, `ObjectiveList` HUD); gating flags/states; no Mission class needed. |
@@ -621,7 +1070,7 @@ These are proposed EventManager language/runtime upgrades gathered while porting
   - `set text of <label> to <value>` takes one value; composed HUD strings (`"Score 1250 x2.3"`, `"$1234"`, `"Wanted: 4"`) currently need split labels, `bind` templates with `{0}`, or debug `print` concatenation.
   - Add a value/action such as `format "<template>" with ...` (placeholders filled from values/globals) or `set text of <label> to "<template>" with ...`.
 - [ ] **Optional GTA2 sugar words** (only if sheets prove the shape)
-  - `faction` / `respect` table helpers over globals (e.g. `add 5 to respect "Zaibatsu"` without one variable per gang).
+  - `faction` / `respect` helpers are no longer needed: keyed tables (`add 5 to Respect key "Zaibatsu"`) and team relations cover it — see §1 and `GameFiles/GTA_Factions.events`.
   - `play radio` / `next radio` / `stop radio` over the existing `play/loop/stop music` words (vehicle hook still required).
   - `mission` words over objectives (`start mission` / `complete mission` sugar; objectives already provide state and edges).
 
@@ -796,8 +1245,7 @@ otherwise
 **Proposed `switch` (GTA2 radio station cycle):**
 
 ```events
-when Left Shift is pressed
-  and my RadioEnabled is true
+when Left Shift is pressed and my RadioEnabled is true
   switch RadioStation
     case "K-JAH"
       set RadioStation to "WCTR"
@@ -816,8 +1264,7 @@ when Left Shift is pressed
 **Valid today** (nested `otherwise`/`if`):
 
 ```events
-when Left Shift is pressed
-  and my RadioEnabled is true
+when Left Shift is pressed and my RadioEnabled is true
   if RadioStation is "K-JAH"
     set RadioStation to "WCTR"
     loop music "WCTR"

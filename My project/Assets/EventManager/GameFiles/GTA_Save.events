@@ -1,0 +1,37 @@
+# GTA_Save.events — GTA 2 "Jesus Saves": pay at the church, load on death.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for the save. `save game` writes every
+# global, so nothing else in the port may save.
+#
+# `when me is near <thing>` is not a trigger, so the church is polled: the sheet
+# reads `Player1 is near Church_JesusSaves by 2` every half second.
+
+when game starts
+  set SavePrice to 1000
+  set my AtChurch to false
+
+when every 0.5 seconds
+  if Player1 is near Church_JesusSaves by 2
+    if my AtChurch is false
+      set my AtChurch to true
+      if Money is higher than 999
+        set Money to Money - SavePrice
+        save game to "slot1"
+        play sound "save"
+        print "GTA: game saved"
+      otherwise
+        print "GTA: the church wants 1000"
+  otherwise
+    set my AtChurch to false
+
+# A new district is a checkpoint.
+when message "district unlocked" arrives
+  autosave
+
+# Death loads the last save. GTA_Wanted clears the level on its own sheet.
+when player 1 dies
+  if save slot exists "slot1"
+    load game from "slot1"
+  otherwise
+    print "GTA: no save file, start over"

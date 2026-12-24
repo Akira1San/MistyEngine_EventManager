@@ -1,0 +1,138 @@
+# GTA_Missions.events — GTA 2 payphone missions: 3 phones, respect tiers, rewards.
+#
+# Sheet only: no C#, no scene actors. Attach it to exactly ONE actor, because the
+# reward handler is the single write path for `MissionActive` and `MissionsDone`.
+# One actor runs one sheet (the runtime keeps the first sheet of an actor and drops
+# the rest), so this sheet gets its own actor and watches `Player1` from there.
+#
+# Mission data is one row per mission in six tables, the same style as
+# GTA_Factions.events. Add a mission by adding one row to each table and one phone
+# trigger at the end. Rewards also talk to GTA_Factions (respect) and
+# GTA_Districts (score), through typed events and the shared globals.
+
+when game starts
+  # Phone colour -> mission id. The phones are scene actors: Payphone_Green1, ... .
+  set MissionId key "green" to "delivery"
+  set MissionId key "yellow" to "hit"
+  set MissionId key "red" to "assassinate"
+
+  # One row per mission.
+  set MissionText key "delivery" to "Deliver the package"
+  set MissionText key "hit" to "Take out the target"
+  set MissionText key "assassinate" to "Eliminate the rival boss"
+  set MissionGang key "delivery" to "Zaibatsu"
+  set MissionGang key "hit" to "Zaibatsu"
+  set MissionGang key "assassinate" to "Loonies"
+  set MissionRespect key "delivery" to 0
+  set MissionRespect key "hit" to 30
+  set MissionRespect key "assassinate" to 70
+  set MissionReward key "delivery" to 500
+  set MissionReward key "hit" to 1500
+  set MissionReward key "assassinate" to 3000
+  set MissionScore key "delivery" to 100
+  set MissionScore key "hit" to 300
+  set MissionScore key "assassinate" to 800
+  set MissionRespectReward key "delivery" to 5
+  set MissionRespectReward key "hit" to 10
+  set MissionRespectReward key "assassinate" to 15
+
+  set MissionActive to ""
+  set MissionsDone to 0
+  clear DoneMissions
+  clear LockedSound
+
+# --- The three phones ---------------------------------------------------------
+# `when me is near <thing>` uses the sheet's own actor, and `when <actor> is near
+# <thing>` is not a trigger, so this sheet watches the player from its own actor
+# with a poll. The guards make a repeated poll harmless: one mission opens per visit.
+
+when every 0.2 seconds
+  # Green phone: open from the first minute.
+  if Player1 is near Payphone_Green1 by 2
+    set my PhoneMission to MissionId["green"]
+    if MissionActive is ""
+      unless DoneMissions has key my PhoneMission
+        set objective "delivery" to MissionText[my PhoneMission]
+        set MissionActive to my PhoneMission
+
+  # Yellow phone: needs Zaibatsu respect 30.
+  if Player1 is near Payphone_Yellow1 by 2
+    set my PhoneMission to MissionId["yellow"]
+    if MissionActive is ""
+      unless DoneMissions has key my PhoneMission
+        set my PhoneGang to MissionGang[my PhoneMission]
+        if Respect[my PhoneGang] is lower than MissionRespect[my PhoneMission]
+          # One beep per lock, not one beep per tick.
+          unless LockedSound["yellow"] is true
+            set LockedSound key "yellow" to true
+            play sound "locked"
+        otherwise
+          set objective "hit" to MissionText[my PhoneMission]
+          set MissionActive to my PhoneMission
+
+  # Red phone: needs Loonies respect 70.
+  if Player1 is near Payphone_Red1 by 2
+    set my PhoneMission to MissionId["red"]
+    if MissionActive is ""
+      unless DoneMissions has key my PhoneMission
+        set my PhoneGang to MissionGang[my PhoneMission]
+        if Respect[my PhoneGang] is lower than MissionRespect[my PhoneMission]
+          unless LockedSound["red"] is true
+            set LockedSound key "red" to true
+            play sound "locked"
+        otherwise
+          set objective "assassinate" to MissionText[my PhoneMission]
+          set MissionActive to my PhoneMission
+
+# --- Completion and failure gates ------------------------------------------
+# The objective triggers take a literal id, so each mission names its own.
+
+when objective "delivery" is completed
+  send event "mission done" with id "delivery"
+
+when objective "hit" is completed
+  send event "mission done" with id "hit"
+
+when objective "assassinate" is completed
+  send event "mission done" with id "assassinate"
+
+# A failure frees the phone only when that mission is the active one, so a stale
+# failed objective cannot end a different mission.
+when objective "delivery" is failed
+  if MissionActive is "delivery"
+    set MissionActive to ""
+
+when objective "hit" is failed
+  if MissionActive is "hit"
+    set MissionActive to ""
+
+when objective "assassinate" is failed
+  if MissionActive is "assassinate"
+    set MissionActive to ""
+
+# --- One reward path --------------------------------------------------------
+
+when event "mission done" arrives
+  set my DoneId to my event_id
+  # Same guard as the failure path: free the phone only when this mission is the
+  # active one, so a late reward cannot end a different mission.
+  if MissionActive is my DoneId
+    set MissionActive to ""
+  if DoneMissions has key my DoneId
+    stop this event
+
+  set DoneMissions key my DoneId to true
+
+  set my DoneGang to MissionGang[my DoneId]
+  set my DoneAmount to MissionRespectReward[my DoneId]
+  set Money to Money + MissionReward[my DoneId]
+  # Score is written by GTA_Score, not here.
+  set my DonePoints to MissionScore[my DoneId]
+  send event "score" with source "mission" and amount my DonePoints
+  set MissionsDone to MissionsDone + 1
+
+  # Respect is written by GTA_Factions, not here.
+  send event "respect" with gang my DoneGang and amount my DoneAmount
+
+  if MissionsDone is 3
+    send message "all missions done"

@@ -1,0 +1,104 @@
+# GTA_City.events — GTA 2 living city: civilians and gang patrols in one role sheet.
+#
+# Sheet only: no C#, no scene actors. One sheet drives both roles. The scene picks the
+# role on the actor (`set my Role to "gang"`) and leaves it empty for a civilian.
+#
+# Role data is one row per role in four tables, the same style as GTA_Factions.events.
+# Waypoint actors carry the route (`goto random Waypoint`), and each gang actor needs
+# `set my Team to "<gang>"` so `me is hostile to <actor>` uses the Teams.cs relations.
+
+when game starts
+  # Scene actor name -> gang. A gang actor gets its team from this table, so one
+  # placeholder sheet is enough for every gang in the scene.
+  set GangOfActor key "GangMember_Zaibatsu1" to "Zaibatsu"
+  set GangOfActor key "GangMember_Loonies1" to "Loonies"
+  set GangOfActor key "GangMember_Rednecks1" to "Rednecks"
+  set GangOfActor key "GangMember_Scientists1" to "Scientists"
+
+  set RoleWalkSpeed key "civilian" to 1
+  set RoleFleeSpeed key "civilian" to 1.7
+  set RoleChaseSpeed key "civilian" to 1.7
+  set RoleDamage key "civilian" to 0
+  set RoleHealth key "civilian" to 40
+  set RoleWalkSpeed key "gang" to 1.2
+  set RoleFleeSpeed key "gang" to 2.2
+  set RoleChaseSpeed key "gang" to 2.5
+  set RoleDamage key "gang" to 1
+  set RoleHealth key "gang" to 100
+
+when me appears
+  # A gang actor takes its team from its scene name. `me is hostile to` needs that
+  # team, or the gang never fights.
+  if GangOfActor has key my Name
+    set my Team to GangOfActor[my Name]
+    set my Role to "gang"
+  # An actor with no role is a civilian.
+  if my Role is ""
+    set my Role to "civilian"
+  set my Speed to RoleWalkSpeed[my Role]
+  set my FleeSpeed to RoleFleeSpeed[my Role]
+  set my ChaseSpeed to RoleChaseSpeed[my Role]
+  set my Damage to RoleDamage[my Role]
+  # A `.scene` holds no stat component, so health is a sheet value. Seed it per
+  # role, or no actor can be hurt and no gang death reaches GTA_SideJobs.
+  if my MaxHealth is lower than 1
+    set my MaxHealth to RoleHealth[my Role]
+    set my Health to RoleHealth[my Role]
+  set my FleeUntil to 0
+  if my Role is "gang"
+    set state patrol
+  otherwise
+    set state calm
+
+# --- Calm and patrol --------------------------------------------------------
+
+when state is calm
+  wander speed my Speed
+
+when state is patrol
+  goto random Waypoint speed my Speed facing forward
+
+when me arrives at Waypoint state patrol
+  wait random 0.5 to 2 seconds
+  set state patrol
+
+# --- Gunfire scatters civilians -------------------------------------------------
+
+# A gunshot is heard through the sound bus. `other` is not set by a hearing
+# trigger, so the flee leg only picks a direction and a speed.
+when me hears "gunshot" by 12
+  unless my Invulnerable is true
+    if my Role is "civilian"
+      set state flee
+
+when state is flee
+  wander speed my FleeSpeed
+  wait random 2 to 4 seconds
+  if my state is "flee"
+    set state calm
+
+# --- Gang fights gang ----------------------------------------------------------
+
+# Hostility comes from Teams.cs, not from a name list here: the same line works for
+# every rival pair, and a friendly gang member is never attacked.
+when me sees GangMember by 12 and my Role is "gang" and me is hostile to GangMember
+  set state engage
+
+when state is engage
+  if me is near GangMember by 1.5
+    play anim "Attack"
+    damage GangMember by my Damage
+    wait 1 seconds
+  otherwise
+    goto GangMember speed my ChaseSpeed facing forward
+
+when me stops seeing GangMember by 12 state engage
+  set state patrol
+
+# --- Death feeds the side jobs (GTA_SideJobs.events) ------------------------
+# `when me dies` is not a trigger. Health clamps at 0, so this edge fires once
+# per gang member; `my MaxHealth` keeps an actor with no stats out of the count.
+when my Health becomes 0
+  if my MaxHealth is higher than 0
+    if my Role is "gang"
+      send event "kill"

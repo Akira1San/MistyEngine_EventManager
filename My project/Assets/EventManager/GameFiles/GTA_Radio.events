@@ -1,0 +1,57 @@
+# GTA_Radio.events — GTA 2 radio: stations, in-vehicle playback, volume.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for `RadioStation`, `RadioOn` and the music
+# bus. A vehicle asks with an event:
+#   send event "radio on"      — the driver got in
+#   send event "radio off"     — the driver got out
+#   send event "radio next"    — change station
+#
+# Station names are one row per station in `StationName`. `loop music` and
+# `set music volume` take a literal only, so each station also gets its own
+# branch with its own bank name and level.
+
+when game starts
+  set RadioCount to 3
+  set StationName key "1" to "K-JAH"
+  set StationName key "2" to "WCTR"
+  set StationName key "3" to "V-Rock"
+  set RadioIndex to 1
+  set RadioStation to StationName[1]
+  set RadioOn to false
+
+# The driver edge in GTA_Vehicles turns the radio on.
+when event "radio on" arrives
+  set RadioOn to true
+  if RadioStation is "K-JAH"
+    set music volume to 0.7
+    loop music "K-JAH"
+  otherwise
+    if RadioStation is "WCTR"
+      set music volume to 0.7
+      loop music "WCTR"
+    otherwise
+      set music volume to 0.8
+      loop music "V-Rock"
+
+when event "radio off" arrives
+  set RadioOn to false
+  stop music
+
+# Next station: the index wraps, then one branch names each bank.
+when event "radio next" arrives
+  if RadioOn is true
+    set RadioIndex to RadioIndex + 1
+    if RadioIndex is higher than RadioCount
+      set RadioIndex to 1
+    set RadioStation to StationName[RadioIndex]
+    if RadioStation is "K-JAH"
+      set music volume to 0.7
+      loop music "K-JAH"
+    otherwise
+      if RadioStation is "WCTR"
+        set music volume to 0.7
+        loop music "WCTR"
+      otherwise
+        set music volume to 0.8
+        loop music "V-Rock"

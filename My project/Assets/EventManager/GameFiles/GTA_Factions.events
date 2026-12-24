@@ -1,0 +1,88 @@
+# GTA_Factions.events — GTA 2 factions: 7 gangs, 3 districts, respect meters.
+#
+# Sheet only: no C#, no scene actors. Attach it to exactly ONE actor, because the
+# respect handler below is the single write path for the shared table.
+#
+# Any sheet changes respect by sending the typed event (no `to` reaches every sheet):
+#   send event "respect" with gang "Loonies" and amount 5
+# The handler clamps it, sets the hostility flag and fires the first mission gate once.
+
+when game starts
+  set RespectMax to 100
+  set HostileBelow to 25
+
+  # Downtown
+  set GangDistrict key "Zaibatsu" to "Downtown"
+  set GangDistrict key "Loonies" to "Downtown"
+  set GangDistrict key "Yakuza" to "Downtown"
+
+  # Residential
+  set GangDistrict key "Rednecks" to "Residential"
+  set GangDistrict key "Scientists" to "Residential"
+
+  # Industrial
+  set GangDistrict key "RussianMafia" to "Industrial"
+  set GangDistrict key "HareKrishna" to "Industrial"
+
+  # Each gang's rival in each district. Zaibatsu is the only gang in all three,
+  # so it faces a different rival per district — hence one table per district.
+  set RivalDowntown key "Zaibatsu" to "Loonies"
+  set RivalDowntown key "Loonies" to "Yakuza"
+  set RivalDowntown key "Yakuza" to "Zaibatsu"
+
+  set RivalResidential key "Zaibatsu" to "Rednecks"
+  set RivalResidential key "Rednecks" to "Scientists"
+  set RivalResidential key "Scientists" to "Zaibatsu"
+
+  set RivalIndustrial key "Zaibatsu" to "HareKrishna"
+  set RivalIndustrial key "HareKrishna" to "RussianMafia"
+  set RivalIndustrial key "RussianMafia" to "Zaibatsu"
+
+  # Respect starts at 0 for every gang; the first payphone of a gang needs UnlockAt.
+  set Respect key "Zaibatsu" to 0
+  set Respect key "Loonies" to 0
+  set Respect key "Yakuza" to 0
+  set Respect key "Rednecks" to 0
+  set Respect key "Scientists" to 0
+  set Respect key "RussianMafia" to 0
+  set Respect key "HareKrishna" to 0
+
+  set UnlockAt key "Zaibatsu" to 20
+  set UnlockAt key "Loonies" to 20
+  set UnlockAt key "Yakuza" to 20
+  set UnlockAt key "Rednecks" to 20
+  set UnlockAt key "Scientists" to 20
+  set UnlockAt key "RussianMafia" to 20
+  set UnlockAt key "HareKrishna" to 20
+
+# One respect change. The gang name and the amount arrive as typed event fields,
+# so they read as `my event_gang` and `my event_amount`.
+when event "respect" arrives
+  set my GangRespect to Respect[my event_gang] + my event_amount
+  set my GangRespect to clamp my GangRespect to 0 and RespectMax
+  set Respect[my event_gang] to my GangRespect
+
+  # Low respect: the gang attacks on sight.
+  if my GangRespect is lower than HostileBelow
+    set GangFights key my event_gang to true
+  otherwise
+    set GangFights key my event_gang to false
+
+  # Mission gate. The gate is tested in the same run that writes the value, so no
+  # `when <table key> changes` trigger is needed, and the unlock fires once.
+  if my GangRespect is higher than UnlockAt[my event_gang]
+    unless Unlocked[my event_gang] is true
+      set Unlocked[my event_gang] to true
+      print "GTA_Factions: first job unlocked for " + my event_gang
+
+# Killing a gang member costs that gang's respect. The victim sends the change
+# from its own death path; there is no `me kills gang "Loonies"` trigger.
+when my Health becomes 0
+  if my Team is not ""
+    send event "respect" with gang my Team and amount -5
+
+# Gang members shoot rivals. A scene gang actor carries `set my Team to "Loonies"`;
+# `is hostile to` reads true when both actors have a team and the teams differ.
+# The shooting legs live in GTA_City.events, which runs on the gang actors and gates
+# them with `my Role is "gang"`; this sheet is the one respect path and holds no actor
+# behaviour, so it can ride on a single host actor.

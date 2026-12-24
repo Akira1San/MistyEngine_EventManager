@@ -1,0 +1,188 @@
+# GTA_Wanted.events — GTA 2 wanted level: 6 tiers, law-enforcement spawns, Pay 'n' Spray.
+#
+# Sheet only: no C#, no scene actors. Attach it to exactly ONE actor, because the
+# handler below is the single write path for the shared `WantedLevel` global. That
+# actor must be the player: the Pay 'n' Spray gate asks `me is driving` and `respray me`.
+#
+# Raise the level from any sheet with the typed event (no `to` reaches every sheet):
+#   send event "wanted" with crime "pedestrian killed" and amount 1
+# A known crime takes its own points; an unknown crime takes the amount it sent.
+
+when game starts
+  set WantedMax to 6
+  set WantedLevel to 0
+  set WantedDecaySeconds to 30
+  set my WantedTimer to 0
+
+  # Points per crime (GTA 2 shape: small crimes add one, heavy ones add more).
+  set CrimePoints key "assault" to 1
+  set CrimePoints key "gunshot" to 1
+  set CrimePoints key "pedestrian killed" to 1
+  set CrimePoints key "car stolen" to 1
+  set CrimePoints key "gang member killed" to 2
+  set CrimePoints key "cop killed" to 2
+  set CrimePoints key "car destroyed" to 2
+  set CrimePoints key "explosion" to 3
+  set CrimePoints key "mission failed" to 2
+
+  # One spawn per tier, cleared when the chase ends.
+  clear TierSpawned
+
+when event "wanted" arrives
+  set my WantedDelta to my event_amount
+  if CrimePoints has key my event_crime
+    set my WantedDelta to CrimePoints[my event_crime]
+
+  set WantedLevel to WantedLevel + my WantedDelta
+  set WantedLevel to clamp WantedLevel to 0 and WantedMax
+  set my WantedTimer to WantedDecaySeconds
+
+  if WantedLevel is 0
+    clear TierSpawned
+    stop this event
+
+  # Tier 1-3 = police, 4-5 = SWAT, 6 = army.
+  if WantedLevel is higher than 5
+    set my WantedTier to 6
+  otherwise
+    if WantedLevel is higher than 3
+      set my WantedTier to 4
+    otherwise
+      set my WantedTier to 1
+
+  # A tier that already sent its unit is skipped, so rising by 3 levels sends one
+  # unit per tier crossed and staying at one level sends nothing more.
+  if TierSpawned[my WantedTier] is not true
+    set TierSpawned[my WantedTier] to true
+    if my WantedTier is 6
+      spawn ArmyTank at nearest player
+    elif my WantedTier is 4
+      spawn SWATVan at nearest player
+    elif my WantedTier is 1
+      spawn PoliceCar at nearest player
+
+# The chase cools down: each quiet second spends the timer, and each spent timer
+# drops one level. A new crime refills the timer in the handler above.
+when every 1 seconds
+  if WantedLevel is higher than 0
+    add -1 to my WantedTimer
+  if my WantedTimer is lower than 0
+    set my WantedTimer to 0
+  if my WantedTimer is 0 and WantedLevel is higher than 0
+    set WantedLevel to WantedLevel - 1
+    set my WantedTimer to WantedDecaySeconds
+    if WantedLevel is 0
+      clear TierSpawned
+
+# Pay 'n' Spray: pay once per visit, clear the level and repair the car.
+# A garage is a scene actor named `PaynSpray` with a trigger volume.
+when me touches PaynSpray and me is driving and Money is higher than 99
+  unless my GarageUsed is true
+    set my GarageUsed to true
+    respray me
+    set Money to Money - 100
+    set WantedLevel to 0
+    clear TierSpawned
+
+when me stops touching PaynSpray
+  set my GarageUsed to false
+
+# Death ends the chase.
+when player 1 dies
+  set WantedLevel to 0
+  clear TierSpawned
+
+# ---------------------------------------------------------------------------
+# DEMO SCAFFOLDING for GTA_Demo.scene — test only. One actor runs one sheet, and
+# this sheet must sit on the player, so the demo keys ride here. Delete this
+# section in a real game.
+# ---------------------------------------------------------------------------
+
+when scene starts
+  player 1 joins
+  set my Speed to 3
+  set Money to 200
+  # The player needs stats, or `damage` from the gunner and the thugs does nothing.
+  set my MaxHealth to 100
+  set my Health to 100
+  print "GTA demo: WASD walk, K crime, J clear, R respect, P score, Space gunshot, G finish mission, E car, Q exit"
+
+when W is held and me is not in vehicle
+  move forward speed my Speed
+
+when S is held and me is not in vehicle
+  move back speed my Speed
+
+when A is held and me is not in vehicle
+  move left speed my Speed
+
+when D is held and me is not in vehicle
+  move right speed my Speed
+
+# E sits the player in the Car placeholder, so `me is driving` turns true and the
+# Pay 'n' Spray gate can fire. Q leaves the car again.
+when E is pressed
+  enter Car
+
+when Q is pressed
+  exit vehicle
+
+# Leaving the car stops the radio (GTA_Radio.events).
+when me exits vehicle
+  send event "radio off"
+
+# Left Shift: next radio station, while the radio is on.
+when Left Shift is pressed
+  send event "radio next"
+
+# K: a crime raises the wanted level.
+when K is pressed
+  send event "wanted" with crime "cop killed" and amount 1
+
+# J: a small crime lowers it again.
+when J is pressed
+  send event "wanted" with crime "assault" and amount -1
+
+# R: respect for the yellow and red phone gates in GTA_Missions.
+when R is pressed
+  send event "respect" with gang "Zaibatsu" and amount 10
+
+# P: points for the district gate in GTA_Districts, through GTA_Score.
+when P is pressed
+  send event "score" with source "bonus" and amount 2500
+
+# Space: a gunshot the city hears, so civilians run. GTA_Audio plays the clip.
+when Space is pressed
+  send event "cue" with cue "gunshot"
+
+# M: mute or unmute the sfx category (GTA_Audio.events).
+when M is pressed
+  send event "audio mute" with category "sfx"
+
+# G: finish the green phone mission without leaving the spot.
+when G is pressed
+  complete objective "delivery"
+
+# F: start a pistol kill frenzy. Gang deaths then feed the count.
+when F is pressed
+  send event "frenzy start" with weapon "pistol"
+
+# H: count one kill by hand, for a scene whose actors have no Health stat.
+when H is pressed
+  send event "kill"
+
+# T: one hit on the first thug, to try the hurt state (GTA_Hurt.events).
+when T is pressed
+  damage Thug1 by 20
+
+# Y: one hit on a gang member, so a real death feeds the kill event.
+when Y is pressed
+  damage GangMember_Zaibatsu1 by 40
+
+# Console status line, one every two seconds.
+when every 2 seconds
+  set my ShownRespect to Respect["Zaibatsu"]
+  if me is driving
+    print "GTA: wanted " + WantedLevel + " | score " + Score + " | district " + DistrictTitle + " | zaibatsu " + my ShownRespect + " | mission " + MissionActive + " | in car, money " + Money
+  otherwise
+    print "GTA: wanted " + WantedLevel + " | score " + Score + " | district " + DistrictTitle + " | zaibatsu " + my ShownRespect + " | mission " + MissionActive + " | money " + Money

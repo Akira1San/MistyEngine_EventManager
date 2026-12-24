@@ -1,0 +1,70 @@
+# GTA_Audio.events — GTA 2 audio: sound cues, footsteps, music ducking, mute.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor: it
+# is the single owner of the sound bus. Other sheets ask for a cue:
+#   send event "cue" with cue "gunshot"
+#   send event "step" with material "grass"
+#   send event "announcement"
+#   send event "audio mute" with category "sfx"
+#
+# Cue data is one row per cue in `CueCategory`, the same style as
+# GTA_Factions.events. `play sound` and `play step sound` take a literal only, so
+# the table picks the category and a branch names the clip. `CategoryMute` has one
+# row per category, and the mute event is its only writer.
+#
+# The music bus belongs to GTA_Radio.events. This sheet only lowers music for a
+# moment (`duck music`), so two sheets never write the same level.
+
+when game starts
+  set CueCategory key "gunshot" to "sfx"
+  set CueCategory key "explosion" to "sfx"
+  set CueCategory key "horn" to "sfx"
+  set CueCategory key "siren" to "voice"
+  set CategoryMute key "sfx" to false
+  set CategoryMute key "voice" to false
+  # A step clip comes from the material's own variable, so each material needs
+  # its own line; a table cannot feed `play step sound`.
+  set GrassStep to "foot_grass"
+  set StoneStep to "foot_stone"
+  set MetalStep to "foot_metal"
+  set sound volume to 0.9
+
+# A silent category drops the cue before the clip is chosen.
+when event "cue" arrives
+  set my Cat to CueCategory[my event_cue]
+  if CategoryMute[my Cat] is true
+    stop this event
+  if my event_cue is "gunshot"
+    play sound "gunshot" at Player1
+  otherwise
+    if my event_cue is "explosion"
+      play sound "explosion" at Player1
+    otherwise
+      if my event_cue is "horn"
+        play sound "horn" at Player1
+      otherwise
+        play sound "siren" at Player1
+
+when event "step" arrives
+  if my event_material is "grass"
+    play step sound "grass"
+  otherwise
+    if my event_material is "stone"
+      play step sound "stone"
+    otherwise
+      play step sound "metal"
+
+# Talk or a phone over the radio: duck the music, do not stop it.
+when event "announcement" arrives
+  duck music by 0.6 for 4
+
+# One category at a time. A key or a menu sends the category name, and this is
+# the only writer of `CategoryMute`.
+when event "audio mute" arrives
+  if my event_category is ""
+    stop this event
+  if CategoryMute[my event_category] is true
+    set CategoryMute[my event_category] to false
+  otherwise
+    set CategoryMute[my event_category] to true
+  print "GTA: audio " + my event_category + " muted " + CategoryMute[my event_category]

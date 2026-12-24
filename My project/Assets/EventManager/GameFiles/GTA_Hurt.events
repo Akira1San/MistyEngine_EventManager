@@ -1,0 +1,58 @@
+# GTA_Hurt.events — GTA 2 hurt state: lives, hurt sound, a short safe window.
+#
+# Sheet only: no C#, no scene actors. Attach it to every actor that takes hits
+# and comes back. `damage` already takes the health off and sends the
+# "damage <amount>" message, so this sheet never subtracts a second time; it
+# plays the sound, opens the safe window and answers the 0-health edge.
+#
+# Lives data is one row per role in two tables, the same style as
+# GTA_Factions.events. The scene sets `my HurtRole`; with no role the actor is a
+# civilian with one life.
+
+when game starts
+  set RoleLives key "civilian" to 1
+  set RoleLives key "gang" to 2
+  set RoleLives key "player" to 3
+  set RoleRespawnSeconds key "civilian" to 1
+  set RoleRespawnSeconds key "gang" to 5
+  set RoleRespawnSeconds key "player" to 3
+  set RoleHealth key "civilian" to 40
+  set RoleHealth key "gang" to 100
+  set RoleHealth key "player" to 100
+
+when me appears
+  if my HurtRole is ""
+    set my HurtRole to "civilian"
+  set my Lives to RoleLives[my HurtRole]
+  set my DownTime to RoleRespawnSeconds[my HurtRole]
+  # A `.scene` holds no stat component, so health is a sheet value, seeded here.
+  if my MaxHealth is lower than 1
+    set my MaxHealth to RoleHealth[my HurtRole]
+    set my Health to RoleHealth[my HurtRole]
+  set my Invulnerable to false
+
+# One hit: a hurt sound and a short safe window, so a burst cannot chain-kill.
+when message "damage <amount>" arrives
+  unless my Invulnerable is true
+    play sound "hurt"
+    set my Invulnerable to true
+    wait 0.5 seconds
+    set my Invulnerable to false
+
+# Health clamps at 0, so this edge fires once per life. An actor with no stats
+# (`my MaxHealth` at 0) is left out, the same guard GTA_City uses.
+when my Health becomes 0
+  if my MaxHealth is higher than 0
+    if my Lives is higher than 1
+      add -1 to my Lives
+      set my Health to my MaxHealth
+      set my Invulnerable to true
+      play anim "Down" length 1
+      hide me
+      wait my DownTime seconds
+      show me
+      set my Invulnerable to false
+    otherwise
+      set my Lives to 0
+      play sound "die"
+      set my Invulnerable to false

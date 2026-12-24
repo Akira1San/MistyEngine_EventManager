@@ -1,0 +1,54 @@
+# GTA_Weapons.events — GTA 2 weapons: roster, ammo, fire gate, reload.
+#
+# Sheet only: no C#, no scene actors. Attach it to a shooter actor. Weapon data is
+# one row per gun in three tables, the same style as GTA_Factions.events.
+#
+# The scene sets `my Gun` ("pistol" or "shotgun"); with no gun the actor carries a
+# pistol. Every number comes from the row; only the weapon name and the ammo name
+# are literals, because `set weapon to` and `set ammo <name>` take one name.
+#
+# The gate is a named timer: `put "fire" on cooldown for <s>` and `my "fire" is
+# ready`. That is the fire rate, so no extra poll is needed for it.
+
+when game starts
+  set WeaponAmmo key "pistol" to 12
+  set WeaponDamage key "pistol" to 5
+  set WeaponFireRate key "pistol" to 0.4
+  set WeaponAmmo key "shotgun" to 6
+  set WeaponDamage key "shotgun" to 15
+  set WeaponFireRate key "shotgun" to 0.9
+
+when me appears
+  if my Gun is ""
+    set my Gun to "pistol"
+  set my Mag to WeaponAmmo[my Gun]
+  set my ShotDamage to WeaponDamage[my Gun]
+  set my FireWindow to WeaponFireRate[my Gun]
+  if my Gun is "shotgun"
+    set weapon to "Shotgun"
+    set ammo Shotgun to my Mag
+  otherwise
+    set my Gun to "pistol"
+    set weapon to "Pistol"
+    set ammo Pistol to my Mag
+
+# The shooter fires at the player without a bullet actor: one direct hit, one
+# round spent, the timer restarted from the row, and the cue on the sound bus.
+when every 0.5 seconds
+  if me is near Player1 by 10
+    if ammo Pistol is higher than 0
+      if my "fire" is ready
+        damage Player1 by my ShotDamage
+        add -1 to ammo Pistol
+        put "fire" on cooldown for my FireWindow seconds
+        send event "cue" with cue "gunshot"
+    otherwise
+      play sound "reload"
+      reload
+
+# An empty gun loads up again from the same row.
+when reload completes
+  if my Gun is "shotgun"
+    set ammo Shotgun to my Mag
+  otherwise
+    set ammo Pistol to my Mag

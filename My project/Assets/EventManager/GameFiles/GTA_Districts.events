@@ -1,0 +1,67 @@
+# GTA_Districts.events — GTA 2 districts: 3 levels, score opens the next scene.
+#
+# Sheet only: no C#, no scene actors. Each district is a scene. Attach this sheet to
+# exactly ONE actor that survives the loads it triggers, because the score gate is the
+# single write path for `CurrentDistrict` and `TargetScore`.
+#
+# District data is one row per district number in four tables, the same style as
+# GTA_Factions.events. Add a district by adding one row to each table.
+
+when game starts
+  set DistrictCount to 3
+  set CurrentDistrict to 1
+  set DistrictName key "1" to "Downtown"
+  set DistrictName key "2" to "Residential"
+  set DistrictName key "3" to "Industrial"
+  set DistrictScene key "1" to "GTA_Downtown"
+  set DistrictScene key "2" to "GTA_Residential"
+  set DistrictScene key "3" to "GTA_Industrial"
+  set DistrictScore key "1" to 10000
+  set DistrictScore key "2" to 20000
+  set DistrictScore key "3" to 30000
+  set TargetScore to DistrictScore[1]
+  # Score is written by GTA_Score, not here.
+  send event "score_reset"
+  set DistrictTitle to DistrictName[1]
+  clear DistrictLoaded
+  set DistrictLoaded key "1" to true
+
+# Per-scene setup: the title for HUD labels and saves.
+when scene starts
+  set DistrictTitle to DistrictName[CurrentDistrict]
+  set TargetScore to DistrictScore[CurrentDistrict]
+
+# Score opens the next district. `becomes` is exact-value only, so watch `changes`
+# and test the threshold. Each district loads once, held by the `DistrictLoaded` table.
+when Score changes
+  if CurrentDistrict is DistrictCount
+    unless DistrictFinalDone is true
+      set DistrictFinalDone to true
+      send message "final district complete"
+    stop this event
+
+  if Score is lower than TargetScore
+    stop this event
+
+  set NextDistrict to CurrentDistrict + 1
+  if DistrictLoaded[NextDistrict] is true
+    stop this event
+
+  set DistrictLoaded[NextDistrict] to true
+  set CurrentDistrict to NextDistrict
+  set TargetScore to DistrictScore[NextDistrict]
+  send event "score_reset"
+  send message "district unlocked"
+
+  # `load scene` takes a quoted literal, so each district names its own scene.
+  if CurrentDistrict is 2
+    load scene "GTA_Residential"
+  elif CurrentDistrict is 3
+    load scene "GTA_Industrial"
+
+# A district can be restarted from a payphone or a menu; the score of the district
+# starts again while the unlocked districts stay unlocked.
+when message "restart district" arrives
+  send event "score_reset"
+  set TargetScore to DistrictScore[CurrentDistrict]
+  restart scene

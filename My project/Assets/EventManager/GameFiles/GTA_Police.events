@@ -1,0 +1,14 @@
+# GTA_Police.events — placeholder law unit for GTA_Demo.scene.
+#
+# The parked `PoliceCar` template stays inert. A clone made by GTA_Wanted walks at the
+# player so the spawn is visible. There is no shooting in this placeholder.
+# `when my IsClone is true` is not a trigger, so the clone poll is timed.
+
+when every 0.2 seconds
+  if my IsClone is true
+    set my Speed to 3
+    goto Player1 speed my Speed facing forward
+
+when my Health becomes 0
+  if my IsClone is true
+    print "GTA: police unit down"

@@ -1,0 +1,13 @@
+# GTA_Token.events — GTA 2 hidden tokens.
+#
+# Sheet only: no C#, no scene actors. Attach it to every token pickup actor. The
+# counter lives in GTA_SideJobs.events, which is the single write path for
+# `TokenCount`; this sheet only reports one pickup and removes itself.
+#
+# `if my Hidden is true` is not needed: each token is a plain scene actor, and
+# `when other touches me` gives the toucher as `other`.
+
+when other touches me
+  send event "token"
+  play sound "token"
+  destroy me

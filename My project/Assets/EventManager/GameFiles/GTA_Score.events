@@ -1,0 +1,50 @@
+# GTA_Score.events — GTA 2 scoring: points, multiplier, quiet-window decay.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for `Score` and `ScoreMultiplier`. Every
+# other sheet asks for points with a typed event:
+#   send event "score" with source "car" and amount 100
+# GTA_Districts reads `Score` for the district gate and sends "score_reset".
+#
+# Point data is one row per source in `ScoreSource`, the same style as
+# GTA_Factions.events. A source with no row must send its own amount.
+
+when game starts
+  set Score to 0
+  set ScoreMultiplier to 1
+  set ScoreSource key "kill" to 50
+  set ScoreSource key "car" to 100
+  set ScoreSource key "bonus" to 500
+  set my Award to 0
+  set my ScoredRecently to false
+
+# One award. An amount of 0 falls back to the table row for that source.
+when event "score" arrives
+  set my Award to my event_amount
+  if my Award is 0
+    if ScoreSource has key my event_source
+      set my Award to ScoreSource[my event_source]
+  if my Award is 0
+    stop this event
+  set Score to Score + my Award * ScoreMultiplier
+  set my ScoredRecently to true
+  add 0.1 to ScoreMultiplier
+  set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+
+# Decay: one quiet window passes, the next one takes 0.1 off the multiplier.
+when every 10 seconds
+  if my ScoredRecently is true
+    set my ScoredRecently to false
+  otherwise
+    if ScoreMultiplier is higher than 1
+      add -0.1 to ScoreMultiplier
+      set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+
+# Destruction points. The name after `when` is a scene actor, so stage the car as `Car`.
+when Car is destroyed
+  send event "score" with source "car"
+
+when event "score_reset" arrives
+  set Score to 0
+  set ScoreMultiplier to 1
+  set my ScoredRecently to false

@@ -1,0 +1,2301 @@
+{
+ "objects": [
+  {
+   "components": {
+    "Audio Listener": {
+     "enabled": true
+    },
+    "Camera": {
+     "background": [
+      0.19215687,
+      0.3019608,
+      0.4745098,
+      0.0
+     ],
+     "clear_flags": "Skybox",
+     "depth": 0.0,
+     "enabled": true,
+     "far": 1000.0,
+     "fov": 60.0,
+     "near": 0.3,
+     "ortho_size": 5.0,
+     "orthographic": false,
+     "viewport": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+     ]
+    },
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Camera",
+      "Audio Listener"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Main Camera",
+     "tag": "MainCamera"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      1.0,
+      -10.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Light"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Directional Light",
+     "tag": "Untagged"
+    },
+    "Light": {
+     "color": [
+      1.0,
+      0.957,
+      0.839
+     ],
+     "enabled": true,
+     "intensity": 1.0,
+     "kind": "Directional",
+     "range": 10.0,
+     "shadows": "Soft",
+     "spot_angle": 30.0
+    },
+    "Transform": {
+     "euler_hint": [
+      50.0,
+      -30.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      3.0,
+      0.0
+     ],
+     "rotation": [
+      0.4082179,
+      -0.23456971,
+      0.10938165,
+      0.87542605
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Game",
+     "tag": "Untagged"
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {},
+       "path": "Assets/EventManager/EventManager.cs"
+      }
+     ]
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Mesh Collider"
+     ],
+     "is_static": true,
+     "layer": 0,
+     "name": "ground",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      20.0,
+      1.0,
+      20.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Plane"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": "Assets/Materials/brown.mat",
+     "receive_shadows": true
+    },
+    "Mesh Collider": {
+     "convex": false,
+     "enabled": true,
+     "is_trigger": false,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Player1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.75,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Wanted"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Payphone_Green1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      1.5,
+      0.75,
+      0.5
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      2.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Payphone_Yellow1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -3.0,
+      0.75,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      2.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Payphone_Red1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.75,
+      4.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      2.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Civilian1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      3.0,
+      0.75,
+      3.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_City"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Civilian2",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -4.0,
+      0.75,
+      -2.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_City"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "GangMember_Zaibatsu1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.75,
+      6.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_City"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "GangMember_Loonies1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.75,
+      12.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_City"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Waypoint",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      5.0,
+      0.75,
+      5.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {},
+       "path": "Assets/EventManager/Waypoint.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Waypoint",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -5.0,
+      0.75,
+      5.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {},
+       "path": "Assets/EventManager/Waypoint.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Waypoint",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      5.0,
+      0.75,
+      -5.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {},
+       "path": "Assets/EventManager/Waypoint.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "PoliceCar",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      20.0,
+      0.75,
+      20.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Police"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "SWATVan",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      20.0,
+      0.75,
+      22.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Police"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "ArmyTank",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      20.0,
+      0.75,
+      24.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Capsule"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Police"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Factions",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Factions"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Districts",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Districts"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Missions",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "enabled": true,
+       "fields": {
+        "EventFile": "GTA_Missions"
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Car",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      2.0,
+      0.6,
+      -3.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      2.0,
+      1.2,
+      3.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Vehicles",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Mesh Collider"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "PaynSpray",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      6.0,
+      1.0,
+      -7.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      4.0,
+      2.0,
+      4.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Mesh Collider": {
+     "convex": false,
+     "enabled": true,
+     "is_trigger": false,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Score",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Score",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Jobs",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_SideJobs",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Token1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      1.0,
+      0.5,
+      2.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      0.4,
+      0.4,
+      0.4
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Token",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Token2",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -1.0,
+      0.5,
+      -1.5
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      0.4,
+      0.4,
+      0.4
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Token",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Token3",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      2.0,
+      0.5,
+      1.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      0.4,
+      0.4,
+      0.4
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Token",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Radio",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Radio",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Save",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Save",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Mesh Collider"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Church_JesusSaves",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -6.0,
+      1.5,
+      3.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      3.0,
+      3.0,
+      3.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Mesh Collider": {
+     "convex": false,
+     "enabled": true,
+     "is_trigger": false,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Thug1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -3.0,
+      0.75,
+      4.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Hurt",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Thug2",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -4.0,
+      0.75,
+      -5.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Hurt",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Host_Audio",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      0.0,
+      0.0,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Audio",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  },
+  {
+   "components": {
+    "GameObject": {
+     "active": true,
+     "component_order": [
+      "Transform",
+      "Mesh Filter",
+      "Mesh Renderer",
+      "Capsule Collider",
+      "Scripts"
+     ],
+     "is_static": false,
+     "layer": 0,
+     "name": "Gunner1",
+     "tag": "Untagged"
+    },
+    "Transform": {
+     "euler_hint": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "position": [
+      -8.0,
+      0.75,
+      -8.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ]
+    },
+    "Mesh Filter": {
+     "mesh": "Cube"
+    },
+    "Mesh Renderer": {
+     "cast_shadows": true,
+     "enabled": true,
+     "material": null,
+     "receive_shadows": true
+    },
+    "Capsule Collider": {
+     "center": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "direction": 1,
+     "enabled": true,
+     "height": 2.0,
+     "is_trigger": false,
+     "radius": 0.5,
+     "surface": {
+      "bounciness": 0.0,
+      "friction": 0.6
+     }
+    },
+    "Scripts": {
+     "list": [
+      {
+       "fields": {
+        "EventFile": "GTA_Weapons",
+        "FirstPerson": false,
+        "SecurityCamera": false,
+        "StealthAware": false,
+        "VentVolume": 0.0
+       },
+       "path": "Assets/EventManager/EventSheet.cs"
+      }
+     ]
+    }
+   },
+   "parent": null
+  }
+ ],
+ "version": 1,
+ "asset_guids": {
+  "Assets/EventManager/EventManager.cs": "7e29a29a1067832cababb58460dbdae8",
+  "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+  "Assets/EventManager/Waypoint.cs": "3b7c1e5a94d24f0d8a6c2f10b5e93d47",
+  "Assets/Materials/brown.mat": "90582ca43da0216282fec4dc74f46be7"
+ }
+}

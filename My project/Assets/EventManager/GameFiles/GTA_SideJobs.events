@@ -1,0 +1,60 @@
+# GTA_SideJobs.events — GTA 2 side jobs: kill frenzies and hidden tokens.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for `FrenzyLeft`, `FrenzyCount` and
+# `TokenCount`. Other sheets ask with a typed event:
+#   send event "frenzy start" with weapon "pistol"
+#   send event "kill"
+#   send event "token"
+#
+# The rows are keyed tables like GTA_Factions.events. A new frenzy weapon is one
+# row in each of the three tables.
+
+when game starts
+  set FrenzySeconds key "pistol" to 60
+  set FrenzyTarget key "pistol" to 20
+  set FrenzyReward key "pistol" to 2000
+  set FrenzySeconds key "flame" to 30
+  set FrenzyTarget key "flame" to 10
+  set FrenzyReward key "flame" to 1500
+  set TokenCount to 0
+  set TokenTarget to 50
+  set my FrenzyLeft to 0
+  set my FrenzyCount to 0
+  set my FrenzyWeapon to ""
+
+# A pickup or a phone starts the frenzy; the clock runs from here.
+when event "frenzy start" arrives
+  set my FrenzyWeapon to my event_weapon
+  set my FrenzyLeft to FrenzySeconds[my FrenzyWeapon]
+  set my FrenzyCount to 0
+  print "GTA: kill frenzy, " + my FrenzyLeft + " seconds"
+
+when every 1 seconds
+  if my FrenzyLeft is higher than 0
+    add -1 to my FrenzyLeft
+    if my FrenzyLeft is lower than 1
+      set my FrenzyLeft to 0
+      set my FrenzyCount to 0
+      print "GTA: kill frenzy over"
+
+# Kills arrive as events, so no sheet has to watch deaths per tick.
+when event "kill" arrives
+  if my FrenzyLeft is higher than 0
+    add 1 to my FrenzyCount
+    play sound "frenzy"
+    set my Target to FrenzyTarget[my FrenzyWeapon] - 1
+    if my FrenzyCount is higher than my Target
+      set my Reward to FrenzyReward[my FrenzyWeapon]
+      send event "score" with source "bonus" and amount my Reward
+      print "GTA: kill frenzy complete"
+      set my FrenzyLeft to 0
+      set my FrenzyCount to 0
+
+# Tokens: each token actor destroys itself and sends the event (GTA_Token.events).
+when event "token" arrives
+  add 1 to TokenCount
+  play sound "token"
+  if TokenCount is TokenTarget
+    print "GTA: all tokens found"
+    send event "score" with source "bonus" and amount 5000
