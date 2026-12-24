@@ -175,7 +175,7 @@ public partial class EventRuntime
             var cell = (CellIndexOf(p.x, size), CellIndexOf(p.z, size));
             if (World.HasTag(go, "wall"))
                 walls.Add(cell);
-            else if (World.HasTag(go, "crate") || NameMatchesThing(World.NameOf(go), "Crate"))
+            else if (World.HasTag(go, "crate") || ActorRefs.NameMatchesThing(World.NameOf(go), "Crate"))
                 crates.Add(cell);
         }
 
@@ -417,11 +417,7 @@ public partial class EventRuntime
     /// clones included) or its tag, the same rule `repeat for each` uses.</summary>
     public static bool MatchesThingOrTag(IEventWorld world, object actor, string thing)
     {
-        if (world == null || actor == null || string.IsNullOrEmpty(thing))
-            return false;
-        if (NameMatchesThing(world.NameOf(actor), thing))
-            return true;
-        return world.HasTag(actor, thing);
+        return ActorRefs.MatchesThingOrTag(world, actor, thing);
     }
 
     /// <summary>How many live actors match `&lt;thing&gt;` right now (name or tag).</summary>

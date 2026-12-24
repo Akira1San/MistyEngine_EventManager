@@ -839,24 +839,10 @@ public partial class EventRuntime
         }
         if (!string.IsNullOrEmpty(trigger.RequireTag))
         {
-            IReadOnlyList<object> candidates = World.ActorsWithTag(trigger.RequireTag);
-            for (int c = 0; c < candidates.Count; c++)
-            {
-                object candidate = candidates[c];
-                if (candidate == null)
-                    continue;
-                // Distance first: it is two position reads, while the parent walk below costs a
-                // native call per rung, and most tagged actors are nowhere near this body.
-                if (!IsTouch(subject, candidate, trigger))
-                    continue;
-                // My own body parts carry the tag too when a prefab tags its children, and
-                // touching yourself is not a hit.
-                if (candidate == subject || World.IsDescendantOf(candidate, subject))
-                    continue;
-                touched = candidate;
-                return true;
-            }
-            return false;
+            // My own body parts carry the tag too when a prefab tags its children, and touching
+            // yourself is not a hit.
+            return ActorRefs.TryTagContact(World, trigger.RequireTag, subject,
+                candidate => IsTouch(subject, candidate, trigger), out touched);
         }
         // Named targets read `other`, `me`, `nearest`/`random` and tags like an action target.
         object target = context != null
@@ -896,13 +882,8 @@ public partial class EventRuntime
     /// the scene, else the actor remembered from the last contact, when still valid.</summary>
     private object ExitOther(TriggerDescriptor trigger, object previous)
     {
-        if (trigger.RequireWall)
-            return null;
-        object target = string.IsNullOrEmpty(trigger.RequireTag) ? World.FindActor(trigger.RequireName) : null;
-        object actor = target ?? previous;
-        if (actor != null && string.IsNullOrEmpty(World.NameOf(actor)))
-            actor = null;
-        return actor;
+        return ActorRefs.ExitTarget(World, trigger.RequireWall, trigger.RequireTag,
+            trigger.RequireName, previous);
     }
 
     /// <summary>An exit edge fires only when the state was true on the last poll and is false now;
@@ -966,11 +947,8 @@ public partial class EventRuntime
 
     private static object ResolveTriggerSubject(TriggerDescriptor trigger, EventContext context)
     {
-        if (string.IsNullOrEmpty(trigger.Subject) || trigger.Subject == "me")
-            return context.Me;
-        if (trigger.Subject == "other")
-            return context.Other;
-        return context.Runtime.World.FindActor(trigger.Subject);
+        return ActorRefs.ResolveSubject(context.Runtime != null ? context.Runtime.World : null,
+            context.Me, context.Other, trigger.Subject, null);
     }
 
     private static string PickRandom(string csv)
@@ -1364,26 +1342,13 @@ public partial class EventRuntime
         foreach (object actor in World.Actors())
         {
             string name = actor != null ? World.NameOf(actor) : null;
-            if (NameMatchesThing(name, trigger.RequireName))
+            if (ActorRefs.NameMatchesThing(name, trigger.RequireName))
                 count++;
         }
         WatchState state = sheet.Watch[index];
         bool fired = AllGoneEdgeFires(state.HasValue, count);
         state.HasValue = count > 0;
         return fired;
-    }
-
-    /// <summary>An actor answers to `&lt;thing&gt;` when its name is that name, or that name plus
-    /// a numbered-clone suffix (`Pellet 2`) — the name `spawn` gives a second copy.</summary>
-    private static bool NameMatchesThing(string actorName, string thing)
-    {
-        if (string.IsNullOrEmpty(actorName) || string.IsNullOrEmpty(thing))
-            return false;
-        if (string.Equals(actorName, thing, System.StringComparison.OrdinalIgnoreCase))
-            return true;
-        return actorName.Length > thing.Length + 1 &&
-               actorName.StartsWith(thing, System.StringComparison.OrdinalIgnoreCase) &&
-               actorName[thing.Length] == ' ';
     }
 
     /// <summary>

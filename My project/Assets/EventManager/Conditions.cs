@@ -2201,23 +2201,12 @@ public static class Conditions
                     double reach = node.HasDistance
                         ? context.Evaluate(node.Right).AsNumber()
                         : 0.0;
-                    IReadOnlyList<object> candidates = context.Runtime.World.ActorsWithTag(node.Tag);
-                    for (int c = 0; c < candidates.Count; c++)
-                    {
-                        object candidate = candidates[c];
-                        if (candidate == null)
-                            continue;
-                        bool contact = node.HasDistance
-                            ? context.Runtime.World.Distance2D(subject, candidate) <= reach
-                            : context.Runtime.World.IsTouching(subject, candidate);
-                        if (!contact)
-                            continue;
-                        // A prefab may tag its own child parts; touching yourself is not contact.
-                        if (candidate == subject || context.Runtime.World.IsDescendantOf(candidate, subject))
-                            continue;
-                        touching = true;
-                        break;
-                    }
+                    IEventWorld world = context.Runtime.World;
+                    // A prefab may tag its own child parts; touching yourself is not contact.
+                    touching = ActorRefs.TryTagContact(world, node.Tag, subject,
+                        candidate => node.HasDistance
+                            ? world.Distance2D(subject, candidate) <= reach
+                            : world.IsTouching(subject, candidate), out _);
                 }
                 return node.Negated ? !touching : touching;
             }
@@ -2671,14 +2660,10 @@ public static class Conditions
 
     internal static object ResolveSubject(string subject, EventContext context)
     {
-        if (string.IsNullOrEmpty(subject) || subject == "me")
-            return context.Me;
-        if (subject == "other")
-            return context.Other;
-        // A block parameter holding an actor (`run ... with target`) stands for that actor.
-        if (EventRuntime.TryScratchActor(context, subject, out object bound))
-            return bound;
-        return context.Runtime.World.FindActor(subject);
+        return ActorRefs.ResolveSubject(context.Runtime != null ? context.Runtime.World : null,
+            context.Me, context.Other, subject,
+            // A block parameter holding an actor (`run ... with target`) stands for that actor.
+            name => EventRuntime.ScratchActorBox(context, name));
     }
 
     /// <summary>
@@ -2697,16 +2682,12 @@ public static class Conditions
         // `nearest <thing>` / `random <thing>` (66c) picks among the actors carrying that name or
         // tag, the same rule `damage` and `goto` use; anything else is a plain actor name, or
         // `me` / `other`.
-        if (thing != null && (thing.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase) ||
-                              thing.StartsWith("random ", StringComparison.OrdinalIgnoreCase)))
-            return EventRuntime.ResolveThing(context, thing);
-        if (string.IsNullOrEmpty(thing) || thing == "me")
-            return context.Me;
-        if (thing == "other")
-            return context.Other;
-        if (EventRuntime.TryScratchActor(context, thing, out object bound))
-            return bound;
-        return context.Runtime.World.FindActor(thing);
+        EventRuntime runtime = context.Runtime;
+        IEventWorld world = runtime != null ? runtime.World : null;
+        return ActorRefs.ResolveConditionTarget(world, context.Me, context.Other, thing,
+            name => EventRuntime.ScratchActorBox(context, name),
+            owner => runtime != null ? runtime.NearestPlayer(owner as GameObject) : null,
+            (resolvedName, random) => EventRuntime.WarnNoThing(runtime, resolvedName, random));
     }
 
     /// <summary>The variables of the sheet driving <paramref name="actor"/> (its own `my …`

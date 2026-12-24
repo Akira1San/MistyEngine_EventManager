@@ -72,84 +72,29 @@ public partial class EventRuntime
     /// </summary>
     internal static GameObject ResolveThing(EventContext context, string name)
     {
-        if (string.IsNullOrEmpty(name))
+        if (context == null)
             return null;
-        if (name.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase))
-        {
-            string thing = name.Substring("nearest ".Length);
-            if (string.Equals(thing, "player", StringComparison.OrdinalIgnoreCase))
-                return context.Runtime.NearestPlayer(context.Me);
-            GameObject best = null;
-            double bestDistance = double.MaxValue;
-            foreach (object candidate in context.Runtime.World.Actors())
-            {
-                GameObject go = candidate as GameObject;
-                if (go == null || go == context.Me || !NameIs(go, thing))
-                    continue;
-                double distance = context.Runtime.World.Distance2D(context.Me, go);
-                if (distance >= bestDistance)
-                    continue;
-                bestDistance = distance;
-                best = go;
-            }
-            // No actor has that name: try the tag (`face nearest blocks_to_destroy`). Tags reach
-            // actors with no script, which `World.Actors()` never lists.
-            if (best == null)
-            {
-                foreach (object candidate in context.Runtime.World.ActorsWithTag(thing))
-                {
-                    GameObject go = candidate as GameObject;
-                    if (go == null || go == context.Me)
-                        continue;
-                    double distance = context.Runtime.World.Distance2D(context.Me, go);
-                    if (distance >= bestDistance)
-                        continue;
-                    bestDistance = distance;
-                    best = go;
-                }
-            }
-            // A single named actor the engine cannot enumerate (a bare waypoint has no
-            // MonoBehaviour) is still reachable by name, so `nearest Waypoint` degrades to it.
-            if (best == null)
-                best = context.Runtime.World.FindActor(thing) as GameObject;
-            if (best == null && context.Runtime.warnedActions.Add("noname:" + name))
-                Debug.Log("EventRuntime: no \"" + thing + "\" in the scene to pick the nearest of");
-            return best;
-        }
-        if (name.StartsWith("random ", StringComparison.OrdinalIgnoreCase))
-        {
-            string thing = name.Substring("random ".Length);
-            var matches = new List<GameObject>();
-            foreach (object candidate in context.Runtime.World.Actors())
-            {
-                GameObject go = candidate as GameObject;
-                if (go != null && NameIs(go, thing))
-                    matches.Add(go);
-            }
-            if (matches.Count == 0)
-            {
-                // No actor has that name: try the tag (`random blocks_to_destroy`).
-                foreach (object candidate in context.Runtime.World.ActorsWithTag(thing))
-                {
-                    GameObject go = candidate as GameObject;
-                    if (go != null && go != context.Me)
-                        matches.Add(go);
-                }
-            }
-            if (matches.Count == 0)
-            {
-                // Only one of that name is reachable (the engine finds actors by name), so it is
-                // the pick instead of a warning.
-                GameObject only = context.Runtime.World.FindActor(thing) as GameObject;
-                if (only != null)
-                    return only;
-                if (context.Runtime.warnedActions.Add("noname:" + name))
-                    Debug.Log("EventRuntime: no \"" + thing + "\" in the scene to pick a random one of");
-                return null;
-            }
-            return matches[Misty.Random.Range(0, matches.Count)];
-        }
-        return ResolveActor(context, name);
+        EventRuntime runtime = context.Runtime;
+        IEventWorld world = runtime != null ? runtime.World : null;
+        object resolved = ActorRefs.ResolveThing(world, context.Me, name,
+            number => PlayerActor(number),
+            owner => runtime != null ? runtime.NearestPlayer(owner as GameObject) : null,
+            (resolvedName, random) => WarnNoThing(runtime, resolvedName, random));
+        return resolved as GameObject;
+    }
+
+    /// <summary>Logs once per unresolved `nearest`/`random` name (`noname:&lt;name&gt;`).</summary>
+    internal static void WarnNoThing(EventRuntime runtime, string name, bool random)
+    {
+        if (runtime == null || !runtime.warnedActions.Add("noname:" + name))
+            return;
+        string thing = random ? name.Substring("random ".Length) : name.Substring("nearest ".Length);
+        string message = "EventRuntime: no \"" + thing + "\" in the scene to pick " +
+                         (random ? "a random one of" : "the nearest of");
+        if (runtime.CapturedWarnings != null)
+            runtime.CapturedWarnings.Add(message);
+        else
+            Debug.Log(message);
     }
 
     /// <summary>`run ... with other` binds an actor in a block parameter's scratch slot:
@@ -167,40 +112,26 @@ public partial class EventRuntime
         return true;
     }
 
-    private static bool NameIs(GameObject go, string name)
-    {
-        return string.Equals(go.name, name, StringComparison.OrdinalIgnoreCase);
-    }
-
     private static GameObject ResolveActor(EventContext context, string name)
     {
-        if (string.IsNullOrEmpty(name) || name == "me")
-            return context.Me;
-        if (name == "other")
-            return context.Other as GameObject;
-        // `run "clear block" with target` binds an actor in the scratch table, so
-        // `face target` / `damage target by 1` resolve that parameter as the actor.
-        if (TryScratchActor(context, name, out object boundActor))
-            return boundActor as GameObject;
-        // `spawn Gib at nearest player` — the parser keeps the qualifier with its word, so the
-        // spot resolves to the closest actor tagged Player instead of an actor called "nearest".
-        if (name.StartsWith("nearest ", System.StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(name.Substring("nearest ".Length), "player", System.StringComparison.OrdinalIgnoreCase))
-            return context.Runtime.NearestPlayer(context.Me);
-        // `spawn Gib at player 2` — the slot's body (13.7g), resolved before the scene lookup so a
-        // scene object that happens to be called "player 2" cannot win.
-        if (Players.TargetKind(name, out int playerNumber) == PlayerTargetKind.Player)
-        {
-            GameObject player = PlayerActor(playerNumber);
-            if (player != null)
-                return player;
-        }
-        // `damage nearest Enemy by 2` / `face nearest Enemy` / `nearest Waypoint` (66c): the
-        // same `nearest` / `random` pick `goto` and `play anim ... on` already use.
-        if (name.StartsWith("nearest ", StringComparison.OrdinalIgnoreCase) ||
-            name.StartsWith("random ", StringComparison.OrdinalIgnoreCase))
-            return ResolveThing(context, name);
-        return context.Runtime.World.FindActor(name) as GameObject;
+        if (context == null)
+            return null;
+        EventRuntime runtime = context.Runtime;
+        IEventWorld world = runtime != null ? runtime.World : null;
+        object resolved = ActorRefs.ResolveTarget(world, context.Me, context.Other, name,
+            scratchName => ScratchActorBox(context, scratchName),
+            number => PlayerActor(number),
+            owner => runtime != null ? runtime.NearestPlayer(owner as GameObject) : null,
+            (resolvedName, random) => WarnNoThing(runtime, resolvedName, random));
+        return resolved as GameObject;
+    }
+
+    /// <summary>The scratch slot's value box when it holds an actor (`run ... with target`), else null.</summary>
+    internal static ValueBox ScratchActorBox(EventContext context, string name)
+    {
+        if (context == null || context.Scratch == null || string.IsNullOrEmpty(name))
+            return null;
+        return context.Scratch.TryGetValue(EventContext.ScratchKey(name), out ValueBox bound) ? bound : null;
     }
 
     private static Light FindLight(GameObject actor)

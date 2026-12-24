@@ -660,7 +660,7 @@ public partial class EventRuntime
         members.RemoveAll(member => member == null);
         if (members.Count == 0)
         {
-            foreach (object found in World.ActorsWithTag(tag))
+            foreach (object found in ActorRefs.TagCandidates(World, tag, null, false))
             {
                 GameObject go = found as GameObject;
                 if (go != null && !members.Contains(go))

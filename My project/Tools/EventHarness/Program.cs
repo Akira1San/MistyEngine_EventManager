@@ -10406,6 +10406,174 @@ when scene starts
         Check("an explicit audio path stays first",
             pathGrass.Count > 0 && pathGrass[0] == "Assets/sounds/Footsteps/footstep_grass_02.wav");
 
+        // ---- shared actor reference resolution helper (ActorRefs) ----
+        var refWorld = new TouchTagWorld();
+        object refMe = refWorld.Add("Player1", "Player", 0, 0);
+        object refOther = refWorld.Add("Block1", "Block", 20, 0);
+        refWorld.Add("Waypoint", "", 5, 0);
+        object refWaypointNear = refWorld.Add("Waypoint", "", 2, 0);
+        object refGoal = refWorld.Add("Goal", "goal", 3, 0);
+        var refWarnings = new List<string>();
+        Action<string, bool> refWarn = (n, r) => refWarnings.Add(n + (r ? " random" : " nearest"));
+        Func<int, object> refSlot = n => n == 1 ? refMe : n == 2 ? refOther : null;
+        object refNearestOwner = null;
+        Func<object, object> refNearestPlayer = owner => { refNearestOwner = owner; return refOther; };
+        Func<string, ValueBox> refScratch = name =>
+            name == "target" ? ValueBox.OfActor(refOther, "Block1") : null;
+
+        Check("subject resolves me, empty, other and a scene name",
+            ReferenceEquals(ActorRefs.ResolveSubject(refWorld, refMe, refOther, "me", null), refMe) &&
+            ReferenceEquals(ActorRefs.ResolveSubject(refWorld, refMe, refOther, "", null), refMe) &&
+            ReferenceEquals(ActorRefs.ResolveSubject(refWorld, refMe, refOther, "other", null), refOther) &&
+            ReferenceEquals(ActorRefs.ResolveSubject(refWorld, refMe, refOther, "Block1", null), refOther));
+        Check("subject resolves a scratch block actor holding an actor",
+            ReferenceEquals(ActorRefs.ResolveSubject(refWorld, refMe, refOther, "target", refScratch), refOther));
+        Check("subject does not resolve players, nearest or random (current rule)",
+            ActorRefs.ResolveSubject(refWorld, refMe, refOther, "player 1", null) == null &&
+            ActorRefs.ResolveSubject(refWorld, refMe, refOther, "nearest Waypoint", null) == null &&
+            ActorRefs.ResolveSubject(refWorld, refMe, refOther, "random goal", null) == null);
+
+        Check("target resolves player 1, Player1 and player 2 through the slot table",
+            ReferenceEquals(ActorRefs.ResolveTarget(refWorld, refMe, refOther, "player 1", null, refSlot, refNearestPlayer, refWarn), refMe) &&
+            ReferenceEquals(ActorRefs.ResolveTarget(refWorld, refMe, refOther, "Player1", null, refSlot, refNearestPlayer, refWarn), refMe) &&
+            ReferenceEquals(ActorRefs.ResolveTarget(refWorld, refMe, refOther, "player 2", null, refSlot, refNearestPlayer, refWarn), refOther));
+        Check("target resolves nearest player through the runtime pick",
+            ReferenceEquals(ActorRefs.ResolveTarget(refWorld, refMe, refOther, "nearest player", null, refSlot, refNearestPlayer, refWarn), refOther) &&
+            ReferenceEquals(refNearestOwner, refMe));
+        Check("target resolves a scratch block actor",
+            ReferenceEquals(ActorRefs.ResolveTarget(refWorld, refMe, refOther, "target", refScratch, refSlot, refNearestPlayer, refWarn), refOther));
+        Check("nearest <name> picks the closest actor with that name",
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "nearest Waypoint", refSlot, refNearestPlayer, refWarn), refWaypointNear));
+        Check("nearest falls back from name to a tag pick",
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "nearest goal", refSlot, refNearestPlayer, refWarn), refGoal));
+        object refHidden = refWorld.Add("HiddenThing", "", 1, 0);
+        refWorld.HideFromActors(refHidden);
+        Check("nearest falls back from name and tag to FindActor",
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "nearest HiddenThing", refSlot, refNearestPlayer, refWarn), refHidden));
+        refWarnings.Clear();
+        Check("nearest of nothing returns null and warns",
+            ActorRefs.ResolveThing(refWorld, refMe, "nearest NoSuchThing", refSlot, refNearestPlayer, refWarn) == null &&
+            refWarnings.Count == 1 && refWarnings[0] == "nearest NoSuchThing nearest");
+        object refRandomName = ActorRefs.ResolveThing(refWorld, refMe, "random Waypoint", refSlot, refNearestPlayer, refWarn);
+        Check("random <name> picks one of the named actors",
+            refRandomName != null && !ReferenceEquals(refRandomName, refMe));
+        Check("random falls back from name to a tag pick",
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "random goal", refSlot, refNearestPlayer, refWarn), refGoal));
+        Check("random falls back to FindActor",
+            ReferenceEquals(ActorRefs.ResolveThing(refWorld, refMe, "random HiddenThing", refSlot, refNearestPlayer, refWarn), refHidden));
+
+        // self/descendant exclusion on the tag scan
+        var refTagWorld = new TouchTagWorld();
+        object refCenter = refTagWorld.Add("Center", "goal", 0, 0);
+        object refGoalNear = refTagWorld.Add("Goal2", "goal", 2, 0);
+        object refGoalChild = refTagWorld.Add("Goal3", "goal", 0.2, 0);
+        refTagWorld.SetParent(refGoalChild, refCenter);
+        Check("nearest tag fallback skips self and still scans tagged descendants (current rule)",
+            ReferenceEquals(ActorRefs.ResolveThing(refTagWorld, refCenter, "nearest goal", null, null, refWarn), refGoalChild));
+        object refRandomPick = ActorRefs.ResolveThing(refTagWorld, refCenter, "random goal", null, null, refWarn);
+        Check("random tag fallback skips self",
+            ReferenceEquals(refRandomPick, refGoalNear) || ReferenceEquals(refRandomPick, refGoalChild));
+        List<object> refTagged = ActorRefs.TagCandidates(refTagWorld, "goal", refCenter, true);
+        Check("tag candidates skip self and descendants, and keep everyone with no exclusion",
+            refTagged.Count == 1 && ReferenceEquals(refTagged[0], refGoalNear) &&
+            ActorRefs.TagCandidates(refTagWorld, "goal", null, false).Count == 3);
+        object refTouched;
+        bool refTouch = ActorRefs.TryTagContact(refTagWorld, "goal", refCenter,
+            candidate => refTagWorld.Distance2D(refCenter, candidate) < 0.5, out refTouched);
+        Check("TryTagContact skips a tagged self and a tagged descendant", !refTouch && refTouched == null);
+
+        // condition target/subject via the runtime context
+        Misty.GameObject refMeGo = (Misty.GameObject)Activator.CreateInstance(typeof(Misty.GameObject),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+            null, new object[] { 2UL }, null);
+        refWorld.AddExisting(refMeGo, "Hero", "", 0, 0);
+        object refCrate = refWorld.Add("Crate1", "blocks", 4, 0);
+        var refRuntime = new EventRuntime(refWorld);
+        var refContext = new EventContext
+        {
+            Runtime = refRuntime,
+            Me = refMeGo,
+            Other = refOther,
+            Sheet = new SheetInstance { Variables = new EventVariables() },
+            Scratch = new Dictionary<string, ValueBox>(),
+        };
+        refContext.Scratch[EventContext.ScratchKey("target")] = ValueBox.OfActor(refOther, "Block1");
+        Check("condition subject resolves me, other, scratch and a scene name, not player 1",
+            ReferenceEquals(Conditions.ResolveSubject("me", refContext), refMeGo) &&
+            ReferenceEquals(Conditions.ResolveSubject("other", refContext), refOther) &&
+            ReferenceEquals(Conditions.ResolveSubject("target", refContext), refOther) &&
+            ReferenceEquals(Conditions.ResolveSubject("Block1", refContext), refOther) &&
+            Conditions.ResolveSubject("player 1", refContext) == null);
+        Check("condition target resolves nearest <name> and tag, and does not resolve player 1",
+            ReferenceEquals(Conditions.ResolveRangeTarget(refContext, "nearest Waypoint"), refWaypointNear) &&
+            ReferenceEquals(Conditions.ResolveRangeTarget(refContext, "nearest blocks"), refCrate) &&
+            Conditions.ResolveRangeTarget(refContext, "player 1") == null);
+        refWorld.Place(refCrate, 0.2, 0);
+        Check("me is touching nearest <tag> resolves the nearest tagged actor",
+            Conditions.Evaluate(Conditions.Parse(Cond("me is touching nearest blocks")), refContext));
+        refWorld.Place(refCrate, 4, 0);
+        Check("me is touching nearest <tag> is false when far",
+            !Conditions.Evaluate(Conditions.Parse(Cond("me is touching nearest blocks")), refContext));
+        refWorld.Place(refOther, 0.2, 0);
+        Check("me is touching other resolves `other`",
+            Conditions.Evaluate(Conditions.Parse(Cond("me is touching other")), refContext));
+        refWorld.Place(refOther, 20, 0);
+        Check("me is touching other is false while they are apart",
+            !Conditions.Evaluate(Conditions.Parse(Cond("me is touching other")), refContext));
+        var refTagRuntime = new EventRuntime(refTagWorld);
+        var refTagContext = new EventContext { Runtime = refTagRuntime };
+        Check("Center is touching any goal skips its own tagged descendant",
+            !Conditions.Evaluate(Conditions.Parse(Cond("Center is touching any goal")), refTagContext));
+        refTagWorld.Place(refGoalNear, 0.3, 0);
+        Check("Center is touching any goal is true for a tagged actor in reach",
+            Conditions.Evaluate(Conditions.Parse(Cond("Center is touching any goal")), refTagContext));
+
+        // trigger tag touch, named touch and exit `other`
+        System.Reflection.MethodInfo refPollTouch = typeof(EventRuntime).GetMethod("PollTouchContact",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        System.Reflection.MethodInfo refExitOther = typeof(EventRuntime).GetMethod("ExitOther",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var refTriggerRuntime = new EventRuntime(refTagWorld);
+        var refTriggerContext = new EventContext
+        {
+            Runtime = refTriggerRuntime,
+            Me = null,
+            Sheet = new SheetInstance { Variables = new EventVariables() },
+        };
+        TriggerDescriptor refTagTouch = TriggerClassifier.Classify(Triggers("me touches any goal"));
+        object[] refTagArgs = { refCenter, refTagTouch, refTriggerContext, null };
+        bool refTagHit = refPollTouch != null && (bool)refPollTouch.Invoke(refTriggerRuntime, refTagArgs);
+        Check("me touches any <tag> hits the nearby tagged actor and not self or a descendant",
+            refTagHit && ReferenceEquals(refTagArgs[3], refGoalNear));
+        TriggerDescriptor refNamedTouch = TriggerClassifier.Classify(Triggers("me touches Hero"));
+        refWorld.Place(refMe, 0, 0);
+        object[] refNamedArgs = { refMe, refNamedTouch, refContext, null };
+        bool refNamedHit = refPollTouch != null && (bool)refPollTouch.Invoke(refRuntime, refNamedArgs);
+        Check("a named touch resolves through the shared helper", refNamedHit && ReferenceEquals(refNamedArgs[3], refMeGo));
+        TriggerDescriptor refNamedExit = TriggerClassifier.Classify(Triggers("me stops touching Block1"));
+        TriggerDescriptor refTagExit = TriggerClassifier.Classify(Triggers("me stops touching any goal"));
+        TriggerDescriptor refWallExit = TriggerClassifier.Classify(Triggers("me stops touching wall"));
+        Check("exit other keeps the named target when it is still in the scene",
+            ReferenceEquals(refExitOther.Invoke(refRuntime, new object[] { refNamedExit, refWaypointNear }), refOther));
+        Check("exit other for a tag or wall keeps previous/empty as today",
+            ReferenceEquals(refExitOther.Invoke(refTriggerRuntime, new object[] { refTagExit, refGoalNear }), refGoalNear) &&
+            refExitOther.Invoke(refTriggerRuntime, new object[] { refWallExit, refGoalNear }) == null);
+        TriggerDescriptor refGhostExit = TriggerClassifier.Classify(Triggers("me stops touching Ghost"));
+        Check("exit other drops a previous actor with no name",
+            refExitOther.Invoke(refRuntime, new object[] { refGhostExit, new object() }) == null);
+
+        // name-or-tag and numbered-clone matching
+        var refCloneWorld = new TouchTagWorld();
+        object refClone = refCloneWorld.Add("Pellet 2", "", 0, 0);
+        object refPlain = refCloneWorld.Add("Pellet2", "", 0, 0);
+        object refTagOnly = refCloneWorld.Add("TagThing", "pelletTag", 0, 0);
+        Check("MatchesThingOrTag matches a numbered clone, not a run-together name, and a tag",
+            ActorRefs.MatchesThingOrTag(refCloneWorld, refClone, "Pellet") &&
+            !ActorRefs.MatchesThingOrTag(refCloneWorld, refPlain, "Pellet") &&
+            ActorRefs.MatchesThingOrTag(refCloneWorld, refTagOnly, "pelletTag") &&
+            EventRuntime.MatchesThingOrTag(refCloneWorld, refClone, "Pellet") &&
+            !ActorRefs.MatchesThingOrTag(refCloneWorld, refTagOnly, "TagThing2"));
+
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;
     }
@@ -10740,14 +10908,17 @@ when scene starts
     {
         private readonly Dictionary<string, object> byName = new Dictionary<string, object>();
         private readonly List<object> actors = new List<object>();
-        private readonly Dictionary<object, string> tags = new Dictionary<object, string>();
-        private readonly Dictionary<object, string> materials = new Dictionary<object, string>();
-        private readonly Dictionary<object, double[]> spots = new Dictionary<object, double[]>();
+        private readonly Dictionary<object, string> names = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<object, string> tags = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<object, string> materials = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<object, double[]> spots = new Dictionary<object, double[]>(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<object, object> parents = new Dictionary<object, object>(ReferenceEqualityComparer.Instance);
 
         public object Add(string name, string tag, double x, double z, string material = null)
         {
             var actor = new object();
             byName[name] = actor;
+            names[actor] = name;
             actors.Add(actor);
             tags[actor] = tag ?? "";
             materials[actor] = material ?? "";
@@ -10755,10 +10926,53 @@ when scene starts
             return actor;
         }
 
+        public new string NameOf(object actor)
+        {
+            return actor != null && names.TryGetValue(actor, out string name) ? name : "";
+        }
+
         public void Place(object actor, double x, double z)
         {
             if (actor != null)
                 spots[actor] = new[] { x, z };
+        }
+
+        public void AddExisting(object actor, string name, string tag, double x, double z)
+        {
+            byName[name] = actor;
+            names[actor] = name;
+            actors.Add(actor);
+            tags[actor] = tag ?? "";
+            materials[actor] = "";
+            spots[actor] = new[] { x, z };
+        }
+
+        /// <summary>Removes the actor from the `Actors()` scan while keeping it reachable by `FindActor`.</summary>
+        public void HideFromActors(object actor)
+        {
+            actors.Remove(actor);
+        }
+
+        public void SetParent(object child, object parent)
+        {
+            if (child != null)
+                parents[child] = parent;
+        }
+
+        public new bool IsDescendantOf(object child, object root)
+        {
+            object current = child;
+            int guard = 0;
+            while (current != null && guard++ < 64)
+            {
+                if (ReferenceEquals(current, root))
+                    return true;
+                object next;
+                if (!parents.TryGetValue(current, out next))
+                    break;
+                current = next;
+            }
+            return false;
         }
 
         public new object FindActor(string name)

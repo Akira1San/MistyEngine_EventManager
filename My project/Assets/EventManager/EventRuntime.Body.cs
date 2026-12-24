@@ -457,7 +457,7 @@ public partial class EventRuntime
 
     /// <summary>The nearest actor tagged `Player`, or null — what `still` faces when the sheet names
     /// nobody (Flax resolves `nearest Player`).</summary>
-    private GameObject NearestPlayer(GameObject me)
+    internal GameObject NearestPlayer(GameObject me)
     {
         if (me == null)
             return null;

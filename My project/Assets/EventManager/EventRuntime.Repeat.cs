@@ -235,7 +235,7 @@ public partial class EventRuntime
         {
             if (actor == null)
                 continue;
-            if (NameMatchesThing(World.NameOf(actor), thing) || World.HasTag(actor, thing))
+            if (ActorRefs.MatchesThingOrTag(World, actor, thing))
                 items.Add(actor);
         }
         return items;
