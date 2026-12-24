@@ -23,40 +23,40 @@
 
 when game starts
   # --- Fire branch: the damage core, then the activation it unlocks at level 3 ---
-  set FireMasteryCost to 1
-  set FireMasteryMaxLevel to 5
-  set FireMasteryStat to "FireDamage"
-  set FireMasteryBuff to "burn"
-  set FireMasteryBuffAmount to 3
+  set FireMastery Cost to 1
+  set FireMastery MaxLevel to 5
+  set FireMastery Stat to "FireDamage"
+  set FireMastery Buff to "burn"
+  set FireMastery BuffAmount to 3
 
-  set FireballCost to 1
-  set FireballMaxLevel to 1
-  set FireballPrereq to "Fire Mastery"
-  set FireballPrereqLevel to 3
-  set FireballSpell to "Fireball"
+  set Fireball Cost to 1
+  set Fireball MaxLevel to 1
+  set Fireball Prereq to "Fire Mastery"
+  set Fireball PrereqLevel to 3
+  set Fireball Spell to "Fireball"
 
   # --- Ice branch: the defensive core, and the passive it opens at level 2 ---
-  set IceMasteryCost to 1
-  set IceMasteryMaxLevel to 5
-  set IceMasteryStat to "IceDamage"
-  set IceMasteryBuff to "chill"
-  set IceMasteryBuffAmount to 3
+  set IceMastery Cost to 1
+  set IceMastery MaxLevel to 5
+  set IceMastery Stat to "IceDamage"
+  set IceMastery Buff to "chill"
+  set IceMastery BuffAmount to 3
 
-  set IceArmorCost to 1
-  set IceArmorMaxLevel to 3
-  set IceArmorPrereq to "Ice Mastery"
-  set IceArmorPrereqLevel to 2
-  set IceArmorStat to "Armor"
+  set IceArmor Cost to 1
+  set IceArmor MaxLevel to 3
+  set IceArmor Prereq to "Ice Mastery"
+  set IceArmor PrereqLevel to 2
+  set IceArmor Stat to "Armor"
 
   # --- Lightning branch: cross-linked both ways, so fire and ice both feed it ---
-  set LightningMasteryCost to 1
-  set LightningMasteryMaxLevel to 5
-  set LightningMasteryPrereq to "Ice Mastery"
-  set LightningMasteryPrereqLevel to 2
-  set LightningMasteryStat to "LightningDamage"
+  set LightningMastery Cost to 1
+  set LightningMastery MaxLevel to 5
+  set LightningMastery Prereq to "Ice Mastery"
+  set LightningMastery PrereqLevel to 2
+  set LightningMastery Stat to "LightningDamage"
 
-  set StormBoltCost to 1
-  set StormBoltMaxLevel to 1
-  set StormBoltPrereq to "Fire Mastery"
-  set StormBoltPrereqLevel to 2
-  set StormBoltSpell to "StormBolt"
+  set StormBolt Cost to 1
+  set StormBolt MaxLevel to 1
+  set StormBolt Prereq to "Fire Mastery"
+  set StormBolt PrereqLevel to 2
+  set StormBolt Spell to "StormBolt"

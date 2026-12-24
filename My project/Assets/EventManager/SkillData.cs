@@ -30,8 +30,8 @@ namespace Game
     /// Skill tree definitions (Task 39a), shaped exactly like <see cref="WeaponData"/> and
     /// <see cref="SpellData"/>.
     ///
-    /// A skill is a row of fields authored as <c>&lt;Skill&gt;&lt;Field&gt;</c> globals in
-    /// <c>SkillTree.events</c> — for example <c>FireMasteryCost</c>. Every field the file does not
+    /// A skill is a row of fields authored as <c>&lt;Skill&gt; &lt;Field&gt;</c> globals in
+    /// <c>SkillTree.events</c> — for example <c>FireMastery Cost</c>. Every field the file does not
     /// set keeps the built-in default above, so a sheet can author just the fields it cares about.
     /// A skill that exists only as such live globals is a valid skill too.
     /// </summary>
@@ -53,8 +53,8 @@ namespace Game
         private static readonly DataTable Table = new DataTable(FileName, FieldNames);
 
         /// <summary>
-        /// Reads <c>&lt;Skill&gt;&lt;Field&gt;</c> assignments out of a data file, e.g.
-        /// <c>when game starts</c> → <c>set FireMasteryCost to 1</c>. Called once per load/reload
+        /// Reads <c>&lt;Skill&gt; &lt;Field&gt;</c> assignments out of a data file, e.g.
+        /// <c>when game starts</c> → <c>set FireMastery Cost to 1</c>. Called once per load/reload
         /// by the bridge; pass null to forget the previous table.
         /// </summary>
         public static void LoadData(ProgramFile file)
@@ -73,7 +73,7 @@ namespace Game
 
         /// <summary>
         /// Every skill the project defines right now: the loaded rows plus any skill that exists
-        /// only as live <c>&lt;Skill&gt;&lt;Field&gt;</c> globals (the same rule
+        /// only as live <c>&lt;Skill&gt; &lt;Field&gt;</c> globals (the same rule
         /// <see cref="CanonicalFor"/> uses), sorted and without duplicates.
         /// </summary>
         public static List<string> KnownSkills(EventVariables variables)
@@ -103,7 +103,7 @@ namespace Game
         /// <summary>
         /// The spelling to store as the skill's name, or null when nothing defines that skill.
         /// A data-file entry wins (any casing); otherwise the skill must have at least one
-        /// <c>&lt;Skill&gt;&lt;Field&gt;</c> global.
+        /// <c>&lt;Skill&gt; &lt;Field&gt;</c> global.
         /// </summary>
         public static string CanonicalFor(EventVariables variables, string skillName)
         {

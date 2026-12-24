@@ -1,18 +1,18 @@
 when game starts
-  set FlamerBullet to "Flame"
-  set FlamerDamage to 4
-  set FlamerFireRate to 0.08
-  set FlamerSpread to 7
-  set FlamerMultiplier to 1
-  set FlamerReload to 1
-  set FlamerSound to "flame"
-  set FlamerSmoke to "smoke"
-  set FlamerAmmoPerShot to 1
-  set FlamerAmmo to 60
-  set FlamerSpeed to 2.5
-  set FlamerKnockback to 0.1
-  set FlamerLife to 0.5
-  set FlamerBlast to 0
-  set FlamerBounce to false
-  set FlamerExplosive to false
-  set FlamerPierce to true
+  set Flamer Bullet to "Flame"
+  set Flamer Damage to 4
+  set Flamer FireRate to 0.08
+  set Flamer Spread to 7
+  set Flamer Multiplier to 1
+  set Flamer Reload to 1
+  set Flamer Sound to "flame"
+  set Flamer Smoke to "smoke"
+  set Flamer AmmoPerShot to 1
+  set Flamer Ammo to 60
+  set Flamer Speed to 2.5
+  set Flamer Knockback to 0.1
+  set Flamer Life to 0.5
+  set Flamer Blast to 0
+  set Flamer Bounce to false
+  set Flamer Explosive to false
+  set Flamer Pierce to true

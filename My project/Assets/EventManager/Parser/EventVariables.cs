@@ -49,7 +49,7 @@ namespace Game
 
         /// <summary>
         /// The global that holds a data field (Task 29 Part C), matched exactly first and then
-        /// case-insensitively, so <c>field "damage" of "sword"</c> still reaches <c>SwordDamage</c>.
+        /// case-insensitively, so <c>field "damage" of "sword"</c> still reaches <c>Sword Damage</c>.
         /// Returns null when no global carries that name. The lowercase index is built on demand and
         /// dropped whenever a new global is written.
         /// </summary>

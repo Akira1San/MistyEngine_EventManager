@@ -5,10 +5,11 @@ namespace Game
 {
     /// <summary>
     /// Reads one <c>field "&lt;field&gt;" of "&lt;row&gt;" in "&lt;table&gt;"</c> lookup (Task 29
-    /// Part C). The live global <c>&lt;Row&gt;&lt;Field&gt;</c> wins first (case does not matter and
-    /// spaces in the row are ignored), because a running sheet may set one. Otherwise the loaded
+    /// Part C). The live global <c>&lt;Row&gt; &lt;Field&gt;</c> (or its legacy compact spelling
+    /// <c>&lt;Row&gt;&lt;Field&gt;</c>) wins first (case does not matter and spaces in the row are
+    /// ignored), because a running sheet may set one. Otherwise the loaded
     /// data tables are searched, so <c>field "Damage" of "Sword" in "item"</c> reads
-    /// <c>SwordDamage</c> from <c>ItemData.events</c> even when no sheet ever ran that file's
+    /// <c>Sword Damage</c> from <c>ItemData.events</c> even when no sheet ever ran that file's
     /// <c>when game starts</c>. A missing field reads 0 and returns a warning sentence.
     /// </summary>
     public static class FieldLookup
@@ -21,17 +22,16 @@ namespace Game
             string tableName = (table ?? "").Trim();
             string rowName = (row ?? "").Trim();
             string fieldName = (field ?? "").Trim();
-            string globalName = rowName.Replace(" ", "") + fieldName;
+            string globalName = rowName.Length > 0 && fieldName.Length > 0
+                ? rowName + " " + fieldName
+                : rowName.Replace(" ", "") + fieldName;
 
-            // 1. The live `<Row><Field>` global a sheet or a data declaration set.
-            if (variables != null && globalName.Length > 0)
+            // 1. The live `<Row> <Field>` (or legacy `<Row><Field>`) global a sheet or a data
+            // declaration set.
+            if (variables != null && DataTable.TryLiveGlobal(variables, rowName, fieldName, out ValueBox liveGlobal))
             {
-                string actual = variables.FindGlobalName(globalName);
-                if (actual != null)
-                {
-                    value = ValueBox.Copy(variables.GetGlobal(actual));
-                    return true;
-                }
+                value = ValueBox.Copy(liveGlobal);
+                return true;
             }
 
             // 2. The loaded data tables: the quoted table name first when it matches a file name.

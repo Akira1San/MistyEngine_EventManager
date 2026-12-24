@@ -244,7 +244,7 @@ public class EventContext
             // 0 before it is ever set, and every spelling reaches the one canonical name (13.7b).
             box = resource;
         else
-            box = Sheet.Variables.GetGlobal(variable.Name);
+            box = Sheet.Variables.GetGlobal(DataTable.ResolveGlobalReadName(Sheet.Variables, variable.Name));
         if (variable.Negated)
             box = ValueBox.OfNumber(-box.AsNumber());
         return box;
@@ -283,7 +283,7 @@ public class EventContext
 
     /// <summary>
     /// Reads <c>field "&lt;field&gt;" of "&lt;row&gt;" in "&lt;table&gt;"</c>: the live
-    /// <c>&lt;Row&gt;&lt;Field&gt;</c> global first, then a loaded data table. A missing row or field
+    /// <c>&lt;Row&gt; &lt;Field&gt;</c> global (or its legacy compact alias) first, then a loaded data table. A missing row or field
     /// warns once and reads 0.
     /// </summary>
     public ValueBox ResolveField(FieldValue field)
@@ -438,7 +438,7 @@ public class EventContext
         if (Sheet == null || Sheet.Variables == null)
             return null;
         if (owner == "")
-            return Sheet.Variables.FindGlobalName(name);
+            return Sheet.Variables.FindGlobalName(DataTable.ResolveGlobalReadName(Sheet.Variables, name));
         object host = owner == "other" ? Other : Me;
         if (owner == "my" && Scratch != null && Scratch.ContainsKey(ScratchKey(name)))
             return name;
@@ -856,7 +856,7 @@ public class EventContext
         // fresh scene is 0 instead of an unset-variable warning.
         if (global::Levels.IsStatName(name) && !Sheet.Variables.HasGlobal(name))
             return global::Levels.DefaultFor(name);
-        return Sheet.Variables.GetGlobal(name);
+        return Sheet.Variables.GetGlobal(DataTable.ResolveGlobalReadName(Sheet.Variables, name));
     }
 
     /// <summary>Reads a transform component from `my …`, `other's …` or a named actor's
@@ -947,8 +947,13 @@ public class EventContext
         else if (variable.Owner == "other")
             Sheet.Variables.SetLocal(Other, variable.Name, box);
         else
+        {
             // `set Supply Used to 5` and `add 5 to supply` write the same canonical global (13.7b).
-            Sheet.Variables.SetGlobal(ResourceManager.CanonicalOrName(variable.Name), box);
+            // Shared table globals land on their spaced `<Row> <Field>` key; the legacy compact
+            // spelling remains an alias (resolved on write and read).
+            string globalName = ResourceManager.CanonicalOrName(variable.Name);
+            Sheet.Variables.SetGlobal(DataTable.ResolveGlobalWriteName(Sheet.Variables, globalName), box);
+        }
     }
 }
 
@@ -1474,7 +1479,8 @@ public partial class EventRuntime
         foreach (Declaration declaration in program.Declarations)
         {
             if (declaration.IsConst)
-                sheet.Variables.SetGlobal(declaration.Name,
+                sheet.Variables.SetGlobal(
+                    DataTable.ResolveGlobalWriteName(sheet.Variables, declaration.Name),
                     context.Evaluate(declaration.Value));
             else if (includeVars && sheet.Actor != null)
                 sheet.Variables.SetLocal(sheet.Actor, declaration.Name,

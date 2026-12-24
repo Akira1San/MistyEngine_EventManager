@@ -4,92 +4,92 @@
 # file runs; the literals are read as data.
 #
 # FIELDS (per base, one variable each — the base name plus the field):
-#   <Base>Slot        the equip slot this base wants — `ring` becomes the wearer's `my RingSlot`
-#   <Base>Damage      base damage the item grants (applied on `equip`)
-#   <Base>Armor       base armor the item grants (applied on `equip`)
-#   <Base>ItemLevel   the item level this base is meant for (informational)
-#   <Base>Width       how many cells wide a grid inventory draws it (Task_FPS Phase 6 Part A);
+#   <Base> Slot        the equip slot this base wants — `ring` becomes the wearer's `my RingSlot`
+#   <Base> Damage      base damage the item grants (applied on `equip`)
+#   <Base> Armor       base armor the item grants (applied on `equip`)
+#   <Base> ItemLevel   the item level this base is meant for (informational)
+#   <Base> Width       how many cells wide a grid inventory draws it (Task_FPS Phase 6 Part A);
 #                     1 when the row leaves it out
-#   <Base>Height      how many cells tall it is; 1 when left out
-#   <Base>MaxStack    how many of this base one grid cell may hold; 1 (no stacking) when left
+#   <Base> Height      how many cells tall it is; 1 when left out
+#   <Base> MaxStack    how many of this base one grid cell may hold; 1 (no stacking) when left
 #                     out, which is what a sword or a ring wants
-#   <Base>Value       what the base is worth: the default price a vendor uses when its row names
+#   <Base> Value       what the base is worth: the default price a vendor uses when its row names
 #                     neither buy nor sell, 0 when left out
-#   <Base>Description  the inspect text (Task 59b; this port's addition — Flax has no such field);
+#   <Base> Description  the inspect text (Task 59b; this port's addition — Flax has no such field);
 #                     empty when left out, which is what `description of <thing>` then reads
 #
-# A base that exists only as `<Base><Field>` globals is a valid base. Item names must be ONE
+# A base that exists only as `<Base> <Field>` globals is a valid base. Item names must be ONE
 # word: the bag and `equip` take single tokens (`Ring`, not `Rare Ring`).
 
 when game starts
-  set RingSlot to "ring"
-  set RingDamage to 0
-  set RingArmor to 0
-  set RingItemLevel to 1
-  set RingWidth to 1
-  set RingHeight to 1
-  set RingMaxStack to 1
-  set RingValue to 40
-  set RingDescription to "A plain band. It hums faintly near trouble."
+  set Ring Slot to "ring"
+  set Ring Damage to 0
+  set Ring Armor to 0
+  set Ring ItemLevel to 1
+  set Ring Width to 1
+  set Ring Height to 1
+  set Ring MaxStack to 1
+  set Ring Value to 40
+  set Ring Description to "A plain band. It hums faintly near trouble."
 
-  set AmuletSlot to "amulet"
-  set AmuletDamage to 0
-  set AmuletArmor to 0
-  set AmuletItemLevel to 1
-  set AmuletWidth to 1
-  set AmuletHeight to 1
-  set AmuletMaxStack to 1
-  set AmuletValue to 40
-  set AmuletDescription to "A silver amulet on a worn cord."
+  set Amulet Slot to "amulet"
+  set Amulet Damage to 0
+  set Amulet Armor to 0
+  set Amulet ItemLevel to 1
+  set Amulet Width to 1
+  set Amulet Height to 1
+  set Amulet MaxStack to 1
+  set Amulet Value to 40
+  set Amulet Description to "A silver amulet on a worn cord."
 
-  set SwordSlot to "weapon"
-  set SwordDamage to 12
-  set SwordArmor to 0
-  set SwordItemLevel to 1
+  set Sword Slot to "weapon"
+  set Sword Damage to 12
+  set Sword Armor to 0
+  set Sword ItemLevel to 1
   # A sword is longer than it is wide, so it covers two cells once a grid draws it.
-  set SwordWidth to 1
-  set SwordHeight to 1
-  set SwordMaxStack to 1
-  set SwordValue to 100
-  set SwordDescription to "A trusty blade, nicked from a hundred fights."
+  set Sword Width to 1
+  set Sword Height to 1
+  set Sword MaxStack to 1
+  set Sword Value to 100
+  set Sword Description to "A trusty blade, nicked from a hundred fights."
 
   # A crate is a 2x2 block, so it covers four inventory cells.
-  set CrateSlot to ""
-  set CrateDamage to 0
-  set CrateArmor to 0
-  set CrateItemLevel to 1
-  set CrateWidth to 1
-  set CrateHeight to 1
-  set CrateMaxStack to 1
-  set CrateValue to 150
-  set CrateDescription to "A sturdy wooden crate. Heavier than it looks."
+  set Crate Slot to ""
+  set Crate Damage to 0
+  set Crate Armor to 0
+  set Crate ItemLevel to 1
+  set Crate Width to 1
+  set Crate Height to 1
+  set Crate MaxStack to 1
+  set Crate Value to 150
+  set Crate Description to "A sturdy wooden crate. Heavier than it looks."
 
-  set AxeSlot to "weapon"
-  set AxeDamage to 16
-  set AxeArmor to 0
-  set AxeItemLevel to 1
-  set AxeWidth to 1
-  set AxeHeight to 1
-  set AxeMaxStack to 1
-  set AxeValue to 120
-  set AxeDescription to "A heavy felling axe, good for trees and arguments."
+  set Axe Slot to "weapon"
+  set Axe Damage to 16
+  set Axe Armor to 0
+  set Axe ItemLevel to 1
+  set Axe Width to 1
+  set Axe Height to 1
+  set Axe MaxStack to 1
+  set Axe Value to 120
+  set Axe Description to "A heavy felling axe, good for trees and arguments."
 
-  set ShieldSlot to "off hand"
-  set ShieldDamage to 0
-  set ShieldArmor to 6
-  set ShieldItemLevel to 1
-  set ShieldWidth to 1
-  set ShieldHeight to 1
-  set ShieldMaxStack to 1
-  set ShieldValue to 90
-  set ShieldDescription to "A dented round shield. Still counts."
+  set Shield Slot to "off hand"
+  set Shield Damage to 0
+  set Shield Armor to 6
+  set Shield ItemLevel to 1
+  set Shield Width to 1
+  set Shield Height to 1
+  set Shield MaxStack to 1
+  set Shield Value to 90
+  set Shield Description to "A dented round shield. Still counts."
 
-  set PotionSlot to ""
-  set PotionDamage to 0
-  set PotionArmor to 0
-  set PotionItemLevel to 1
-  set PotionWidth to 1
-  set PotionHeight to 1
-  set PotionMaxStack to 5
-  set PotionValue to 30
-  set PotionDescription to "A fizzing red tonic. Cherry flavored, allegedly."
+  set Potion Slot to ""
+  set Potion Damage to 0
+  set Potion Armor to 0
+  set Potion ItemLevel to 1
+  set Potion Width to 1
+  set Potion Height to 1
+  set Potion MaxStack to 5
+  set Potion Value to 30
+  set Potion Description to "A fizzing red tonic. Cherry flavored, allegedly."

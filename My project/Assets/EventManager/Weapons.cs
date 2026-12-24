@@ -46,8 +46,8 @@ namespace Game
     /// <c>&lt;Weapon&gt;Ammo</c> variable (so two players can hold the same pistol with different
     /// counts), and <c>spawn Bullet</c> clones the current weapon's bullet type.
     ///
-    /// The stats stay data: a global variable named <c>&lt;Weapon&gt;&lt;Field&gt;</c> — for
-    /// example <c>PistolReload</c>, set in <c>WeaponData.events</c> — overrides the built-in values
+    /// The stats stay data: a global variable named <c>&lt;Weapon&gt; &lt;Field&gt;</c> — for
+    /// example <c>Pistol Reload</c>, set in <c>WeaponData.events</c> — overrides the built-in values
     /// through the shared <see cref="DataTable"/>, and a weapon that exists only as such variables
     /// is a valid weapon.
     ///
@@ -65,7 +65,7 @@ namespace Game
 
         /// <summary>
         /// Every field a weapon has, in matching order — <c>AmmoPerShot</c> must stay ahead of
-        /// <c>Ammo</c> so <c>FlamerAmmoPerShot</c> does not split as row <c>FlamerAmmoPerSh</c>.
+        /// <c>Ammo</c> so <c>Flamer AmmoPerShot</c> splits on <c>AmmoPerShot</c>.
         /// </summary>
         public static readonly string[] FieldNames =
         {
@@ -140,8 +140,8 @@ namespace Game
         private static readonly DataTable Table = new DataTable("WeaponData", FieldNames);
 
         /// <summary>
-        /// Reads <c>&lt;Weapon&gt;&lt;Field&gt;</c> assignments out of a data file, e.g.
-        /// <c>when game starts</c> → <c>set PistolReload to 0.6</c>. Called once per load/reload
+        /// Reads <c>&lt;Weapon&gt; &lt;Field&gt;</c> assignments out of a data file, e.g.
+        /// <c>when game starts</c> → <c>set Pistol Reload to 0.6</c>. Called once per load/reload
         /// by the bridge; pass null to forget the previous table.
         /// </summary>
         public static void LoadData(ProgramFile file)
@@ -162,7 +162,7 @@ namespace Game
         /// <summary>
         /// The spelling to store in <c>my Weapon</c>, or null when nothing defines that weapon.
         /// A built-in name wins (any casing); otherwise the weapon must have at least one
-        /// <c>&lt;Weapon&gt;&lt;Field&gt;</c> global or data row.
+        /// <c>&lt;Weapon&gt; &lt;Field&gt;</c> global or data row.
         /// </summary>
         public static string CanonicalFor(EventVariables variables, string weaponName)
         {

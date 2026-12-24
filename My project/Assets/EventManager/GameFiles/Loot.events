@@ -8,10 +8,10 @@
 # actor's `me appears`, exactly like ItemData.events. Attaching it to a sheet is optional.
 #
 # FIELDS (per row, one variable each — the row name plus the field):
-#   <Row>Table     which table the row belongs to ("Loot")
-#   <Row>Base      the item base it drops — a name ItemData.events defines (Ring, Amulet, Sword)
-#   <Row>Weight    the row's share of its table; a row at 0 (or with no weight) never drops
-#   <Row>Rarity    optional: the rarity this row always drops ("Rare"). Absent, a drop uses the
+#   <Row> Table     which table the row belongs to ("Loot")
+#   <Row> Base      the item base it drops — a name ItemData.events defines (Ring, Amulet, Sword)
+#   <Row> Weight    the row's share of its table; a row at 0 (or with no weight) never drops
+#   <Row> Rarity    optional: the rarity this row always drops ("Rare"). Absent, a drop uses the
 #                  word's rarity, else Magic.
 #
 # THE ITEM LEVEL comes from the dropper's own `my Level` — an `enemy type` writes it — so an
@@ -20,23 +20,23 @@
 
 when game starts
   # ---- the ordinary drop table ---------------------------------------------------------------
-  set TrinketTable to "Loot"
-  set TrinketBase to "Ring"
-  set TrinketWeight to 50
-  set TrinketRarity to "Magic"
+  set Trinket Table to "Loot"
+  set Trinket Base to "Ring"
+  set Trinket Weight to 50
+  set Trinket Rarity to "Magic"
 
-  set CharmTable to "Loot"
-  set CharmBase to "Amulet"
-  set CharmWeight to 30
-  set CharmRarity to "Magic"
+  set Charm Table to "Loot"
+  set Charm Base to "Amulet"
+  set Charm Weight to 30
+  set Charm Rarity to "Magic"
 
-  set BladeTable to "Loot"
-  set BladeBase to "Sword"
-  set BladeWeight to 20
-  set BladeRarity to "Magic"
+  set Blade Table to "Loot"
+  set Blade Base to "Sword"
+  set Blade Weight to 20
+  set Blade Rarity to "Magic"
 
   # ---- a boss table: one row, always a rare ring ---------------------------------------------
-  set BossRingTable to "BossLoot"
-  set BossRingBase to "Ring"
-  set BossRingWeight to 1
-  set BossRingRarity to "Rare"
+  set BossRing Table to "BossLoot"
+  set BossRing Base to "Ring"
+  set BossRing Weight to 1
+  set BossRing Rarity to "Rare"

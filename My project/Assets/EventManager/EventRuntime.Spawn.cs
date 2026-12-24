@@ -185,7 +185,7 @@ public partial class EventRuntime
         if (canonical == null && warnedActions.Add("weapon:" + name))
             Debug.Log("EventRuntime: I don't know the weapon \"" + name + "\" — the built-in weapons are " +
                       WeaponData.KnownNames() +
-                      ", and a new one needs its own <Weapon><Field> variables (see WeaponData.events)");
+                      ", and a new one needs its own <Weapon> <Field> variables (see WeaponData.events)");
         cooldowns.Forget(context.Me, Cooldowns.ReloadTimer);
         context.Write(new VariableValue { Owner = "my", Name = WeaponData.CurrentWeaponVariable },
             ValueBox.OfText(canonical ?? name));

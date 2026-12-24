@@ -11,8 +11,8 @@ using Game;
 /// <c>my ExplosionDeath</c> instead of hard-coded numbers. It also records <c>my Type</c>, which
 /// <c>my type is Zombie</c> and <c>when all enemies dead</c> read.
 ///
-/// The stats stay data: a global variable named <c>&lt;Type&gt;&lt;Stat&gt;</c> — for example
-/// <c>ZombieHealth</c>, set in <c>EnemyTypes.events</c> — overrides the built-in TK4 values, and
+/// The stats stay data: a global variable named <c>&lt;Type&gt; &lt;Stat&gt;</c> — for example
+/// <c>Zombie Health</c>, set in <c>EnemyTypes.events</c> — overrides the built-in TK4 values, and
 /// a type that exists only as such variables is a valid type.
 ///
 /// This is what makes an enemy state machine data-driven: <c>chase</c> walks at <c>my Speed</c>,
@@ -115,8 +115,8 @@ public static class EnemyTypes
     private static readonly DataTable Table = new DataTable("EnemyTypes", StatNames);
 
     /// <summary>
-    /// Reads <c>&lt;Type&gt;&lt;Stat&gt;</c> assignments out of a data file, e.g.
-    /// <c>when game starts</c> → <c>set ZombieSightDistance to 2</c>. Called once per load/reload
+    /// Reads <c>&lt;Type&gt; &lt;Stat&gt;</c> assignments out of a data file, e.g.
+    /// <c>when game starts</c> → <c>set Zombie SightDistance to 2</c>. Called once per load/reload
     /// by the bridge; pass null to forget the previous table.
     /// </summary>
     public static void LoadData(ProgramFile file)
@@ -174,7 +174,7 @@ public static class EnemyTypes
     /// <summary>
     /// The spelling to store in <c>my Type</c>, or null when nothing defines that type. A built-in
     /// name wins (any casing); otherwise the type must have at least one
-    /// <c>&lt;Type&gt;&lt;Stat&gt;</c> global.
+    /// <c>&lt;Type&gt; &lt;Stat&gt;</c> global.
     /// </summary>
     public static string CanonicalFor(EventVariables variables, string typeName)
     {

@@ -5,191 +5,191 @@
 # actor's `me appears`, exactly like WeaponData.events.
 #
 # RARITY ROWS  (built-in counts: Common 0, Magic 1-2, Rare 1-3, Unique 3-4 — these rows win)
-#   <Rarity>MinAffixes / <Rarity>MaxAffixes
+#   <Rarity> MinAffixes / <Rarity> MaxAffixes
 #
 # AFFIX ROWS
-#   <Affix>Stat        which `my` variable it grants — must be one of the names in ItemStats
+#   <Affix> Stat        which `my` variable it grants — must be one of the names in ItemStats
 #                      (damage, armor, FireResist, ColdResist, PoisonResist, Strength, Dexterity,
 #                      Vitality, Energy, MaxHealth, MaxMana, AllResist, FirePierce, CritChance,
-#                      LifeLeech), or a skill's level variable `<Skill>Level` for a node in
+#                      LifeLeech), or a skill's level variable `<Skill> Level` for a node in
 #                      SkillTree.events (Task 56: a runeword). A typo is skipped with a warning
 #                      rather than creating a variable nothing ever reads.
-#   <Affix>Min / Max   the roll range at the affix's own item level
-#   <Affix>ItemLevel   the lowest item level this affix can appear on
-#   <Affix>Word        the adjective used in the name ("Fiery Ring"), defaults to the affix name
-#   <Affix>Suffix      true renders it after the base name ("Ring of the Fox") instead
-#   <Affix>Bases       optional: the bases it may roll on, a comma list of base names (Sword) or a
+#   <Affix> Min / Max   the roll range at the affix's own item level
+#   <Affix> ItemLevel   the lowest item level this affix can appear on
+#   <Affix> Word        the adjective used in the name ("Fiery Ring"), defaults to the affix name
+#   <Affix> Suffix      true renders it after the base name ("Ring of the Fox") instead
+#   <Affix> Bases       optional: the bases it may roll on, a comma list of base names (Sword) or a
 #                      base's slot (weapon, ring, amulet). Leave it out for "any item".
 #
 # Two affixes may grant the same stat at different item levels — that is the tier ladder, and one
 # item still grants each stat only once (its strongest drawn tier wins).
 #
-# Values grow 5% per item level above <Affix>ItemLevel, so a level-20 ring beats a level-1 one.
+# Values grow 5% per item level above <Affix> ItemLevel, so a level-20 ring beats a level-1 one.
 
 when game starts
   # ---- rarities ---------------------------------------------------------------------------
-  set CommonMinAffixes to 0
-  set CommonMaxAffixes to 0
-  set MagicMinAffixes to 1
-  set MagicMaxAffixes to 2
-  set RareMinAffixes to 1
-  set RareMaxAffixes to 3
-  set UniqueMinAffixes to 3
-  set UniqueMaxAffixes to 4
+  set Common MinAffixes to 0
+  set Common MaxAffixes to 0
+  set Magic MinAffixes to 1
+  set Magic MaxAffixes to 2
+  set Rare MinAffixes to 1
+  set Rare MaxAffixes to 3
+  set Unique MinAffixes to 3
+  set Unique MaxAffixes to 4
 
   # ---- affixes: one stat each, flavour word for the item's name ---------------------------
-  set FieryStat to "FireResist"
-  set FieryMin to 5
-  set FieryMax to 15
-  set FieryItemLevel to 1
-  set FieryWord to "Fiery"
-  set FierySuffix to false
+  set Fiery Stat to "FireResist"
+  set Fiery Min to 5
+  set Fiery Max to 15
+  set Fiery ItemLevel to 1
+  set Fiery Word to "Fiery"
+  set Fiery Suffix to false
 
-  set ChillingStat to "ColdResist"
-  set ChillingMin to 5
-  set ChillingMax to 15
-  set ChillingItemLevel to 1
-  set ChillingWord to "Chilling"
-  set ChillingSuffix to false
+  set Chilling Stat to "ColdResist"
+  set Chilling Min to 5
+  set Chilling Max to 15
+  set Chilling ItemLevel to 1
+  set Chilling Word to "Chilling"
+  set Chilling Suffix to false
 
-  set VenomousStat to "PoisonResist"
-  set VenomousMin to 4
-  set VenomousMax to 12
-  set VenomousItemLevel to 3
-  set VenomousWord to "Venomous"
-  set VenomousSuffix to false
+  set Venomous Stat to "PoisonResist"
+  set Venomous Min to 4
+  set Venomous Max to 12
+  set Venomous ItemLevel to 3
+  set Venomous Word to "Venomous"
+  set Venomous Suffix to false
 
-  set StrongStat to "Strength"
-  set StrongMin to 2
-  set StrongMax to 6
-  set StrongItemLevel to 1
-  set StrongWord to "Strong"
-  set StrongSuffix to false
+  set Strong Stat to "Strength"
+  set Strong Min to 2
+  set Strong Max to 6
+  set Strong ItemLevel to 1
+  set Strong Word to "Strong"
+  set Strong Suffix to false
 
-  set NimbleStat to "Dexterity"
-  set NimbleMin to 2
-  set NimbleMax to 6
-  set NimbleItemLevel to 1
-  set NimbleWord to "Nimble"
-  set NimbleSuffix to false
+  set Nimble Stat to "Dexterity"
+  set Nimble Min to 2
+  set Nimble Max to 6
+  set Nimble ItemLevel to 1
+  set Nimble Word to "Nimble"
+  set Nimble Suffix to false
 
-  set VitalStat to "Vitality"
-  set VitalMin to 2
-  set VitalMax to 8
-  set VitalItemLevel to 1
-  set VitalWord to "Vital"
-  set VitalSuffix to false
+  set Vital Stat to "Vitality"
+  set Vital Min to 2
+  set Vital Max to 8
+  set Vital ItemLevel to 1
+  set Vital Word to "Vital"
+  set Vital Suffix to false
 
-  set WiseStat to "Energy"
-  set WiseMin to 2
-  set WiseMax to 8
-  set WiseItemLevel to 1
-  set WiseWord to "Wise"
-  set WiseSuffix to false
+  set Wise Stat to "Energy"
+  set Wise Min to 2
+  set Wise Max to 8
+  set Wise ItemLevel to 1
+  set Wise Word to "Wise"
+  set Wise Suffix to false
 
-  set ToughStat to "armor"
-  set ToughMin to 3
-  set ToughMax to 10
-  set ToughItemLevel to 1
-  set ToughWord to "Tough"
-  set ToughSuffix to false
+  set Tough Stat to "armor"
+  set Tough Min to 3
+  set Tough Max to 10
+  set Tough ItemLevel to 1
+  set Tough Word to "Tough"
+  set Tough Suffix to false
 
-  set CruelStat to "damage"
-  set CruelMin to 2
-  set CruelMax to 8
-  set CruelItemLevel to 1
-  set CruelWord to "Cruel"
-  set CruelSuffix to false
-  set CruelBases to "weapon"   # a ring must not roll weapon damage
+  set Cruel Stat to "damage"
+  set Cruel Min to 2
+  set Cruel Max to 8
+  set Cruel ItemLevel to 1
+  set Cruel Word to "Cruel"
+  set Cruel Suffix to false
+  set Cruel Bases to "weapon"   # a ring must not roll weapon damage
 
-  set HealthyStat to "MaxHealth"
-  set HealthyMin to 10
-  set HealthyMax to 25
-  set HealthyItemLevel to 1
-  set HealthyWord to "Sound"
-  set HealthySuffix to false
+  set Healthy Stat to "MaxHealth"
+  set Healthy Min to 10
+  set Healthy Max to 25
+  set Healthy ItemLevel to 1
+  set Healthy Word to "Sound"
+  set Healthy Suffix to false
 
   # A late-game suffix: only rolls on item level 10 and up, and it reads as "... of the Fox".
-  set FoxyStat to "Dexterity"
-  set FoxyMin to 6
-  set FoxyMax to 14
-  set FoxyItemLevel to 10
-  set FoxyWord to "Fox"
-  set FoxySuffix to true
+  set Foxy Stat to "Dexterity"
+  set Foxy Min to 6
+  set Foxy Max to 14
+  set Foxy ItemLevel to 10
+  set Foxy Word to "Fox"
+  set Foxy Suffix to true
 
   # ---- a tier ladder: the same stat again, stronger, at a higher item level ------------------
-  set BlazingStat to "FireResist"
-  set BlazingMin to 15
-  set BlazingMax to 28
-  set BlazingItemLevel to 6
-  set BlazingWord to "Blazing"
-  set BlazingSuffix to false
+  set Blazing Stat to "FireResist"
+  set Blazing Min to 15
+  set Blazing Max to 28
+  set Blazing ItemLevel to 6
+  set Blazing Word to "Blazing"
+  set Blazing Suffix to false
 
-  set FreezingStat to "ColdResist"
-  set FreezingMin to 15
-  set FreezingMax to 28
-  set FreezingItemLevel to 6
-  set FreezingWord to "Freezing"
-  set FreezingSuffix to false
+  set Freezing Stat to "ColdResist"
+  set Freezing Min to 15
+  set Freezing Max to 28
+  set Freezing ItemLevel to 6
+  set Freezing Word to "Freezing"
+  set Freezing Suffix to false
 
-  set RobustStat to "MaxHealth"
-  set RobustMin to 26
-  set RobustMax to 45
-  set RobustItemLevel to 8
-  set RobustWord to "Robust"
-  set RobustSuffix to false
+  set Robust Stat to "MaxHealth"
+  set Robust Min to 26
+  set Robust Max to 45
+  set Robust ItemLevel to 8
+  set Robust Word to "Robust"
+  set Robust Suffix to false
 
-  set InfernalStat to "FireResist"
-  set InfernalMin to 26
-  set InfernalMax to 42
-  set InfernalItemLevel to 12
-  set InfernalWord to "Inferno"
-  set InfernalSuffix to true
+  set Infernal Stat to "FireResist"
+  set Infernal Min to 26
+  set Infernal Max to 42
+  set Infernal ItemLevel to 12
+  set Infernal Word to "Inferno"
+  set Infernal Suffix to true
 
   # ---- the F12 depth stats ----------------------------------------------------------------
   # General resist: belongs on jewellery, adds to every typed hit's own resist.
-  set WardedStat to "AllResist"
-  set WardedMin to 2
-  set WardedMax to 5
-  set WardedItemLevel to 4
-  set WardedWord to "Warded"
-  set WardedSuffix to false
-  set WardedBases to "ring,amulet"
+  set Warded Stat to "AllResist"
+  set Warded Min to 2
+  set Warded Max to 5
+  set Warded ItemLevel to 4
+  set Warded Word to "Warded"
+  set Warded Suffix to false
+  set Warded Bases to "ring,amulet"
 
   # Piercing, crit chance and leech are weapon stats; the damage path that spends them is F2.
-  set PiercingStat to "FirePierce"
-  set PiercingMin to 2
-  set PiercingMax to 6
-  set PiercingItemLevel to 8
-  set PiercingWord to "Piercing"
-  set PiercingSuffix to false
-  set PiercingBases to "weapon"
+  set Piercing Stat to "FirePierce"
+  set Piercing Min to 2
+  set Piercing Max to 6
+  set Piercing ItemLevel to 8
+  set Piercing Word to "Piercing"
+  set Piercing Suffix to false
+  set Piercing Bases to "weapon"
 
-  set KeenStat to "CritChance"
-  set KeenMin to 3
-  set KeenMax to 8
-  set KeenItemLevel to 6
-  set KeenWord to "Keen"
-  set KeenSuffix to false
-  set KeenBases to "weapon"
+  set Keen Stat to "CritChance"
+  set Keen Min to 3
+  set Keen Max to 8
+  set Keen ItemLevel to 6
+  set Keen Word to "Keen"
+  set Keen Suffix to false
+  set Keen Bases to "weapon"
 
-  set LeechingStat to "LifeLeech"
-  set LeechingMin to 1
-  set LeechingMax to 3
-  set LeechingItemLevel to 12
-  set LeechingWord to "Leech"
-  set LeechingSuffix to true
-  set LeechingBases to "weapon"
+  set Leeching Stat to "LifeLeech"
+  set Leeching Min to 1
+  set Leeching Max to 3
+  set Leeching ItemLevel to 12
+  set Leeching Word to "Leech"
+  set Leeching Suffix to true
+  set Leeching Bases to "weapon"
 
   # ---- a runeword (Task 56): an affix that grants a skill level ------------------------------
   # `FireballLevel` is the variable `spend skill point` raises and `my "Fireball" level` reads, so
   # the existing equip/unequip affix path applies it and takes it back — no new word. Min equals
   # Max, so the +1 never grows with item level (a fixed affix stays fixed).
   # (Port note: inert until SkillData lands — the pool guard has no skill-level channel yet.)
-  set RuneOfFireStat to "FireballLevel"
-  set RuneOfFireMin to 1
-  set RuneOfFireMax to 1
-  set RuneOfFireItemLevel to 1
-  set RuneOfFireWord to "+1 Fireball"
-  set RuneOfFireSuffix to false
-  set RuneOfFireBases to "weapon,ring,amulet"
+  set RuneOfFire Stat to "FireballLevel"
+  set RuneOfFire Min to 1
+  set RuneOfFire Max to 1
+  set RuneOfFire ItemLevel to 1
+  set RuneOfFire Word to "+1 Fireball"
+  set RuneOfFire Suffix to false
+  set RuneOfFire Bases to "weapon,ring,amulet"

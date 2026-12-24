@@ -114,16 +114,16 @@ public class RarityDef
 /// (ported from Flax `Runtime/Items.cs` for the affix layer slice).
 ///
 /// Rows are ordinary globals:
-/// <c>set FieryStat to "FireResist"</c>, <c>set FieryMin to 5</c>, <c>set FieryMax to 15</c>,
-/// <c>set FieryItemLevel to 1</c>, <c>set FieryWord to "Fiery"</c> — and
-/// <c>set RareMinAffixes to 1</c> / <c>set RareMaxAffixes to 3</c> for a rarity. Built-in
+/// <c>set Fiery Stat to "FireResist"</c>, <c>set Fiery Min to 5</c>, <c>set Fiery Max to 15</c>,
+/// <c>set Fiery ItemLevel to 1</c>, <c>set Fiery Word to "Fiery"</c> — and
+/// <c>set Rare MinAffixes to 1</c> / <c>set Rare MaxAffixes to 3</c> for a rarity. Built-in
 /// rarity counts: Common 0, Magic 1–2, Rare 1–3, Unique 3–4.
 /// </summary>
 public static class AffixData
 {
     public const string FileName = "AffixData";
 
-    // Longest first: `RareMinAffixes` must not be read as a field called `Min`.
+    // Longest first: `MinAffixes` comes before `Min`, so `Rare MinAffixes` splits on `MinAffixes`.
     public static readonly string[] FieldNames =
     {
         "MinAffixes", "MaxAffixes", "ItemLevel", "Suffix", "Bases", "Stat", "Word", "Min", "Max",

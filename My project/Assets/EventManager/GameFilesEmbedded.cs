@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -93,194 +93,194 @@ when message ""boom"" arrives
 # actor's `me appears`, exactly like WeaponData.events.
 #
 # RARITY ROWS  (built-in counts: Common 0, Magic 1-2, Rare 1-3, Unique 3-4 — these rows win)
-#   <Rarity>MinAffixes / <Rarity>MaxAffixes
+#   <Rarity> MinAffixes / <Rarity> MaxAffixes
 #
 # AFFIX ROWS
-#   <Affix>Stat        which `my` variable it grants — must be one of the names in ItemStats
+#   <Affix> Stat        which `my` variable it grants — must be one of the names in ItemStats
 #                      (damage, armor, FireResist, ColdResist, PoisonResist, Strength, Dexterity,
 #                      Vitality, Energy, MaxHealth, MaxMana, AllResist, FirePierce, CritChance,
-#                      LifeLeech), or a skill's level variable `<Skill>Level` for a node in
+#                      LifeLeech), or a skill's level variable `<Skill> Level` for a node in
 #                      SkillTree.events (Task 56: a runeword). A typo is skipped with a warning
 #                      rather than creating a variable nothing ever reads.
-#   <Affix>Min / Max   the roll range at the affix's own item level
-#   <Affix>ItemLevel   the lowest item level this affix can appear on
-#   <Affix>Word        the adjective used in the name (""Fiery Ring""), defaults to the affix name
-#   <Affix>Suffix      true renders it after the base name (""Ring of the Fox"") instead
-#   <Affix>Bases       optional: the bases it may roll on, a comma list of base names (Sword) or a
+#   <Affix> Min / Max   the roll range at the affix's own item level
+#   <Affix> ItemLevel   the lowest item level this affix can appear on
+#   <Affix> Word        the adjective used in the name (""Fiery Ring""), defaults to the affix name
+#   <Affix> Suffix      true renders it after the base name (""Ring of the Fox"") instead
+#   <Affix> Bases       optional: the bases it may roll on, a comma list of base names (Sword) or a
 #                      base's slot (weapon, ring, amulet). Leave it out for ""any item"".
 #
 # Two affixes may grant the same stat at different item levels — that is the tier ladder, and one
 # item still grants each stat only once (its strongest drawn tier wins).
 #
-# Values grow 5% per item level above <Affix>ItemLevel, so a level-20 ring beats a level-1 one.
+# Values grow 5% per item level above <Affix> ItemLevel, so a level-20 ring beats a level-1 one.
 
 when game starts
   # ---- rarities ---------------------------------------------------------------------------
-  set CommonMinAffixes to 0
-  set CommonMaxAffixes to 0
-  set MagicMinAffixes to 1
-  set MagicMaxAffixes to 2
-  set RareMinAffixes to 1
-  set RareMaxAffixes to 3
-  set UniqueMinAffixes to 3
-  set UniqueMaxAffixes to 4
+  set Common MinAffixes to 0
+  set Common MaxAffixes to 0
+  set Magic MinAffixes to 1
+  set Magic MaxAffixes to 2
+  set Rare MinAffixes to 1
+  set Rare MaxAffixes to 3
+  set Unique MinAffixes to 3
+  set Unique MaxAffixes to 4
 
   # ---- affixes: one stat each, flavour word for the item's name ---------------------------
-  set FieryStat to ""FireResist""
-  set FieryMin to 5
-  set FieryMax to 15
-  set FieryItemLevel to 1
-  set FieryWord to ""Fiery""
-  set FierySuffix to false
+  set Fiery Stat to ""FireResist""
+  set Fiery Min to 5
+  set Fiery Max to 15
+  set Fiery ItemLevel to 1
+  set Fiery Word to ""Fiery""
+  set Fiery Suffix to false
 
-  set ChillingStat to ""ColdResist""
-  set ChillingMin to 5
-  set ChillingMax to 15
-  set ChillingItemLevel to 1
-  set ChillingWord to ""Chilling""
-  set ChillingSuffix to false
+  set Chilling Stat to ""ColdResist""
+  set Chilling Min to 5
+  set Chilling Max to 15
+  set Chilling ItemLevel to 1
+  set Chilling Word to ""Chilling""
+  set Chilling Suffix to false
 
-  set VenomousStat to ""PoisonResist""
-  set VenomousMin to 4
-  set VenomousMax to 12
-  set VenomousItemLevel to 3
-  set VenomousWord to ""Venomous""
-  set VenomousSuffix to false
+  set Venomous Stat to ""PoisonResist""
+  set Venomous Min to 4
+  set Venomous Max to 12
+  set Venomous ItemLevel to 3
+  set Venomous Word to ""Venomous""
+  set Venomous Suffix to false
 
-  set StrongStat to ""Strength""
-  set StrongMin to 2
-  set StrongMax to 6
-  set StrongItemLevel to 1
-  set StrongWord to ""Strong""
-  set StrongSuffix to false
+  set Strong Stat to ""Strength""
+  set Strong Min to 2
+  set Strong Max to 6
+  set Strong ItemLevel to 1
+  set Strong Word to ""Strong""
+  set Strong Suffix to false
 
-  set NimbleStat to ""Dexterity""
-  set NimbleMin to 2
-  set NimbleMax to 6
-  set NimbleItemLevel to 1
-  set NimbleWord to ""Nimble""
-  set NimbleSuffix to false
+  set Nimble Stat to ""Dexterity""
+  set Nimble Min to 2
+  set Nimble Max to 6
+  set Nimble ItemLevel to 1
+  set Nimble Word to ""Nimble""
+  set Nimble Suffix to false
 
-  set VitalStat to ""Vitality""
-  set VitalMin to 2
-  set VitalMax to 8
-  set VitalItemLevel to 1
-  set VitalWord to ""Vital""
-  set VitalSuffix to false
+  set Vital Stat to ""Vitality""
+  set Vital Min to 2
+  set Vital Max to 8
+  set Vital ItemLevel to 1
+  set Vital Word to ""Vital""
+  set Vital Suffix to false
 
-  set WiseStat to ""Energy""
-  set WiseMin to 2
-  set WiseMax to 8
-  set WiseItemLevel to 1
-  set WiseWord to ""Wise""
-  set WiseSuffix to false
+  set Wise Stat to ""Energy""
+  set Wise Min to 2
+  set Wise Max to 8
+  set Wise ItemLevel to 1
+  set Wise Word to ""Wise""
+  set Wise Suffix to false
 
-  set ToughStat to ""armor""
-  set ToughMin to 3
-  set ToughMax to 10
-  set ToughItemLevel to 1
-  set ToughWord to ""Tough""
-  set ToughSuffix to false
+  set Tough Stat to ""armor""
+  set Tough Min to 3
+  set Tough Max to 10
+  set Tough ItemLevel to 1
+  set Tough Word to ""Tough""
+  set Tough Suffix to false
 
-  set CruelStat to ""damage""
-  set CruelMin to 2
-  set CruelMax to 8
-  set CruelItemLevel to 1
-  set CruelWord to ""Cruel""
-  set CruelSuffix to false
-  set CruelBases to ""weapon""   # a ring must not roll weapon damage
+  set Cruel Stat to ""damage""
+  set Cruel Min to 2
+  set Cruel Max to 8
+  set Cruel ItemLevel to 1
+  set Cruel Word to ""Cruel""
+  set Cruel Suffix to false
+  set Cruel Bases to ""weapon""   # a ring must not roll weapon damage
 
-  set HealthyStat to ""MaxHealth""
-  set HealthyMin to 10
-  set HealthyMax to 25
-  set HealthyItemLevel to 1
-  set HealthyWord to ""Sound""
-  set HealthySuffix to false
+  set Healthy Stat to ""MaxHealth""
+  set Healthy Min to 10
+  set Healthy Max to 25
+  set Healthy ItemLevel to 1
+  set Healthy Word to ""Sound""
+  set Healthy Suffix to false
 
   # A late-game suffix: only rolls on item level 10 and up, and it reads as ""... of the Fox"".
-  set FoxyStat to ""Dexterity""
-  set FoxyMin to 6
-  set FoxyMax to 14
-  set FoxyItemLevel to 10
-  set FoxyWord to ""Fox""
-  set FoxySuffix to true
+  set Foxy Stat to ""Dexterity""
+  set Foxy Min to 6
+  set Foxy Max to 14
+  set Foxy ItemLevel to 10
+  set Foxy Word to ""Fox""
+  set Foxy Suffix to true
 
   # ---- a tier ladder: the same stat again, stronger, at a higher item level ------------------
-  set BlazingStat to ""FireResist""
-  set BlazingMin to 15
-  set BlazingMax to 28
-  set BlazingItemLevel to 6
-  set BlazingWord to ""Blazing""
-  set BlazingSuffix to false
+  set Blazing Stat to ""FireResist""
+  set Blazing Min to 15
+  set Blazing Max to 28
+  set Blazing ItemLevel to 6
+  set Blazing Word to ""Blazing""
+  set Blazing Suffix to false
 
-  set FreezingStat to ""ColdResist""
-  set FreezingMin to 15
-  set FreezingMax to 28
-  set FreezingItemLevel to 6
-  set FreezingWord to ""Freezing""
-  set FreezingSuffix to false
+  set Freezing Stat to ""ColdResist""
+  set Freezing Min to 15
+  set Freezing Max to 28
+  set Freezing ItemLevel to 6
+  set Freezing Word to ""Freezing""
+  set Freezing Suffix to false
 
-  set RobustStat to ""MaxHealth""
-  set RobustMin to 26
-  set RobustMax to 45
-  set RobustItemLevel to 8
-  set RobustWord to ""Robust""
-  set RobustSuffix to false
+  set Robust Stat to ""MaxHealth""
+  set Robust Min to 26
+  set Robust Max to 45
+  set Robust ItemLevel to 8
+  set Robust Word to ""Robust""
+  set Robust Suffix to false
 
-  set InfernalStat to ""FireResist""
-  set InfernalMin to 26
-  set InfernalMax to 42
-  set InfernalItemLevel to 12
-  set InfernalWord to ""Inferno""
-  set InfernalSuffix to true
+  set Infernal Stat to ""FireResist""
+  set Infernal Min to 26
+  set Infernal Max to 42
+  set Infernal ItemLevel to 12
+  set Infernal Word to ""Inferno""
+  set Infernal Suffix to true
 
   # ---- the F12 depth stats ----------------------------------------------------------------
   # General resist: belongs on jewellery, adds to every typed hit's own resist.
-  set WardedStat to ""AllResist""
-  set WardedMin to 2
-  set WardedMax to 5
-  set WardedItemLevel to 4
-  set WardedWord to ""Warded""
-  set WardedSuffix to false
-  set WardedBases to ""ring,amulet""
+  set Warded Stat to ""AllResist""
+  set Warded Min to 2
+  set Warded Max to 5
+  set Warded ItemLevel to 4
+  set Warded Word to ""Warded""
+  set Warded Suffix to false
+  set Warded Bases to ""ring,amulet""
 
   # Piercing, crit chance and leech are weapon stats; the damage path that spends them is F2.
-  set PiercingStat to ""FirePierce""
-  set PiercingMin to 2
-  set PiercingMax to 6
-  set PiercingItemLevel to 8
-  set PiercingWord to ""Piercing""
-  set PiercingSuffix to false
-  set PiercingBases to ""weapon""
+  set Piercing Stat to ""FirePierce""
+  set Piercing Min to 2
+  set Piercing Max to 6
+  set Piercing ItemLevel to 8
+  set Piercing Word to ""Piercing""
+  set Piercing Suffix to false
+  set Piercing Bases to ""weapon""
 
-  set KeenStat to ""CritChance""
-  set KeenMin to 3
-  set KeenMax to 8
-  set KeenItemLevel to 6
-  set KeenWord to ""Keen""
-  set KeenSuffix to false
-  set KeenBases to ""weapon""
+  set Keen Stat to ""CritChance""
+  set Keen Min to 3
+  set Keen Max to 8
+  set Keen ItemLevel to 6
+  set Keen Word to ""Keen""
+  set Keen Suffix to false
+  set Keen Bases to ""weapon""
 
-  set LeechingStat to ""LifeLeech""
-  set LeechingMin to 1
-  set LeechingMax to 3
-  set LeechingItemLevel to 12
-  set LeechingWord to ""Leech""
-  set LeechingSuffix to true
-  set LeechingBases to ""weapon""
+  set Leeching Stat to ""LifeLeech""
+  set Leeching Min to 1
+  set Leeching Max to 3
+  set Leeching ItemLevel to 12
+  set Leeching Word to ""Leech""
+  set Leeching Suffix to true
+  set Leeching Bases to ""weapon""
 
   # ---- a runeword (Task 56): an affix that grants a skill level ------------------------------
   # `FireballLevel` is the variable `spend skill point` raises and `my ""Fireball"" level` reads, so
   # the existing equip/unequip affix path applies it and takes it back — no new word. Min equals
   # Max, so the +1 never grows with item level (a fixed affix stays fixed).
   # (Port note: inert until SkillData lands — the pool guard has no skill-level channel yet.)
-  set RuneOfFireStat to ""FireballLevel""
-  set RuneOfFireMin to 1
-  set RuneOfFireMax to 1
-  set RuneOfFireItemLevel to 1
-  set RuneOfFireWord to ""+1 Fireball""
-  set RuneOfFireSuffix to false
-  set RuneOfFireBases to ""weapon,ring,amulet""
+  set RuneOfFire Stat to ""FireballLevel""
+  set RuneOfFire Min to 1
+  set RuneOfFire Max to 1
+  set RuneOfFire ItemLevel to 1
+  set RuneOfFire Word to ""+1 Fireball""
+  set RuneOfFire Suffix to false
+  set RuneOfFire Bases to ""weapon,ring,amulet""
 " },
         { "AnimationTest", @"when scene starts
   set my anims to 0
@@ -1388,21 +1388,21 @@ when state is dead
 # not in code, and every `enemy type` picks the new number up on the next load.
 
 when game starts
-  set ZombieSpeed to 0.6
-  set ZombieSightDistance to 2
-  set ZombieHealth to 50
-  set ZombieWeapon to ""Claws""
-  set ZombieHostile to true
-  set ZombieExplosionDeath to false
-  set ZombieLevel to 1
+  set Zombie Speed to 0.6
+  set Zombie SightDistance to 2
+  set Zombie Health to 50
+  set Zombie Weapon to ""Claws""
+  set Zombie Hostile to true
+  set Zombie ExplosionDeath to false
+  set Zombie Level to 1
 
-  set TurretSpeed to 0
-  set TurretSightDistance to 0.15
-  set TurretHealth to 100
-  set TurretWeapon to ""Cannon""
-  set TurretHostile to true
-  set TurretExplosionDeath to true
-  set TurretLevel to 4
+  set Turret Speed to 0
+  set Turret SightDistance to 0.15
+  set Turret Health to 100
+  set Turret Weapon to ""Cannon""
+  set Turret Hostile to true
+  set Turret ExplosionDeath to true
+  set Turret Level to 4
 
   # ---- the rest of TK4's cast ---------------------------------------------------------------
   # Every type is seven rows of data — speed (m/s), sight (m), health, weapon, hostile,
@@ -1411,173 +1411,173 @@ when game starts
   # no weapon (the Civilian) simply never shoots.
 
   # Pistolboy — the ordinary TK4 gunner: a pistol, average legs, not much health.
-  set PistolboySpeed to 0.7
-  set PistolboySightDistance to 2.5
-  set PistolboyHealth to 45
-  set PistolboyWeapon to ""Pistol""
-  set PistolboyHostile to true
-  set PistolboyExplosionDeath to false
-  set PistolboyLevel to 3
+  set Pistolboy Speed to 0.7
+  set Pistolboy SightDistance to 2.5
+  set Pistolboy Health to 45
+  set Pistolboy Weapon to ""Pistol""
+  set Pistolboy Hostile to true
+  set Pistolboy ExplosionDeath to false
+  set Pistolboy Level to 3
 
   # ShotgunManiac — rushes in and lets the spread do the work: short sight, more health.
-  set ShotgunManiacSpeed to 0.8
-  set ShotgunManiacSightDistance to 1.8
-  set ShotgunManiacHealth to 55
-  set ShotgunManiacWeapon to ""Shotgun""
-  set ShotgunManiacHostile to true
-  set ShotgunManiacExplosionDeath to false
-  set ShotgunManiacLevel to 4
+  set ShotgunManiac Speed to 0.8
+  set ShotgunManiac SightDistance to 1.8
+  set ShotgunManiac Health to 55
+  set ShotgunManiac Weapon to ""Shotgun""
+  set ShotgunManiac Hostile to true
+  set ShotgunManiac ExplosionDeath to false
+  set ShotgunManiac Level to 4
 
   # UziRebel — fast and light, sprays on the move.
-  set UziRebelSpeed to 0.9
-  set UziRebelSightDistance to 2.2
-  set UziRebelHealth to 40
-  set UziRebelWeapon to ""Uzi""
-  set UziRebelHostile to true
-  set UziRebelExplosionDeath to false
-  set UziRebelLevel to 5
+  set UziRebel Speed to 0.9
+  set UziRebel SightDistance to 2.2
+  set UziRebel Health to 40
+  set UziRebel Weapon to ""Uzi""
+  set UziRebel Hostile to true
+  set UziRebel ExplosionDeath to false
+  set UziRebel Level to 5
 
   # Commando — the soldier of the bunch: quickest, furthest sight, hardest to drop.
-  set CommandoSpeed to 1
-  set CommandoSightDistance to 3
-  set CommandoHealth to 90
-  set CommandoWeapon to ""Uzi""
-  set CommandoHostile to true
-  set CommandoExplosionDeath to false
-  set CommandoLevel to 8
+  set Commando Speed to 1
+  set Commando SightDistance to 3
+  set Commando Health to 90
+  set Commando Weapon to ""Uzi""
+  set Commando Hostile to true
+  set Commando ExplosionDeath to false
+  set Commando Level to 8
 
   # BazookaBoy — slow, spots you from far away, and the rocket in his hands goes off with him.
-  set BazookaBoySpeed to 0.45
-  set BazookaBoySightDistance to 3.2
-  set BazookaBoyHealth to 70
-  set BazookaBoyWeapon to ""Rocket""
-  set BazookaBoyHostile to true
-  set BazookaBoyExplosionDeath to true
-  set BazookaBoyLevel to 7
+  set BazookaBoy Speed to 0.45
+  set BazookaBoy SightDistance to 3.2
+  set BazookaBoy Health to 70
+  set BazookaBoy Weapon to ""Rocket""
+  set BazookaBoy Hostile to true
+  set BazookaBoy ExplosionDeath to true
+  set BazookaBoy Level to 7
 
   # Civilian — non-hostile, unarmed bystander. They run when shot (Civilian.events).
-  set CivilianSpeed to 0.7
-  set CivilianSightDistance to 1.5
-  set CivilianHealth to 30
-  set CivilianWeapon to """"
-  set CivilianHostile to false
-  set CivilianExplosionDeath to false
-  set CivilianLevel to 1
+  set Civilian Speed to 0.7
+  set Civilian SightDistance to 1.5
+  set Civilian Health to 30
+  set Civilian Weapon to """"
+  set Civilian Hostile to false
+  set Civilian ExplosionDeath to false
+  set Civilian Level to 1
 
   # Punisher — the heavy: slowest of the walkers, twice a zombie's health, tough on purpose.
-  set PunisherSpeed to 0.55
-  set PunisherSightDistance to 2.6
-  set PunisherHealth to 120
-  set PunisherWeapon to ""Shotgun""
-  set PunisherHostile to true
-  set PunisherExplosionDeath to true
-  set PunisherLevel to 10
+  set Punisher Speed to 0.55
+  set Punisher SightDistance to 2.6
+  set Punisher Health to 120
+  set Punisher Weapon to ""Shotgun""
+  set Punisher Hostile to true
+  set Punisher ExplosionDeath to true
+  set Punisher Level to 10
 
   # Flamer — short sight, short-range flames, volatile when killed.
-  set FlamerSpeed to 0.65
-  set FlamerSightDistance to 1.7
-  set FlamerHealth to 80
-  set FlamerWeapon to ""Flamer""
-  set FlamerHostile to true
-  set FlamerExplosionDeath to true
-  set FlamerLevel to 6
+  set Flamer Speed to 0.65
+  set Flamer SightDistance to 1.7
+  set Flamer Health to 80
+  set Flamer Weapon to ""Flamer""
+  set Flamer Hostile to true
+  set Flamer ExplosionDeath to true
+  set Flamer Level to 6
 
   # Punk — weak and short-sighted, dangerous only up close.
-  set PunkSpeed to 0.85
-  set PunkSightDistance to 1.5
-  set PunkHealth to 35
-  set PunkWeapon to ""Pistol""
-  set PunkHostile to true
-  set PunkExplosionDeath to false
-  set PunkLevel to 2
+  set Punk Speed to 0.85
+  set Punk SightDistance to 1.5
+  set Punk Health to 35
+  set Punk Weapon to ""Pistol""
+  set Punk Hostile to true
+  set Punk ExplosionDeath to false
+  set Punk Level to 2
 
   # ---- arcade lane types (Flax Task 7 G4 phase 2) -------------------------------------------
   # The lane templates are named after their type, so one shared sheet reads the type from the
   # actor (`enemy type my name`) and every `kills <Type>` counter stays separate.
 
   # Knife — fast and fragile: closes the gap quickly, drops in three hits.
-  set KnifeSpeed to 1.1
-  set KnifeSightDistance to 2
-  set KnifeHealth to 30
-  set KnifeWeapon to """"
-  set KnifeHostile to true
-  set KnifeExplosionDeath to false
-  set KnifeLevel to 1
+  set Knife Speed to 1.1
+  set Knife SightDistance to 2
+  set Knife Health to 30
+  set Knife Weapon to """"
+  set Knife Hostile to true
+  set Knife ExplosionDeath to false
+  set Knife Level to 1
 
   # Brute — slow and heavy: walks the lane at a stump's pace, takes twelve hits.
-  set BruteSpeed to 0.4
-  set BruteSightDistance to 1.5
-  set BruteHealth to 120
-  set BruteWeapon to """"
-  set BruteHostile to true
-  set BruteExplosionDeath to false
-  set BruteLevel to 2
+  set Brute Speed to 0.4
+  set Brute SightDistance to 1.5
+  set Brute Health to 120
+  set Brute Weapon to """"
+  set Brute Hostile to true
+  set Brute ExplosionDeath to false
+  set Brute Level to 2
 
   # GrenadeGay — lobs grenades from a distance; the bandolier goes up with him.
-  set GrenadeGaySpeed to 0.6
-  set GrenadeGaySightDistance to 2.4
-  set GrenadeGayHealth to 55
-  set GrenadeGayWeapon to ""Grenade""
-  set GrenadeGayHostile to true
-  set GrenadeGayExplosionDeath to true
-  set GrenadeGayLevel to 5
+  set GrenadeGay Speed to 0.6
+  set GrenadeGay SightDistance to 2.4
+  set GrenadeGay Health to 55
+  set GrenadeGay Weapon to ""Grenade""
+  set GrenadeGay Hostile to true
+  set GrenadeGay ExplosionDeath to true
+  set GrenadeGay Level to 5
 
   # ---- Oni-style TPS enemies (task 66f, Oni AI2 shape) ---------------------------------------
   # Enforcer: the standard ranged trooper. Bruiser: slow, heavy, melee only (no weapon).
   # Flamer reuses the row above (short sight, volatile death); OniEnemy.events tunes its
   # ranges on the sheet and overrides only tuning, never these stats.
-  set EnforcerSpeed to 2.2
-  set EnforcerSightDistance to 12
-  set EnforcerHealth to 10
-  set EnforcerWeapon to ""Pistol""
-  set EnforcerHostile to true
-  set EnforcerExplosionDeath to false
-  set EnforcerLevel to 1
+  set Enforcer Speed to 2.2
+  set Enforcer SightDistance to 12
+  set Enforcer Health to 10
+  set Enforcer Weapon to ""Pistol""
+  set Enforcer Hostile to true
+  set Enforcer ExplosionDeath to false
+  set Enforcer Level to 1
 
-  set BruiserSpeed to 1.4
-  set BruiserSightDistance to 10
-  set BruiserHealth to 20
-  set BruiserWeapon to """"
-  set BruiserHostile to true
-  set BruiserExplosionDeath to false
-  set BruiserLevel to 2
+  set Bruiser Speed to 1.4
+  set Bruiser SightDistance to 10
+  set Bruiser Health to 20
+  set Bruiser Weapon to """"
+  set Bruiser Hostile to true
+  set Bruiser ExplosionDeath to false
+  set Bruiser Level to 2
 
   # ---- the boss (Flax Task 21 Part D) --------------------------------------------------------
   # Boss — heavy, far-sighted and slow, with 300 hit points so the two phase gates in Boss.events
   # (200 and 100) sit a third apart. ExplosionDeath is false on purpose: the boss's sheet always
   # spawns its own Explosion, so the flag would only be a second, unread copy of that decision.
-  set BossSpeed to 0.7
-  set BossSightDistance to 4
-  set BossHealth to 300
-  set BossWeapon to """"
-  set BossHostile to true
-  set BossExplosionDeath to false
-  set BossLevel to 15
+  set Boss Speed to 0.7
+  set Boss SightDistance to 4
+  set Boss Health to 300
+  set Boss Weapon to """"
+  set Boss Hostile to true
+  set Boss ExplosionDeath to false
+  set Boss Level to 15
 
   # ---- tanks tutorial types (Tanks_demo): lives are Health hits on the shared Tanks_Enemy sheet ----
-  set TankLightSpeed to 2.2
-  set TankLightSightDistance to 6
-  set TankLightHealth to 1
-  set TankLightWeapon to ""Cannon""
-  set TankLightHostile to true
-  set TankLightExplosionDeath to false
-  set TankLightLevel to 1
+  set TankLight Speed to 2.2
+  set TankLight SightDistance to 6
+  set TankLight Health to 1
+  set TankLight Weapon to ""Cannon""
+  set TankLight Hostile to true
+  set TankLight ExplosionDeath to false
+  set TankLight Level to 1
 
-  set TankMediumSpeed to 1.8
-  set TankMediumSightDistance to 8
-  set TankMediumHealth to 2
-  set TankMediumWeapon to ""Cannon""
-  set TankMediumHostile to true
-  set TankMediumExplosionDeath to false
-  set TankMediumLevel to 2
+  set TankMedium Speed to 1.8
+  set TankMedium SightDistance to 8
+  set TankMedium Health to 2
+  set TankMedium Weapon to ""Cannon""
+  set TankMedium Hostile to true
+  set TankMedium ExplosionDeath to false
+  set TankMedium Level to 2
 
-  set TankHeavySpeed to 1.4
-  set TankHeavySightDistance to 10
-  set TankHeavyHealth to 3
-  set TankHeavyWeapon to ""Cannon""
-  set TankHeavyHostile to true
-  set TankHeavyExplosionDeath to false
-  set TankHeavyLevel to 3
+  set TankHeavy Speed to 1.4
+  set TankHeavy SightDistance to 10
+  set TankHeavy Health to 3
+  set TankHeavy Weapon to ""Cannon""
+  set TankHeavy Hostile to true
+  set TankHeavy ExplosionDeath to false
+  set TankHeavy Level to 3
 " },
         { "EquipTest", @"# EquipTest.events (Task 59d Part F Play acceptance) — equip slots against ItemData.events.
 #
@@ -2278,6 +2278,1081 @@ when M is pressed
   print ""GroupTest: show group missingtag (warns once)""
   show group missingtag
 " },
+        { "GTA_Audio", @"# GTA_Audio.events — GTA 2 audio: sound cues, footsteps, music ducking, mute.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor: it
+# is the single owner of the sound bus. Other sheets ask for a cue:
+#   send event ""cue"" with cue ""gunshot""
+#   send event ""step"" with material ""grass""
+#   send event ""announcement""
+#   send event ""audio mute"" with category ""sfx""
+#
+# Cue data is one row per cue in `CueCategory`, the same style as
+# GTA_Factions.events. `play sound` and `play step sound` take a literal only, so
+# the table picks the category and a branch names the clip. `CategoryMute` has one
+# row per category, and the mute event is its only writer.
+#
+# The music bus belongs to GTA_Radio.events. This sheet only lowers music for a
+# moment (`duck music`), so two sheets never write the same level.
+
+when game starts
+  set CueCategory key ""gunshot"" to ""sfx""
+  set CueCategory key ""explosion"" to ""sfx""
+  set CueCategory key ""horn"" to ""sfx""
+  set CueCategory key ""siren"" to ""voice""
+  set CategoryMute key ""sfx"" to false
+  set CategoryMute key ""voice"" to false
+  # A step clip comes from the material's own variable, so each material needs
+  # its own line; a table cannot feed `play step sound`.
+  set GrassStep to ""foot_grass""
+  set StoneStep to ""foot_stone""
+  set MetalStep to ""foot_metal""
+  set sound volume to 0.9
+
+# A silent category drops the cue before the clip is chosen.
+when event ""cue"" arrives
+  set my Cat to CueCategory[my event_cue]
+  if CategoryMute[my Cat] is true
+    stop this event
+  if my event_cue is ""gunshot""
+    play sound ""gunshot"" at Player1
+  otherwise
+    if my event_cue is ""explosion""
+      play sound ""explosion"" at Player1
+    otherwise
+      if my event_cue is ""horn""
+        play sound ""horn"" at Player1
+      otherwise
+        play sound ""siren"" at Player1
+
+when event ""step"" arrives
+  if my event_material is ""grass""
+    play step sound ""grass""
+  otherwise
+    if my event_material is ""stone""
+      play step sound ""stone""
+    otherwise
+      play step sound ""metal""
+
+# Talk or a phone over the radio: duck the music, do not stop it.
+when event ""announcement"" arrives
+  duck music by 0.6 for 4
+
+# One category at a time. A key or a menu sends the category name, and this is
+# the only writer of `CategoryMute`.
+when event ""audio mute"" arrives
+  if my event_category is """"
+    stop this event
+  if CategoryMute[my event_category] is true
+    set CategoryMute[my event_category] to false
+  otherwise
+    set CategoryMute[my event_category] to true
+  print ""GTA: audio "" + my event_category + "" muted "" + CategoryMute[my event_category]
+" },
+        { "GTA_City", @"# GTA_City.events — GTA 2 living city: civilians and gang patrols in one role sheet.
+#
+# Sheet only: no C#, no scene actors. One sheet drives both roles. The scene picks the
+# role on the actor (`set my Role to ""gang""`) and leaves it empty for a civilian.
+#
+# Role data is one row per role in four tables, the same style as GTA_Factions.events.
+# Waypoint actors carry the route (`goto random Waypoint`), and each gang actor needs
+# `set my Team to ""<gang>""` so `me is hostile to <actor>` uses the Teams.cs relations.
+
+when game starts
+  # Scene actor name -> gang. A gang actor gets its team from this table, so one
+  # placeholder sheet is enough for every gang in the scene.
+  set GangOfActor key ""GangMember_Zaibatsu1"" to ""Zaibatsu""
+  set GangOfActor key ""GangMember_Loonies1"" to ""Loonies""
+  set GangOfActor key ""GangMember_Rednecks1"" to ""Rednecks""
+  set GangOfActor key ""GangMember_Scientists1"" to ""Scientists""
+
+  set RoleWalkSpeed key ""civilian"" to 1
+  set RoleFleeSpeed key ""civilian"" to 1.7
+  set RoleChaseSpeed key ""civilian"" to 1.7
+  set RoleDamage key ""civilian"" to 0
+  set RoleHealth key ""civilian"" to 40
+  set RoleWalkSpeed key ""gang"" to 1.2
+  set RoleFleeSpeed key ""gang"" to 2.2
+  set RoleChaseSpeed key ""gang"" to 2.5
+  set RoleDamage key ""gang"" to 1
+  set RoleHealth key ""gang"" to 100
+
+when me appears
+  # A gang actor takes its team from its scene name. `me is hostile to` needs that
+  # team, or the gang never fights.
+  if GangOfActor has key my Name
+    set my Team to GangOfActor[my Name]
+    set my Role to ""gang""
+  # An actor with no role is a civilian.
+  if my Role is """"
+    set my Role to ""civilian""
+  set my Speed to RoleWalkSpeed[my Role]
+  set my FleeSpeed to RoleFleeSpeed[my Role]
+  set my ChaseSpeed to RoleChaseSpeed[my Role]
+  set my Damage to RoleDamage[my Role]
+  # A `.scene` holds no stat component, so health is a sheet value. Seed it per
+  # role, or no actor can be hurt and no gang death reaches GTA_SideJobs.
+  if my MaxHealth is lower than 1
+    set my MaxHealth to RoleHealth[my Role]
+    set my Health to RoleHealth[my Role]
+  set my FleeUntil to 0
+  if my Role is ""gang""
+    set state patrol
+  otherwise
+    set state calm
+
+# --- Calm and patrol --------------------------------------------------------
+
+when state is calm
+  wander speed my Speed
+
+when state is patrol
+  goto random Waypoint speed my Speed facing forward
+
+when me arrives at Waypoint state patrol
+  wait random 0.5 to 2 seconds
+  set state patrol
+
+# --- Gunfire scatters civilians -------------------------------------------------
+
+# A gunshot is heard through the sound bus. `other` is not set by a hearing
+# trigger, so the flee leg only picks a direction and a speed.
+when me hears ""gunshot"" by 12
+  unless my Invulnerable is true
+    if my Role is ""civilian""
+      set state flee
+
+when state is flee
+  wander speed my FleeSpeed
+  wait random 2 to 4 seconds
+  if my state is ""flee""
+    set state calm
+
+# --- Gang fights gang ----------------------------------------------------------
+
+# Hostility comes from Teams.cs, not from a name list here: the same line works for
+# every rival pair, and a friendly gang member is never attacked.
+when me sees GangMember by 12 and my Role is ""gang"" and me is hostile to GangMember
+  set state engage
+
+when state is engage
+  if me is near GangMember by 1.5
+    play anim ""Attack""
+    damage GangMember by my Damage
+    wait 1 seconds
+  otherwise
+    goto GangMember speed my ChaseSpeed facing forward
+
+when me stops seeing GangMember by 12 state engage
+  set state patrol
+
+# --- Death feeds the side jobs (GTA_SideJobs.events) ------------------------
+# `when me dies` is not a trigger. Health clamps at 0, so this edge fires once
+# per gang member; `my MaxHealth` keeps an actor with no stats out of the count.
+when my Health becomes 0
+  if my MaxHealth is higher than 0
+    if my Role is ""gang""
+      send event ""kill""
+" },
+        { "GTA_Districts", @"# GTA_Districts.events — GTA 2 districts: 3 levels, score opens the next scene.
+#
+# Sheet only: no C#, no scene actors. Each district is a scene. Attach this sheet to
+# exactly ONE actor that survives the loads it triggers, because the score gate is the
+# single write path for `CurrentDistrict` and `TargetScore`.
+#
+# District data is one row per district number in four tables, the same style as
+# GTA_Factions.events. Add a district by adding one row to each table.
+
+when game starts
+  set DistrictCount to 3
+  set CurrentDistrict to 1
+  set DistrictName key ""1"" to ""Downtown""
+  set DistrictName key ""2"" to ""Residential""
+  set DistrictName key ""3"" to ""Industrial""
+  set DistrictScene key ""1"" to ""GTA_Downtown""
+  set DistrictScene key ""2"" to ""GTA_Residential""
+  set DistrictScene key ""3"" to ""GTA_Industrial""
+  set DistrictScore key ""1"" to 10000
+  set DistrictScore key ""2"" to 20000
+  set DistrictScore key ""3"" to 30000
+  set TargetScore to DistrictScore[1]
+  # Score is written by GTA_Score, not here.
+  send event ""score_reset""
+  set DistrictTitle to DistrictName[1]
+  clear DistrictLoaded
+  set DistrictLoaded key ""1"" to true
+
+# Per-scene setup: the title for HUD labels and saves.
+when scene starts
+  set DistrictTitle to DistrictName[CurrentDistrict]
+  set TargetScore to DistrictScore[CurrentDistrict]
+
+# Score opens the next district. `becomes` is exact-value only, so watch `changes`
+# and test the threshold. Each district loads once, held by the `DistrictLoaded` table.
+when Score changes
+  if CurrentDistrict is DistrictCount
+    unless DistrictFinalDone is true
+      set DistrictFinalDone to true
+      send message ""final district complete""
+    stop this event
+
+  if Score is lower than TargetScore
+    stop this event
+
+  set NextDistrict to CurrentDistrict + 1
+  if DistrictLoaded[NextDistrict] is true
+    stop this event
+
+  set DistrictLoaded[NextDistrict] to true
+  set CurrentDistrict to NextDistrict
+  set TargetScore to DistrictScore[NextDistrict]
+  send event ""score_reset""
+  send message ""district unlocked""
+
+  # `load scene` takes a quoted literal, so each district names its own scene.
+  if CurrentDistrict is 2
+    load scene ""GTA_Residential""
+  elif CurrentDistrict is 3
+    load scene ""GTA_Industrial""
+
+# A district can be restarted from a payphone or a menu; the score of the district
+# starts again while the unlocked districts stay unlocked.
+when message ""restart district"" arrives
+  send event ""score_reset""
+  set TargetScore to DistrictScore[CurrentDistrict]
+  restart scene
+" },
+        { "GTA_Factions", @"# GTA_Factions.events — GTA 2 factions: 7 gangs, 3 districts, respect meters.
+#
+# Sheet only: no C#, no scene actors. Attach it to exactly ONE actor, because the
+# respect handler below is the single write path for the shared table.
+#
+# Any sheet changes respect by sending the typed event (no `to` reaches every sheet):
+#   send event ""respect"" with gang ""Loonies"" and amount 5
+# The handler clamps it, sets the hostility flag and fires the first mission gate once.
+
+when game starts
+  set RespectMax to 100
+  set HostileBelow to 25
+
+  # Downtown
+  set GangDistrict key ""Zaibatsu"" to ""Downtown""
+  set GangDistrict key ""Loonies"" to ""Downtown""
+  set GangDistrict key ""Yakuza"" to ""Downtown""
+
+  # Residential
+  set GangDistrict key ""Rednecks"" to ""Residential""
+  set GangDistrict key ""Scientists"" to ""Residential""
+
+  # Industrial
+  set GangDistrict key ""RussianMafia"" to ""Industrial""
+  set GangDistrict key ""HareKrishna"" to ""Industrial""
+
+  # Each gang's rival in each district. Zaibatsu is the only gang in all three,
+  # so it faces a different rival per district — hence one table per district.
+  set RivalDowntown key ""Zaibatsu"" to ""Loonies""
+  set RivalDowntown key ""Loonies"" to ""Yakuza""
+  set RivalDowntown key ""Yakuza"" to ""Zaibatsu""
+
+  set RivalResidential key ""Zaibatsu"" to ""Rednecks""
+  set RivalResidential key ""Rednecks"" to ""Scientists""
+  set RivalResidential key ""Scientists"" to ""Zaibatsu""
+
+  set RivalIndustrial key ""Zaibatsu"" to ""HareKrishna""
+  set RivalIndustrial key ""HareKrishna"" to ""RussianMafia""
+  set RivalIndustrial key ""RussianMafia"" to ""Zaibatsu""
+
+  # Respect starts at 0 for every gang; the first payphone of a gang needs UnlockAt.
+  set Respect key ""Zaibatsu"" to 0
+  set Respect key ""Loonies"" to 0
+  set Respect key ""Yakuza"" to 0
+  set Respect key ""Rednecks"" to 0
+  set Respect key ""Scientists"" to 0
+  set Respect key ""RussianMafia"" to 0
+  set Respect key ""HareKrishna"" to 0
+
+  set UnlockAt key ""Zaibatsu"" to 20
+  set UnlockAt key ""Loonies"" to 20
+  set UnlockAt key ""Yakuza"" to 20
+  set UnlockAt key ""Rednecks"" to 20
+  set UnlockAt key ""Scientists"" to 20
+  set UnlockAt key ""RussianMafia"" to 20
+  set UnlockAt key ""HareKrishna"" to 20
+
+# One respect change. The gang name and the amount arrive as typed event fields,
+# so they read as `my event_gang` and `my event_amount`.
+when event ""respect"" arrives
+  set my GangRespect to Respect[my event_gang] + my event_amount
+  set my GangRespect to clamp my GangRespect to 0 and RespectMax
+  set Respect[my event_gang] to my GangRespect
+
+  # Low respect: the gang attacks on sight.
+  if my GangRespect is lower than HostileBelow
+    set GangFights key my event_gang to true
+  otherwise
+    set GangFights key my event_gang to false
+
+  # Mission gate. The gate is tested in the same run that writes the value, so no
+  # `when <table key> changes` trigger is needed, and the unlock fires once.
+  if my GangRespect is higher than UnlockAt[my event_gang]
+    unless Unlocked[my event_gang] is true
+      set Unlocked[my event_gang] to true
+      print ""GTA_Factions: first job unlocked for "" + my event_gang
+
+# Killing a gang member costs that gang's respect. The victim sends the change
+# from its own death path; there is no `me kills gang ""Loonies""` trigger.
+when my Health becomes 0
+  if my Team is not """"
+    send event ""respect"" with gang my Team and amount -5
+
+# Gang members shoot rivals. A scene gang actor carries `set my Team to ""Loonies""`;
+# `is hostile to` reads true when both actors have a team and the teams differ.
+# The shooting legs live in GTA_City.events, which runs on the gang actors and gates
+# them with `my Role is ""gang""`; this sheet is the one respect path and holds no actor
+# behaviour, so it can ride on a single host actor.
+" },
+        { "GTA_Hurt", @"# GTA_Hurt.events — GTA 2 hurt state: lives, hurt sound, a short safe window.
+#
+# Sheet only: no C#, no scene actors. Attach it to every actor that takes hits
+# and comes back. `damage` already takes the health off and sends the
+# ""damage <amount>"" message, so this sheet never subtracts a second time; it
+# plays the sound, opens the safe window and answers the 0-health edge.
+#
+# Lives data is one row per role in two tables, the same style as
+# GTA_Factions.events. The scene sets `my HurtRole`; with no role the actor is a
+# civilian with one life.
+
+when game starts
+  set RoleLives key ""civilian"" to 1
+  set RoleLives key ""gang"" to 2
+  set RoleLives key ""player"" to 3
+  set RoleRespawnSeconds key ""civilian"" to 1
+  set RoleRespawnSeconds key ""gang"" to 5
+  set RoleRespawnSeconds key ""player"" to 3
+  set RoleHealth key ""civilian"" to 40
+  set RoleHealth key ""gang"" to 100
+  set RoleHealth key ""player"" to 100
+
+when me appears
+  if my HurtRole is """"
+    set my HurtRole to ""civilian""
+  set my Lives to RoleLives[my HurtRole]
+  set my DownTime to RoleRespawnSeconds[my HurtRole]
+  # A `.scene` holds no stat component, so health is a sheet value, seeded here.
+  if my MaxHealth is lower than 1
+    set my MaxHealth to RoleHealth[my HurtRole]
+    set my Health to RoleHealth[my HurtRole]
+  set my Invulnerable to false
+
+# One hit: a hurt sound and a short safe window, so a burst cannot chain-kill.
+when message ""damage <amount>"" arrives
+  unless my Invulnerable is true
+    play sound ""hurt""
+    set my Invulnerable to true
+    wait 0.5 seconds
+    set my Invulnerable to false
+
+# Health clamps at 0, so this edge fires once per life. An actor with no stats
+# (`my MaxHealth` at 0) is left out, the same guard GTA_City uses.
+when my Health becomes 0
+  if my MaxHealth is higher than 0
+    if my Lives is higher than 1
+      add -1 to my Lives
+      set my Health to my MaxHealth
+      set my Invulnerable to true
+      play anim ""Down"" length 1
+      hide me
+      wait my DownTime seconds
+      show me
+      set my Invulnerable to false
+    otherwise
+      set my Lives to 0
+      play sound ""die""
+      set my Invulnerable to false
+" },
+        { "GTA_Missions", @"# GTA_Missions.events — GTA 2 payphone missions: 3 phones, respect tiers, rewards.
+#
+# Sheet only: no C#, no scene actors. Attach it to exactly ONE actor, because the
+# reward handler is the single write path for `MissionActive` and `MissionsDone`.
+# One actor runs one sheet (the runtime keeps the first sheet of an actor and drops
+# the rest), so this sheet gets its own actor and watches `Player1` from there.
+#
+# Mission data is one row per mission in six tables, the same style as
+# GTA_Factions.events. Add a mission by adding one row to each table and one phone
+# trigger at the end. Rewards also talk to GTA_Factions (respect) and
+# GTA_Districts (score), through typed events and the shared globals.
+
+when game starts
+  # Phone colour -> mission id. The phones are scene actors: Payphone_Green1, ... .
+  set MissionId key ""green"" to ""delivery""
+  set MissionId key ""yellow"" to ""hit""
+  set MissionId key ""red"" to ""assassinate""
+
+  # One row per mission.
+  set MissionText key ""delivery"" to ""Deliver the package""
+  set MissionText key ""hit"" to ""Take out the target""
+  set MissionText key ""assassinate"" to ""Eliminate the rival boss""
+  set MissionGang key ""delivery"" to ""Zaibatsu""
+  set MissionGang key ""hit"" to ""Zaibatsu""
+  set MissionGang key ""assassinate"" to ""Loonies""
+  set MissionRespect key ""delivery"" to 0
+  set MissionRespect key ""hit"" to 30
+  set MissionRespect key ""assassinate"" to 70
+  set MissionReward key ""delivery"" to 500
+  set MissionReward key ""hit"" to 1500
+  set MissionReward key ""assassinate"" to 3000
+  set MissionScore key ""delivery"" to 100
+  set MissionScore key ""hit"" to 300
+  set MissionScore key ""assassinate"" to 800
+  set MissionRespectReward key ""delivery"" to 5
+  set MissionRespectReward key ""hit"" to 10
+  set MissionRespectReward key ""assassinate"" to 15
+
+  set MissionActive to """"
+  set MissionsDone to 0
+  clear DoneMissions
+  clear LockedSound
+
+# --- The three phones ---------------------------------------------------------
+# `when me is near <thing>` uses the sheet's own actor, and `when <actor> is near
+# <thing>` is not a trigger, so this sheet watches the player from its own actor
+# with a poll. The guards make a repeated poll harmless: one mission opens per visit.
+
+when every 0.2 seconds
+  # Green phone: open from the first minute.
+  if Player1 is near Payphone_Green1 by 2
+    set my PhoneMission to MissionId[""green""]
+    if MissionActive is """"
+      unless DoneMissions has key my PhoneMission
+        set objective ""delivery"" to MissionText[my PhoneMission]
+        set MissionActive to my PhoneMission
+
+  # Yellow phone: needs Zaibatsu respect 30.
+  if Player1 is near Payphone_Yellow1 by 2
+    set my PhoneMission to MissionId[""yellow""]
+    if MissionActive is """"
+      unless DoneMissions has key my PhoneMission
+        set my PhoneGang to MissionGang[my PhoneMission]
+        if Respect[my PhoneGang] is lower than MissionRespect[my PhoneMission]
+          # One beep per lock, not one beep per tick.
+          unless LockedSound[""yellow""] is true
+            set LockedSound key ""yellow"" to true
+            play sound ""locked""
+        otherwise
+          set objective ""hit"" to MissionText[my PhoneMission]
+          set MissionActive to my PhoneMission
+
+  # Red phone: needs Loonies respect 70.
+  if Player1 is near Payphone_Red1 by 2
+    set my PhoneMission to MissionId[""red""]
+    if MissionActive is """"
+      unless DoneMissions has key my PhoneMission
+        set my PhoneGang to MissionGang[my PhoneMission]
+        if Respect[my PhoneGang] is lower than MissionRespect[my PhoneMission]
+          unless LockedSound[""red""] is true
+            set LockedSound key ""red"" to true
+            play sound ""locked""
+        otherwise
+          set objective ""assassinate"" to MissionText[my PhoneMission]
+          set MissionActive to my PhoneMission
+
+# --- Completion and failure gates ------------------------------------------
+# The objective triggers take a literal id, so each mission names its own.
+
+when objective ""delivery"" is completed
+  send event ""mission done"" with id ""delivery""
+
+when objective ""hit"" is completed
+  send event ""mission done"" with id ""hit""
+
+when objective ""assassinate"" is completed
+  send event ""mission done"" with id ""assassinate""
+
+# A failure frees the phone only when that mission is the active one, so a stale
+# failed objective cannot end a different mission.
+when objective ""delivery"" is failed
+  if MissionActive is ""delivery""
+    set MissionActive to """"
+
+when objective ""hit"" is failed
+  if MissionActive is ""hit""
+    set MissionActive to """"
+
+when objective ""assassinate"" is failed
+  if MissionActive is ""assassinate""
+    set MissionActive to """"
+
+# --- One reward path --------------------------------------------------------
+
+when event ""mission done"" arrives
+  set my DoneId to my event_id
+  # Same guard as the failure path: free the phone only when this mission is the
+  # active one, so a late reward cannot end a different mission.
+  if MissionActive is my DoneId
+    set MissionActive to """"
+  if DoneMissions has key my DoneId
+    stop this event
+
+  set DoneMissions key my DoneId to true
+
+  set my DoneGang to MissionGang[my DoneId]
+  set my DoneAmount to MissionRespectReward[my DoneId]
+  set Money to Money + MissionReward[my DoneId]
+  # Score is written by GTA_Score, not here.
+  set my DonePoints to MissionScore[my DoneId]
+  send event ""score"" with source ""mission"" and amount my DonePoints
+  set MissionsDone to MissionsDone + 1
+
+  # Respect is written by GTA_Factions, not here.
+  send event ""respect"" with gang my DoneGang and amount my DoneAmount
+
+  if MissionsDone is 3
+    send message ""all missions done""
+" },
+        { "GTA_Police", @"# GTA_Police.events — placeholder law unit for GTA_Demo.scene.
+#
+# The parked `PoliceCar` template stays inert. A clone made by GTA_Wanted walks at the
+# player so the spawn is visible. There is no shooting in this placeholder.
+# `when my IsClone is true` is not a trigger, so the clone poll is timed.
+
+when every 0.2 seconds
+  if my IsClone is true
+    set my Speed to 3
+    goto Player1 speed my Speed facing forward
+
+when my Health becomes 0
+  if my IsClone is true
+    print ""GTA: police unit down""
+" },
+        { "GTA_Radio", @"# GTA_Radio.events — GTA 2 radio: stations, in-vehicle playback, volume.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for `RadioStation`, `RadioOn` and the music
+# bus. A vehicle asks with an event:
+#   send event ""radio on""      — the driver got in
+#   send event ""radio off""     — the driver got out
+#   send event ""radio next""    — change station
+#
+# Station names are one row per station in `StationName`. `loop music` and
+# `set music volume` take a literal only, so each station also gets its own
+# branch with its own bank name and level.
+
+when game starts
+  set RadioCount to 3
+  set StationName key ""1"" to ""K-JAH""
+  set StationName key ""2"" to ""WCTR""
+  set StationName key ""3"" to ""V-Rock""
+  set RadioIndex to 1
+  set RadioStation to StationName[1]
+  set RadioOn to false
+
+# The driver edge in GTA_Vehicles turns the radio on.
+when event ""radio on"" arrives
+  set RadioOn to true
+  if RadioStation is ""K-JAH""
+    set music volume to 0.7
+    loop music ""K-JAH""
+  otherwise
+    if RadioStation is ""WCTR""
+      set music volume to 0.7
+      loop music ""WCTR""
+    otherwise
+      set music volume to 0.8
+      loop music ""V-Rock""
+
+when event ""radio off"" arrives
+  set RadioOn to false
+  stop music
+
+# Next station: the index wraps, then one branch names each bank.
+when event ""radio next"" arrives
+  if RadioOn is true
+    set RadioIndex to RadioIndex + 1
+    if RadioIndex is higher than RadioCount
+      set RadioIndex to 1
+    set RadioStation to StationName[RadioIndex]
+    if RadioStation is ""K-JAH""
+      set music volume to 0.7
+      loop music ""K-JAH""
+    otherwise
+      if RadioStation is ""WCTR""
+        set music volume to 0.7
+        loop music ""WCTR""
+      otherwise
+        set music volume to 0.8
+        loop music ""V-Rock""
+" },
+        { "GTA_Save", @"# GTA_Save.events — GTA 2 ""Jesus Saves"": pay at the church, load on death.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for the save. `save game` writes every
+# global, so nothing else in the port may save.
+#
+# `when me is near <thing>` is not a trigger, so the church is polled: the sheet
+# reads `Player1 is near Church_JesusSaves by 2` every half second.
+
+when game starts
+  set SavePrice to 1000
+  set my AtChurch to false
+
+when every 0.5 seconds
+  if Player1 is near Church_JesusSaves by 2
+    if my AtChurch is false
+      set my AtChurch to true
+      if Money is higher than 999
+        set Money to Money - SavePrice
+        save game to ""slot1""
+        play sound ""save""
+        print ""GTA: game saved""
+      otherwise
+        print ""GTA: the church wants 1000""
+  otherwise
+    set my AtChurch to false
+
+# A new district is a checkpoint.
+when message ""district unlocked"" arrives
+  autosave
+
+# Death loads the last save. GTA_Wanted clears the level on its own sheet.
+when player 1 dies
+  if save slot exists ""slot1""
+    load game from ""slot1""
+  otherwise
+    print ""GTA: no save file, start over""
+" },
+        { "GTA_Score", @"# GTA_Score.events — GTA 2 scoring: points, multiplier, quiet-window decay.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for `Score` and `ScoreMultiplier`. Every
+# other sheet asks for points with a typed event:
+#   send event ""score"" with source ""car"" and amount 100
+# GTA_Districts reads `Score` for the district gate and sends ""score_reset"".
+#
+# Point data is one row per source in `ScoreSource`, the same style as
+# GTA_Factions.events. A source with no row must send its own amount.
+
+when game starts
+  set Score to 0
+  set ScoreMultiplier to 1
+  set ScoreSource key ""kill"" to 50
+  set ScoreSource key ""car"" to 100
+  set ScoreSource key ""bonus"" to 500
+  set my Award to 0
+  set my ScoredRecently to false
+
+# One award. An amount of 0 falls back to the table row for that source.
+when event ""score"" arrives
+  set my Award to my event_amount
+  if my Award is 0
+    if ScoreSource has key my event_source
+      set my Award to ScoreSource[my event_source]
+  if my Award is 0
+    stop this event
+  set Score to Score + my Award * ScoreMultiplier
+  set my ScoredRecently to true
+  add 0.1 to ScoreMultiplier
+  set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+
+# Decay: one quiet window passes, the next one takes 0.1 off the multiplier.
+when every 10 seconds
+  if my ScoredRecently is true
+    set my ScoredRecently to false
+  otherwise
+    if ScoreMultiplier is higher than 1
+      add -0.1 to ScoreMultiplier
+      set ScoreMultiplier to clamp ScoreMultiplier to 1 and 3
+
+# Destruction points. The name after `when` is a scene actor, so stage the car as `Car`.
+when Car is destroyed
+  send event ""score"" with source ""car""
+
+when event ""score_reset"" arrives
+  set Score to 0
+  set ScoreMultiplier to 1
+  set my ScoredRecently to false
+" },
+        { "GTA_SideJobs", @"# GTA_SideJobs.events — GTA 2 side jobs: kill frenzies and hidden tokens.
+#
+# Sheet only: no C#, no scene actors. Attach this sheet to exactly ONE actor,
+# because it is the single write path for `FrenzyLeft`, `FrenzyCount` and
+# `TokenCount`. Other sheets ask with a typed event:
+#   send event ""frenzy start"" with weapon ""pistol""
+#   send event ""kill""
+#   send event ""token""
+#
+# The rows are keyed tables like GTA_Factions.events. A new frenzy weapon is one
+# row in each of the three tables.
+
+when game starts
+  set FrenzySeconds key ""pistol"" to 60
+  set FrenzyTarget key ""pistol"" to 20
+  set FrenzyReward key ""pistol"" to 2000
+  set FrenzySeconds key ""flame"" to 30
+  set FrenzyTarget key ""flame"" to 10
+  set FrenzyReward key ""flame"" to 1500
+  set TokenCount to 0
+  set TokenTarget to 50
+  set my FrenzyLeft to 0
+  set my FrenzyCount to 0
+  set my FrenzyWeapon to """"
+
+# A pickup or a phone starts the frenzy; the clock runs from here.
+when event ""frenzy start"" arrives
+  set my FrenzyWeapon to my event_weapon
+  set my FrenzyLeft to FrenzySeconds[my FrenzyWeapon]
+  set my FrenzyCount to 0
+  print ""GTA: kill frenzy, "" + my FrenzyLeft + "" seconds""
+
+when every 1 seconds
+  if my FrenzyLeft is higher than 0
+    add -1 to my FrenzyLeft
+    if my FrenzyLeft is lower than 1
+      set my FrenzyLeft to 0
+      set my FrenzyCount to 0
+      print ""GTA: kill frenzy over""
+
+# Kills arrive as events, so no sheet has to watch deaths per tick.
+when event ""kill"" arrives
+  if my FrenzyLeft is higher than 0
+    add 1 to my FrenzyCount
+    play sound ""frenzy""
+    set my Target to FrenzyTarget[my FrenzyWeapon] - 1
+    if my FrenzyCount is higher than my Target
+      set my Reward to FrenzyReward[my FrenzyWeapon]
+      send event ""score"" with source ""bonus"" and amount my Reward
+      print ""GTA: kill frenzy complete""
+      set my FrenzyLeft to 0
+      set my FrenzyCount to 0
+
+# Tokens: each token actor destroys itself and sends the event (GTA_Token.events).
+when event ""token"" arrives
+  add 1 to TokenCount
+  play sound ""token""
+  if TokenCount is TokenTarget
+    print ""GTA: all tokens found""
+    send event ""score"" with source ""bonus"" and amount 5000
+" },
+        { "GTA_Token", @"# GTA_Token.events — GTA 2 hidden tokens.
+#
+# Sheet only: no C#, no scene actors. Attach it to every token pickup actor. The
+# counter lives in GTA_SideJobs.events, which is the single write path for
+# `TokenCount`; this sheet only reports one pickup and removes itself.
+#
+# `if my Hidden is true` is not needed: each token is a plain scene actor, and
+# `when other touches me` gives the toucher as `other`.
+
+when other touches me
+  send event ""token""
+  play sound ""token""
+  destroy me
+" },
+        { "GTA_Vehicles", @"# GTA_Vehicles.events — GTA 2 vehicles: classes, driving, wreck points.
+#
+# Sheet only: no C#, no scene actors. Attach it to every vehicle actor in the
+# scene; one actor runs one sheet, so a car that also needs another system gets
+# its own rows here. The class is data: the scene sets `my Class` on the actor,
+# or the sheet falls back to ""sedan"".
+#
+# `when driver is <actor>` names ONE actor, so this sheet drives for Player1.
+# A second player needs a second line with `player 2`'s actor name.
+
+when game starts
+  set VehicleTopSpeed key ""sedan"" to 12
+  set VehicleAccel key ""sedan"" to 8
+  set VehicleDrag key ""sedan"" to 6
+  set VehicleTurnSpeed key ""sedan"" to 90
+  set VehicleTurnAccel key ""sedan"" to 180
+  set VehicleTopSpeed key ""sports"" to 18
+  set VehicleAccel key ""sports"" to 12
+  set VehicleDrag key ""sports"" to 8
+  set VehicleTurnSpeed key ""sports"" to 120
+  set VehicleTurnAccel key ""sports"" to 240
+  set VehicleTopSpeed key ""tank"" to 8
+  set VehicleAccel key ""tank"" to 5
+  set VehicleDrag key ""tank"" to 10
+  set VehicleTurnSpeed key ""tank"" to 60
+  set VehicleTurnAccel key ""tank"" to 120
+
+# One row per class. A parked clone template takes no keys.
+when me appears
+  if my Class is """"
+    set my Class to ""sedan""
+  set my TopSpeed to VehicleTopSpeed[my Class]
+  set my Accel to VehicleAccel[my Class]
+  set my Drag to VehicleDrag[my Class]
+  set my TurnSpeed to VehicleTurnSpeed[my Class]
+  set my TurnAccel to VehicleTurnAccel[my Class]
+  if my IsClone is true
+    stop this event
+
+# The driver got in: the radio starts (GTA_Radio.events owns the music bus).
+when driver is Player1
+  send event ""radio on""
+
+# The driver holds the keys; the car reads them on its own sheet and moves its
+# own body. `stop this event` above keeps a clone from reading them twice.
+when driver is Player1 and W is held
+  drive forward speed my TopSpeed accel my Accel drag my Drag
+
+when driver is Player1 and S is held
+  drive back speed my TopSpeed accel my Accel drag my Drag
+
+when driver is Player1 and A is held
+  steer left speed my TurnSpeed accel my TurnAccel
+
+when driver is Player1 and D is held
+  steer right speed my TurnSpeed accel my TurnAccel
+
+# Wreck: the health path runs the `destroy` verb, and the car pays the points.
+when me is destroyed
+  play particle ""explosion""
+  play sound ""explosion""
+  send event ""score"" with source ""car""
+" },
+        { "GTA_Wanted", @"# GTA_Wanted.events — GTA 2 wanted level: 6 tiers, law-enforcement spawns, Pay 'n' Spray.
+#
+# Sheet only: no C#, no scene actors. Attach it to exactly ONE actor, because the
+# handler below is the single write path for the shared `WantedLevel` global. That
+# actor must be the player: the Pay 'n' Spray gate asks `me is driving` and `respray me`.
+#
+# Raise the level from any sheet with the typed event (no `to` reaches every sheet):
+#   send event ""wanted"" with crime ""pedestrian killed"" and amount 1
+# A known crime takes its own points; an unknown crime takes the amount it sent.
+
+when game starts
+  set WantedMax to 6
+  set WantedLevel to 0
+  set WantedDecaySeconds to 30
+  set my WantedTimer to 0
+
+  # Points per crime (GTA 2 shape: small crimes add one, heavy ones add more).
+  set CrimePoints key ""assault"" to 1
+  set CrimePoints key ""gunshot"" to 1
+  set CrimePoints key ""pedestrian killed"" to 1
+  set CrimePoints key ""car stolen"" to 1
+  set CrimePoints key ""gang member killed"" to 2
+  set CrimePoints key ""cop killed"" to 2
+  set CrimePoints key ""car destroyed"" to 2
+  set CrimePoints key ""explosion"" to 3
+  set CrimePoints key ""mission failed"" to 2
+
+  # One spawn per tier, cleared when the chase ends.
+  clear TierSpawned
+
+when event ""wanted"" arrives
+  set my WantedDelta to my event_amount
+  if CrimePoints has key my event_crime
+    set my WantedDelta to CrimePoints[my event_crime]
+
+  set WantedLevel to WantedLevel + my WantedDelta
+  set WantedLevel to clamp WantedLevel to 0 and WantedMax
+  set my WantedTimer to WantedDecaySeconds
+
+  if WantedLevel is 0
+    clear TierSpawned
+    stop this event
+
+  # Tier 1-3 = police, 4-5 = SWAT, 6 = army.
+  if WantedLevel is higher than 5
+    set my WantedTier to 6
+  otherwise
+    if WantedLevel is higher than 3
+      set my WantedTier to 4
+    otherwise
+      set my WantedTier to 1
+
+  # A tier that already sent its unit is skipped, so rising by 3 levels sends one
+  # unit per tier crossed and staying at one level sends nothing more.
+  if TierSpawned[my WantedTier] is not true
+    set TierSpawned[my WantedTier] to true
+    if my WantedTier is 6
+      spawn ArmyTank at nearest player
+    elif my WantedTier is 4
+      spawn SWATVan at nearest player
+    elif my WantedTier is 1
+      spawn PoliceCar at nearest player
+
+# The chase cools down: each quiet second spends the timer, and each spent timer
+# drops one level. A new crime refills the timer in the handler above.
+when every 1 seconds
+  if WantedLevel is higher than 0
+    add -1 to my WantedTimer
+  if my WantedTimer is lower than 0
+    set my WantedTimer to 0
+  if my WantedTimer is 0 and WantedLevel is higher than 0
+    set WantedLevel to WantedLevel - 1
+    set my WantedTimer to WantedDecaySeconds
+    if WantedLevel is 0
+      clear TierSpawned
+
+# Pay 'n' Spray: pay once per visit, clear the level and repair the car.
+# A garage is a scene actor named `PaynSpray` with a trigger volume.
+when me touches PaynSpray and me is driving and Money is higher than 99
+  unless my GarageUsed is true
+    set my GarageUsed to true
+    respray me
+    set Money to Money - 100
+    set WantedLevel to 0
+    clear TierSpawned
+
+when me stops touching PaynSpray
+  set my GarageUsed to false
+
+# Death ends the chase.
+when player 1 dies
+  set WantedLevel to 0
+  clear TierSpawned
+
+# ---------------------------------------------------------------------------
+# DEMO SCAFFOLDING for GTA_Demo.scene — test only. One actor runs one sheet, and
+# this sheet must sit on the player, so the demo keys ride here. Delete this
+# section in a real game.
+# ---------------------------------------------------------------------------
+
+when scene starts
+  player 1 joins
+  set my Speed to 3
+  set Money to 200
+  # The player needs stats, or `damage` from the gunner and the thugs does nothing.
+  set my MaxHealth to 100
+  set my Health to 100
+  print ""GTA demo: WASD walk, K crime, J clear, R respect, P score, Space gunshot, G finish mission, E car, Q exit""
+
+when W is held and me is not in vehicle
+  move forward speed my Speed
+
+when S is held and me is not in vehicle
+  move back speed my Speed
+
+when A is held and me is not in vehicle
+  move left speed my Speed
+
+when D is held and me is not in vehicle
+  move right speed my Speed
+
+# E sits the player in the Car placeholder, so `me is driving` turns true and the
+# Pay 'n' Spray gate can fire. Q leaves the car again.
+when E is pressed
+  enter Car
+
+when Q is pressed
+  exit vehicle
+
+# Leaving the car stops the radio (GTA_Radio.events).
+when me exits vehicle
+  send event ""radio off""
+
+# Left Shift: next radio station, while the radio is on.
+when Left Shift is pressed
+  send event ""radio next""
+
+# K: a crime raises the wanted level.
+when K is pressed
+  send event ""wanted"" with crime ""cop killed"" and amount 1
+
+# J: a small crime lowers it again.
+when J is pressed
+  send event ""wanted"" with crime ""assault"" and amount -1
+
+# R: respect for the yellow and red phone gates in GTA_Missions.
+when R is pressed
+  send event ""respect"" with gang ""Zaibatsu"" and amount 10
+
+# P: points for the district gate in GTA_Districts, through GTA_Score.
+when P is pressed
+  send event ""score"" with source ""bonus"" and amount 2500
+
+# Space: a gunshot the city hears, so civilians run. GTA_Audio plays the clip.
+when Space is pressed
+  send event ""cue"" with cue ""gunshot""
+
+# M: mute or unmute the sfx category (GTA_Audio.events).
+when M is pressed
+  send event ""audio mute"" with category ""sfx""
+
+# G: finish the green phone mission without leaving the spot.
+when G is pressed
+  complete objective ""delivery""
+
+# F: start a pistol kill frenzy. Gang deaths then feed the count.
+when F is pressed
+  send event ""frenzy start"" with weapon ""pistol""
+
+# H: count one kill by hand, for a scene whose actors have no Health stat.
+when H is pressed
+  send event ""kill""
+
+# T: one hit on the first thug, to try the hurt state (GTA_Hurt.events).
+when T is pressed
+  damage Thug1 by 20
+
+# Y: one hit on a gang member, so a real death feeds the kill event.
+when Y is pressed
+  damage GangMember_Zaibatsu1 by 40
+
+# Console status line, one every two seconds.
+when every 2 seconds
+  set my ShownRespect to Respect[""Zaibatsu""]
+  if me is driving
+    print ""GTA: wanted "" + WantedLevel + "" | score "" + Score + "" | district "" + DistrictTitle + "" | zaibatsu "" + my ShownRespect + "" | mission "" + MissionActive + "" | in car, money "" + Money
+  otherwise
+    print ""GTA: wanted "" + WantedLevel + "" | score "" + Score + "" | district "" + DistrictTitle + "" | zaibatsu "" + my ShownRespect + "" | mission "" + MissionActive + "" | money "" + Money
+" },
+        { "GTA_Weapons", @"# GTA_Weapons.events — GTA 2 weapons: roster, ammo, fire gate, reload.
+#
+# Sheet only: no C#, no scene actors. Attach it to a shooter actor. Weapon data is
+# one row per gun in three tables, the same style as GTA_Factions.events.
+#
+# The scene sets `my Gun` (""pistol"" or ""shotgun""); with no gun the actor carries a
+# pistol. Every number comes from the row; only the weapon name and the ammo name
+# are literals, because `set weapon to` and `set ammo <name>` take one name.
+#
+# The gate is a named timer: `put ""fire"" on cooldown for <s>` and `my ""fire"" is
+# ready`. That is the fire rate, so no extra poll is needed for it.
+
+when game starts
+  set WeaponAmmo key ""pistol"" to 12
+  set WeaponDamage key ""pistol"" to 5
+  set WeaponFireRate key ""pistol"" to 0.4
+  set WeaponAmmo key ""shotgun"" to 6
+  set WeaponDamage key ""shotgun"" to 15
+  set WeaponFireRate key ""shotgun"" to 0.9
+
+when me appears
+  if my Gun is """"
+    set my Gun to ""pistol""
+  set my Mag to WeaponAmmo[my Gun]
+  set my ShotDamage to WeaponDamage[my Gun]
+  set my FireWindow to WeaponFireRate[my Gun]
+  if my Gun is ""shotgun""
+    set weapon to ""Shotgun""
+    set ammo Shotgun to my Mag
+  otherwise
+    set my Gun to ""pistol""
+    set weapon to ""Pistol""
+    set ammo Pistol to my Mag
+
+# The shooter fires at the player without a bullet actor: one direct hit, one
+# round spent, the timer restarted from the row, and the cue on the sound bus.
+when every 0.5 seconds
+  if me is near Player1 by 10
+    if ammo Pistol is higher than 0
+      if my ""fire"" is ready
+        damage Player1 by my ShotDamage
+        add -1 to ammo Pistol
+        put ""fire"" on cooldown for my FireWindow seconds
+        send event ""cue"" with cue ""gunshot""
+    otherwise
+      play sound ""reload""
+      reload
+
+# An empty gun loads up again from the same row.
+when reload completes
+  if my Gun is ""shotgun""
+    set ammo Shotgun to my Mag
+  otherwise
+    set ammo Pistol to my Mag
+" },
         { "GuardTest", @"# ---- GuardTest.events (port of Flax Guard.events; speeds/distances in Misty metres) ----
 # Patrol: wander between waypoints. Chase: pursue the player when spotted.
 # Attack: strike when in melee range, then resume chase.
@@ -2739,95 +3814,95 @@ when CombineButton is pressed
 # file runs; the literals are read as data.
 #
 # FIELDS (per base, one variable each — the base name plus the field):
-#   <Base>Slot        the equip slot this base wants — `ring` becomes the wearer's `my RingSlot`
-#   <Base>Damage      base damage the item grants (applied on `equip`)
-#   <Base>Armor       base armor the item grants (applied on `equip`)
-#   <Base>ItemLevel   the item level this base is meant for (informational)
-#   <Base>Width       how many cells wide a grid inventory draws it (Task_FPS Phase 6 Part A);
+#   <Base> Slot        the equip slot this base wants — `ring` becomes the wearer's `my RingSlot`
+#   <Base> Damage      base damage the item grants (applied on `equip`)
+#   <Base> Armor       base armor the item grants (applied on `equip`)
+#   <Base> ItemLevel   the item level this base is meant for (informational)
+#   <Base> Width       how many cells wide a grid inventory draws it (Task_FPS Phase 6 Part A);
 #                     1 when the row leaves it out
-#   <Base>Height      how many cells tall it is; 1 when left out
-#   <Base>MaxStack    how many of this base one grid cell may hold; 1 (no stacking) when left
+#   <Base> Height      how many cells tall it is; 1 when left out
+#   <Base> MaxStack    how many of this base one grid cell may hold; 1 (no stacking) when left
 #                     out, which is what a sword or a ring wants
-#   <Base>Value       what the base is worth: the default price a vendor uses when its row names
+#   <Base> Value       what the base is worth: the default price a vendor uses when its row names
 #                     neither buy nor sell, 0 when left out
-#   <Base>Description  the inspect text (Task 59b; this port's addition — Flax has no such field);
+#   <Base> Description  the inspect text (Task 59b; this port's addition — Flax has no such field);
 #                     empty when left out, which is what `description of <thing>` then reads
 #
-# A base that exists only as `<Base><Field>` globals is a valid base. Item names must be ONE
+# A base that exists only as `<Base> <Field>` globals is a valid base. Item names must be ONE
 # word: the bag and `equip` take single tokens (`Ring`, not `Rare Ring`).
 
 when game starts
-  set RingSlot to ""ring""
-  set RingDamage to 0
-  set RingArmor to 0
-  set RingItemLevel to 1
-  set RingWidth to 1
-  set RingHeight to 1
-  set RingMaxStack to 1
-  set RingValue to 40
-  set RingDescription to ""A plain band. It hums faintly near trouble.""
+  set Ring Slot to ""ring""
+  set Ring Damage to 0
+  set Ring Armor to 0
+  set Ring ItemLevel to 1
+  set Ring Width to 1
+  set Ring Height to 1
+  set Ring MaxStack to 1
+  set Ring Value to 40
+  set Ring Description to ""A plain band. It hums faintly near trouble.""
 
-  set AmuletSlot to ""amulet""
-  set AmuletDamage to 0
-  set AmuletArmor to 0
-  set AmuletItemLevel to 1
-  set AmuletWidth to 1
-  set AmuletHeight to 1
-  set AmuletMaxStack to 1
-  set AmuletValue to 40
-  set AmuletDescription to ""A silver amulet on a worn cord.""
+  set Amulet Slot to ""amulet""
+  set Amulet Damage to 0
+  set Amulet Armor to 0
+  set Amulet ItemLevel to 1
+  set Amulet Width to 1
+  set Amulet Height to 1
+  set Amulet MaxStack to 1
+  set Amulet Value to 40
+  set Amulet Description to ""A silver amulet on a worn cord.""
 
-  set SwordSlot to ""weapon""
-  set SwordDamage to 12
-  set SwordArmor to 0
-  set SwordItemLevel to 1
+  set Sword Slot to ""weapon""
+  set Sword Damage to 12
+  set Sword Armor to 0
+  set Sword ItemLevel to 1
   # A sword is longer than it is wide, so it covers two cells once a grid draws it.
-  set SwordWidth to 1
-  set SwordHeight to 1
-  set SwordMaxStack to 1
-  set SwordValue to 100
-  set SwordDescription to ""A trusty blade, nicked from a hundred fights.""
+  set Sword Width to 1
+  set Sword Height to 1
+  set Sword MaxStack to 1
+  set Sword Value to 100
+  set Sword Description to ""A trusty blade, nicked from a hundred fights.""
 
   # A crate is a 2x2 block, so it covers four inventory cells.
-  set CrateSlot to """"
-  set CrateDamage to 0
-  set CrateArmor to 0
-  set CrateItemLevel to 1
-  set CrateWidth to 1
-  set CrateHeight to 1
-  set CrateMaxStack to 1
-  set CrateValue to 150
-  set CrateDescription to ""A sturdy wooden crate. Heavier than it looks.""
+  set Crate Slot to """"
+  set Crate Damage to 0
+  set Crate Armor to 0
+  set Crate ItemLevel to 1
+  set Crate Width to 1
+  set Crate Height to 1
+  set Crate MaxStack to 1
+  set Crate Value to 150
+  set Crate Description to ""A sturdy wooden crate. Heavier than it looks.""
 
-  set AxeSlot to ""weapon""
-  set AxeDamage to 16
-  set AxeArmor to 0
-  set AxeItemLevel to 1
-  set AxeWidth to 1
-  set AxeHeight to 1
-  set AxeMaxStack to 1
-  set AxeValue to 120
-  set AxeDescription to ""A heavy felling axe, good for trees and arguments.""
+  set Axe Slot to ""weapon""
+  set Axe Damage to 16
+  set Axe Armor to 0
+  set Axe ItemLevel to 1
+  set Axe Width to 1
+  set Axe Height to 1
+  set Axe MaxStack to 1
+  set Axe Value to 120
+  set Axe Description to ""A heavy felling axe, good for trees and arguments.""
 
-  set ShieldSlot to ""off hand""
-  set ShieldDamage to 0
-  set ShieldArmor to 6
-  set ShieldItemLevel to 1
-  set ShieldWidth to 1
-  set ShieldHeight to 1
-  set ShieldMaxStack to 1
-  set ShieldValue to 90
-  set ShieldDescription to ""A dented round shield. Still counts.""
+  set Shield Slot to ""off hand""
+  set Shield Damage to 0
+  set Shield Armor to 6
+  set Shield ItemLevel to 1
+  set Shield Width to 1
+  set Shield Height to 1
+  set Shield MaxStack to 1
+  set Shield Value to 90
+  set Shield Description to ""A dented round shield. Still counts.""
 
-  set PotionSlot to """"
-  set PotionDamage to 0
-  set PotionArmor to 0
-  set PotionItemLevel to 1
-  set PotionWidth to 1
-  set PotionHeight to 1
-  set PotionMaxStack to 5
-  set PotionValue to 30
-  set PotionDescription to ""A fizzing red tonic. Cherry flavored, allegedly.""
+  set Potion Slot to """"
+  set Potion Damage to 0
+  set Potion Armor to 0
+  set Potion ItemLevel to 1
+  set Potion Width to 1
+  set Potion Height to 1
+  set Potion MaxStack to 5
+  set Potion Value to 30
+  set Potion Description to ""A fizzing red tonic. Cherry flavored, allegedly.""
 " },
         { "JumpTest", @"when scene starts
   set my Jumps to 2
@@ -2995,10 +4070,10 @@ when particle ""smoke"" ends
 # actor's `me appears`, exactly like ItemData.events. Attaching it to a sheet is optional.
 #
 # FIELDS (per row, one variable each — the row name plus the field):
-#   <Row>Table     which table the row belongs to (""Loot"")
-#   <Row>Base      the item base it drops — a name ItemData.events defines (Ring, Amulet, Sword)
-#   <Row>Weight    the row's share of its table; a row at 0 (or with no weight) never drops
-#   <Row>Rarity    optional: the rarity this row always drops (""Rare""). Absent, a drop uses the
+#   <Row> Table     which table the row belongs to (""Loot"")
+#   <Row> Base      the item base it drops — a name ItemData.events defines (Ring, Amulet, Sword)
+#   <Row> Weight    the row's share of its table; a row at 0 (or with no weight) never drops
+#   <Row> Rarity    optional: the rarity this row always drops (""Rare""). Absent, a drop uses the
 #                  word's rarity, else Magic.
 #
 # THE ITEM LEVEL comes from the dropper's own `my Level` — an `enemy type` writes it — so an
@@ -3007,26 +4082,26 @@ when particle ""smoke"" ends
 
 when game starts
   # ---- the ordinary drop table ---------------------------------------------------------------
-  set TrinketTable to ""Loot""
-  set TrinketBase to ""Ring""
-  set TrinketWeight to 50
-  set TrinketRarity to ""Magic""
+  set Trinket Table to ""Loot""
+  set Trinket Base to ""Ring""
+  set Trinket Weight to 50
+  set Trinket Rarity to ""Magic""
 
-  set CharmTable to ""Loot""
-  set CharmBase to ""Amulet""
-  set CharmWeight to 30
-  set CharmRarity to ""Magic""
+  set Charm Table to ""Loot""
+  set Charm Base to ""Amulet""
+  set Charm Weight to 30
+  set Charm Rarity to ""Magic""
 
-  set BladeTable to ""Loot""
-  set BladeBase to ""Sword""
-  set BladeWeight to 20
-  set BladeRarity to ""Magic""
+  set Blade Table to ""Loot""
+  set Blade Base to ""Sword""
+  set Blade Weight to 20
+  set Blade Rarity to ""Magic""
 
   # ---- a boss table: one row, always a rare ring ---------------------------------------------
-  set BossRingTable to ""BossLoot""
-  set BossRingBase to ""Ring""
-  set BossRingWeight to 1
-  set BossRingRarity to ""Rare""
+  set BossRing Table to ""BossLoot""
+  set BossRing Base to ""Ring""
+  set BossRing Weight to 1
+  set BossRing Rarity to ""Rare""
 " },
         { "Matchups", @"# ---------------- Matchups.events (Task 23 Part B: which unit type can hit which) ----------------
 # One global per pair, named <Attacker>CanAttack<Defender>: `set LandCanAttackAir to true` lets
@@ -4194,15 +5269,15 @@ when every 9 seconds
 " },
         { "RecipeData", @"# --- RecipeData.events (Task_FPS Phase 6 Part E: crafting) ---
 #
-# One row per recipe, in the same `<Row><Field>` style ItemData.events uses. The row is named by
+# One row per recipe, in the same `<Row> <Field>` style ItemData.events uses. The row is named by
 # the item a sheet combines FIRST, so `RingWith Amulet` plus `RingOutput Crate` is
 # `combine Ring with Amulet`.
 #
 # FIELDS:
-#   <Item>With         the other ingredient (`combine <Item> with <With>`)
-#   <Item>Count        how many of `<Item>` one combine uses; 1 when left out
-#   <Item>Output       what the pair makes; a row with no Output makes nothing and says so
-#   <Item>OutputCount  how many it makes; 1 when left out
+#   <Item> With         the other ingredient (`combine <Item> with <With>`)
+#   <Item> Count        how many of `<Item>` one combine uses; 1 when left out
+#   <Item> Output       what the pair makes; a row with no Output makes nothing and says so
+#   <Item> OutputCount  how many it makes; 1 when left out
 #
 # A pair is one recipe in one order: the file has no `AmuletWith Ring` row, so
 # `combine Amulet with Ring` is refused (and says that Ring is the one that wants Amulet).
@@ -4212,20 +5287,20 @@ when every 9 seconds
 
 when game starts
   # A ring and an amulet become a crate: a 2x2 result, so the combine needs four free cells.
-  set RingWith to ""Amulet""
-  set RingOutput to ""Crate""
+  set Ring With to ""Amulet""
+  set Ring Output to ""Crate""
 
-  # Two swords and a ring become an amulet, which is what `<Item>Count` is for.
-  set SwordWith to ""Ring""
-  set SwordCount to 2
-  set SwordOutput to ""Amulet""
+  # Two swords and a ring become an amulet, which is what `<Item> Count` is for.
+  set Sword With to ""Ring""
+  set Sword Count to 2
+  set Sword Output to ""Amulet""
 
   # Test recipe (IconAkira): a potion and a shield become the Akira test item. Stage
   # Potion first, Shield second — pairs are one-directional. Akira has no ItemData row
   # on purpose: 1x1 by default, icon from its parked template, and it stays out of the
   # random-icon pool (which enumerates ItemData bases).
-  set PotionWith to ""Shield""
-  set PotionOutput to ""Akira""
+  set Potion With to ""Shield""
+  set Potion Output to ""Akira""
 " },
         { "ResearchTest", @"# ResearchTest.events — 13.7d research acceptance sheet.
 # Put it on a Barracks actor. It declares itself a building, funds its own bank, researches
@@ -4715,43 +5790,43 @@ when cast fails ""StormBolt""
 
 when game starts
   # --- Fire branch: the damage core, then the activation it unlocks at level 3 ---
-  set FireMasteryCost to 1
-  set FireMasteryMaxLevel to 5
-  set FireMasteryStat to ""FireDamage""
-  set FireMasteryBuff to ""burn""
-  set FireMasteryBuffAmount to 3
+  set FireMastery Cost to 1
+  set FireMastery MaxLevel to 5
+  set FireMastery Stat to ""FireDamage""
+  set FireMastery Buff to ""burn""
+  set FireMastery BuffAmount to 3
 
-  set FireballCost to 1
-  set FireballMaxLevel to 1
-  set FireballPrereq to ""Fire Mastery""
-  set FireballPrereqLevel to 3
-  set FireballSpell to ""Fireball""
+  set Fireball Cost to 1
+  set Fireball MaxLevel to 1
+  set Fireball Prereq to ""Fire Mastery""
+  set Fireball PrereqLevel to 3
+  set Fireball Spell to ""Fireball""
 
   # --- Ice branch: the defensive core, and the passive it opens at level 2 ---
-  set IceMasteryCost to 1
-  set IceMasteryMaxLevel to 5
-  set IceMasteryStat to ""IceDamage""
-  set IceMasteryBuff to ""chill""
-  set IceMasteryBuffAmount to 3
+  set IceMastery Cost to 1
+  set IceMastery MaxLevel to 5
+  set IceMastery Stat to ""IceDamage""
+  set IceMastery Buff to ""chill""
+  set IceMastery BuffAmount to 3
 
-  set IceArmorCost to 1
-  set IceArmorMaxLevel to 3
-  set IceArmorPrereq to ""Ice Mastery""
-  set IceArmorPrereqLevel to 2
-  set IceArmorStat to ""Armor""
+  set IceArmor Cost to 1
+  set IceArmor MaxLevel to 3
+  set IceArmor Prereq to ""Ice Mastery""
+  set IceArmor PrereqLevel to 2
+  set IceArmor Stat to ""Armor""
 
   # --- Lightning branch: cross-linked both ways, so fire and ice both feed it ---
-  set LightningMasteryCost to 1
-  set LightningMasteryMaxLevel to 5
-  set LightningMasteryPrereq to ""Ice Mastery""
-  set LightningMasteryPrereqLevel to 2
-  set LightningMasteryStat to ""LightningDamage""
+  set LightningMastery Cost to 1
+  set LightningMastery MaxLevel to 5
+  set LightningMastery Prereq to ""Ice Mastery""
+  set LightningMastery PrereqLevel to 2
+  set LightningMastery Stat to ""LightningDamage""
 
-  set StormBoltCost to 1
-  set StormBoltMaxLevel to 1
-  set StormBoltPrereq to ""Fire Mastery""
-  set StormBoltPrereqLevel to 2
-  set StormBoltSpell to ""StormBolt""
+  set StormBolt Cost to 1
+  set StormBolt MaxLevel to 1
+  set StormBolt Prereq to ""Fire Mastery""
+  set StormBolt PrereqLevel to 2
+  set StormBolt Spell to ""StormBolt""
 " },
         { "SnakeDemo", @"# SnakeDemo.events (Task 64 acceptance) — attach to the snake HEAD actor, named ""Snake"".
 #
@@ -4828,7 +5903,7 @@ when U is pressed
   print ""SpawnTest: U -> unload scene HUD""" },
         { "SpellData", @"# ---------------- SpellData.events (38e: spell data table) ----------------
 # `cast ""Fireball""` reads these numbers: it spends `my Mana`, refuses while the spell's
-# own cooldown is live, then clones <Spell>Bullet at the caster (or at
+# own cooldown is live, then clones <Spell> Bullet at the caster (or at
 # `cast ""..."" at <thing>`) with the spell's damage/blast/speed/life stamped on the bullet,
 # plus `my Element`.
 #
@@ -4839,52 +5914,52 @@ when U is pressed
 # HOW IT LOADS: the file is read when the events load (and on hot reload), by name, before
 # any actor's `when me appears` runs.
 #
-# FIELDS (per spell, one variable each): <Spell>Mana, <Spell>Cooldown, <Spell>Damage,
-# <Spell>Blast (metres), <Spell>Element, <Spell>Bullet, <Spell>Speed (metres/second),
-# <Spell>Life, <Spell>Sound.
+# FIELDS (per spell, one variable each): <Spell> Mana, <Spell> Cooldown, <Spell> Damage,
+# <Spell> Blast (metres), <Spell> Element, <Spell> Bullet, <Spell> Speed (metres/second),
+# <Spell> Life, <Spell> Sound.
 
 when game starts
   # --- Fireball: a damage spell with a projectile ---
-  set FireballMana to 10
-  set FireballCooldown to 1.2
-  set FireballDamage to 20
-  set FireballBlast to 1.8
-  set FireballElement to ""fire""
-  set FireballBullet to ""Fireball""
-  set FireballSpeed to 4.2
-  set FireballLife to 2.5
-  set FireballSound to ""fireball""
+  set Fireball Mana to 10
+  set Fireball Cooldown to 1.2
+  set Fireball Damage to 20
+  set Fireball Blast to 1.8
+  set Fireball Element to ""fire""
+  set Fireball Bullet to ""Fireball""
+  set Fireball Speed to 4.2
+  set Fireball Life to 2.5
+  set Fireball Sound to ""fireball""
 
   # --- Frostbolt: slower, cheaper, a short blast ---
-  set FrostboltMana to 6
-  set FrostboltCooldown to 0.8
-  set FrostboltDamage to 8
-  set FrostboltBlast to 1
-  set FrostboltElement to ""cold""
-  set FrostboltBullet to ""Fireball""
-  set FrostboltSpeed to 3
-  set FrostboltLife to 2
-  set FrostboltSound to ""fireball""
+  set Frostbolt Mana to 6
+  set Frostbolt Cooldown to 0.8
+  set Frostbolt Damage to 8
+  set Frostbolt Blast to 1
+  set Frostbolt Element to ""cold""
+  set Frostbolt Bullet to ""Fireball""
+  set Frostbolt Speed to 3
+  set Frostbolt Life to 2
+  set Frostbolt Sound to ""fireball""
 
   # --- StormBolt: the spell `Storm Bolt` unlocks (39c) ---
-  set StormBoltMana to 18
-  set StormBoltCooldown to 2.5
-  set StormBoltDamage to 28
-  set StormBoltBlast to 2
-  set StormBoltElement to ""lightning""
-  set StormBoltBullet to ""Fireball""
-  set StormBoltSpeed to 5.2
-  set StormBoltLife to 2.5
-  set StormBoltSound to ""fireball""
+  set StormBolt Mana to 18
+  set StormBolt Cooldown to 2.5
+  set StormBolt Damage to 28
+  set StormBolt Blast to 2
+  set StormBolt Element to ""lightning""
+  set StormBolt Bullet to ""Fireball""
+  set StormBolt Speed to 5.2
+  set StormBolt Life to 2.5
+  set StormBolt Sound to ""fireball""
 
   # --- Heal: no projectile, the message branch does the work ---
-  set HealMana to 15
-  set HealCooldown to 2
-  set HealDamage to 0
-  set HealBlast to 0
-  set HealElement to ""holy""
-  set HealBullet to """"
-  set HealSound to ""heal""
+  set Heal Mana to 15
+  set Heal Cooldown to 2
+  set Heal Damage to 0
+  set Heal Blast to 0
+  set Heal Element to ""holy""
+  set Heal Bullet to """"
+  set Heal Sound to ""heal""
 " },
         { "SpellTest", @"when scene starts
   set my MaxMana to 30
@@ -5103,7 +6178,7 @@ when message ""taken"" arrives
   hide me
   wait 8 seconds
   show me
-" },
+  set AmmoBoxTaken to 0" },
         { "Tanks_Brick", @"# Tanks_Brick.events — block_Brick: one bullet breaks it.
 
 when me appears
@@ -5481,8 +6556,10 @@ when shoot is pressed
     print ""Out of ammo""
 
 when me touches Ammo_box
-  add 5 to my Bullets
-  send message ""taken"" to Ammo_box
+  if AmmoBoxTaken is 0
+    add 5 to my Bullets
+    set AmmoBoxTaken to 1
+    send message ""taken"" to Ammo_box
 
 when my Health becomes 0
   print ""Player 2 destroyed — Lives before: "" + my Lives
@@ -5559,9 +6636,10 @@ when Mouse 0 is pressed
     print ""Out of ammo""
 
 when me touches Ammo_box
-  add 5 to my Bullets
-  send message ""taken"" to Ammo_box
-  #hide Ammo_box
+  if AmmoBoxTaken is 0
+    add 5 to my Bullets
+    set AmmoBoxTaken to 1
+    send message ""taken"" to Ammo_box
 
 when my Health becomes 0
   print ""Player destroyed — Lives before: "" + my Lives
@@ -6135,27 +7213,27 @@ when my bag changes
   print ""bag changed""" },
         { "VendorData", @"# --- VendorData.events (Task_FPS Phase 6 Part D: vendor prices) ---
 #
-# One row per item a vendor trades, in the same `<Item><Field>` style ItemData.events uses:
-#   <Item>Buy     what the vendor charges for one (`buy Sword`)
-#   <Item>Sell    what the vendor pays for one (`sell Sword`)
-#   <Item>Stock   how many it has; leave it out for unlimited, write 0 for a shelf that is empty
+# One row per item a vendor trades, in the same `<Item> <Field>` style ItemData.events uses:
+#   <Item> Buy     what the vendor charges for one (`buy Sword`)
+#   <Item> Sell    what the vendor pays for one (`sell Sword`)
+#   <Item> Stock   how many it has; leave it out for unlimited, write 0 for a shelf that is empty
 #
 # A price here is the default the words use: `buy Sword for 40 credits` pays the line's number
-# instead, and an item with no row here falls back to its own `<Base>Value` in ItemData.events.
+# instead, and an item with no row here falls back to its own `<Base> Value` in ItemData.events.
 # HOW IT LOADS: read by name — VendorData.events — when events load and on hot reload, beside
 # ItemData.events, WeaponData.events and EnemyTypes.events.
 
 when game starts
-  set SwordBuy to 120
-  set SwordSell to 55
+  set Sword Buy to 120
+  set Sword Sell to 55
 
-  set CrateBuy to 150
-  set CrateSell to 70
+  set Crate Buy to 150
+  set Crate Sell to 70
   # One crate on the shelf, so a second buy is refused until the vendor is restocked.
-  set CrateStock to 1
+  set Crate Stock to 1
 
-  set RingBuy to 60
-  set RingSell to 25
+  set Ring Buy to 60
+  set Ring Sell to 25
 " },
         { "VendorTest", @"# VendorTest.events (Task 59d Part D Play acceptance) — buy/sell against VendorData.events.
 #
@@ -6344,23 +7422,23 @@ when every 1 seconds
     print ""Still""
 " },
         { "WeaponData", @"when game starts
-  set FlamerBullet to ""Flame""
-  set FlamerDamage to 4
-  set FlamerFireRate to 0.08
-  set FlamerSpread to 7
-  set FlamerMultiplier to 1
-  set FlamerReload to 1
-  set FlamerSound to ""flame""
-  set FlamerSmoke to ""smoke""
-  set FlamerAmmoPerShot to 1
-  set FlamerAmmo to 60
-  set FlamerSpeed to 2.5
-  set FlamerKnockback to 0.1
-  set FlamerLife to 0.5
-  set FlamerBlast to 0
-  set FlamerBounce to false
-  set FlamerExplosive to false
-  set FlamerPierce to true
+  set Flamer Bullet to ""Flame""
+  set Flamer Damage to 4
+  set Flamer FireRate to 0.08
+  set Flamer Spread to 7
+  set Flamer Multiplier to 1
+  set Flamer Reload to 1
+  set Flamer Sound to ""flame""
+  set Flamer Smoke to ""smoke""
+  set Flamer AmmoPerShot to 1
+  set Flamer Ammo to 60
+  set Flamer Speed to 2.5
+  set Flamer Knockback to 0.1
+  set Flamer Life to 0.5
+  set Flamer Blast to 0
+  set Flamer Bounce to false
+  set Flamer Explosive to false
+  set Flamer Pierce to true
 " },
         { "WeaponTest", @"when scene starts
   set weapon to ""Pistol""

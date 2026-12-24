@@ -3,7 +3,7 @@ using Game;
 
 /// <summary>
 /// Equip slots (Task 37 F9 / Task_FPS Phase 6 Part F; ported from Flax `Runtime/EquipSlots.cs`):
-/// the one rule that turns an item base's <c>&lt;Base&gt;Slot</c> data into the wearer variable
+/// the one rule that turns an item base's <c>&lt;Base&gt; Slot</c> data into the wearer variable
 /// holding what is worn there. `ItemData.events` says a ring's slot is <c>ring</c>; that becomes
 /// `my RingSlot`, so two rings cannot both be worn and any sheet or HUD can read the slot like
 /// an ordinary variable.

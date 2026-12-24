@@ -15,23 +15,23 @@ public class ItemBase
     public double ItemLevel = 1;
     /// <summary>
     /// How many cells wide a grid inventory draws this base: 1 when the row authors no
-    /// <c>&lt;Base&gt;Width&lt;/c&gt;, so a base written before the grid still fits, and so does a
+    /// <c>&lt;Base&gt; Width&lt;/c&gt;, so a base written before the grid still fits, and so does a
     /// hand-authored item with no base row at all.
     /// </summary>
     public int Width = 1;
-    /// <summary>How many cells tall it is — <c>&lt;Base&gt;Height&lt;/c&gt;, 1 when left out.</summary>
+    /// <summary>How many cells tall it is — <c>&lt;Base&gt; Height&lt;/c&gt;, 1 when left out.</summary>
     public int Height = 1;
     /// <summary>
-    /// How many of this base one grid cell may hold — <c>&lt;Base&gt;MaxStack&lt;/c&gt;, 1 (no
+    /// How many of this base one grid cell may hold — <c>&lt;Base&gt; MaxStack&lt;/c&gt;, 1 (no
     /// stacking) when left out. A sword or a ring wants 1; a potion wants 20.
     /// </summary>
     public int MaxStack = 1;
     /// <summary>
-    /// What the base is worth — <c>&lt;Base&gt;Value&lt;/c&gt;: the default price a vendor uses when
+    /// What the base is worth — <c>&lt;Base&gt; Value&lt;/c&gt;: the default price a vendor uses when
     /// its own row names neither buy nor sell (vendors are unported; the field is data here).
     /// </summary>
     public double Value;
-    /// <summary>The inspect text for this base — <c>&lt;Base&gt;Description&lt;/c&gt; (Task 59b);
+    /// <summary>The inspect text for this base — <c>&lt;Base&gt; Description&lt;/c&gt; (Task 59b);
     /// empty when the row authors none, which is what `description of &lt;thing&gt;` then reads.
     /// (Flax has no such field; this port adds it for the adventure inventory.)</summary>
     public string Description = "";
@@ -39,7 +39,7 @@ public class ItemBase
 
 /// <summary>
 /// Item bases (Task 59a), shaped like <see cref="EnemyTypes"/>: a global named
-/// <c>&lt;Base&gt;&lt;Field&gt;</c> — <c>RingSlot</c>, <c>RingArmor</c> — in
+/// <c>&lt;Base&gt; &lt;Field&gt;</c> — <c>Ring Slot</c>, <c>Ring Armor</c> — in
 /// <c>ItemData.events</c> defines a base, read through the shared <see cref="DataTable"/>
 /// (a live global of the same name beats the file). No built-ins: an item base is authored,
 /// so nothing answers for a name nobody wrote. This is the data layer only — descriptions
@@ -62,8 +62,8 @@ public static class ItemData
     /// time (and on hot reload) by the bridge, before any sheet runs.</summary>
     private static readonly DataTable Table = new DataTable(FileName, FieldNames);
 
-    /// <summary>Reads <c>&lt;Base&gt;&lt;Field&gt;</c> assignments out of a data file, e.g.
-    /// <c>when game starts</c> → <c>set SwordDamage to 12</c>. Called once per load/reload by
+    /// <summary>Reads <c>&lt;Base&gt; &lt;Field&gt;</c> assignments out of a data file, e.g.
+    /// <c>when game starts</c> → <c>set Sword Damage to 12</c>. Called once per load/reload by
     /// the bridge; pass null to forget the previous table.</summary>
     public static void LoadData(ProgramFile file)
     {
@@ -83,7 +83,7 @@ public static class ItemData
     }
 
     /// <summary>The spelling the data defines for <paramref name="itemName"/>, or null when
-    /// neither the file nor a live <c>&lt;Base&gt;&lt;Field&gt;</c> global defines it.</summary>
+    /// neither the file nor a live <c>&lt;Base&gt; &lt;Field&gt;</c> global defines it.</summary>
     public static string CanonicalFor(EventVariables variables, string itemName)
     {
         return Table.CanonicalFor(variables, itemName);
@@ -107,7 +107,7 @@ public static class ItemData
 
     /// <summary>
     /// The three grid numbers a placement needs: the footprint and the stack depth from
-    /// <c>&lt;Base&gt;Width&lt;/c&gt; / <c>&lt;Base&gt;Height&lt;/c&gt; / <c>&lt;Base&gt;MaxStack&lt;/c&gt;.
+    /// <c>&lt;Base&gt; Width&lt;/c&gt; / <c>&lt;Base&gt; Height&lt;/c&gt; / <c>&lt;Base&gt; MaxStack&lt;/c&gt;.
     /// An item with no base row — a hand-authored prop — is 1x1 and does not stack, which is
     /// exactly what <see cref="ItemBase"/>'s defaults say.
     /// </summary>

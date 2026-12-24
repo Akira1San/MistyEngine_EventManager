@@ -325,7 +325,7 @@ public partial class EventRuntime
         if (statement is EquipNode equip)
         {
             // `equip <thing>` (Part F): take one carried instance from the bag, swap out whatever
-            // occupies its slot (the base's `<Base>Slot` data decides it) and record the worn
+            // occupies its slot (the base's `<Base> Slot` data decides it) and record the worn
             // item in the wearer's `my <Slot>Slot` variable — `my WeaponSlot` for a weapon. An
             // item with no base row keeps the old behaviour: it leaves the bag, no slot written.
             Inventory bag = InventoryOf(context.Me);

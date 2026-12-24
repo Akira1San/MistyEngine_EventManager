@@ -16,21 +16,21 @@
 # not in code, and every `enemy type` picks the new number up on the next load.
 
 when game starts
-  set ZombieSpeed to 0.6
-  set ZombieSightDistance to 2
-  set ZombieHealth to 50
-  set ZombieWeapon to "Claws"
-  set ZombieHostile to true
-  set ZombieExplosionDeath to false
-  set ZombieLevel to 1
+  set Zombie Speed to 0.6
+  set Zombie SightDistance to 2
+  set Zombie Health to 50
+  set Zombie Weapon to "Claws"
+  set Zombie Hostile to true
+  set Zombie ExplosionDeath to false
+  set Zombie Level to 1
 
-  set TurretSpeed to 0
-  set TurretSightDistance to 0.15
-  set TurretHealth to 100
-  set TurretWeapon to "Cannon"
-  set TurretHostile to true
-  set TurretExplosionDeath to true
-  set TurretLevel to 4
+  set Turret Speed to 0
+  set Turret SightDistance to 0.15
+  set Turret Health to 100
+  set Turret Weapon to "Cannon"
+  set Turret Hostile to true
+  set Turret ExplosionDeath to true
+  set Turret Level to 4
 
   # ---- the rest of TK4's cast ---------------------------------------------------------------
   # Every type is seven rows of data — speed (m/s), sight (m), health, weapon, hostile,
@@ -39,170 +39,170 @@ when game starts
   # no weapon (the Civilian) simply never shoots.
 
   # Pistolboy — the ordinary TK4 gunner: a pistol, average legs, not much health.
-  set PistolboySpeed to 0.7
-  set PistolboySightDistance to 2.5
-  set PistolboyHealth to 45
-  set PistolboyWeapon to "Pistol"
-  set PistolboyHostile to true
-  set PistolboyExplosionDeath to false
-  set PistolboyLevel to 3
+  set Pistolboy Speed to 0.7
+  set Pistolboy SightDistance to 2.5
+  set Pistolboy Health to 45
+  set Pistolboy Weapon to "Pistol"
+  set Pistolboy Hostile to true
+  set Pistolboy ExplosionDeath to false
+  set Pistolboy Level to 3
 
   # ShotgunManiac — rushes in and lets the spread do the work: short sight, more health.
-  set ShotgunManiacSpeed to 0.8
-  set ShotgunManiacSightDistance to 1.8
-  set ShotgunManiacHealth to 55
-  set ShotgunManiacWeapon to "Shotgun"
-  set ShotgunManiacHostile to true
-  set ShotgunManiacExplosionDeath to false
-  set ShotgunManiacLevel to 4
+  set ShotgunManiac Speed to 0.8
+  set ShotgunManiac SightDistance to 1.8
+  set ShotgunManiac Health to 55
+  set ShotgunManiac Weapon to "Shotgun"
+  set ShotgunManiac Hostile to true
+  set ShotgunManiac ExplosionDeath to false
+  set ShotgunManiac Level to 4
 
   # UziRebel — fast and light, sprays on the move.
-  set UziRebelSpeed to 0.9
-  set UziRebelSightDistance to 2.2
-  set UziRebelHealth to 40
-  set UziRebelWeapon to "Uzi"
-  set UziRebelHostile to true
-  set UziRebelExplosionDeath to false
-  set UziRebelLevel to 5
+  set UziRebel Speed to 0.9
+  set UziRebel SightDistance to 2.2
+  set UziRebel Health to 40
+  set UziRebel Weapon to "Uzi"
+  set UziRebel Hostile to true
+  set UziRebel ExplosionDeath to false
+  set UziRebel Level to 5
 
   # Commando — the soldier of the bunch: quickest, furthest sight, hardest to drop.
-  set CommandoSpeed to 1
-  set CommandoSightDistance to 3
-  set CommandoHealth to 90
-  set CommandoWeapon to "Uzi"
-  set CommandoHostile to true
-  set CommandoExplosionDeath to false
-  set CommandoLevel to 8
+  set Commando Speed to 1
+  set Commando SightDistance to 3
+  set Commando Health to 90
+  set Commando Weapon to "Uzi"
+  set Commando Hostile to true
+  set Commando ExplosionDeath to false
+  set Commando Level to 8
 
   # BazookaBoy — slow, spots you from far away, and the rocket in his hands goes off with him.
-  set BazookaBoySpeed to 0.45
-  set BazookaBoySightDistance to 3.2
-  set BazookaBoyHealth to 70
-  set BazookaBoyWeapon to "Rocket"
-  set BazookaBoyHostile to true
-  set BazookaBoyExplosionDeath to true
-  set BazookaBoyLevel to 7
+  set BazookaBoy Speed to 0.45
+  set BazookaBoy SightDistance to 3.2
+  set BazookaBoy Health to 70
+  set BazookaBoy Weapon to "Rocket"
+  set BazookaBoy Hostile to true
+  set BazookaBoy ExplosionDeath to true
+  set BazookaBoy Level to 7
 
   # Civilian — non-hostile, unarmed bystander. They run when shot (Civilian.events).
-  set CivilianSpeed to 0.7
-  set CivilianSightDistance to 1.5
-  set CivilianHealth to 30
-  set CivilianWeapon to ""
-  set CivilianHostile to false
-  set CivilianExplosionDeath to false
-  set CivilianLevel to 1
+  set Civilian Speed to 0.7
+  set Civilian SightDistance to 1.5
+  set Civilian Health to 30
+  set Civilian Weapon to ""
+  set Civilian Hostile to false
+  set Civilian ExplosionDeath to false
+  set Civilian Level to 1
 
   # Punisher — the heavy: slowest of the walkers, twice a zombie's health, tough on purpose.
-  set PunisherSpeed to 0.55
-  set PunisherSightDistance to 2.6
-  set PunisherHealth to 120
-  set PunisherWeapon to "Shotgun"
-  set PunisherHostile to true
-  set PunisherExplosionDeath to true
-  set PunisherLevel to 10
+  set Punisher Speed to 0.55
+  set Punisher SightDistance to 2.6
+  set Punisher Health to 120
+  set Punisher Weapon to "Shotgun"
+  set Punisher Hostile to true
+  set Punisher ExplosionDeath to true
+  set Punisher Level to 10
 
   # Flamer — short sight, short-range flames, volatile when killed.
-  set FlamerSpeed to 0.65
-  set FlamerSightDistance to 1.7
-  set FlamerHealth to 80
-  set FlamerWeapon to "Flamer"
-  set FlamerHostile to true
-  set FlamerExplosionDeath to true
-  set FlamerLevel to 6
+  set Flamer Speed to 0.65
+  set Flamer SightDistance to 1.7
+  set Flamer Health to 80
+  set Flamer Weapon to "Flamer"
+  set Flamer Hostile to true
+  set Flamer ExplosionDeath to true
+  set Flamer Level to 6
 
   # Punk — weak and short-sighted, dangerous only up close.
-  set PunkSpeed to 0.85
-  set PunkSightDistance to 1.5
-  set PunkHealth to 35
-  set PunkWeapon to "Pistol"
-  set PunkHostile to true
-  set PunkExplosionDeath to false
-  set PunkLevel to 2
+  set Punk Speed to 0.85
+  set Punk SightDistance to 1.5
+  set Punk Health to 35
+  set Punk Weapon to "Pistol"
+  set Punk Hostile to true
+  set Punk ExplosionDeath to false
+  set Punk Level to 2
 
   # ---- arcade lane types (Flax Task 7 G4 phase 2) -------------------------------------------
   # The lane templates are named after their type, so one shared sheet reads the type from the
   # actor (`enemy type my name`) and every `kills <Type>` counter stays separate.
 
   # Knife — fast and fragile: closes the gap quickly, drops in three hits.
-  set KnifeSpeed to 1.1
-  set KnifeSightDistance to 2
-  set KnifeHealth to 30
-  set KnifeWeapon to ""
-  set KnifeHostile to true
-  set KnifeExplosionDeath to false
-  set KnifeLevel to 1
+  set Knife Speed to 1.1
+  set Knife SightDistance to 2
+  set Knife Health to 30
+  set Knife Weapon to ""
+  set Knife Hostile to true
+  set Knife ExplosionDeath to false
+  set Knife Level to 1
 
   # Brute — slow and heavy: walks the lane at a stump's pace, takes twelve hits.
-  set BruteSpeed to 0.4
-  set BruteSightDistance to 1.5
-  set BruteHealth to 120
-  set BruteWeapon to ""
-  set BruteHostile to true
-  set BruteExplosionDeath to false
-  set BruteLevel to 2
+  set Brute Speed to 0.4
+  set Brute SightDistance to 1.5
+  set Brute Health to 120
+  set Brute Weapon to ""
+  set Brute Hostile to true
+  set Brute ExplosionDeath to false
+  set Brute Level to 2
 
   # GrenadeGay — lobs grenades from a distance; the bandolier goes up with him.
-  set GrenadeGaySpeed to 0.6
-  set GrenadeGaySightDistance to 2.4
-  set GrenadeGayHealth to 55
-  set GrenadeGayWeapon to "Grenade"
-  set GrenadeGayHostile to true
-  set GrenadeGayExplosionDeath to true
-  set GrenadeGayLevel to 5
+  set GrenadeGay Speed to 0.6
+  set GrenadeGay SightDistance to 2.4
+  set GrenadeGay Health to 55
+  set GrenadeGay Weapon to "Grenade"
+  set GrenadeGay Hostile to true
+  set GrenadeGay ExplosionDeath to true
+  set GrenadeGay Level to 5
 
   # ---- Oni-style TPS enemies (task 66f, Oni AI2 shape) ---------------------------------------
   # Enforcer: the standard ranged trooper. Bruiser: slow, heavy, melee only (no weapon).
   # Flamer reuses the row above (short sight, volatile death); OniEnemy.events tunes its
   # ranges on the sheet and overrides only tuning, never these stats.
-  set EnforcerSpeed to 2.2
-  set EnforcerSightDistance to 12
-  set EnforcerHealth to 10
-  set EnforcerWeapon to "Pistol"
-  set EnforcerHostile to true
-  set EnforcerExplosionDeath to false
-  set EnforcerLevel to 1
+  set Enforcer Speed to 2.2
+  set Enforcer SightDistance to 12
+  set Enforcer Health to 10
+  set Enforcer Weapon to "Pistol"
+  set Enforcer Hostile to true
+  set Enforcer ExplosionDeath to false
+  set Enforcer Level to 1
 
-  set BruiserSpeed to 1.4
-  set BruiserSightDistance to 10
-  set BruiserHealth to 20
-  set BruiserWeapon to ""
-  set BruiserHostile to true
-  set BruiserExplosionDeath to false
-  set BruiserLevel to 2
+  set Bruiser Speed to 1.4
+  set Bruiser SightDistance to 10
+  set Bruiser Health to 20
+  set Bruiser Weapon to ""
+  set Bruiser Hostile to true
+  set Bruiser ExplosionDeath to false
+  set Bruiser Level to 2
 
   # ---- the boss (Flax Task 21 Part D) --------------------------------------------------------
   # Boss — heavy, far-sighted and slow, with 300 hit points so the two phase gates in Boss.events
   # (200 and 100) sit a third apart. ExplosionDeath is false on purpose: the boss's sheet always
   # spawns its own Explosion, so the flag would only be a second, unread copy of that decision.
-  set BossSpeed to 0.7
-  set BossSightDistance to 4
-  set BossHealth to 300
-  set BossWeapon to ""
-  set BossHostile to true
-  set BossExplosionDeath to false
-  set BossLevel to 15
+  set Boss Speed to 0.7
+  set Boss SightDistance to 4
+  set Boss Health to 300
+  set Boss Weapon to ""
+  set Boss Hostile to true
+  set Boss ExplosionDeath to false
+  set Boss Level to 15
 
   # ---- tanks tutorial types (Tanks_demo): lives are Health hits on the shared Tanks_Enemy sheet ----
-  set TankLightSpeed to 2.2
-  set TankLightSightDistance to 6
-  set TankLightHealth to 1
-  set TankLightWeapon to "Cannon"
-  set TankLightHostile to true
-  set TankLightExplosionDeath to false
-  set TankLightLevel to 1
+  set TankLight Speed to 2.2
+  set TankLight SightDistance to 6
+  set TankLight Health to 1
+  set TankLight Weapon to "Cannon"
+  set TankLight Hostile to true
+  set TankLight ExplosionDeath to false
+  set TankLight Level to 1
 
-  set TankMediumSpeed to 1.8
-  set TankMediumSightDistance to 8
-  set TankMediumHealth to 2
-  set TankMediumWeapon to "Cannon"
-  set TankMediumHostile to true
-  set TankMediumExplosionDeath to false
-  set TankMediumLevel to 2
+  set TankMedium Speed to 1.8
+  set TankMedium SightDistance to 8
+  set TankMedium Health to 2
+  set TankMedium Weapon to "Cannon"
+  set TankMedium Hostile to true
+  set TankMedium ExplosionDeath to false
+  set TankMedium Level to 2
 
-  set TankHeavySpeed to 1.4
-  set TankHeavySightDistance to 10
-  set TankHeavyHealth to 3
-  set TankHeavyWeapon to "Cannon"
-  set TankHeavyHostile to true
-  set TankHeavyExplosionDeath to false
-  set TankHeavyLevel to 3
+  set TankHeavy Speed to 1.4
+  set TankHeavy SightDistance to 10
+  set TankHeavy Health to 3
+  set TankHeavy Weapon to "Cannon"
+  set TankHeavy Hostile to true
+  set TankHeavy ExplosionDeath to false
+  set TankHeavy Level to 3

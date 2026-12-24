@@ -4,14 +4,14 @@ using Game;
 
 /// <summary>
 /// One vendor row from `VendorData.events` (Task_FPS Phase 6 Part D), keyed by the item it
-/// sells: <c>SwordBuy</c> is what the vendor charges for a Sword, <c>SwordSell</c> what it
-/// pays, and an optional <c>SwordStock</c> how many it has.
+/// sells: <c>Sword Buy</c> is what the vendor charges for a Sword, <c>Sword Sell</c> what it
+/// pays, and an optional <c>Sword Stock</c> how many it has.
 /// </summary>
 public class VendorRow
 {
     public string Name = "";
     /// <summary>What the vendor charges for one; 0 when the row names no price, so the item's
-    /// own `<Base>Value` (or the line's `for`) is used instead.</summary>
+    /// own `<Base> Value` (or the line's `for`) is used instead.</summary>
     public double Buy;
     /// <summary>What the vendor pays for one; 0 when the row names no price.</summary>
     public double Sell;
@@ -22,7 +22,7 @@ public class VendorRow
 
 /// <summary>
 /// The vendor price table (Task 59d Part D; ported from Flax `Runtime/VendorData.cs`),
-/// shaped like <see cref="ItemData"/>: a global named <c>&lt;Item&gt;&lt;Field&gt;</c> in
+/// shaped like <see cref="ItemData"/>: a global named <c>&lt;Item&gt; &lt;Field&gt;</c> in
 /// `VendorData.events` defines the row. Prices are data, so `buy Sword` needs no number in
 /// the sheet and a project can rebalance by editing one file.
 /// </summary>

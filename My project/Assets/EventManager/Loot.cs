@@ -8,7 +8,7 @@ namespace Game
     {
         /// <summary>The row's own name, for warnings and tests.</summary>
         public string Name = "";
-        /// <summary>Which table the row belongs to (`set TrinketTable to "Loot"`).</summary>
+        /// <summary>Which table the row belongs to (`set Trinket Table to "Loot"`).</summary>
         public string Table = "";
         /// <summary>The item base it drops (`Ring`, `Sword` — a name ItemData knows).</summary>
         public string Base = "";
@@ -41,7 +41,7 @@ namespace Game
     /// reader:
     ///
     /// <code>
-    /// set TrinketTable to "Loot", set TrinketBase to "Ring", set TrinketWeight to 50
+    /// set Trinket Table to "Loot", set Trinket Base to "Ring", set Trinket Weight to 50
     /// </code>
     ///
     /// <see cref="TryRoll"/> picks a row by weight, then hands base + rarity + item level to
@@ -97,7 +97,7 @@ namespace Game
         }
 
         /// <summary>
-        /// One table's rows, in file order, with the live <c>&lt;Row&gt;&lt;Field&gt;</c> globals
+        /// One table's rows, in file order, with the live <c>&lt;Row&gt; &lt;Field&gt;</c> globals
         /// layered over the file. A row whose <c>Table</c> field never matches is ignored, so one
         /// file holds many tables and may also hold unrelated globals.
         /// </summary>

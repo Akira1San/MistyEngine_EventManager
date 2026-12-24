@@ -32,7 +32,7 @@ public partial class EventRuntime
             if (warnedSpells.Add("unknown:" + spec.Thing))
                 Debug.Log("EventRuntime: I don't know the spell \"" + spec.Thing + "\" — known spells: " +
                           SpellData.KnownNames() +
-                          ". A spell is its own <Spell><Field> variables, like `set FireballMana to 10` in SpellData.events.");
+                          ". A spell is its own <Spell> <Field> variables, like `set Fireball Mana to 10` in SpellData.events.");
             return;
         }
         if (!decision.Cast)

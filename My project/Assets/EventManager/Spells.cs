@@ -53,8 +53,8 @@ namespace Game
         private static readonly DataTable Table = new DataTable(FileName, FieldNames);
 
         /// <summary>
-        /// Reads <c>&lt;Spell&gt;&lt;Field&gt;</c> assignments out of a data file, e.g.
-        /// <c>when game starts</c> → <c>set FireballMana to 10</c>. Called once per load/reload by
+        /// Reads <c>&lt;Spell&gt; &lt;Field&gt;</c> assignments out of a data file, e.g.
+        /// <c>when game starts</c> → <c>set Fireball Mana to 10</c>. Called once per load/reload by
         /// the bridge; pass null to forget the previous table.
         /// </summary>
         public static void LoadData(ProgramFile file)
@@ -74,7 +74,7 @@ namespace Game
         /// <summary>
         /// The spelling to store as the spell's name, or null when nothing defines that spell.
         /// A data-file entry wins (any casing); otherwise the spell must have at least one
-        /// <c>&lt;Spell&gt;&lt;Field&gt;</c> global.
+        /// <c>&lt;Spell&gt; &lt;Field&gt;</c> global.
         /// </summary>
         public static string CanonicalFor(EventVariables variables, string spellName)
         {
@@ -128,7 +128,7 @@ namespace Game
         /// <summary>The spell exists, its timer is ready and the mana was spent.</summary>
         Cast,
 
-        /// <summary>No <c>SpellData.events</c> entry and no <c>&lt;Spell&gt;&lt;Field&gt;</c> global names it.</summary>
+        /// <summary>No <c>SpellData.events</c> entry and no <c>&lt;Spell&gt; &lt;Field&gt;</c> global names it.</summary>
         UnknownSpell,
 
         /// <summary>A skill node names this spell and the caster has not learned it yet (39c).</summary>

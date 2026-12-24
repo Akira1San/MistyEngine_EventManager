@@ -444,6 +444,31 @@ namespace Game
                 index++;
                 return new VariableValue { Line = t.Line, Name = runTogetherTech };
             }
+            // `TankHeavy SightDistance` / `Fire Mastery Cost` — a shared data-table row and field
+            // written as separate words (`<Row> <Field>`). Only a run of capitalised words whose
+            // last word is a table field joins, so ordinary globals are untouched and the legacy
+            // run-together spelling (`TankHeavySightDistance`) keeps parsing as one word.
+            if (index + 1 < words.Count && words[index + 1].Type == TokenType.Word &&
+                words[index + 1].Text.Length > 0 && char.IsUpper(words[index + 1].Text[0]))
+            {
+                int end = index;
+                int fieldEnd = -1;
+                while (end + 1 < words.Count && words[end + 1].Type == TokenType.Word &&
+                       words[end + 1].Text.Length > 0 && char.IsUpper(words[end + 1].Text[0]))
+                {
+                    end++;
+                    if (DataTable.IsTableField(words[end].Text))
+                        fieldEnd = end;
+                }
+                if (fieldEnd > index)
+                {
+                    var parts = new List<string>();
+                    for (int i = index; i <= fieldEnd; i++)
+                        parts.Add(words[i].Text);
+                    index = fieldEnd + 1;
+                    return new VariableValue { Line = t.Line, Name = string.Join(" ", parts) };
+                }
+            }
             if (!char.IsLetter(t.Text[0]) || !char.IsUpper(t.Text[0]))
                 throw new ParseException($@"I can't use {DescribeWord(t)} as a variable — variables start with a capital letter, or use `my` for a per-object one (like `Score` or `my health`)", t.Line);
             index++;

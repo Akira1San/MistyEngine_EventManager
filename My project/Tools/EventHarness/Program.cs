@@ -4963,8 +4963,8 @@ when scene starts
             string typesText;
             GameFilesEmbedded.TryGetEvent("EnemyTypes", out typesText);
             Check("EnemyTypes defines the Oni rows Enforcer, Bruiser and Flamer",
-                typesText != null && typesText.Contains("set EnforcerHealth to") &&
-                typesText.Contains("set BruiserHealth to") && typesText.Contains("set FlamerExplosionDeath to"));
+                typesText != null && typesText.Contains("set Enforcer Health to") &&
+                typesText.Contains("set Bruiser Health to") && typesText.Contains("set Flamer ExplosionDeath to"));
 
             // ---- 66g: fight spacing and the contact strength table ----
             FightSpacing.SlotOffset(0, FightSpacing.Slots, 2, out double s0x, out double s0z);
@@ -5217,7 +5217,7 @@ when scene starts
                 out ValueBox unknownField, out string unknownFieldWarning);
             Check("an unknown row and table reads 0 and warns",
                 !unknownFieldFound && unknownField.AsNumber() == 0 &&
-                unknownFieldWarning != null && unknownFieldWarning.Contains("NopeField"));
+                unknownFieldWarning != null && unknownFieldWarning.Contains("Nope Field"));
             var fieldRuntime = new EventRuntime(new NullEventWorld());
             var fieldSheetVars = new EventVariables();
             var fieldSheet = new SheetInstance { Variables = fieldSheetVars };
@@ -10585,6 +10585,76 @@ when scene starts
             ActorRefs.MatchesThingOrTag(refCloneWorld, refTagOnly, "pelletTag") &&
             EventRuntime.MatchesThingOrTag(refCloneWorld, refClone, "Pellet") &&
             !ActorRefs.MatchesThingOrTag(refCloneWorld, refTagOnly, "TagThing2"));
+
+        // ---- shared data-table names split into spaced `<Row> <Field>` globals ----
+        ProgramFile splitData = Parse("when game starts\n" +
+            "  set TankHeavy SightDistance to 10\n" +
+            "  set TankHeavySightDistance to 7\n" +
+            "  set Fireball Mana to 10\n" +
+            "  set Fire Mastery Cost to 2\n");
+        Check("a spaced `<Row> <Field>` set parses as one global name",
+            ((SetNode)splitData.Events[0].Body[0].Statement).Target.Name == "TankHeavy SightDistance" &&
+            ((SetNode)splitData.Events[0].Body[1].Statement).Target.Name == "TankHeavySightDistance" &&
+            ((SetNode)splitData.Events[0].Body[2].Statement).Target.Name == "Fireball Mana" &&
+            ((SetNode)splitData.Events[0].Body[3].Statement).Target.Name == "Fire Mastery Cost");
+
+        EnemyTypes.LoadData(Parse("when game starts\n" +
+            "  set TestType SightDistance to 3.5\n" +
+            "  set TestType Health to 25\n" +
+            "  set TestType Hostile to true\n"));
+        var spacedVars = new EventVariables();
+        Check("DataTable.LoadData reads spaced rows into EnemyTypes",
+            EnemyTypes.TryStat(spacedVars, "TestType", "SightDistance", out ValueBox spacedSight) &&
+            spacedSight.AsNumber() == 3.5 &&
+            EnemyTypes.TryStat(spacedVars, "TestType", "Health", out ValueBox spacedHealth) &&
+            spacedHealth.AsNumber() == 25 &&
+            EnemyTypes.TryStat(spacedVars, "TestType", "Hostile", out ValueBox spacedHostile) &&
+            spacedHostile.AsBoolean());
+
+        SpellData.LoadData(Parse("when game starts\n" +
+            "  set Fireball Mana to 10\n  set Fireball Cooldown to 1.2\n"));
+        var fireballVars = new EventVariables();
+        fireballVars.SetGlobal("FireballMana", ValueBox.OfNumber(4));
+        Check("a legacy compact live global still reads as the spaced table field",
+            SpellData.TryGet(fireballVars, "Fireball", out SpellStats legacySpell) &&
+            legacySpell.Mana == 4 && legacySpell.Cooldown == 1.2);
+        fireballVars.SetGlobal("Fireball Mana", ValueBox.OfNumber(9));
+        Check("a spaced live global wins over the legacy compact alias",
+            SpellData.TryGet(fireballVars, "Fireball", out SpellStats spacedSpell) &&
+            spacedSpell.Mana == 9);
+
+        var splitVars = new EventVariables();
+        var splitCtx = new EventContext { Sheet = new SheetInstance { Variables = splitVars } };
+        splitCtx.Write(new VariableValue { Name = "TankHeavy SightDistance" }, ValueBox.OfNumber(10));
+        Check("a spaced table write stores the spaced global key",
+            splitVars.HasGlobal("TankHeavy SightDistance") &&
+            splitCtx.Read(new VariableValue { Name = "TankHeavy SightDistance" }).AsNumber() == 10);
+        splitCtx.Write(new VariableValue { Name = "TankHeavySightDistance" }, ValueBox.OfNumber(4));
+        Check("a legacy compact table write is an alias for the spaced global",
+            splitCtx.Read(new VariableValue { Name = "TankHeavy SightDistance" }).AsNumber() == 4 &&
+            !splitVars.HasGlobal("TankHeavySightDistance"));
+        splitVars.SetGlobal("TankHeavySightDistance", ValueBox.OfNumber(99));
+        Check("a spaced global beats a legacy compact global on read",
+            splitCtx.Read(new VariableValue { Name = "TankHeavy SightDistance" }).AsNumber() == 4 &&
+            splitCtx.Read(new VariableValue { Name = "TankHeavySightDistance" }).AsNumber() == 4);
+
+        EnemyTypes.LoadData(Parse("when game starts\n  set Zombie SightDistance to 2\n"));
+        var overrideVars = new EventVariables();
+        overrideVars.SetGlobal("Zombie SightDistance", ValueBox.OfNumber(5));
+        Check("a spaced live override wins over the file row",
+            EnemyTypes.TryStat(overrideVars, "Zombie", "SightDistance", out ValueBox liveSight) &&
+            liveSight.AsNumber() == 5);
+        overrideVars.SetGlobal("ZombieSightDistance", ValueBox.OfNumber(1));
+        Check("a spaced live override still wins over a legacy compact one",
+            EnemyTypes.TryStat(overrideVars, "Zombie", "SightDistance", out ValueBox spacedWins) &&
+            spacedWins.AsNumber() == 5);
+        Check("field lookup reads the spaced live table global",
+            FieldLookup.TryRead(overrideVars, "EnemyTypes", "Zombie", "SightDistance", out ValueBox fieldSight, out _) &&
+            fieldSight.AsNumber() == 5);
+        var overrideCtx = new EventContext { Sheet = new SheetInstance { Variables = overrideVars } };
+        Check("a condition reads the spaced live table global",
+            Conditions.Evaluate(Conditions.Parse(Cond("Zombie SightDistance is higher than 4")), overrideCtx) &&
+            !Conditions.Evaluate(Conditions.Parse(Cond("Zombie SightDistance is higher than 5")), overrideCtx));
 
         Console.WriteLine(failures == 0 ? "ALL OK" : failures + " FAILURES");
         return failures == 0 ? 0 : 1;

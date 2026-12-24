@@ -26,8 +26,8 @@ namespace Game
     /// <summary>
     /// One item in a 2-D inventory grid: the cell its top-left corner sits on, the footprint it
     /// covers, and the stack it carries. <see cref="Width"/> / <see cref="Height"/> come from
-    /// `ItemData.events` (`&lt;Base&gt;Width` / `&lt;Base&gt;Height`) and <see cref="MaxStack"/>
-    /// from `&lt;Base&gt;MaxStack`, so a sword can be 1x2 and a potion can stack twenty deep.
+    /// `ItemData.events` (`&lt;Base&gt; Width` / `&lt;Base&gt; Height`) and <see cref="MaxStack"/>
+    /// from `&lt;Base&gt; MaxStack`, so a sword can be 1x2 and a potion can stack twenty deep.
     /// </summary>
     public class GridItem
     {

@@ -4,19 +4,19 @@ using Game;
 
 /// <summary>
 /// One recipe from `RecipeData.events` (Task_FPS Phase 6 Part E), keyed by the item a sheet
-/// combines first: <c>RingWith</c> is the other ingredient, <c>RingOutput</c> what the pair
-/// makes, and the optional <c>RingCount</c> / <c>RingOutputCount</c> how many of each.
+/// combines first: <c>Ring With</c> is the other ingredient, <c>Ring Output</c> what the pair
+/// makes, and the optional <c>Ring Count</c> / <c>Ring Output Count</c> how many of each.
 /// </summary>
 public class RecipeRow
 {
     /// <summary>The first ingredient: the row's own name.</summary>
     public string Name = "";
-    /// <summary>The second ingredient (`&lt;Row&gt;With`); empty when the row names none, which
+    /// <summary>The second ingredient (`&lt;Row&gt; With`); empty when the row names none, which
     /// no pair can match.</summary>
     public string With = "";
     /// <summary>How many of the row's own item one combine uses; 1 when left out.</summary>
     public int Count = 1;
-    /// <summary>What one combine makes (`&lt;Row&gt;Output`); empty means the row is unusable.</summary>
+    /// <summary>What one combine makes (`&lt;Row&gt; Output`); empty means the row is unusable.</summary>
     public string Output = "";
     /// <summary>How many it makes; 1 when left out.</summary>
     public int OutputCount = 1;
@@ -25,7 +25,7 @@ public class RecipeRow
 /// <summary>
 /// The crafting table (Task 59d Part E; ported from Flax `Runtime/RecipeData.cs`), shaped like
 /// <see cref="ItemData"/> and <see cref="VendorData"/>: a global named
-/// <c>&lt;Item&gt;&lt;Field&gt;</c> in `RecipeData.events` defines a row, and the row is named by
+/// <c>&lt;Item&gt; &lt;Field&gt;</c> in `RecipeData.events` defines a row, and the row is named by
 /// its first ingredient. So a recipe is data — `combine Ring with Amulet` reads this file and
 /// the sheet carries no numbers. Deviation from Flax (which is data-only): when the file names
 /// no row for a pair, <see cref="TryFind"/> falls back to the pre-Part-E built-in table
@@ -36,7 +36,8 @@ public static class RecipeData
     public const string FileName = "RecipeData";
 
     // Longest first, the way every data table here reads its fields: `OutputCount` before
-    // `Output`, so `RingOutputCount` is not read as an output called `RingCount`.
+    // `Output` and `Output` before `Count`, so `Ring Output Count` is not read as an
+    // `Output` with a `Count` suffix.
     public static readonly string[] FieldNames = { "OutputCount", "Output", "Count", "With" };
 
     private static readonly DataTable Table = new DataTable(FileName, FieldNames);
