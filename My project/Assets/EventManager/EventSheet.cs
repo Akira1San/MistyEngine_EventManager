@@ -3,6 +3,7 @@ using Misty;
 public class EventSheet : MonoBehaviour
 {
     public string EventFile = "";
+
     public bool UsePhysicsMovement = false;
     /// <summary>Tick this on one player per scene: its own Camera child becomes the view and the
     /// mouse looks around (Flax <c>Task_FPS</c> Phase 1). The RTS camera verbs stay quiet while it
@@ -20,6 +21,14 @@ public class EventSheet : MonoBehaviour
     /// forces the crawl posture inside it and refuses `stand` until the body leaves (Flax
     /// `Task_FPS` Phase 9 Part A). A volume without the tick is inert.</summary>
     public bool VentVolume = false;
+    /// <summary>Tick this to keep a sheet running everywhere: the camera gate (optimization task
+    /// 2) never skips it. Use it on controllers, UI and other sheets whose actor moves off screen
+    /// but must keep working. A sheet whose actor or child has no Renderer is never gated anyway.</summary>
+    public bool AlwaysActive = false;
+    /// <summary>Distance limit in metres in front of the camera for the camera gate, or 0 to use
+    /// the global `CameraGateDistance` setting (itself 0 = no limit). Only matters while the
+    /// `CameraGate` global is on and this sheet is not Always Active.</summary>
+    public float GateDistance = 0f;
 
     void Awake()
     {

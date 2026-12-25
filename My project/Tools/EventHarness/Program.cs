@@ -467,6 +467,66 @@ public static class Program
             Conditions.Evaluate(touchingGrassReach, materialContext));
         materialWorld.Place(materialGrass, 0.2, 0);
 
+        // ---- camera gate: skip sheets whose actor is away from the view (optimization task 2) ----
+        Check("camera gate off, Always Active, no renderer or no camera still runs",
+            CameraGate.ShouldRun(false, false, true, true, 5, 5, 50, 0.15, 10) &&
+            CameraGate.ShouldRun(true, true, true, true, 5, 5, 50, 0.15, 10) &&
+            CameraGate.ShouldRun(true, false, false, true, 5, 5, 50, 0.15, 10) &&
+            CameraGate.ShouldRun(true, false, true, false, 5, 5, 50, 0.15, 10));
+        Check("an on-screen actor runs and the margin lets a near-edge actor run",
+            CameraGate.ShouldRun(true, false, true, true, 0.5, 0.5, 5, 0.15, 0) &&
+            CameraGate.ShouldRun(true, false, true, true, -0.1, 1.1, 5, 0.15, 0) &&
+            !CameraGate.ShouldRun(true, false, true, true, -0.2, 0.5, 5, 0.15, 0) &&
+            !CameraGate.ShouldRun(true, false, true, true, 0.5, 1.2, 5, 0.15, 0));
+        Check("an actor behind the camera or past the distance limit is gated",
+            !CameraGate.ShouldRun(true, false, true, true, 0.5, 0.5, -1, 0.15, 0) &&
+            !CameraGate.ShouldRun(true, false, true, true, 0.5, 0.5, 12, 0.15, 10) &&
+            CameraGate.ShouldRun(true, false, true, true, 0.5, 0.5, 10, 0.15, 10) &&
+            CameraGate.ShouldRun(true, false, true, true, 0.5, 0.5, 500, 0.15, 0));
+        Check("a per-sheet Gate Distance overrides the global one and a negative margin uses the default",
+            CameraGate.DistanceLimit(4, 40) == 4 && CameraGate.DistanceLimit(0, 40) == 40 &&
+            CameraGate.DistanceLimit(0, 0) == 0 && CameraGate.DistanceLimit(-1, 20) == 20 &&
+            CameraGate.Margin(-1) == CameraGate.DefaultMargin && CameraGate.Margin(0) == 0);
+
+        var gatedRuntime = new EventRuntime(new NullEventWorld());
+        var gatedSheet = new SheetInstance
+        {
+            CameraGated = true,
+            FiredThisTick = new[] { false, false, false, false },
+            LastFire = new[] { 0.0, 0.0, 0.0, 0.0 },
+            Triggers = new List<TriggerDescriptor>
+            {
+                new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = 0 },
+                new TriggerDescriptor { Kind = TriggerKind.StaysNear, Seconds = 10 },
+                new TriggerDescriptor { Kind = TriggerKind.VarChanges },
+                new TriggerDescriptor { Kind = TriggerKind.ConditionStays, Seconds = 2 },
+            },
+            Watch = new[]
+            {
+                new WatchState { Since = 3, HasValue = true },
+                new WatchState { Since = 3, HasValue = true },
+                new WatchState { HasValue = true, LastValue = 7 },
+                new WatchState { Since = 3, HasValue = true },
+            },
+        };
+        gatedSheet.PushQueue.Enqueue(new PushSignal { Kind = TriggerKind.GameStart });
+        System.Reflection.MethodInfo pollGated = typeof(EventRuntime).GetMethod("PollTriggers",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        System.Reflection.MethodInfo drainGated = typeof(EventRuntime).GetMethod("DrainPushes",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        pollGated.Invoke(gatedRuntime, new object[] { gatedSheet });
+        drainGated.Invoke(gatedRuntime, new object[] { gatedSheet });
+        Check("a camera-gated sheet skips polling and keeps its queued pushes",
+            !gatedSheet.FiredThisTick[0] && gatedSheet.PushQueue.Count == 1);
+        System.Reflection.MethodInfo resetGate = typeof(EventRuntime).GetMethod("ResetDwellAfterGate",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        resetGate.Invoke(null, new object[] { gatedSheet });
+        Check("returning from the gate restarts dwell holds and keeps watch baselines",
+            gatedSheet.Watch[1].Since == -1 && !gatedSheet.Watch[1].HasValue &&
+            gatedSheet.Watch[3].Since == -1 && !gatedSheet.Watch[3].HasValue &&
+            gatedSheet.Watch[2].HasValue && gatedSheet.Watch[2].LastValue == 7 &&
+            gatedSheet.Watch[0].Since == 3 && gatedSheet.Watch[0].HasValue);
+
         // ---- GTA2 language upgrade 3: `elif` and `switch` ----
         ProgramFile elifFile = Parse(@"
 when scene starts

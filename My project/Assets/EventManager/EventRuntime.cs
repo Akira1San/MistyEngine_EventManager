@@ -1381,6 +1381,11 @@ public partial class EventRuntime
         // `when buff "stim" ends` runs on the tick the timer ran out.
         TickBuffs(delta);
 
+        // Camera gate (optimization task 2): a sheet whose actor is off screen keeps its queued
+        // pushes and skips polling until it comes back; the state is set once here so DrainPushes
+        // and PollTriggers read the same answer this tick.
+        UpdateCameraGate(snapshot);
+
         for (int s = 0; s < snapshot.Count; s++)
             DrainPushes(snapshot[s]);
 
@@ -1597,6 +1602,9 @@ public partial class EventRuntime
                               "\" (actor inactive in hierarchy)");
             return;
         }
+        // A camera-gated sheet keeps its queued pushes, like a hidden actor (optimization task 2).
+        if (sheet.CameraGated)
+            return;
         int pending = sheet.PushQueue.Count;
         for (int k = 0; k < pending; k++)
         {

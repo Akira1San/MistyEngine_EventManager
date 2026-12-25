@@ -173,6 +173,10 @@ public partial class EventRuntime
         // Hidden sheets do not poll (Task 32a-1 decision, above DrainPushes).
         if (sheet.Actor != null && !sheet.Actor.activeInHierarchy)
             return;
+        // A camera-gated sheet keeps its watch baselines and contact sets and polls again on the
+        // first visible tick (optimization task 2).
+        if (sheet.CameraGated)
+            return;
         var context = new EventContext
         {
             Me = sheet.Actor,

@@ -21,6 +21,17 @@ public class SheetInstance
     /// <summary>Copied from the actor's <see cref="EventSheet.VentVolume"/> flag: this sheet's actor
     /// is a duct, so the runtime rails crawlers to its box and holds their crawl posture (62f).</summary>
     public bool VentVolume;
+    /// <summary>Copied from the actor's <see cref="EventSheet.AlwaysActive"/> flag: the camera gate
+    /// (optimization task 2) never skips this sheet.</summary>
+    public bool AlwaysActive;
+    /// <summary>Copied from the actor's <see cref="EventSheet.GateDistance"/>: metres in front of
+    /// the camera before the camera gate skips this sheet; 0 uses the global setting.</summary>
+    public float GateDistance;
+    /// <summary>Runtime-only: this sheet was skipped by the camera gate on the last tick.</summary>
+    public bool CameraGated;
+    /// <summary>Runtime-only cache for the gate: 0 = not checked yet, 1 = actor subtree has a
+    /// Renderer, 2 = it has none (a logic actor, never gated).</summary>
+    public int HasRendererState;
     public ProgramFile Program;
     public EventVariables Variables = new EventVariables();
     public List<TriggerDescriptor> Triggers = new List<TriggerDescriptor>();
