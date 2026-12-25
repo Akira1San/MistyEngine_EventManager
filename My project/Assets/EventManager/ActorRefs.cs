@@ -244,6 +244,29 @@ public static class ActorRefs
         return false;
     }
 
+    /// <summary>The first other actor touching <paramref name="me"/> for `when other touches me`:
+    /// walks the world's actors, skips the actor itself and its descendants (a prefab may touch
+    /// itself through its own child parts), and returns the first one that passes
+    /// <paramref name="isContact"/>; null when none. Kept here so the harness can test the scan
+    /// headlessly.</summary>
+    public static object FirstOtherTouching(IEventWorld world, object me, Func<object, bool> isContact)
+    {
+        if (world == null || me == null || isContact == null)
+            return null;
+        IReadOnlyList<object> actors = world.Actors();
+        if (actors == null)
+            return null;
+        for (int i = 0; i < actors.Count; i++)
+        {
+            object candidate = actors[i];
+            if (candidate == null || ReferenceEquals(candidate, me) || world.IsDescendantOf(candidate, me))
+                continue;
+            if (isContact(candidate))
+                return candidate;
+        }
+        return null;
+    }
+
     /// <summary>The actor an exit edge reports as `other`: the named target if it is still in
     /// the scene, else the actor remembered from the last contact, when still valid. A wall or
     /// tag exit names nobody new.</summary>

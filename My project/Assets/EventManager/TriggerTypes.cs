@@ -376,6 +376,11 @@ public enum TriggerKind
     /// the last member leaves, with the actor that left as `other`. Appended last so no saved
     /// enum value moves.</summary>
     ExitsTrigger,
+    /// <summary>`when other touches me` — the mirror of `when me touches &lt;thing&gt;` for a
+    /// sheet on the thing touched (a token pickup, a zone): polled each tick over the scene's
+    /// actors, fires once when another actor comes into contact with this actor, and hands the
+    /// toucher along as `other`. Appended last so no saved enum value moves.</summary>
+    OtherTouchesMe,
 }
 
 public class TriggerDescriptor

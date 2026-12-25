@@ -7813,6 +7813,29 @@ when scene starts
             TriggerDescriptor touchesKept = TriggerClassifier.Classify(Triggers("me touches Pellet"));
             Check("the `touches` distance poll still classifies as it did",
                 touchesKept.Kind == TriggerKind.Touches && touchesKept.RequireName == "Pellet");
+
+            // `when other touches me` (GTA_Token.events): the mirror touch trigger on the actor
+            // being touched.
+            TriggerDescriptor otherTouches = TriggerClassifier.Classify(Triggers("other touches me"));
+            Check("`when other touches me` classifies as OtherTouchesMe",
+                otherTouches.Kind == TriggerKind.OtherTouchesMe);
+            TriggerDescriptor otherTouchesAnd = TriggerClassifier.Classify(Triggers("other touches me and me is moving"));
+            Check("`when other touches me and <condition>` keeps the trigger kind",
+                otherTouchesAnd.Kind == TriggerKind.OtherTouchesMe && otherTouchesAnd.ExtraConditions.Count == 1);
+            var otherTouchWorld = new TouchTagWorld();
+            object tokenActor = otherTouchWorld.Add("Token", "", 0, 0);
+            object touchingActor = otherTouchWorld.Add("Player", "", 0.2, 0);
+            object farActor = otherTouchWorld.Add("Far", "", 5, 0);
+            object ownPart = otherTouchWorld.Add("TokenPart", "", 0.1, 0);
+            otherTouchWorld.SetParent(ownPart, tokenActor);
+            object foundToucher = ActorRefs.FirstOtherTouching(otherTouchWorld, tokenActor,
+                candidate => otherTouchWorld.IsTouching(candidate, tokenActor));
+            Check("`when other touches me` finds the touching actor and skips self, child parts and far actors",
+                ReferenceEquals(foundToucher, touchingActor) &&
+                farActor != null && ownPart != null && !ReferenceEquals(foundToucher, farActor));
+            Check("`when other touches me` finds nobody when no actor is in contact",
+                ActorRefs.FirstOtherTouching(otherTouchWorld, farActor,
+                    candidate => otherTouchWorld.IsTouching(candidate, farActor)) == null);
         }
 
         // ---- Optimization 1: trigger-volume enter / exit edges ----

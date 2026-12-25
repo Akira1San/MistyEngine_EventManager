@@ -1039,6 +1039,13 @@ public static class TriggerClassifier
                 HasDistance = true,
             };
 
+        // `when other touches me` — the mirror of `when me touches <thing>` on a sheet that
+        // belongs to the thing touched (a token pickup, a zone), as GTA_Token.events uses it:
+        // polled like `touches`, fires once when any other actor comes into contact with this
+        // actor, and hands the toucher along as `other`.
+        if (baseEnd == 3 && Is(words, 0, "other") && Is(words, 1, "touches") && Is(words, 2, "me"))
+            return new TriggerDescriptor { Kind = TriggerKind.OtherTouchesMe };
+
         // `when me touches <thing>` — the moment this actor comes into contact with an actor of
         // that name or a collider carrying that physics material (Flax's material contact; Misty
         // 0.5.4 exposes Collider.sharedPhysicMaterial). Contact is the same 0.5 m the

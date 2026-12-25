@@ -514,6 +514,26 @@ public partial class EventRuntime
                     state.HasValue = true;
                     break;
                 }
+                case TriggerKind.OtherTouchesMe:
+                {
+                    // `when other touches me`: the mirror of `when me touches <thing>` on a sheet
+                    // that belongs to the thing touched (GTA_Token.events). Any other actor in
+                    // contact fires it once and the toucher rides along as `other`; the edge
+                    // re-arms when no actor touches this one any more.
+                    object touchedMe = sheet.Actor;
+                    object toucher = ActorRefs.FirstOtherTouching(World, touchedMe,
+                        candidate => IsTouch(candidate, touchedMe, trigger));
+                    WatchState state = sheet.Watch[i];
+                    bool wasTouched = state.HasValue && state.LastValue > 0;
+                    fired = toucher != null && !wasTouched;
+                    if (fired)
+                        firedOther = toucher;
+                    if (toucher != null)
+                        state.LastOther = toucher;
+                    state.LastValue = toucher != null ? 1 : 0;
+                    state.HasValue = true;
+                    break;
+                }
                 case TriggerKind.Overlaps:
                 case TriggerKind.StopsOverlapping:
                 {
