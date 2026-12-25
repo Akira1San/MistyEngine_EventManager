@@ -67,7 +67,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Conditions</h1>
-    <div class="subtitle">Misty port | 90 words | <a href="index.html">Index</a></div>
+    <div class="subtitle">Misty port | 91 words | <a href="index.html">Index</a></div>
   </header>
   <p>Tests used on <code>if</code> and <code>unless</code> lines (and after <code>repeat while</code>). <code>is not</code> inverts most <code>is</code> conditions; an unset variable reads as none.</p>
   <table>
@@ -109,7 +109,8 @@
       <tr><td><span class="kw">player &lt;n&gt; has tag &lt;tag&gt;</span></td><td><span class="example">player 1 has tag Player</span></td><td>the tag is written in quotes, like <code>me has tag "Player"</code> · <code>player &lt;n&gt; has no tag "…"</code> inverts it · a slot with no body has no tag, so this is also the <code>player &lt;n&gt; exists</code> test with a tag on top</td></tr>
       <tr><td><span class="kw">all players dead</span></td><td><span class="example">all players dead</span></td><td>true when every joined player slot is dead — the same rule the <code>when all players dead</code> trigger watches, so the state and the edge cannot disagree · a scene where no slot joined is not "all dead"</td></tr>
       <tr><td><span class="kw">Player&lt;n&gt; &lt;counter&gt; is &lt;value&gt;</span></td><td><span class="example">Player1 Score is 3</span></td><td>counters are Score, Lives and Kills; <code>Player1Score</code> also reads</td></tr>
-      <tr><td><span class="kw">me touches &lt;material&gt; and &lt;condition&gt;</span></td><td><span class="example">me touches Grass and me is moving</span></td><td></td></tr>
+      <tr><td><span class="kw">me is touching &lt;thing&gt;</span></td><td><span class="example">me is touching Grass</span></td><td>true while this actor is in contact with the actor named <code>&lt;thing&gt;</code> — or with a collider whose physics material carries that name (the .physicmat file name, e.g. Grass), the same rule <code>when me touches &lt;material&gt;</code> uses, even when no actor is named it · <code>is not</code> negates · <code>&lt;thing&gt;</code> may be <code>other</code>, <code>me</code> or <code>nearest &lt;thing-or-tag&gt;</code>, and <code>&lt;subject&gt; is touching &lt;thing&gt;</code> works for any actor name · <code>by &lt;d&gt;</code> overrides the 0.5 m reach</td></tr>
+      <tr><td><span class="kw">me touches &lt;material&gt; and &lt;condition&gt;</span></td><td><span class="example">me touches Grass and me is moving</span></td><td><code>me is touching &lt;material&gt;</code> (or <code>when me touches &lt;material&gt;</code>) matches a collider whose physics material is that name, the .physicmat file name such as Grass</td></tr>
       <tr><td><span class="kw">&lt;key&gt; is held</span></td><td><span class="example">Shift is held</span></td><td></td></tr>
       <tr><td><span class="kw">&lt;key&gt; is pressed</span></td><td><span class="example">E is pressed</span></td><td></td></tr>
       <tr><td><span class="kw">&lt;thing&gt; is pressed</span></td><td><span class="example">RestartButton is pressed</span></td><td><code>is not pressed</code> inverts it · true only on the frame the button's click arrived, which is the frame <code>when &lt;thing&gt; is pressed</code> fires · a word that names a key stays the key read (<code>E is pressed</code>) · the button is read on the named actor or a child · a name with no Button answers false</td></tr>

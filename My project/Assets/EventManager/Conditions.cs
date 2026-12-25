@@ -2189,7 +2189,22 @@ public static class Conditions
                 // `other`, `me`, `nearest <thing>` and tags resolve like the subject side, so
                 // `me is touching other` works inside blocks that push `other`.
                 object target = ResolveRangeTarget(context, node.Thing);
-                bool touching = context.Runtime.World.IsTouching(subject, target);
+                IEventWorld world = context.Runtime != null ? context.Runtime.World : null;
+                bool touching = world != null && subject != null && target != null &&
+                                world.IsTouching(subject, target);
+                // `me is touching <material>`: the same word also matches a collider whose
+                // physics material carries that name, the way `when me touches <material>`
+                // does, even when no actor is named it (a bare ground plane with Grass).
+                if (!touching && world != null && subject != null && !string.IsNullOrEmpty(node.Thing))
+                {
+                    double reach = node.HasDistance
+                        ? context.Evaluate(node.Right).AsNumber()
+                        : 0.5;
+                    touching = ActorRefs.TryMaterialContact(world, subject, node.Thing, reach + 2.0,
+                        candidate => node.HasDistance
+                            ? world.Distance2D(subject, candidate) <= reach
+                            : world.IsTouching(subject, candidate), out _);
+                }
                 return node.Negated ? !touching : touching;
             }
             case ConditionKind.TouchingAny:

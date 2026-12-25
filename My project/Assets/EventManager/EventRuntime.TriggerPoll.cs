@@ -921,26 +921,13 @@ public partial class EventRuntime
             return true;
         }
         // `when me touches <material>`: the same trigger also matches a collider whose physics
-        // material carries that name (Misty 0.5.4), even when no actor is named it. Scan the
-        // colliders near the subject because Actors() lists only scripted actors, not bare ground.
+        // material carries that name (Misty 0.5.4), even when no actor is named it. The scan
+        // lives in ActorRefs so `me is touching <material>` uses the same rule.
         if (!string.IsNullOrEmpty(trigger.RequireMaterial))
         {
             double radius = (trigger.HasDistance ? trigger.Distance : 0.5) + 2.0;
-            IReadOnlyList<object> near = World.ActorsNear(subject, radius);
-            for (int c = 0; c < near.Count; c++)
-            {
-                object candidate = near[c];
-                if (candidate == null || candidate == subject || World.IsDescendantOf(candidate, subject))
-                    continue;
-                string material = World.MaterialOf(candidate);
-                if (string.IsNullOrEmpty(material) ||
-                    !string.Equals(material, trigger.RequireMaterial, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (!IsTouch(subject, candidate, trigger))
-                    continue;
-                touched = candidate;
-                return true;
-            }
+            return ActorRefs.TryMaterialContact(World, subject, trigger.RequireMaterial, radius,
+                candidate => IsTouch(subject, candidate, trigger), out touched);
         }
         return false;
     }

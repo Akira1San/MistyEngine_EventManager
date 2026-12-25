@@ -447,6 +447,26 @@ public static class Program
         Check("a physics material no collider carries does not match",
             !stoneTouch && stoneArgs[3] == null);
 
+        // `me is touching <material>` condition: the same rule as `when me touches <material>`.
+        ConditionNode touchingGrass = Conditions.Parse(Cond("Player is touching Grass"));
+        ConditionNode touchingGrassNot = Conditions.Parse(Cond("Player is not touching Grass"));
+        ConditionNode touchingMetal = Conditions.Parse(Cond("Player is touching Metal"));
+        ConditionNode touchingStone = Conditions.Parse(Cond("Player is touching Stone"));
+        Check("`Player is touching Grass` is the named-material condition",
+            touchingGrass.Kind == ConditionKind.Touching && touchingGrass.Thing == "Grass");
+        Check("`Player is touching Grass` matches a collider with the Grass physics material",
+            Conditions.Evaluate(touchingGrass, materialContext) &&
+            !Conditions.Evaluate(touchingGrassNot, materialContext) &&
+            Conditions.Evaluate(touchingMetal, materialContext));
+        Check("a physics material no collider carries reads false as a condition",
+            !Conditions.Evaluate(touchingStone, materialContext));
+        materialWorld.Place(materialGrass, 3, 0);
+        ConditionNode touchingGrassReach = Conditions.Parse(Cond("Player is touching Grass by 3.5"));
+        Check("`me is touching Grass by <d>` material match follows the reach",
+            !Conditions.Evaluate(touchingGrass, materialContext) &&
+            Conditions.Evaluate(touchingGrassReach, materialContext));
+        materialWorld.Place(materialGrass, 0.2, 0);
+
         // ---- GTA2 language upgrade 3: `elif` and `switch` ----
         ProgramFile elifFile = Parse(@"
 when scene starts

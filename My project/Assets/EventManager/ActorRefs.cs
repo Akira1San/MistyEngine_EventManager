@@ -267,6 +267,37 @@ public static class ActorRefs
         return null;
     }
 
+    /// <summary>Finds a collider near <paramref name="subject"/> whose physics material matches
+    /// <paramref name="material"/>, for `when me touches &lt;material&gt;` and `me is touching
+    /// &lt;material&gt;`. Scans colliders near the subject because the world's actor list holds
+    /// scripted actors only, so a bare ground plane carrying a material would never be seen.
+    /// Skips the subject itself and its child parts; returns the first match as `touched`.</summary>
+    public static bool TryMaterialContact(IEventWorld world, object subject, string material, double radius,
+        Func<object, bool> isContact, out object touched)
+    {
+        touched = null;
+        if (world == null || subject == null || string.IsNullOrEmpty(material) || isContact == null)
+            return false;
+        IReadOnlyList<object> near = world.ActorsNear(subject, radius);
+        if (near == null)
+            return false;
+        for (int c = 0; c < near.Count; c++)
+        {
+            object candidate = near[c];
+            if (candidate == null || ReferenceEquals(candidate, subject) || world.IsDescendantOf(candidate, subject))
+                continue;
+            string found = world.MaterialOf(candidate);
+            if (string.IsNullOrEmpty(found) ||
+                !string.Equals(found, material, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!isContact(candidate))
+                continue;
+            touched = candidate;
+            return true;
+        }
+        return false;
+    }
+
     /// <summary>The actor an exit edge reports as `other`: the named target if it is still in
     /// the scene, else the actor remembered from the last contact, when still valid. A wall or
     /// tag exit names nobody new.</summary>

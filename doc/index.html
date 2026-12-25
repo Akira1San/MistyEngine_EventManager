@@ -67,7 +67,7 @@
 <div class="container">
   <header>
     <h1>Event Manager - Keyword Reference</h1>
-    <div class="subtitle">Misty port | Implemented words only | 625 words, generated from <code>Parser/WordRegistry.cs</code></div>
+    <div class="subtitle">Misty port | Implemented words only | 626 words, generated from <code>Parser/WordRegistry.cs</code></div>
   </header>
   <h2>What is Event Manager?</h2>
   <p>Event Manager is a data-driven event system: game logic lives in plain-text <code>.events</code> files instead of C# code. Each file is a sheet — a small program of <code>when &#8230;</code> blocks with actions inside — attached to an actor through an <code>EventSheet</code> component (<code>me</code> is that actor). The <code>EventManager</code> on the Game object loads every sheet in the project and runs them every frame: triggers fire blocks, conditions gate them, and actions move actors, spawn and destroy them, play sounds and animation, talk, save, and write variables.</p>
@@ -89,7 +89,7 @@ when me arrives at Door
   </div>
   <div class="counts">
     <div class="count-card"><div class="big">175</div><div class="label">Triggers</div></div>
-    <div class="count-card"><div class="big">90</div><div class="label">Conditions</div></div>
+    <div class="count-card"><div class="big">91</div><div class="label">Conditions</div></div>
     <div class="count-card"><div class="big">280</div><div class="label">Actions</div></div>
     <div class="count-card"><div class="big">61</div><div class="label">Value forms</div></div>
     <div class="count-card"><div class="big">16</div><div class="label">Structural words</div></div>
@@ -100,7 +100,7 @@ when me arrives at Door
     <thead><tr><th style="width:22%">Page</th><th style="width:10%">Words</th><th style="width:68%">What it holds</th></tr></thead>
     <tbody>
       <tr><td><a class="kw" href="triggers.html">Triggers</a></td><td>175</td><td>The <code>when ...</code> lines that start a block when the event happens. Inside the block, <code>other</code> or <code>there</code> may name the actor or point the trigger was about.</td></tr>
-      <tr><td><a class="kw" href="conditions.html">Conditions</a></td><td>90</td><td>Tests used on <code>if</code> and <code>unless</code> lines (and after <code>repeat while</code>). <code>is not</code> inverts most <code>is</code> conditions; an unset variable reads as none.</td></tr>
+      <tr><td><a class="kw" href="conditions.html">Conditions</a></td><td>91</td><td>Tests used on <code>if</code> and <code>unless</code> lines (and after <code>repeat while</code>). <code>is not</code> inverts most <code>is</code> conditions; an unset variable reads as none.</td></tr>
       <tr><td><a class="kw" href="actions.html">Actions</a></td><td>280</td><td>Verbs that run inside a block when its trigger fires and its conditions pass.</td></tr>
       <tr><td><a class="kw" href="values.html">Value forms</a></td><td>61</td><td>Reads and value forms a sheet line can use on the right side — <code>my ...</code> variables, globals, and helper reads.</td></tr>
       <tr><td><a class="kw" href="structural.html">Structural words</a></td><td>16</td><td>Block structure: <code>if</code> and <code>otherwise</code>, named blocks (<code>== name ==</code> and <code>run</code>), top-of-file declarations (<code>var</code> / <code>const</code>), and <code>repeat</code> loops.</td></tr>
