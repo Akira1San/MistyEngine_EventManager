@@ -85,7 +85,7 @@ public partial class EventRuntime
         if (!Input.GetMouseButtonDown(0))
             return;
 
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null)
             return;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);
@@ -128,7 +128,7 @@ public partial class EventRuntime
         }
         if (aimMarker == null)
             return;
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         Vector3 point = World.GroundPoint();
         if (cam != null)
         {

@@ -233,10 +233,14 @@ public class MistyWorld : IEventWorld
         return TryGroundPoint(out Vector3 point) ? point : Vector3.zero;
     }
 
+    /// <summary>The camera the pointer's ground point reads: the runtime's view under the pointer
+    /// while split camera is on. Null means Camera.main.</summary>
+    public static Func<Camera> PointerCamera;
+
     public bool TryGroundPoint(out Vector3 point)
     {
         point = Vector3.zero;
-        var cam = Camera.main;
+        var cam = PointerCamera != null ? PointerCamera() : Camera.main;
         if (cam == null)
             return false;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);

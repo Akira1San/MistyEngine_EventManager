@@ -58,6 +58,22 @@ public partial class EventRuntime
     private double freeFramingAppliedDepth;
     private double freeFramingAppliedPitch;
 
+    // ---- Split camera (two views, one per player): see SplitCamera.cs ----
+    private bool splitCameraActive;
+    private bool splitCameraVertical;
+    private Camera splitCamera1;
+    private Camera splitCamera2;
+    private CameraState splitState1;
+    private CameraState splitState2;
+    private ViewRect splitRect1 = SplitCamera.Full;
+    private ViewRect splitRect2 = SplitCamera.Full;
+    private Rect splitOrigRect1;
+    private Rect splitOrigRect2;
+    private bool splitOrigEnabled1;
+    private bool splitOrigEnabled2;
+    private Camera splitMainCamera;
+    private bool splitMainDisabled;
+
     /// <summary>True while the free camera drives the scene camera — for tests and HUDs.</summary>
     public bool CameraRigArmed => freeCameraArmed;
 
@@ -66,6 +82,15 @@ public partial class EventRuntime
 
     /// <summary>True when a scene camera exists and the rig is driving it.</summary>
     public bool CameraRigLive => freeCameraArmed && Camera.main != null;
+
+    /// <summary>True while the split camera is on (two views, one per player).</summary>
+    public bool SplitCameraActive => splitCameraActive;
+
+    /// <summary>True when the active split is two columns (left / right).</summary>
+    public bool SplitCameraVertical => splitCameraActive && splitCameraVertical;
+
+    /// <summary>A split view's screen rect (0..1, bottom-left); view is 1 or 2.</summary>
+    public ViewRect SplitViewRect(int view) => view == 2 ? splitRect2 : splitRect1;
 
     /// <summary>
     /// Leaves free-pan mode: a follow, snap, aim or switch owns the camera again. The source writes
@@ -168,6 +193,9 @@ public partial class EventRuntime
     {
         // A first-person player owns the view, so the pan rig never arms underneath it (62f).
         if (cameraState != null && cameraState.IsFirstPerson)
+            return;
+        // The free rig is one view only; split camera turns it off on entry.
+        if (splitCameraActive)
             return;
         EventVariables globals = sheetsControllerVariables;
         if (!freeCameraArmed)
@@ -379,8 +407,202 @@ public partial class EventRuntime
     /// trails a moving subject and settles into its authored shot when it stops. Free-pan mode owns
     /// the position itself and is placed by its own tick.
     /// </summary>
+    /// <summary>The camera a sheet's camera verb acts on: its player view while split is on, else Camera.main.</summary>
+    private Camera CameraFor(EventContext context)
+    {
+        int view = SplitViewIndexFor(context);
+        if (view == 1 && splitCamera1 != null)
+            return splitCamera1;
+        if (view == 2 && splitCamera2 != null)
+            return splitCamera2;
+        Camera main = Camera.main;
+        if (main != null)
+            return main;
+        if (splitCameraActive)
+            return splitCamera1 != null ? splitCamera1 : splitCamera2;
+        return null;
+    }
+
+    /// <summary>The camera-ownership state a sheet's camera verb uses.</summary>
+    private CameraState OwnersFor(EventContext context)
+    {
+        int view = SplitViewIndexFor(context);
+        if (view == 1 && splitState1 != null)
+            return splitState1;
+        if (view == 2 && splitState2 != null)
+            return splitState2;
+        return CameraOwners;
+    }
+
+    /// <summary>1 or 2 when the sheet is Player1 / Player2 and split camera is on, else 0.</summary>
+    private int SplitViewIndexFor(EventContext context)
+    {
+        if (!splitCameraActive || context == null)
+            return 0;
+        return SplitViewOfActor(context.Me as GameObject);
+    }
+
+    private int SplitViewOfActor(GameObject actor)
+    {
+        if (actor == null)
+            return 0;
+        if (Players.TryReadNumber(actor.name, out int number))
+            return number == 1 ? 1 : number == 2 ? 2 : 0;
+        if (splitCamera1 != null && actor == splitCamera1.gameObject)
+            return 1;
+        if (splitCamera2 != null && actor == splitCamera2.gameObject)
+            return 2;
+        return 0;
+    }
+
+    /// <summary>The camera that draws a screen pixel (pixels from bottom-left), or Camera.main.</summary>
+    public Camera CameraAtScreenPoint(Vector3 screenPoint)
+    {
+        if (splitCameraActive && splitCamera1 != null && splitCamera2 != null)
+        {
+            int view = SplitCamera.ViewForPoint(screenPoint.x, screenPoint.y,
+                Misty.Screen.width, Misty.Screen.height, splitRect1, splitRect2);
+            if (view == 1)
+                return splitCamera1;
+            if (view == 2)
+                return splitCamera2;
+        }
+        Camera main = Camera.main;
+        if (main != null)
+            return main;
+        if (splitCameraActive)
+            return splitCamera1 != null ? splitCamera1 : splitCamera2;
+        return null;
+    }
+
+    /// <summary>The camera under the pointer: the pointer's split view while split is on.</summary>
+    private Camera PointerCamera() => CameraAtScreenPoint(Input.mousePosition);
+
+    /// <summary>The camera on or under Player&lt;n&gt;, else the actor named Camera&lt;n&gt;.</summary>
+    private Camera FindSplitCamera(int view)
+    {
+        GameObject player = World != null
+            ? World.FindActor(Players.ActorName(view)) as GameObject
+            : null;
+        Camera cam = player != null ? player.GetComponentInChildren<Camera>() : null;
+        if (cam == null && World != null)
+        {
+            GameObject named = World.FindActor("Camera" + view) as GameObject;
+            if (named != null)
+                cam = named.GetComponentInChildren<Camera>();
+        }
+        return cam;
+    }
+
+    /// <summary>
+    /// `camera split vertical|horizontal`: two cameras share the screen — the camera on or under
+    /// Player1 (or Camera1) takes view 1, Player2 (or Camera2) takes view 2. The rects are the
+    /// layout's halves; a main camera that is not one of the views is hidden while split is on.
+    /// </summary>
+    private void SetupSplitCamera(EventContext context, bool vertical)
+    {
+        Camera first = FindSplitCamera(1);
+        Camera second = FindSplitCamera(2);
+        if (first == null || second == null || first == second)
+        {
+            WarnOnce("split-camera-missing",
+                "`camera split` needs two cameras — a Camera on or under Player1 and Player2, or actors named Camera1 and Camera2. No split was made.");
+            return;
+        }
+        if (splitCameraActive)
+            EndSplitCamera(true);
+        DisarmFreeCamera(context);
+        if (cameraState != null)
+            cameraState.EndFirstPerson();
+        SplitCamera.TryLayout(vertical ? "vertical" : "horizontal", out splitRect1, out splitRect2);
+        splitCameraVertical = vertical;
+        splitCamera1 = first;
+        splitCamera2 = second;
+        splitOrigRect1 = first.rect;
+        splitOrigRect2 = second.rect;
+        splitOrigEnabled1 = first.enabled;
+        splitOrigEnabled2 = second.enabled;
+        Camera main = Camera.main;
+        splitMainCamera = null;
+        splitMainDisabled = false;
+        if (main != null && main != first && main != second)
+        {
+            splitMainCamera = main;
+            if (main.enabled)
+            {
+                main.enabled = false;
+                splitMainDisabled = true;
+            }
+        }
+        first.enabled = true;
+        second.enabled = true;
+        first.rect = new Rect((float)splitRect1.X, (float)splitRect1.Y,
+            (float)splitRect1.Width, (float)splitRect1.Height);
+        second.rect = new Rect((float)splitRect2.X, (float)splitRect2.Y,
+            (float)splitRect2.Width, (float)splitRect2.Height);
+        splitState1 = new CameraState();
+        splitState2 = new CameraState();
+        splitCameraActive = true;
+    }
+
+    /// <summary>`camera split off` (or a single-view verb): restore the cameras' own rects and state.</summary>
+    private void EndSplitCamera(bool restore)
+    {
+        if (!splitCameraActive)
+            return;
+        if (restore)
+        {
+            if (splitCamera1 != null)
+            {
+                splitCamera1.rect = splitOrigRect1;
+                splitCamera1.enabled = splitOrigEnabled1;
+            }
+            if (splitCamera2 != null)
+            {
+                splitCamera2.rect = splitOrigRect2;
+                splitCamera2.enabled = splitOrigEnabled2;
+            }
+            if (splitMainDisabled && splitMainCamera != null)
+                splitMainCamera.enabled = true;
+        }
+        splitCameraActive = false;
+        splitCamera1 = null;
+        splitCamera2 = null;
+        splitState1 = null;
+        splitState2 = null;
+        splitMainCamera = null;
+        splitMainDisabled = false;
+        splitRect1 = SplitCamera.Full;
+        splitRect2 = SplitCamera.Full;
+    }
+
+    /// <summary>True when any active view (main or a split view) shows the world point.</summary>
+    private bool CameraGateVisible(Vector3 point, double margin, double limit)
+    {
+        if (CameraSeesPoint(Camera.main, point, margin, limit))
+            return true;
+        if (!splitCameraActive)
+            return false;
+        return CameraSeesPoint(splitCamera1, point, margin, limit) ||
+               CameraSeesPoint(splitCamera2, point, margin, limit);
+    }
+
+    private static bool CameraSeesPoint(Camera cam, Vector3 point, double margin, double limit)
+    {
+        if (cam == null)
+            return false;
+        Vector3 view = cam.WorldToViewportPoint(point);
+        return CameraGate.ShouldRun(true, false, true, true, view.x, view.y, view.z, margin, limit);
+    }
+
     private void TickCamera(double delta)
     {
+        if (splitCameraActive)
+        {
+            TickSplitView(splitCamera1, splitState1, delta);
+            TickSplitView(splitCamera2, splitState2, delta);
+            return;
+        }
         // A first-person player owns both the position and the rotation (its own camera child), so
         // there is no framing to ease or to wobble: the rigs and the shake stay out (62f).
         if (cameraState != null && cameraState.IsFirstPerson)
@@ -394,27 +616,49 @@ public partial class EventRuntime
         if (cameraState != null)
         {
             cameraState.ForgetDead(target => target is GameObject go && go == null);
-            if (!freeCameraArmed && cameraState.FollowTarget is GameObject follow && follow != null)
-            {
-                double scale = CameraRig.ScaleFor(CameraRig.ZoomFrom(sheetsControllerVariables));
-                Vector3 want = follow.transform.position + new Vector3(
-                    (float)cameraState.FollowOffset.X,
-                    (float)(cameraState.FollowOffset.Y * scale),
-                    (float)(cameraState.FollowOffset.Z * scale));
-                double alpha = CameraFollow.Alpha(
-                    CameraFollow.DampingFrom(sheetsControllerVariables), delta);
-                if (alpha >= 1.0)
-                    cam.transform.position = want;
-                else if (alpha > 0.0)
-                    cam.transform.position += (want - cam.transform.position) * (float)alpha;
-            }
-            else if (!freeCameraArmed && cameraState.AtTarget is GameObject at && at != null)
-            {
-                cam.transform.position = at.transform.position + new Vector3(
-                    (float)cameraState.AtOffset.X, (float)cameraState.AtOffset.Y, (float)cameraState.AtOffset.Z);
-            }
+            TickCameraOwners(cam, cameraState, delta, freeCameraArmed);
         }
         StepCameraShake(delta);
+    }
+
+    /// <summary>One split view's tick: first person owns its own camera, else the follow/at rig.</summary>
+    private void TickSplitView(Camera cam, CameraState state, double delta)
+    {
+        if (cam == null || state == null)
+            return;
+        if (state.IsFirstPerson)
+        {
+            state.ClearShake();
+            return;
+        }
+        state.ForgetDead(target => target is GameObject go && go == null);
+        TickCameraOwners(cam, state, delta, false);
+        StepCameraShakeFor(cam, state, delta, false);
+    }
+
+    private void TickCameraOwners(Camera cam, CameraState state, double delta, bool freeArmed)
+    {
+        if (freeArmed)
+            return;
+        if (state.FollowTarget is GameObject follow && follow != null)
+        {
+            double scale = CameraRig.ScaleFor(CameraRig.ZoomFrom(sheetsControllerVariables));
+            Vector3 want = follow.transform.position + new Vector3(
+                (float)state.FollowOffset.X,
+                (float)(state.FollowOffset.Y * scale),
+                (float)(state.FollowOffset.Z * scale));
+            double alpha = CameraFollow.Alpha(
+                CameraFollow.DampingFrom(sheetsControllerVariables), delta);
+            if (alpha >= 1.0)
+                cam.transform.position = want;
+            else if (alpha > 0.0)
+                cam.transform.position += (want - cam.transform.position) * (float)alpha;
+        }
+        else if (state.AtTarget is GameObject at && at != null)
+        {
+            cam.transform.position = at.transform.position + new Vector3(
+                (float)state.AtOffset.X, (float)state.AtOffset.Y, (float)state.AtOffset.Z);
+        }
     }
 
     /// <summary>
@@ -425,20 +669,22 @@ public partial class EventRuntime
     /// transform), and the captured frame otherwise.
     /// </summary>
     private void StepCameraShake(double delta)
+        => StepCameraShakeFor(Camera.main, cameraState, delta, freeCameraArmed);
+
+    private void StepCameraShakeFor(Camera cam, CameraState state, double delta, bool freeArmed)
     {
-        Camera cam = Camera.main;
-        if (cameraState == null || !cameraState.IsShaking)
+        if (state == null || !state.IsShaking)
             return;
         if (cam == null)
         {
-            cameraState.ClearShake();
+            state.ClearShake();
             return;
         }
-        CameraState.ShakeState shake = cameraState.Shake;
+        CameraState.ShakeState shake = state.Shake;
         Vector3 basePosition;
-        if (freeCameraArmed)
+        if (freeArmed)
             basePosition = FreeCameraFraming();
-        else if (cameraState.FollowTarget != null || cameraState.AtTarget != null)
+        else if (state.FollowTarget != null || state.AtTarget != null)
             basePosition = cam.transform.position;
         else
             basePosition = CameraVector(shake.BasePosition);
@@ -450,7 +696,7 @@ public partial class EventRuntime
         {
             // Exact framing back, not an offset of zero.
             cam.transform.position = basePosition;
-            cameraState.ClearShake();
+            state.ClearShake();
             return;
         }
         CameraShake.Offset(amplitude, shake.Seed, shake.Tick,
@@ -482,7 +728,8 @@ public partial class EventRuntime
     /// </summary>
     private void StartCameraShake(EventContext context, ActionSpec spec)
     {
-        Camera cam = Camera.main;
+        CameraState owners = OwnersFor(context);
+        Camera cam = CameraFor(context);
         if (cam == null)
         {
             if (warnedActions.Add("shake-camera"))
@@ -497,19 +744,18 @@ public partial class EventRuntime
             strength = CameraShake.DefaultStrength;
         double duration = spec.Duration > 0 ? spec.Duration : CameraShake.DefaultDuration;
 
-        if (cameraState == null)
-            cameraState = new CameraState();
+        bool freeRig = freeCameraArmed && ReferenceEquals(owners, cameraState);
         // A running shake has already displaced the camera: the framing underneath it is the captured
         // one, unless a rig owns the camera (then the rig writes it every tick).
-        Vector3 basePosition = freeCameraArmed
+        Vector3 basePosition = freeRig
             ? FreeCameraFraming()
-            : cameraState.FollowTarget != null || cameraState.AtTarget != null
+            : owners.FollowTarget != null || owners.AtTarget != null
                 ? cam.transform.position
-                : cameraState.IsShaking ? CameraVector(cameraState.Shake.BasePosition) : cam.transform.position;
+                : owners.IsShaking ? CameraVector(owners.Shake.BasePosition) : cam.transform.position;
 
-        if (cameraState.IsShaking)
+        if (owners.IsShaking)
         {
-            CameraState.ShakeState running = cameraState.Shake;
+            CameraState.ShakeState running = owners.Shake;
             CameraShake.Merge(running.Strength, running.Elapsed, running.Duration, strength, duration,
                 out double mergedStrength, out double mergedDuration);
             running.Strength = mergedStrength;
@@ -517,12 +763,12 @@ public partial class EventRuntime
             running.BasePosition = CameraPointOf(basePosition);
             return;
         }
-        cameraState.Shake = new CameraState.ShakeState
+        owners.Shake = new CameraState.ShakeState
         {
             Strength = strength,
             Duration = duration,
             Elapsed = 0.0,
-            Seed = cameraState.NextShakeSeed(),
+            Seed = owners.NextShakeSeed(),
             Tick = 0,
             BasePosition = CameraPointOf(basePosition),
         };

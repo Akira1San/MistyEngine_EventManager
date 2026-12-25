@@ -43,7 +43,7 @@ public partial class EventRuntime
                 // `Move Relative To Camera` (60d): the four planar words follow the view's heading
                 // instead of the body's facing, so A/D strafe. Up/down and other words keep the
                 // actor-relative answer from ActorDir.
-                Camera view = Camera.main;
+                Camera view = CameraFor(context);
                 if (view != null && MoveRelative(context, go))
                 {
                     Vector3 forward = view.transform.forward;
@@ -1676,9 +1676,11 @@ public partial class EventRuntime
             {
                 // `camera follows <thing>` (60d): the offset is the shot the scene authored, captured
                 // now, and the tick eases the camera into it. Following releases the snap and the
-                // aim, and gives the camera back from free-pan mode.
+                // aim, and gives the camera back from free-pan mode. While split camera is on, a
+                // Player1 / Player2 sheet's verb drives that player's own view.
                 GameObject target = ResolveActor(context, spec.Thing);
-                Camera cam = Camera.main;
+                Camera cam = CameraFor(context);
+                CameraState owners = OwnersFor(context);
                 if (target != null)
                 {
                     CameraPoint offset = spec.HasOffset
@@ -1694,7 +1696,7 @@ public partial class EventRuntime
                         offset.Y = spec.FollowHeight;
                     if (spec.HasFollowDepth)
                         offset.Z = -spec.FollowDepth;
-                    CameraOwners.Follow(target, offset);
+                    owners.Follow(target, offset);
                     DisarmFreeCamera(context);
                 }
                 break;
@@ -1702,11 +1704,11 @@ public partial class EventRuntime
             case ActionVerb.CameraLooksAt:
             {
                 GameObject target = ResolveActor(context, spec.Thing);
-                Camera cam = Camera.main;
+                Camera cam = CameraFor(context);
                 if (target != null)
                 {
                     // The aim keeps tracking each tick and releases a follow; it also stops free pan.
-                    CameraOwners.LookAt(target);
+                    OwnersFor(context).LookAt(target);
                     if (cam != null)
                         cam.transform.LookAt(target.transform.position);
                     DisarmFreeCamera(context);
@@ -1718,7 +1720,7 @@ public partial class EventRuntime
                 // `camera at <thing>` keeps a live aim next to the snap, and uses the authored top-down
                 // offset and pitch so a snapped shot matches the follow framing (the source's rule).
                 GameObject target = ResolveActor(context, spec.Thing);
-                Camera cam = Camera.main;
+                Camera cam = CameraFor(context);
                 if (target != null)
                 {
                     EventVariables globals = sheetsControllerVariables;
@@ -1726,7 +1728,7 @@ public partial class EventRuntime
                     double depth = CameraRig.ReadGlobal(globals, CameraFraming.DepthVariable, 0);
                     double pitch = CameraFraming.ClampPitch(
                         CameraRig.ReadGlobal(globals, CameraFraming.PitchVariable, CameraFraming.DefaultPitch));
-                    CameraOwners.SnapTo(target, new CameraPoint(0, height, depth));
+                    OwnersFor(context).SnapTo(target, new CameraPoint(0, height, depth));
                     if (cam != null)
                         cam.transform.rotation = Quaternion.Euler((float)pitch, 0f, 0f);
                     DisarmFreeCamera(context);
@@ -1735,6 +1737,9 @@ public partial class EventRuntime
             }
             case ActionVerb.CameraSwitch:
             {
+                // Single-view switch: split camera is turned off first so the switched camera
+                // owns the whole screen.
+                EndSplitCamera(true);
                 GameObject target = ResolveActor(context, spec.Thing);
                 Camera next = target != null ? target.GetComponent<Camera>() : null;
                 if (next != null)
@@ -1750,8 +1755,16 @@ public partial class EventRuntime
             }
             case ActionVerb.CameraFree:
                 // `camera free` releases every target and arms the rig: height and depth from now on.
+                // The RTS free camera is one view, so it turns split camera off first.
+                EndSplitCamera(true);
                 CameraOwners.Release();
                 ArmCameraRig();
+                break;
+            case ActionVerb.CameraSplit:
+                SetupSplitCamera(context, spec.Dir != "horizontal");
+                break;
+            case ActionVerb.CameraSplitOff:
+                EndSplitCamera(true);
                 break;
             case ActionVerb.ZoomCamera:
             {
@@ -1769,7 +1782,7 @@ public partial class EventRuntime
                     freeZoom = zoom;
                     break;
                 }
-                Camera cam = Camera.main;
+                Camera cam = CameraFor(context);
                 if (cam != null)
                 {
                     if (spec.Dir == "in")
@@ -1798,7 +1811,7 @@ public partial class EventRuntime
                     freePanZ = z;
                     break;
                 }
-                Camera cam = Camera.main;
+                Camera cam = CameraFor(context);
                 if (cam != null)
                 {
                     Vector3 d = spec.Dir == "left" ? Vector3.left : spec.Dir == "right" ? Vector3.right : spec.Dir == "forward" ? Vector3.forward : Vector3.back;

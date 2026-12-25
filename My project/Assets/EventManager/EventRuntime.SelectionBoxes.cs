@@ -128,7 +128,7 @@ public partial class EventRuntime
             selectionBars = new SelectionBarPool();
         selectionBars.Used = 0;
 
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null || cam.pixelWidth <= 0 || cam.pixelHeight <= 0)
         {
             HideSelectionBars();

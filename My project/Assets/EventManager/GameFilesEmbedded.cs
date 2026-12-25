@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TriggerZones", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "SplitCameraTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TriggerZones", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -5989,6 +5989,32 @@ when cast fails ""Heal""
 
 when message ""cast Heal"" arrives
   add 30 to my health
+" },
+        { "SplitCameraTest", @"# SplitCameraTest.events — two-player split camera (two views, one per player).
+#
+# Setup: actors Player1 and Player2, each with a Camera on it or under it, or two camera
+# actors named Camera1 and Camera2. Put an EventSheet with Event File = SplitCameraTest on
+# any actor.
+#
+# Keys: J = left/right columns, K = top/bottom rows, L = one full-screen view.
+# While split is on, a Player1 sheet's `camera follows Player1` drives the left (or top)
+# view and a Player2 sheet's `camera follows Player2` drives the right (or bottom) view.
+
+when scene starts
+  print ""SplitCameraTest ready: J columns, K rows, L off""
+  camera split vertical
+
+when J is pressed
+  print ""split camera: left/right columns""
+  camera split vertical
+
+when K is pressed
+  print ""split camera: top/bottom rows""
+  camera split horizontal
+
+when L is pressed
+  print ""split camera: off""
+  camera split off
 " },
         { "StanceTest", @"when scene starts
   print ""StanceTest ready (C=crouch V=stand X=toggle-crouch R=sprint T=walk Y=toggle-sprint P=push)""

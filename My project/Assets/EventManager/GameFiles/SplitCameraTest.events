@@ -1,0 +1,25 @@
+# SplitCameraTest.events — two-player split camera (two views, one per player).
+#
+# Setup: actors Player1 and Player2, each with a Camera on it or under it, or two camera
+# actors named Camera1 and Camera2. Put an EventSheet with Event File = SplitCameraTest on
+# any actor.
+#
+# Keys: J = left/right columns, K = top/bottom rows, L = one full-screen view.
+# While split is on, a Player1 sheet's `camera follows Player1` drives the left (or top)
+# view and a Player2 sheet's `camera follows Player2` drives the right (or bottom) view.
+
+when scene starts
+  print "SplitCameraTest ready: J columns, K rows, L off"
+  camera split vertical
+
+when J is pressed
+  print "split camera: left/right columns"
+  camera split vertical
+
+when K is pressed
+  print "split camera: top/bottom rows"
+  camera split horizontal
+
+when L is pressed
+  print "split camera: off"
+  camera split off

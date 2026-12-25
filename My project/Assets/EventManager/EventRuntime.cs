@@ -1140,6 +1140,8 @@ public partial class EventRuntime
     public EventRuntime(IEventWorld world)
     {
         World = world;
+        // The pointer's ground point follows the split view the pointer is in.
+        MistyWorld.PointerCamera = () => PointerCamera();
         // The voice-over channel plays through this runtime now (62g): `@voice` used to reach an
         // empty delegate, so a dialogue line's clip was named and never played.
         OnPlayVoice = PlayVoiceClip;

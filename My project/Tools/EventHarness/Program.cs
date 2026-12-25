@@ -9303,6 +9303,37 @@ when scene starts
                 !xyz.HasFollowHeight && !xyz.HasFollowDepth);
         }
 
+        // ---- split camera: layout rules and parse shapes ----
+        {
+            ActionSpec splitVertical = Actions.Parse(Raw("camera split vertical"));
+            Check("`camera split vertical` parses the columns layout",
+                splitVertical.Verb == ActionVerb.CameraSplit && splitVertical.Dir == "vertical");
+            ActionSpec splitRows = Actions.Parse(Raw("camera split horizontal"));
+            Check("`camera split horizontal` parses the rows layout",
+                splitRows.Verb == ActionVerb.CameraSplit && splitRows.Dir == "horizontal");
+            ActionSpec splitOff = Actions.Parse(Raw("camera split off"));
+            Check("`camera split off` parses", splitOff.Verb == ActionVerb.CameraSplitOff);
+            Check("the vertical split is two columns",
+                SplitCamera.TryLayout("vertical", out ViewRect colLeft, out ViewRect colRight) &&
+                colLeft.X == 0 && colLeft.Y == 0 && colLeft.Width == 0.5 && colLeft.Height == 1 &&
+                colRight.X == 0.5 && colRight.Y == 0 && colRight.Width == 0.5 && colRight.Height == 1);
+            Check("the horizontal split is two rows",
+                SplitCamera.TryLayout("horizontal", out ViewRect rowTop, out ViewRect rowBottom) &&
+                rowTop.X == 0 && rowTop.Y == 0.5 && rowTop.Width == 0.5 && rowTop.Height == 1 &&
+                rowBottom.X == 0 && rowBottom.Y == 0 && rowBottom.Width == 0.5 && rowBottom.Height == 0.5);
+            SplitCamera.TryLayout("vertical", out ViewRect splitL, out ViewRect splitR);
+            Check("a pointer picks the left or right column",
+                SplitCamera.ViewForPoint(100, 300, 800, 600, splitL, splitR) == 1 &&
+                SplitCamera.ViewForPoint(600, 300, 800, 600, splitL, splitR) == 2 &&
+                SplitCamera.ViewForPoint(-5, 300, 800, 600, splitL, splitR) == 0);
+            SplitCamera.TryLayout("horizontal", out ViewRect splitT, out ViewRect splitB);
+            Check("a pointer picks the top or bottom row",
+                SplitCamera.ViewForPoint(400, 500, 800, 600, splitT, splitB) == 1 &&
+                SplitCamera.ViewForPoint(400, 100, 800, 600, splitT, splitB) == 2);
+            Check("a zero screen size has no view",
+                SplitCamera.ViewForPoint(0, 0, 0, 0, splitL, splitR) == 0);
+        }
+
         // ---- 62f: AssetNames, DistanceValue, SpawnNames, GameFile, KeyboardDefaults/KeyboardFile ----
         {
             Check("an asset key drops the folder, the audio suffix and the case",

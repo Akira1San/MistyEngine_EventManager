@@ -142,7 +142,7 @@ public partial class EventRuntime
             return;
         }
 
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null)
             return;
         GameObject panel = minimapView != null ? minimapView.Panel : null;

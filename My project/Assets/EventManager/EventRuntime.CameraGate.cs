@@ -22,8 +22,9 @@ public partial class EventRuntime
         bool enabled = ReadSetting(CameraGate.EnabledVariable, 0) != 0;
         double margin = CameraGate.Margin(ReadSetting(CameraGate.MarginVariable, CameraGate.DefaultMargin));
         double globalDistance = ReadSetting(CameraGate.DistanceVariable, 0);
-        Camera cam = enabled ? Camera.main : null;
-        bool hasCamera = cam != null;
+        bool hasCamera = enabled &&
+            (Camera.main != null ||
+             (splitCameraActive && (splitCamera1 != null || splitCamera2 != null)));
         for (int s = 0; s < snapshot.Count; s++)
         {
             SheetInstance sheet = snapshot[s];
@@ -31,9 +32,8 @@ public partial class EventRuntime
             bool gated;
             if (enabled && !sheet.AlwaysActive && hasRenderer && hasCamera && sheet.Actor != null)
             {
-                Vector3 view = cam.WorldToViewportPoint(sheet.Actor.transform.position);
                 double limit = CameraGate.DistanceLimit(sheet.GateDistance, globalDistance);
-                gated = !CameraGate.ShouldRun(true, false, true, true, view.x, view.y, view.z, margin, limit);
+                gated = !CameraGateVisible(sheet.Actor.transform.position, margin, limit);
             }
             else
             {

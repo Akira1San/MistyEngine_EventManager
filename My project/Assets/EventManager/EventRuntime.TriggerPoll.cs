@@ -1016,7 +1016,7 @@ public partial class EventRuntime
 
     private static GameObject PickActor()
     {
-        Camera cam = Camera.main;
+        Camera cam = MistyWorld.PointerCamera != null ? MistyWorld.PointerCamera() : Camera.main;
         if (cam == null)
             return null;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);

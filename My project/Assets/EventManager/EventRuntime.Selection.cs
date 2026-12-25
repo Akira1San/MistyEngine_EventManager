@@ -92,7 +92,7 @@ public partial class EventRuntime
         // click the same way.
         if (minimapAtePointer || aimAtePointer || inventoryDragAtePointer)
             return;
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null)
             return;
         Vector3 mouse = Input.mousePosition;

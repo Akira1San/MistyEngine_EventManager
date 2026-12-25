@@ -674,7 +674,7 @@ public partial class EventRuntime
         // hidden behind the panel. A right click while aiming cancels the aim instead (38a).
         if (minimapAtePointer || aimAtePointer || inventoryDragAtePointer)
             return;
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null)
             return;
         Ray ray = cam.ScreenPointToRay(Input.mousePosition);

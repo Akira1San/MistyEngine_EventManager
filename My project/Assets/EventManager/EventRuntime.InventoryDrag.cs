@@ -104,7 +104,7 @@ public partial class EventRuntime
         bool escapePressed = escapeNow && !inventoryDragEscapeWasDown;
         inventoryDragEscapeWasDown = escapeNow;
 
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null)
         {
             if (inventoryDragHeld || inventoryDragActive)

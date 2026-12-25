@@ -80,7 +80,7 @@ public partial class EventRuntime
             cursorPlateName = name;
         }
 
-        Camera cam = Camera.main;
+        Camera cam = PointerCamera();
         if (cam == null || cam.pixelWidth <= 0 || cam.pixelHeight <= 0)
         {
             HideCursorPlate();

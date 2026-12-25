@@ -22,7 +22,10 @@ using Misty;
 public partial class EventRuntime
 {
     /// <summary>True while a first-person sheet owns the camera (for tests and HUDs).</summary>
-    public bool FirstPersonLive => cameraState != null && cameraState.IsFirstPerson;
+    public bool FirstPersonLive =>
+        (cameraState != null && cameraState.IsFirstPerson) ||
+        (splitState1 != null && splitState1.IsFirstPerson) ||
+        (splitState2 != null && splitState2.IsFirstPerson);
 
     /// <summary>
     /// Writes a look-feel global (`LookSensitivity`, `LookInvertX`, `LookInvertY`) into the store
@@ -47,6 +50,11 @@ public partial class EventRuntime
     /// </summary>
     private void TickFirstPersonCamera(double delta)
     {
+        if (splitCameraActive)
+        {
+            TickSplitFirstPersonCamera(delta);
+            return;
+        }
         SheetInstance sheet = null;
         string ignoredPlayer = null;
         int firstPersonSheets = 0;
@@ -112,5 +120,96 @@ public partial class EventRuntime
             return;
         }
         camera.transform.localRotation = Quaternion.Euler((float)pitch, 0f, 0f);
+    }
+
+    /// <summary>
+    /// The first-person tick while split camera is on: each of Player1 and Player2 with First
+    /// Person ticked drives the look in its own half. Player 1 uses the mouse delta; Player 2 uses
+    /// the right stick of its gamepad (PlayerInput.GamepadFor(2)), so the two views have separate
+    /// look input.
+    /// </summary>
+    private void TickSplitFirstPersonCamera(double delta)
+    {
+        if (cameraState != null && cameraState.IsFirstPerson)
+            cameraState.EndFirstPerson();
+        bool seen1 = false;
+        bool seen2 = false;
+        for (int s = 0; s < Sheets.Count; s++)
+        {
+            SheetInstance sheet = Sheets[s];
+            if (!sheet.FirstPerson || sheet.Actor == null)
+                continue;
+            GameObject player = sheet.Actor;
+            int view = SplitViewOfActor(player);
+            Camera viewCam = view == 1 ? splitCamera1 : view == 2 ? splitCamera2 : null;
+            CameraState state = view == 1 ? splitState1 : view == 2 ? splitState2 : null;
+            if (view == 0 || viewCam == null || state == null)
+            {
+                WarnOnce("first-person-split-ignore:" + sheet.ActorName,
+                    "Event sheet: \u201C" + sheet.ActorName + "\u201D has First Person ticked, but split camera " +
+                    "drives only Player1 and Player2. Tick First Person on a player, or turn split camera off.");
+                continue;
+            }
+            if (!ReferenceEquals(state.FirstPersonSubject, player))
+            {
+                DisarmFreeCamera(null);
+                state.EnterFirstPerson(player, player.transform.eulerAngles.y, 0.0);
+            }
+            Vector2 look = view == 1 ? PlayerOneLookDelta() : PlayerTwoLookDelta(delta);
+            MouseLook.Step(state.LookYaw, state.LookPitch, look.x, look.y,
+                MouseLook.SensitivityFrom(sheetsControllerVariables),
+                MouseLook.InvertFrom(sheetsControllerVariables, MouseLook.InvertXVariable),
+                MouseLook.InvertFrom(sheetsControllerVariables, MouseLook.InvertYVariable),
+                out double yaw, out double pitch);
+            state.SetLook(yaw, pitch);
+
+            player.transform.rotation = Quaternion.Euler(0f, (float)yaw, 0f);
+
+            Camera camera = player.GetComponentInChildren<Camera>();
+            if (camera == null)
+                camera = viewCam;
+            camera.transform.localRotation = Quaternion.Euler((float)pitch, 0f, 0f);
+            if (view == 1)
+                seen1 = true;
+            else
+                seen2 = true;
+        }
+        if (!seen1 && splitState1 != null && splitState1.IsFirstPerson)
+            splitState1.EndFirstPerson();
+        if (!seen2 && splitState2 != null && splitState2.IsFirstPerson)
+            splitState2.EndFirstPerson();
+    }
+
+    private static Vector2 PlayerOneLookDelta()
+    {
+        Vector2 mouse = Input.mouseDelta;
+        return new Vector2(mouse.x, -mouse.y);
+    }
+
+    /// <summary>The second player's look: right stick of its gamepad, scaled like the mouse.</summary>
+    private static Vector2 PlayerTwoLookDelta(double delta)
+    {
+        if (delta <= 0.0)
+            return new Vector2(0f, 0f);
+        Gamepad pad = null;
+        Gamepad[] pads = Gamepad.all;
+        int index = PlayerInput.GamepadFor(2);
+        if (index >= 0 && index < pads.Length)
+            pad = pads[index];
+        if (pad == null)
+            pad = Gamepad.current;
+        if (pad == null)
+            return new Vector2(0f, 0f);
+        Vector2 stick = pad.rightStick.ReadValue();
+        float pixels = (float)(SplitCamera.StickLookPixelsPerSecond * delta);
+        return new Vector2(stick.x * pixels, -stick.y * pixels);
+    }
+
+    private void EndSplitFirstPerson()
+    {
+        if (splitState1 != null && splitState1.IsFirstPerson)
+            splitState1.EndFirstPerson();
+        if (splitState2 != null && splitState2.IsFirstPerson)
+            splitState2.EndFirstPerson();
     }
 }

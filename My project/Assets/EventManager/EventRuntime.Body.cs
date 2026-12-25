@@ -494,7 +494,7 @@ public partial class EventRuntime
     /// `look at there from camera` measures its heading from. Zero when the scene has no camera.</summary>
     private static Vector3 CameraGroundPoint()
     {
-        Camera cam = Camera.main;
+        Camera cam = MistyWorld.PointerCamera != null ? MistyWorld.PointerCamera() : Camera.main;
         if (cam == null)
             return Vector3.zero;
         return CameraGroundPoint(cam.transform.position, cam.transform.forward);

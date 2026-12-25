@@ -61,6 +61,12 @@ public enum ActionVerb
     CameraAt,
     CameraSwitch,
     CameraFree,
+    /// <summary>`camera split vertical|horizontal` — two views, one per player: left/right columns
+    /// or top/bottom rows. The views use the cameras on or under Player1 / Player2 (or actors named
+    /// Camera1 / Camera2).</summary>
+    CameraSplit,
+    /// <summary>`camera split off` — back to one full-screen view and the cameras' own rects.</summary>
+    CameraSplitOff,
     ZoomCamera,
     PanCamera,
     ShakeCamera,
@@ -2928,6 +2934,23 @@ public static class Actions
                 else if (IsWord(words, 1, "free"))
                 {
                     spec.Verb = ActionVerb.CameraFree;
+                }
+                else if (IsWord(words, 1, "split"))
+                {
+                    if (IsWord(words, 2, "vertical") || IsWord(words, 2, "columns"))
+                    {
+                        spec.Verb = ActionVerb.CameraSplit;
+                        spec.Dir = "vertical";
+                    }
+                    else if (IsWord(words, 2, "horizontal") || IsWord(words, 2, "rows"))
+                    {
+                        spec.Verb = ActionVerb.CameraSplit;
+                        spec.Dir = "horizontal";
+                    }
+                    else if (IsWord(words, 2, "off"))
+                    {
+                        spec.Verb = ActionVerb.CameraSplitOff;
+                    }
                 }
                 else if (IsWord(words, 1, "zoom"))
                 {
