@@ -45,8 +45,10 @@ when shoot is pressed
     print "Out of ammo"
 
 when me touches Ammo_box
-  add 5 to my Bullets
-  send message "taken" to Ammo_box
+  if AmmoBoxTaken is 0
+    add 5 to my Bullets
+    set AmmoBoxTaken to 1
+    send message "taken" to Ammo_box
 
 when my Health becomes 0
   print "Player 2 destroyed — Lives before: " + my Lives

@@ -29,7 +29,6 @@ when me appears
   set my TurnAccel to 360
 
 when W is held
-  print "P1 forward pressed, speed=" + my Speed
   drive forward speed my Speed accel my Accel drag my Drag
 
 when S is held
@@ -42,20 +41,22 @@ when D is held
   steer right speed my TurnSpeed accel my TurnAccel
 
 when Mouse 0 is pressed
-  if my Bullets is higher than 0
-    if my "Fire" is ready
-      spawn Tanks_Bullet at spawnbullet offset 1.2
-      play particle "muzzle_flash"
-      play sound "tank_turret_fires"
-      add -1 to my Bullets
-      put "Fire" on cooldown for 0.5 seconds
-  otherwise
-    print "Out of ammo"
+  if GameStarted is higher than 0
+    if my Bullets is higher than 0
+      if my "Fire" is ready
+        spawn Tanks_Bullet at spawnbullet offset 1.2
+        play particle "muzzle_flash"
+        play sound "tank_turret_fires"
+        add -1 to my Bullets
+        put "Fire" on cooldown for 0.5 seconds
+    otherwise
+      print "Out of ammo"
 
 when me touches Ammo_box
-  add 5 to my Bullets
-  send message "taken" to Ammo_box
-  #hide Ammo_box
+  if AmmoBoxTaken is 0
+    add 5 to my Bullets
+    set AmmoBoxTaken to 1
+    send message "taken" to Ammo_box
 
 when my Health becomes 0
   print "Player destroyed — Lives before: " + my Lives

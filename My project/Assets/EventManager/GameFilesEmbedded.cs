@@ -6271,8 +6271,8 @@ when me appears
   set my Speed to 1.8
   set my SightDistance to 8
   set text of Enemy_T2_name to my Type
-  print ""Enemy appears: "" + my Type
-  set state idle
+  print ""Enemy appears: "" + my Type + "" IsClone="" + my IsClone
+  set state patrol
 
 when message ""start"" arrives
   set state patrol
@@ -6412,10 +6412,12 @@ bind SoundLabel to SoundVolume format ""Sound: {0}""
 
 when game starts
   set GameStarted to 0
+  set SplitCameraOn to 1
   set game file to ""Tanks_Game""
   set Score to 0
   set MusicVolume to 1
   set SoundVolume to 1
+  set text of CameraButton to ""Camera: Split""
   set time scale to 0
   camera follows Player1
   show Menu_toggle
@@ -6423,6 +6425,9 @@ when game starts
   hide P1
   hide P1_HP
   hide p1_ammo
+  hide P2
+  hide P2_HP
+  hide p2_ammo
   hide Enemy_T2
   hide Enemy_T2_name
   hide Score
@@ -6435,23 +6440,16 @@ when StartButton is clicked
   show P1
   show P1_HP
   show p1_ammo
+  show P2
+  show P2_HP
+  show p2_ammo
   show Score
   show Enemy_T2
   show Enemy_T2_name
+  if SplitCameraOn is 1
+    camera split vertical
   set time scale to 1
   set GameStarted to 1
-  send message ""start""
-
-when StartButton is clicked
-  hide Menu_toggle
-  hide OptionsPanel
-  show P1
-  show P1_HP
-  show p1_ammo
-  show Score
-  show Enemy_T2
-  show Enemy_T2_name
-  set time scale to 1
   send message ""start""
 
 when OptionsButton is clicked
@@ -6474,13 +6472,21 @@ when SoundButton is clicked
   otherwise
     set SoundVolume to 1
 
+when CameraButton is clicked
+  if SplitCameraOn is 1
+    set SplitCameraOn to 0
+    set text of CameraButton to ""Camera: Single""
+  otherwise
+    set SplitCameraOn to 1
+    set text of CameraButton to ""Camera: Split""
+
 when ExitButton is clicked
   quit game
 
 when Score becomes 1
   print ""Spawn 2 enemy tanks""
-  spawn Tank2 at SpawnPoint offset 0
-  spawn Tank2 at SpawnPoint offset 5
+  spawn Tank2_Template at SpawnPoint offset 0
+  spawn Tank2_Template at SpawnPoint offset 5
 
 when Score becomes 16
   show text ""You win!""

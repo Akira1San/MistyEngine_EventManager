@@ -478,7 +478,8 @@ public partial class EventRuntime
     /// <summary>The camera under the pointer: the pointer's split view while split is on.</summary>
     private Camera PointerCamera() => CameraAtScreenPoint(Input.mousePosition);
 
-    /// <summary>The camera on or under Player&lt;n&gt;, else the actor named Camera&lt;n&gt;.</summary>
+    /// <summary>The camera on or under Player&lt;n&gt;, else the actor named Camera&lt;n&gt;. View 1
+    /// falls back to the scene's Main Camera when Player 1 has neither.</summary>
     private Camera FindSplitCamera(int view)
     {
         GameObject player = World != null
@@ -491,6 +492,8 @@ public partial class EventRuntime
             if (named != null)
                 cam = named.GetComponentInChildren<Camera>();
         }
+        if (cam == null && view == 1)
+            cam = Camera.main;
         return cam;
     }
 
@@ -506,7 +509,7 @@ public partial class EventRuntime
         if (first == null || second == null || first == second)
         {
             WarnOnce("split-camera-missing",
-                "`camera split` needs two cameras — a Camera on or under Player1 and Player2, or actors named Camera1 and Camera2. No split was made.");
+                "`camera split` needs two cameras — a Camera on or under Player1 and Player2, actors named Camera1 and Camera2, or the Main Camera for Player 1. No split was made.");
             return;
         }
         if (splitCameraActive)
@@ -543,6 +546,44 @@ public partial class EventRuntime
         splitState1 = new CameraState();
         splitState2 = new CameraState();
         splitCameraActive = true;
+        FollowPlayersForSplit();
+    }
+
+    /// <summary>
+    /// Gives each split view its player as a follow target once, at split setup: view 1 follows
+    /// Player1 and view 2 follows Player2. A camera under the player already moves with it, and a
+    /// follow the sheet set is kept. The offset is captured now, so later view ticks only move
+    /// the camera and never read it again.
+    /// </summary>
+    private void FollowPlayersForSplit()
+    {
+        FollowSplitPlayer(1, splitCamera1, splitState1);
+        FollowSplitPlayer(2, splitCamera2, splitState2);
+    }
+
+    private void FollowSplitPlayer(int view, Camera cam, CameraState state)
+    {
+        if (World == null || cam == null || state == null || state.FollowTarget != null)
+            return;
+        GameObject player = World.FindActor(Players.ActorName(view)) as GameObject;
+        if (player == null || CameraUnder(cam, player))
+            return;
+        state.Follow(player, new CameraPoint(
+            cam.transform.position.x - player.transform.position.x,
+            cam.transform.position.y - player.transform.position.y,
+            cam.transform.position.z - player.transform.position.z));
+    }
+
+    private static bool CameraUnder(Camera cam, GameObject actor)
+    {
+        Transform t = cam.transform;
+        while (t != null)
+        {
+            if (t.gameObject == actor)
+                return true;
+            t = t.parent;
+        }
+        return false;
     }
 
     /// <summary>`camera split off` (or a single-view verb): restore the cameras' own rects and state.</summary>
