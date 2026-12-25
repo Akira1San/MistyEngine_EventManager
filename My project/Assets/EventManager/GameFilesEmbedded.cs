@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TriggerZones", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -5101,8 +5101,10 @@ when my Aug_Jump changes
 # - The ball keeps its Rigidbody velocity across the respawn teleport; resetting the
 #   serve direction is scene authoring (or a `push` on a kinematic ball, your call).
 #
-# Exercises: 64b's collides edges as the goal detectors (`collides with GoalL` is the
-# right player's point) and `bounce` off the paddles.
+# Exercises: 64b's collides edges for the solid paddles (`bounce`) and optimization 1's
+# trigger-volume edges as the goal detectors (`enters trigger GoalL` is the right player's
+# point). The goals are `is_trigger: true` colliders; the ball's Rigidbody makes the trigger
+# callbacks fire.
 
 when scene starts
   set my LeftScore to 0
@@ -5115,12 +5117,12 @@ when me collides with PaddleL
 when me collides with PaddleR
   bounce
 
-when me collides with GoalL
+when me enters trigger GoalL
   add 1 to my RightScore
   print ""Goal left — right scores! "" + my LeftScore + "" : "" + my RightScore
   teleport me to Center
 
-when me collides with GoalR
+when me enters trigger GoalR
   add 1 to my LeftScore
   print ""Goal right — left scores! "" + my LeftScore + "" : "" + my RightScore
   teleport me to Center
@@ -6236,8 +6238,10 @@ when my Health becomes 0
 bind Enemy_T2 to my Health format ""HP: {0}""
 
 when me appears
-  enemy type ""TankMedium""
-  set my Type to ""TankMedium""
+  if my IsClone is true
+    enemy type ""TankMedium""
+  otherwise
+    enemy type ""TankLight""
   set my Speed to 1.8
   set my SightDistance to 8
   set text of Enemy_T2_name to my Type
@@ -6336,16 +6340,7 @@ when my Health becomes 0
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
   add 1 to Score
-  switch my Type
-    case ""TankLight""
-      enemy type ""TankMedium""
-    case ""TankMedium""
-      enemy type ""TankHeavy""
-    otherwise
-      enemy type ""TankLight""
-  set text of Enemy_T2_name to my Type
-  teleport me to SpawnPoint
-  set state idle
+  destroy me
 
 == fire cannon ==
   if my ""Cannon"" is ready
@@ -6390,6 +6385,7 @@ bind MusicLabel to MusicVolume format ""Music: {0}""
 bind SoundLabel to SoundVolume format ""Sound: {0}""
 
 when game starts
+  set GameStarted to 0
   set game file to ""Tanks_Game""
   set Score to 0
   set MusicVolume to 1
@@ -6406,6 +6402,19 @@ when game starts
   hide Score
   player 1 uses keyboard
   player 2 uses both
+
+when StartButton is clicked
+  hide Menu_toggle
+  hide OptionsPanel
+  show P1
+  show P1_HP
+  show p1_ammo
+  show Score
+  show Enemy_T2
+  show Enemy_T2_name
+  set time scale to 1
+  set GameStarted to 1
+  send message ""start""
 
 when StartButton is clicked
   hide Menu_toggle
@@ -6442,10 +6451,10 @@ when SoundButton is clicked
 when ExitButton is clicked
   quit game
 
-when Score becomes 3
+when Score becomes 1
   print ""Spawn 2 enemy tanks""
-  spawn Tank2 at SpawnPoint
-  spawn Tank2 at SpawnPoint offset 3
+  spawn Tank2 at SpawnPoint offset 0
+  spawn Tank2 at SpawnPoint offset 5
 
 when Score becomes 16
   show text ""You win!""
@@ -6612,7 +6621,6 @@ when me appears
   set my TurnAccel to 360
 
 when W is held
-  print ""P1 forward pressed, speed="" + my Speed
   drive forward speed my Speed accel my Accel drag my Drag
 
 when S is held
@@ -6625,15 +6633,16 @@ when D is held
   steer right speed my TurnSpeed accel my TurnAccel
 
 when Mouse 0 is pressed
-  if my Bullets is higher than 0
-    if my ""Fire"" is ready
-      spawn Tanks_Bullet at spawnbullet offset 1.2
-      play particle ""muzzle_flash""
-      play sound ""tank_turret_fires""
-      add -1 to my Bullets
-      put ""Fire"" on cooldown for 0.5 seconds
-  otherwise
-    print ""Out of ammo""
+  if GameStarted is higher than 0
+    if my Bullets is higher than 0
+      if my ""Fire"" is ready
+        spawn Tanks_Bullet at spawnbullet offset 1.2
+        play particle ""muzzle_flash""
+        play sound ""tank_turret_fires""
+        add -1 to my Bullets
+        put ""Fire"" on cooldown for 0.5 seconds
+    otherwise
+      print ""Out of ammo""
 
 when me touches Ammo_box
   if AmmoBoxTaken is 0
@@ -7082,6 +7091,51 @@ when message ""boom"" arrives
 
 when my hits becomes 3
   set my flag to ""three""" },
+        { "TriggerZones", @"# ---- TriggerZones.events (optimization 1 acceptance: trigger-volume enter / exit) ----
+# Attach to the Player actor named ""Player"" in TriggerZones.scene.
+#
+# Scene contract:
+# - Player: Box Collider + kinematic Rigidbody + this sheet. W walks it forward (+Z).
+# - DangerZone: Box Collider with `is_trigger: true`, named DangerZone. The named form
+#   `when me enters trigger DangerZone` / `when me exits trigger DangerZone` fires on the
+#   engine's OnTriggerEnter / OnTriggerExit callbacks.
+# - EnemyA and EnemyB: two overlapping Box Colliders with `is_trigger: true`, both tagged
+#   ""Enemy"" (registered in Project Settings > Tags and Layers). `enters trigger any Enemy`
+#   fires once when the Player enters the first one; `exits trigger any Enemy` fires only
+#   after the Player has left BOTH, with the last zone left as `other`.
+# - A trigger callback needs a Rigidbody (kinematic is enough) or a CharacterController on
+#   one side; the Player's kinematic Rigidbody is what makes these triggers fire.
+#
+# Expected console output walking straight forward:
+#   Entered DangerZone
+#   Exited DangerZone
+#   Entered an Enemy trigger zone
+#   Left every Enemy trigger zone
+
+when scene starts
+  set my InDanger to 0
+  set my InEnemyZone to 0
+  print ""TriggerZones: press W to walk forward through DangerZone, then the two Enemy zones.""
+
+when W is held
+  move forward speed 4
+
+when me enters trigger DangerZone
+  set my InDanger to 1
+  print ""TriggerZones: Entered DangerZone""
+
+when me exits trigger DangerZone
+  set my InDanger to 0
+  print ""TriggerZones: Exited DangerZone""
+
+when me enters trigger any Enemy
+  set my InEnemyZone to 1
+  print ""TriggerZones: Entered an Enemy trigger zone""
+
+when me exits trigger any Enemy
+  set my InEnemyZone to 0
+  print ""TriggerZones: Left every Enemy trigger zone""
+" },
         { "TurretRockedCannon", @"# TurretRockedCannon.events — stationary rocket turret (TurretCannon / TurretRockedCannon).
 # `still` faces the nearest actor tagged Player (yaw only) and stays armed while hidden.
 # Fires one homing Tanks_Rocked rocket every FireDelay seconds while the player is in Range.

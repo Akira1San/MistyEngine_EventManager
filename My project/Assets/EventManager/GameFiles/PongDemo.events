@@ -9,8 +9,10 @@
 # - The ball keeps its Rigidbody velocity across the respawn teleport; resetting the
 #   serve direction is scene authoring (or a `push` on a kinematic ball, your call).
 #
-# Exercises: 64b's collides edges as the goal detectors (`collides with GoalL` is the
-# right player's point) and `bounce` off the paddles.
+# Exercises: 64b's collides edges for the solid paddles (`bounce`) and optimization 1's
+# trigger-volume edges as the goal detectors (`enters trigger GoalL` is the right player's
+# point). The goals are `is_trigger: true` colliders; the ball's Rigidbody makes the trigger
+# callbacks fire.
 
 when scene starts
   set my LeftScore to 0
@@ -23,12 +25,12 @@ when me collides with PaddleL
 when me collides with PaddleR
   bounce
 
-when me collides with GoalL
+when me enters trigger GoalL
   add 1 to my RightScore
   print "Goal left — right scores! " + my LeftScore + " : " + my RightScore
   teleport me to Center
 
-when me collides with GoalR
+when me enters trigger GoalR
   add 1 to my LeftScore
   print "Goal right — left scores! " + my LeftScore + " : " + my RightScore
   teleport me to Center

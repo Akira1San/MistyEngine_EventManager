@@ -1446,6 +1446,7 @@ public partial class EventRuntime
         sheet.ReloadSeen = new int[count];
         sheet.CooldownSeen = new int[count];
         sheet.ArrivalContacts = new HashSet<object>[count];
+        sheet.ContactSets = new HashSet<object>[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -1454,6 +1455,7 @@ public partial class EventRuntime
             sheet.LastFire[i] = sheet.AnchorTime;
             sheet.Watch[i] = new WatchState();
             sheet.ArrivalContacts[i] = new HashSet<object>();
+            sheet.ContactSets[i] = new HashSet<object>();
             WarnUnknownTrigger(sheet.Program.Events[i].Trigger, trigger);
         }
         WireSlotButtons(sheet);
@@ -1499,6 +1501,7 @@ public partial class EventRuntime
         sheet.ReloadSeen = new int[count];
         sheet.CooldownSeen = new int[count];
         sheet.ArrivalContacts = new HashSet<object>[count];
+        sheet.ContactSets = new HashSet<object>[count];
         sheet.Triggers.Clear();
         for (int i = 0; i < count; i++)
         {
@@ -1507,6 +1510,7 @@ public partial class EventRuntime
             sheet.LastFire[i] = Time;
             sheet.Watch[i] = new WatchState();
             sheet.ArrivalContacts[i] = new HashSet<object>();
+            sheet.ContactSets[i] = new HashSet<object>();
             WarnUnknownTrigger(program.Events[i].Trigger, trigger);
         }
         WireSlotButtons(sheet);

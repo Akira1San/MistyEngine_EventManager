@@ -7815,6 +7815,190 @@ when scene starts
                 touchesKept.Kind == TriggerKind.Touches && touchesKept.RequireName == "Pellet");
         }
 
+        // ---- Optimization 1: trigger-volume enter / exit edges ----
+        {
+            TriggerDescriptor enters = TriggerClassifier.Classify(Triggers("me enters trigger Zone_A"));
+            Check("`when me enters trigger Zone_A` classifies as EntersTrigger",
+                enters.Kind == TriggerKind.EntersTrigger && enters.RequireName == "Zone_A" &&
+                enters.RequireMaterial == "Zone_A");
+            TriggerDescriptor entersTag = TriggerClassifier.Classify(Triggers("me enters trigger any Enemy"));
+            Check("`when me enters trigger any Enemy` classifies with the tag",
+                entersTag.Kind == TriggerKind.EntersTrigger && entersTag.RequireTag == "Enemy" &&
+                entersTag.RequireName == "");
+            TriggerDescriptor exits = TriggerClassifier.Classify(Triggers("me exits trigger DangerZone"));
+            Check("`when me exits trigger DangerZone` classifies as ExitsTrigger",
+                exits.Kind == TriggerKind.ExitsTrigger && exits.RequireName == "DangerZone");
+            TriggerDescriptor exitsTag = TriggerClassifier.Classify(Triggers("me exits trigger any Enemy"));
+            Check("`when me exits trigger any Enemy` classifies with the tag",
+                exitsTag.Kind == TriggerKind.ExitsTrigger && exitsTag.RequireTag == "Enemy");
+            TriggerDescriptor multiword = TriggerClassifier.Classify(Triggers("me enters trigger Danger Zone"));
+            Check("a multiword trigger name joins into one name",
+                multiword.Kind == TriggerKind.EntersTrigger && multiword.RequireName == "Danger Zone");
+            TriggerDescriptor vehicle = TriggerClassifier.Classify(Triggers("me enters Car"));
+            Check("`when me enters Car` still classifies as a vehicle",
+                vehicle.Kind == TriggerKind.EntersVehicle && vehicle.RequireName == "Car");
+            TriggerDescriptor vehicleAny = TriggerClassifier.Classify(Triggers("me enters vehicle"));
+            Check("`when me enters vehicle` still takes any vehicle",
+                vehicleAny.Kind == TriggerKind.EntersVehicle && vehicleAny.RequireName == "");
+            TriggerDescriptor vehicleExit = TriggerClassifier.Classify(Triggers("me exits Car"));
+            Check("`when me exits Car` still classifies as leaving a vehicle",
+                vehicleExit.Kind == TriggerKind.ExitsVehicle && vehicleExit.RequireName == "Car");
+            TriggerDescriptor overlapTag = TriggerClassifier.Classify(Triggers("me overlaps any Enemy"));
+            Check("`when me overlaps any Enemy` classifies with the tag",
+                overlapTag.Kind == TriggerKind.Overlaps && overlapTag.RequireTag == "Enemy");
+            TriggerDescriptor overlapTagReach = TriggerClassifier.Classify(Triggers("me overlaps any Enemy by 3"));
+            Check("`when me overlaps any Enemy by 3` keeps the reach",
+                overlapTagReach.Kind == TriggerKind.Overlaps && overlapTagReach.RequireTag == "Enemy" &&
+                overlapTagReach.HasDistance && overlapTagReach.Distance == 3);
+            TriggerDescriptor stopOverlapTag = TriggerClassifier.Classify(Triggers("me stops overlapping any Enemy"));
+            Check("`when me stops overlapping any Enemy` classifies with the tag",
+                stopOverlapTag.Kind == TriggerKind.StopsOverlapping && stopOverlapTag.RequireTag == "Enemy");
+            TriggerDescriptor collideTag = TriggerClassifier.Classify(Triggers("me collides with any Enemy"));
+            Check("`when me collides with any Enemy` classifies with the tag",
+                collideTag.Kind == TriggerKind.Collides && collideTag.RequireTag == "Enemy");
+            TriggerDescriptor collideMaterial = TriggerClassifier.Classify(Triggers("me collides with Pellet"));
+            Check("`when me collides with Pellet` also matches the material name",
+                collideMaterial.Kind == TriggerKind.Collides && collideMaterial.RequireName == "Pellet" &&
+                collideMaterial.RequireMaterial == "Pellet");
+            TriggerDescriptor overlapNamedStill = TriggerClassifier.Classify(Triggers("me overlaps Enemy"));
+            Check("`when me overlaps Enemy` stays the named 3-D poll",
+                overlapNamedStill.Kind == TriggerKind.Overlaps && overlapNamedStill.RequireName == "Enemy" &&
+                overlapNamedStill.RequireTag == "");
+
+            // Contact filter shared by trigger, collide and overlap forms.
+            var tagWorld = new TouchTagWorld();
+            object enemy = tagWorld.Add("Grunt", "Enemy", 0, 0);
+            object slab = tagWorld.Add("Slab", "Grass", 2, 0, "Grass");
+            TriggerDescriptor byTag = TriggerClassifier.Classify(Triggers("me enters trigger any Enemy"));
+            TriggerDescriptor byName = TriggerClassifier.Classify(Triggers("me enters trigger Grunt"));
+            TriggerDescriptor byMaterial = TriggerClassifier.Classify(Triggers("me enters trigger Grass"));
+            TriggerDescriptor anyThing = TriggerClassifier.Classify(Triggers("me enters trigger any"));
+            TriggerDescriptor wallThing = TriggerClassifier.Classify(Triggers("me collides with wall"));
+            Check("trigger tag filter matches the tag only",
+                EventRuntime.ContactMatches(tagWorld, byTag, enemy) &&
+                !EventRuntime.ContactMatches(tagWorld, byTag, slab));
+            Check("trigger name filter matches the actor name",
+                EventRuntime.ContactMatches(tagWorld, byName, enemy) &&
+                !EventRuntime.ContactMatches(tagWorld, byName, slab));
+            Check("trigger name filter also matches the collider material",
+                EventRuntime.ContactMatches(tagWorld, byMaterial, slab) &&
+                !EventRuntime.ContactMatches(tagWorld, byMaterial, enemy));
+            Check("trigger `any` takes every contact",
+                EventRuntime.ContactMatches(tagWorld, anyThing, enemy) &&
+                EventRuntime.ContactMatches(tagWorld, anyThing, slab));
+            Check("`collides with wall` matches a wall-tagged actor only",
+                EventRuntime.ContactMatches(tagWorld, wallThing, tagWorld.Add("Brick", "Wall", 4, 0)) &&
+                !EventRuntime.ContactMatches(tagWorld, wallThing, enemy));
+
+            // Per-trigger contact-set rule: first member in, last member out.
+            Check("an enter trigger fires on the first member only",
+                EventRuntime.TriggerContactEdge(TriggerKind.EntersTrigger, true, 1) &&
+                !EventRuntime.TriggerContactEdge(TriggerKind.EntersTrigger, true, 2) &&
+                !EventRuntime.TriggerContactEdge(TriggerKind.EntersTrigger, false, 0));
+            Check("an exit trigger fires on the last member leaving only",
+                EventRuntime.TriggerContactEdge(TriggerKind.ExitsTrigger, false, 0) &&
+                !EventRuntime.TriggerContactEdge(TriggerKind.ExitsTrigger, false, 1) &&
+                !EventRuntime.TriggerContactEdge(TriggerKind.ExitsTrigger, true, 1));
+
+            // Edge case 1: an enter callback must never fire `exits trigger`, and an exit
+            // callback must never fire `enters trigger` (the contact set still updates so the
+            // matching callback later sees the real occupancy).
+            {
+                var mismatchSet = new HashSet<object>();
+                object mismatchZone = new object();
+                TriggerKind? enterOnExit = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.ExitsTrigger, true, mismatchZone, mismatchSet);
+                Check("an enter callback never fires `exits trigger any <tag>`",
+                    enterOnExit == null && mismatchSet.Contains(mismatchZone));
+                TriggerKind? exitOnExit = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.ExitsTrigger, false, mismatchZone, mismatchSet);
+                Check("the matching exit callback then fires `exits trigger any <tag>`",
+                    exitOnExit == TriggerKind.ExitsTrigger && mismatchSet.Count == 0);
+                var enterSetMismatch = new HashSet<object>();
+                TriggerKind? enterOnEnter = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, true, mismatchZone, enterSetMismatch);
+                TriggerKind? exitOnEnter = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, false, mismatchZone, enterSetMismatch);
+                Check("an exit callback never fires `enters trigger any <tag>`",
+                    enterOnEnter == TriggerKind.EntersTrigger && exitOnEnter == null &&
+                    enterSetMismatch.Count == 0);
+                Check("the pure edge rule rejects the mismatched callback kind",
+                    !EventRuntime.TriggerContactEdge(TriggerKind.ExitsTrigger, true, 1) &&
+                    !EventRuntime.TriggerContactEdge(TriggerKind.EntersTrigger, false, 0));
+            }
+
+            // Edge case 2: two overlapping trigger zones fire the enter edge once.
+            {
+                var overlapZones = new HashSet<object>();
+                object overlapZoneA = new object();
+                object overlapZoneB = new object();
+                TriggerKind? enterA = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, true, overlapZoneA, overlapZones);
+                TriggerKind? enterB = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, true, overlapZoneB, overlapZones);
+                Check("overlapping trigger zones fire `enters trigger any <tag>` once",
+                    enterA == TriggerKind.EntersTrigger && enterB == null && overlapZones.Count == 2);
+                TriggerKind? repeated = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, true, overlapZoneA, overlapZones);
+                Check("a repeated enter callback for the same zone does not fire again", repeated == null);
+                TriggerKind? leaveA = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, false, overlapZoneA, overlapZones);
+                Check("leaving one overlapping zone does not fire the enter edge again",
+                    leaveA == null && overlapZones.Count == 1);
+                TriggerKind? leaveB = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, false, overlapZoneB, overlapZones);
+                TriggerKind? reenterB = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.EntersTrigger, true, overlapZoneB, overlapZones);
+                Check("the enter trigger re-arms only after the last zone is left",
+                    leaveB == null && reenterB == TriggerKind.EntersTrigger);
+                var exitZones = new HashSet<object>();
+                EventRuntime.UpdateTriggerContact(TriggerKind.ExitsTrigger, true, overlapZoneA, exitZones);
+                EventRuntime.UpdateTriggerContact(TriggerKind.ExitsTrigger, true, overlapZoneB, exitZones);
+                TriggerKind? exitA = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.ExitsTrigger, false, overlapZoneA, exitZones);
+                TriggerKind? exitB = EventRuntime.UpdateTriggerContact(
+                    TriggerKind.ExitsTrigger, false, overlapZoneB, exitZones);
+                Check("`exits trigger any <tag>` fires only when the last overlapping zone is left",
+                    exitA == null && exitB == TriggerKind.ExitsTrigger && exitZones.Count == 0);
+            }
+
+            // Edge case 3: `overlaps any <tag>` / `stops overlapping any <tag>` keep the actor
+            // that actually left last as `other`, even when another member left earlier.
+            {
+                var pollSet = new HashSet<object>();
+                object pollFirst = new object();
+                object pollSecond = new object();
+                object pollLast = null;
+                EventRuntime.OverlapContactEdge pollEnter = EventRuntime.UpdateOverlapTag(
+                    TriggerKind.Overlaps, new[] { pollFirst, pollSecond }, pollSet, ref pollLast);
+                Check("`overlaps any <tag>` fires once on the first member and keeps both",
+                    pollEnter.Kind == TriggerKind.Overlaps && pollSet.Count == 2 &&
+                    (ReferenceEquals(pollEnter.Other, pollFirst) || ReferenceEquals(pollEnter.Other, pollSecond)));
+                EventRuntime.OverlapContactEdge stillBoth = EventRuntime.UpdateOverlapTag(
+                    TriggerKind.Overlaps, new[] { pollFirst, pollSecond }, pollSet, ref pollLast);
+                Check("a second member joining does not fire the enter edge again", stillBoth.Kind == null);
+                EventRuntime.OverlapContactEdge pollPartial = EventRuntime.UpdateOverlapTag(
+                    TriggerKind.StopsOverlapping, new[] { pollSecond }, pollSet, ref pollLast);
+                Check("`stops overlapping any <tag>` stays silent while one member remains",
+                    pollPartial.Kind == null && ReferenceEquals(pollLast, pollSecond));
+                EventRuntime.OverlapContactEdge pollExit = EventRuntime.UpdateOverlapTag(
+                    TriggerKind.StopsOverlapping, new object[0], pollSet, ref pollLast);
+                Check("`stops overlapping any <tag>` reports the remaining member as `other` when it leaves",
+                    pollExit.Kind == TriggerKind.StopsOverlapping && ReferenceEquals(pollExit.Other, pollSecond) &&
+                    pollSet.Count == 0);
+                var reverseSet = new HashSet<object>();
+                object reverseLast = null;
+                EventRuntime.UpdateOverlapTag(
+                    TriggerKind.StopsOverlapping, new[] { pollFirst, pollSecond }, reverseSet, ref reverseLast);
+                EventRuntime.UpdateOverlapTag(
+                    TriggerKind.StopsOverlapping, new[] { pollFirst }, reverseSet, ref reverseLast);
+                EventRuntime.OverlapContactEdge reverseExit = EventRuntime.UpdateOverlapTag(
+                    TriggerKind.StopsOverlapping, new object[0], reverseSet, ref reverseLast);
+                Check("the exit `other` is the member that actually left last in either order",
+                    reverseExit.Kind == TriggerKind.StopsOverlapping && ReferenceEquals(reverseExit.Other, pollFirst));
+            }
+        }
+
         // ---- Bomber blast: `explode cross <n>` vs the radius sphere ----
         {
             ActionSpec cross = Actions.Parse(Raw("explode cross 2"));

@@ -82,22 +82,16 @@ public partial class EventRuntime
             }
             case TriggerKind.Collides:
             case TriggerKind.StopsColliding:
+            case TriggerKind.EntersTrigger:
+            case TriggerKind.ExitsTrigger:
             {
-                // `when me collides with <thing>` (64b): the push queue already targets this
-                // sheet's own actor (the relay raises on it), so only the other side is tested —
-                // its name, an empty name from `with any` (every contact), or `wall` for
-                // wall-tagged geometry (or an actor actually named that).
-                if (string.IsNullOrEmpty(trigger.RequireName))
-                    break;
-                if (string.Equals(trigger.RequireName, "wall", System.StringComparison.OrdinalIgnoreCase))
-                {
-                    GameObject wallHit = signal.Other as GameObject;
-                    if ((wallHit != null && World.HasTag(wallHit, "wall")) ||
-                        string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
-                        break;
-                    return false;
-                }
-                if (!string.Equals(trigger.RequireName, signal.Name, System.StringComparison.OrdinalIgnoreCase))
+                // Collide (64b, solid callbacks) and trigger-volume edges (the OnTrigger
+                // callbacks): the push queue already targets this sheet's own actor (the relay
+                // raises on it), so only the other side is tested — its name, a tag for the
+                // `any <tag>` form, a physics material, an empty filter (`with any` / `trigger
+                // any`), or `wall` for wall-tagged geometry. The contact set already decided the
+                // edge for trigger volumes; this keeps several triggers on one sheet apart.
+                if (!ContactMatches(World, trigger, signal.Other))
                     return false;
                 break;
             }

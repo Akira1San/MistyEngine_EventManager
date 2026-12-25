@@ -1017,6 +1017,9 @@ public static class TriggerClassifier
             };
         if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "overlapping"))
             return new TriggerDescriptor { Kind = TriggerKind.StopsOverlapping, RequireName = trigger[3].Text };
+        if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "overlapping") &&
+            Is(words, 3, "any"))
+            return new TriggerDescriptor { Kind = TriggerKind.StopsOverlapping, RequireTag = trigger[4].Text };
         if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "overlapping") &&
             Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
             return new TriggerDescriptor
@@ -1024,6 +1027,15 @@ public static class TriggerClassifier
                 Kind = TriggerKind.StopsOverlapping,
                 RequireName = trigger[3].Text,
                 Distance = trigger[5].Number,
+                HasDistance = true,
+            };
+        if (baseEnd == 7 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "overlapping") &&
+            Is(words, 3, "any") && Is(words, 5, "by") && trigger[6].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.StopsOverlapping,
+                RequireTag = trigger[4].Text,
+                Distance = trigger[6].Number,
                 HasDistance = true,
             };
 
@@ -1056,23 +1068,9 @@ public static class TriggerClassifier
         // callbacks raise, pushed by `ColliderRelay`. `with any` takes every contact (empty
         // name); `with wall` takes wall-tagged geometry (see the matching rule).
         if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "collides") && Is(words, 2, "with"))
-        {
-            string thing = Join(words, 3, baseEnd);
-            return new TriggerDescriptor
-            {
-                Kind = TriggerKind.Collides,
-                RequireName = string.Equals(thing, "any", System.StringComparison.OrdinalIgnoreCase) ? "" : thing,
-            };
-        }
+            return ReadCollideContact(false, words, trigger, baseEnd);
         if (baseEnd >= 5 && Is(words, 0, "me") && Is(words, 1, "stops") && Is(words, 2, "colliding") && Is(words, 3, "with"))
-        {
-            string thing = Join(words, 4, baseEnd);
-            return new TriggerDescriptor
-            {
-                Kind = TriggerKind.StopsColliding,
-                RequireName = string.Equals(thing, "any", System.StringComparison.OrdinalIgnoreCase) ? "" : thing,
-            };
-        }
+            return ReadCollideContact(true, words, trigger, baseEnd);
 
         if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "touches"))
             return new TriggerDescriptor
@@ -1094,9 +1092,13 @@ public static class TriggerClassifier
 
         // `when me overlaps <thing>` / `when me overlaps <thing> by <d>` (62b) — a polled
         // enter edge, not a physics contact (Flax `PollOverlaps`), so a sheet that asks both
-        // `touches` and `overlaps` gets the contact and the deeper coincidence separately.
+        // `touches` and `overlaps` get the contact and the deeper coincidence separately.
+        // `when me overlaps any <tag>` / `... by <d>` uses the same first-in / last-out contact
+        // set rule as `enters trigger any <tag>`, polled over tagged actors within the 3-D reach.
         if (baseEnd == 3 && Is(words, 0, "me") && Is(words, 1, "overlaps"))
             return new TriggerDescriptor { Kind = TriggerKind.Overlaps, RequireName = trigger[2].Text };
+        if (baseEnd == 4 && Is(words, 0, "me") && Is(words, 1, "overlaps") && Is(words, 2, "any"))
+            return new TriggerDescriptor { Kind = TriggerKind.Overlaps, RequireTag = trigger[3].Text };
         if (baseEnd == 5 && Is(words, 0, "me") && Is(words, 1, "overlaps") && Is(words, 3, "by") &&
             trigger[4].Type == TokenType.Number)
             return new TriggerDescriptor
@@ -1104,6 +1106,15 @@ public static class TriggerClassifier
                 Kind = TriggerKind.Overlaps,
                 RequireName = trigger[2].Text,
                 Distance = trigger[4].Number,
+                HasDistance = true,
+            };
+        if (baseEnd == 6 && Is(words, 0, "me") && Is(words, 1, "overlaps") && Is(words, 2, "any") &&
+            Is(words, 4, "by") && trigger[5].Type == TokenType.Number)
+            return new TriggerDescriptor
+            {
+                Kind = TriggerKind.Overlaps,
+                RequireTag = trigger[3].Text,
+                Distance = trigger[5].Number,
                 HasDistance = true,
             };
 
@@ -1480,6 +1491,16 @@ public static class TriggerClassifier
             };
         }
 
+        // ---- Trigger-volume edges (optimization 1) ----
+        // `when me enters trigger <thing>` / `when me enters trigger any <tag>` and the `exits`
+        // pair: pushed by `ColliderRelay` from the engine's trigger callbacks. Checked before the
+        // vehicle forms below, which take any `when me enters <words>`. The named form matches an
+        // actor name or a collider physics material, the tag form matches Misty's tag field.
+        if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "enters") && Is(words, 2, "trigger"))
+            return ReadTriggerContact(true, words, trigger, baseEnd);
+        if (baseEnd >= 4 && Is(words, 0, "me") && Is(words, 1, "exits") && Is(words, 2, "trigger"))
+            return ReadTriggerContact(false, words, trigger, baseEnd);
+
         // ---- Vehicle occupancy (GTA2 gameplay trigger upgrade, item 7) ----
         // `when me enters vehicle` / `when me enters <thing>` and the `exits` pair: pushes raised
         // by `enter <thing>` / `exit vehicle`. `vehicle` (or `me` / `my`) takes any vehicle.
@@ -1550,6 +1571,37 @@ public static class TriggerClassifier
     private static bool IsKeyName(string name)
     {
         return KeyNames.TryNormalize(name, out _);
+    }
+
+    /// <summary>Reads the trigger-volume forms after `me enters trigger` / `me exits trigger`:
+    /// `any &lt;tag&gt;` is the tagged form, `any` alone takes every trigger, and anything else is
+    /// an actor name (also matched against a collider physics material, like `touches`).</summary>
+    private static TriggerDescriptor ReadTriggerContact(bool entered, string[] words, List<Token> trigger, int baseEnd)
+    {
+        TriggerKind kind = entered ? TriggerKind.EntersTrigger : TriggerKind.ExitsTrigger;
+        if (baseEnd >= 5 && Is(words, 3, "any"))
+            return new TriggerDescriptor { Kind = kind, RequireTag = trigger[4].Text };
+        string thing = Join(words, 3, baseEnd);
+        if (string.Equals(thing, "any", System.StringComparison.OrdinalIgnoreCase))
+            return new TriggerDescriptor { Kind = kind };
+        return new TriggerDescriptor { Kind = kind, RequireName = thing, RequireMaterial = thing };
+    }
+
+    /// <summary>Reads the forms after `me collides with` / `me stops colliding with`: `any` alone
+    /// takes every solid contact, `any &lt;tag&gt;` matches the other actor's tag, and anything
+    /// else is an actor name (also matched against a collider physics material, like `touches`).
+    /// `wall` matches the wall tag or an actor named that (see <see cref="EventRuntime.ContactMatches"/>).</summary>
+    private static TriggerDescriptor ReadCollideContact(bool stop, string[] words, List<Token> trigger, int baseEnd)
+    {
+        int with = stop ? 3 : 2;
+        TriggerKind kind = stop ? TriggerKind.StopsColliding : TriggerKind.Collides;
+        int thingFrom = with + 1;
+        if (baseEnd >= thingFrom + 2 && Is(words, thingFrom, "any"))
+            return new TriggerDescriptor { Kind = kind, RequireTag = trigger[thingFrom + 1].Text };
+        string thing = Join(words, thingFrom, baseEnd);
+        if (string.Equals(thing, "any", System.StringComparison.OrdinalIgnoreCase))
+            return new TriggerDescriptor { Kind = kind };
+        return new TriggerDescriptor { Kind = kind, RequireName = thing, RequireMaterial = thing };
     }
 
     private static string Join(string[] words, int from, int toExclusive)

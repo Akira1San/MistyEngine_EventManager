@@ -519,8 +519,15 @@ public partial class EventRuntime
                 {
                     // `when me overlaps <thing>` is the 3-D enter edge and `stops overlapping`
                     // its exit edge. `touches` reads the 2-D distance on purpose; this one does
-                    // not, so a unit under a flying body is not "overlapped" by it.
+                    // not, so a unit under a flying body is not "overlapped" by it. The
+                    // `any <tag>` form uses the same first-in / last-out contact-set rule as the
+                    // trigger-volume events, over tagged actors within the 3-D reach.
                     object subject = ResolveTriggerSubject(trigger, context);
+                    if (!string.IsNullOrEmpty(trigger.RequireTag))
+                    {
+                        fired = PollOverlapTag(sheet, i, trigger, subject, out firedOther);
+                        break;
+                    }
                     object overlapped = subject != null ? World.FindActor(trigger.RequireName) : null;
                     double reach = trigger.HasDistance ? trigger.Distance : OverlapDistance;
                     bool inside = overlapped != null && World.Distance(subject, overlapped) <= reach;
@@ -604,7 +611,10 @@ public partial class EventRuntime
                     break;
                 case TriggerKind.Collides:
                 case TriggerKind.StopsColliding:
-                    // Pushed by ColliderRelay from the engine's contact callbacks (64b).
+                case TriggerKind.EntersTrigger:
+                case TriggerKind.ExitsTrigger:
+                    // Pushed by ColliderRelay from the engine's contact callbacks (64b);
+                    // the trigger kinds go through the per-trigger contact set.
                     break;
                 case TriggerKind.AnimEnds:
                     fired = PollAnimEnd(sheet, i, trigger);
@@ -810,6 +820,43 @@ public partial class EventRuntime
             if (fired && ExtraConditionsPass(trigger, context))
                 RunEvent(sheet, i, firedOther != null ? new PushSignal { Kind = trigger.Kind, Other = firedOther } : null);
         }
+    }
+
+    /// <summary>Polls `when me overlaps any &lt;tag&gt;` / `when me stops overlapping any &lt;tag&gt;`
+    /// (optimization 1): the actors carrying the tag within the 3-D reach are the contact set,
+    /// and the edge rule lives in <see cref="UpdateOverlapTag"/>: the enter edge fires on the
+    /// first member and the exit edge only when the last leaves, with the actor that entered or
+    /// left last as `other`.</summary>
+    private bool PollOverlapTag(SheetInstance sheet, int index, TriggerDescriptor trigger, object subject, out object firedOther)
+    {
+        firedOther = null;
+        WatchState state = sheet.Watch[index];
+        HashSet<object> set = sheet.ContactSets != null && index < sheet.ContactSets.Length
+            ? sheet.ContactSets[index]
+            : null;
+        if (set == null)
+            return false;
+        var inside = new List<object>();
+        if (subject != null)
+        {
+            double reach = trigger.HasDistance ? trigger.Distance : OverlapDistance;
+            IReadOnlyList<object> tagged = World.ActorsWithTag(trigger.RequireTag);
+            for (int c = 0; c < tagged.Count; c++)
+            {
+                object candidate = tagged[c];
+                if (candidate == null || ReferenceEquals(candidate, subject) || World.IsDescendantOf(candidate, subject))
+                    continue;
+                if (World.Distance(subject, candidate) <= reach)
+                    inside.Add(candidate);
+            }
+        }
+        OverlapContactEdge edge = UpdateOverlapTag(trigger.Kind, inside, set, ref state.LastOther);
+        state.LastValue = set.Count > 0 ? 1 : 0;
+        state.HasValue = true;
+        if (edge.Kind == null)
+            return false;
+        firedOther = edge.Other;
+        return true;
     }
 
     private bool IsTouch(object subject, object target, TriggerDescriptor trigger)

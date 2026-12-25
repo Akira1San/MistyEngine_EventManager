@@ -207,6 +207,12 @@ public class SheetInstance
     /// per-event contact set).</summary>
     public HashSet<object>[] ArrivalContacts;
 
+    /// <summary>One contact set per trigger index for trigger-volume events and `overlaps any
+    /// &lt;tag&gt;`: the actors currently inside. An enter trigger fires on the first member and
+    /// an exit trigger only when the last member leaves, with the actor that entered or left as
+    /// `other` (runtime-only, not saved).</summary>
+    public HashSet<object>[] ContactSets;
+
     /// <summary>The `play anim` / `loop anim` clips this sheet has started and not yet finished,
     /// so `when anim "<name>" ends` / `reaches <n>%` / `hits "<marker>"` can follow the latest
     /// play. A new play of the same name replaces the old one (Flax's per-actor anim poll).</summary>

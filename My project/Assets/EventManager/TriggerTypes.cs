@@ -365,6 +365,17 @@ public enum TriggerKind
     /// <summary>`when game resumes` — the mirror: `TimeScale` goes from 0 to above 0. Appended
     /// last so no saved enum value moves.</summary>
     GameResumes,
+    /// <summary>`when me enters trigger &lt;thing&gt;` / `when me enters trigger any &lt;tag&gt;` —
+    /// the enter edge of a trigger volume, pushed by `ColliderRelay` from the engine's
+    /// `OnTriggerEnter` callbacks (never polled). Solid contacts stay `Collides`. The
+    /// per-trigger contact set makes the `any &lt;tag&gt;` form fire on the first member only.
+    /// Appended last so no saved enum value moves.</summary>
+    EntersTrigger,
+    /// <summary>`when me exits trigger &lt;thing&gt;` / `when me exits trigger any &lt;tag&gt;` — the
+    /// mirror exit edge of <see cref="EntersTrigger"/>; the `any &lt;tag&gt;` form fires only when
+    /// the last member leaves, with the actor that left as `other`. Appended last so no saved
+    /// enum value moves.</summary>
+    ExitsTrigger,
 }
 
 public class TriggerDescriptor
@@ -372,12 +383,13 @@ public class TriggerDescriptor
     public TriggerKind Kind = TriggerKind.Unknown;
     public string Key = "";
     public string RequireName = "";
-    /// <summary>For <c>when me touches any &lt;tag&gt;</c>: the tag that matches, so contact does
-    /// not depend on one hardcoded actor name (Task 38g).</summary>
+    /// <summary>For <c>when me touches any &lt;tag&gt;</c> and the trigger / collide / overlap
+    /// `any &lt;tag&gt;` forms: the tag that matches, so contact does not depend on one hardcoded
+    /// actor name (Task 38g).</summary>
     public string RequireTag = "";
-    /// <summary>For <c>when me touches &lt;material&gt;</c> (and the stops-touching form): the
-    /// collider physics-material name Flax keyed contact off. Matched alongside the actor name so
-    /// `when me touches Key` still works in a scene with no material.</summary>
+    /// <summary>For <c>when me touches &lt;material&gt;</c> (and the stops-touching, trigger and
+    /// collide forms): the collider physics-material name Flax keyed contact off. Matched alongside
+    /// the actor name so `when me touches Key` still works in a scene with no material.</summary>
     public string RequireMaterial = "";
     /// <summary>For `when &lt;building&gt; finishes training &lt;unit&gt;` / `starts producing
     /// &lt;unit&gt;`: the unit the edge must name (13.7d).</summary>

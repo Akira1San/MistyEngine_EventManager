@@ -1,0 +1,44 @@
+# ---- TriggerZones.events (optimization 1 acceptance: trigger-volume enter / exit) ----
+# Attach to the Player actor named "Player" in TriggerZones.scene.
+#
+# Scene contract:
+# - Player: Box Collider + kinematic Rigidbody + this sheet. W walks it forward (+Z).
+# - DangerZone: Box Collider with `is_trigger: true`, named DangerZone. The named form
+#   `when me enters trigger DangerZone` / `when me exits trigger DangerZone` fires on the
+#   engine's OnTriggerEnter / OnTriggerExit callbacks.
+# - EnemyA and EnemyB: two overlapping Box Colliders with `is_trigger: true`, both tagged
+#   "Enemy" (registered in Project Settings > Tags and Layers). `enters trigger any Enemy`
+#   fires once when the Player enters the first one; `exits trigger any Enemy` fires only
+#   after the Player has left BOTH, with the last zone left as `other`.
+# - A trigger callback needs a Rigidbody (kinematic is enough) or a CharacterController on
+#   one side; the Player's kinematic Rigidbody is what makes these triggers fire.
+#
+# Expected console output walking straight forward:
+#   Entered DangerZone
+#   Exited DangerZone
+#   Entered an Enemy trigger zone
+#   Left every Enemy trigger zone
+
+when scene starts
+  set my InDanger to 0
+  set my InEnemyZone to 0
+  print "TriggerZones: press W to walk forward through DangerZone, then the two Enemy zones."
+
+when W is held
+  move forward speed 4
+
+when me enters trigger DangerZone
+  set my InDanger to 1
+  print "TriggerZones: Entered DangerZone"
+
+when me exits trigger DangerZone
+  set my InDanger to 0
+  print "TriggerZones: Exited DangerZone"
+
+when me enters trigger any Enemy
+  set my InEnemyZone to 1
+  print "TriggerZones: Entered an Enemy trigger zone"
+
+when me exits trigger any Enemy
+  set my InEnemyZone to 0
+  print "TriggerZones: Left every Enemy trigger zone"

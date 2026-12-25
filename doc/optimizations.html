@@ -105,7 +105,8 @@
       <tr><td><code>when message "…" arrives</code>, <code>when event "…" arrives</code></td><td>Pushed</td><td>Sent with <code>send message</code> / <code>send event</code>.</td></tr>
       <tr><td><code>when state is … / changes / leaves …</code></td><td>Pushed (queued by <code>set state</code>)</td><td>Per sheet instance. Setting the same state again re-fires <code>when state is</code> and restarts <code>my state time</code> — avoid doing that every tick.</td></tr>
       <tr><td><code>when anim "…" starts</code></td><td>Pushed by <code>play anim</code> / <code>loop anim</code></td><td><code>when anim "…" ends</code>, <code>reaches</code> and <code>hits</code> are polled against the active play.</td></tr>
-      <tr><td><code>when me collides with …</code></td><td>Pushed (engine contact callback)</td><td>Both actors need colliders; the relay is attached only to sheets that use a collides trigger.</td></tr>
+      <tr><td><code>when me collides with …</code></td><td>Pushed (engine <code>OnCollision</code> callback)</td><td>Solid contacts only. Both actors need colliders; the relay goes on every collider in the sheet actor's subtree, and only for sheets that use a collides or trigger word.</td></tr>
+      <tr><td><code>when me enters/exits trigger …</code></td><td>Pushed (engine <code>OnTrigger</code> callback)</td><td>Trigger volumes: the zone needs a collider with <code>is_trigger: true</code>, and one side needs a Rigidbody (kinematic is enough) or a CharacterController. Per-trigger contact set makes <code>any &lt;tag&gt;</code> fire on the first member in and the last member out.</td></tr>
       <tr><td><code>when &lt;thing&gt; is destroyed</code></td><td>Pushed for a single-word name</td><td>A multi-word name such as <code>when Player 1 is destroyed</code> polls for disappearance every tick.</td></tr>
       <tr><td>UI clicks, <code>when objective "…" is completed</code>, <code>when "…" is ready</code>, <code>when tween … ends</code></td><td>Pushed</td><td>Prefer these edges over polling the same state with <code>when every</code>.</td></tr>
       <tr><td><code>when every N seconds</code></td><td>Polled timer</td><td>Checked every tick; the body runs when the interval has elapsed on the scaled event clock.</td></tr>
@@ -280,7 +281,8 @@ when anim "Jump" ends
     <tbody>
       <tr><td><code>when me touches &lt;thing&gt;</code> / <code>touches any &lt;tag&gt;</code></td><td>Polled 2D (XZ) contact test. Without colliders it is a 0.5 m centre-distance check. When the target has colliders it walks the target's subtree and measures surface-to-surface <code>ClosestPoint</code> distance in 3D — accurate, but not the cheap path. <code>touches any &lt;tag&gt;</code> scans tagged actors every tick per sheet.</td></tr>
       <tr><td><code>when me overlaps &lt;thing&gt;</code></td><td>Polled 3D <b>centre-to-centre distance</b> check (default 0.5 m, <code>by &lt;d&gt;</code> overrides). It is not a collider/volume overlap; it is the 3D counterpart of <code>touches</code>, so a body flying above another is not “overlapping” it.</td></tr>
-      <tr><td><code>when me collides with &lt;thing&gt;</code></td><td>Real physics contact, pushed from the engine's contact callbacks. Both actors need colliders; the runtime attaches the relay only to actors whose sheet uses a collides trigger. Not per-tick polled by the event runtime.</td></tr>
+      <tr><td><code>when me collides with &lt;thing&gt;</code></td><td>Real solid physics contact, pushed from the engine's <code>OnCollision</code> callbacks. Both actors need colliders; the runtime attaches the relay only to actors whose sheet uses a collides or trigger word. Not per-tick polled by the event runtime. <code>with any &lt;tag&gt;</code> matches the other actor's tag, and <code>&lt;thing&gt;</code> also matches a collider's physics material.</td></tr>
+      <tr><td><code>when me enters trigger &lt;thing&gt;</code> / <code>enters trigger any &lt;tag&gt;</code> / <code>exits trigger …</code></td><td>Trigger-volume edges, pushed from the engine's <code>OnTriggerEnter</code> / <code>OnTriggerExit</code> callbacks. The zone is an actor with a Box or Sphere Collider set to <code>is_trigger: true</code>; at least one side needs a Rigidbody (kinematic is enough) or a CharacterController, or no trigger callback fires. Solid contacts stay on <code>collides with</code>. The <code>any &lt;tag&gt;</code> form is a first-in / last-out aggregate per trigger, with <code>other</code> = the actor that entered or left; <code>when me overlaps any &lt;tag&gt;</code> / <code>stops overlapping any &lt;tag&gt;</code> poll the same rule in 3-D. A sheet whose actor has no collider warns once.</td></tr>
     </tbody>
   </table>
   <pre class="good"><span class="tag good">Right word per job</span>
@@ -290,7 +292,14 @@ when me touches any Grass
 
 # Real contact for combat; damage needs a target and a number
 when me collides with Enemy
-  damage other by 10</pre>
+  damage other by 10
+
+# Trigger volume (is_trigger: true): enter and exit edges
+when me enters trigger DangerZone
+  set in danger to 1
+
+when me exits trigger DangerZone
+  set in danger to 0</pre>
   <p class="alt"><code>damage 10</code> is not a valid line — the shape is <code>damage &lt;target&gt; by &lt;n&gt; [type]</code>.
   <code>play step sound "&lt;material&gt;"</code> resolves a sound bank through <code>my &lt;Material&gt;Step</code> (or the
   global, or the <code>GrassStepSound</code> / <code>StepSoundGrass</code> / <code>Step</code> fallbacks); it fires on the
