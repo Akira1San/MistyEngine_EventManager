@@ -559,6 +559,12 @@ public static class TriggerClassifier
                 Kind = Is(words, 3, "shadow") ? TriggerKind.InShadow : TriggerKind.InLight,
             };
 
+        // `when think` (optimization task 4): one AI decision trigger per sheet, driven by the
+        // same `LastFire[i]` timer as `when every`, with `my ThinkRate` (local, then global) as the
+        // rate. Read before the generic shapes so `think` is never taken as a variable name.
+        if (baseEnd == 1 && Is(words, 0, "think"))
+            return new TriggerDescriptor { Kind = TriggerKind.Think };
+
         if (baseEnd >= 3 && Is(words, 0, "every") && trigger[1].Type == TokenType.Number && Is(words, 2, "seconds"))
             return new TriggerDescriptor { Kind = TriggerKind.EverySeconds, Seconds = trigger[1].Number };
 

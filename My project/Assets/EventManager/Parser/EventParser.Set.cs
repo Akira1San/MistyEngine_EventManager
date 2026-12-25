@@ -586,5 +586,16 @@ namespace Game
             CheckEndOfLine(words, 3, line.Line, "set state <name>");
             return node;
         }
+
+        private StatementNode ParseChangeState(BodyLineNode line)
+        {
+            var words = line.Words;
+            // `change state chase` — sets the state only when it is different
+            if (words.Count < 3 || words[2].Type != TokenType.Word)
+                throw new ParseException("`change state` needs a state name, like `change state patrol`", line.Line);
+            var node = new SetStateNode { Line = line.Line, State = words[2].Text, OnlyIfDifferent = true };
+            CheckEndOfLine(words, 3, line.Line, "change state <name>");
+            return node;
+        }
     }
 }

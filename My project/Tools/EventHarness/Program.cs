@@ -7820,6 +7820,53 @@ when scene starts
                 bareTick.Owner == "" && bareTick.Name == "Tick");
         }
 
+        // ---- optimization task 4: `when think` and `change state` ----
+        {
+            Check("`when think` classifies as the think trigger",
+                TriggerClassifier.Classify(Triggers("think")).Kind == TriggerKind.Think);
+            EventNode thinkEvent = Parse("when think\n  change state patrol").Events[0];
+            Check("`when think` parses an event",
+                TriggerClassifier.Classify(thinkEvent.Trigger).Kind == TriggerKind.Think);
+            EventNode thinkGated = Parse("when think state active\n  change state attack").Events[0];
+            Check("`when think state active` keeps the state gate",
+                thinkGated.RequiredState == "active" &&
+                TriggerClassifier.Classify(thinkGated.Trigger).Kind == TriggerKind.Think);
+            Check("`when think strategy` is not a trigger (named clocks are not in yet)",
+                ParseFails("when think strategy\n  print \"x\""));
+
+            var thinkVars = new EventVariables();
+            object thinkActor = new object();
+            Check("think rate defaults to 0.2 when nothing is set",
+                EventRuntime.ThinkInterval(thinkVars, thinkActor) == 0.2);
+            thinkVars.SetGlobal("ThinkRate", ValueBox.OfNumber(0.1));
+            Check("think rate falls back to the global ThinkRate",
+                EventRuntime.ThinkInterval(thinkVars, thinkActor) == 0.1);
+            thinkVars.SetLocal(thinkActor, "ThinkRate", ValueBox.OfNumber(0.5));
+            Check("a local ThinkRate beats the global",
+                EventRuntime.ThinkInterval(thinkVars, thinkActor) == 0.5);
+            thinkVars.SetLocal(thinkActor, "ThinkRate", ValueBox.OfNumber(0));
+            Check("a zero ThinkRate uses the default, not every poll",
+                EventRuntime.ThinkInterval(thinkVars, thinkActor) == 0.2);
+            thinkVars.SetLocal(thinkActor, "ThinkRate", ValueBox.OfNumber(-1));
+            Check("a negative ThinkRate uses the default",
+                EventRuntime.ThinkInterval(thinkVars, thinkActor) == 0.2);
+            thinkVars.SetLocal(thinkActor, "ThinkRate", ValueBox.OfNumber(double.NaN));
+            Check("a NaN ThinkRate uses the default",
+                EventRuntime.ThinkInterval(thinkVars, thinkActor) == 0.2);
+
+            ProgramFile changeFile = Parse("when think\n  change state chase\n  set state patrol");
+            var changeNode = changeFile.Events[0].Body[0].Statement as SetStateNode;
+            var setNode = changeFile.Events[0].Body[1].Statement as SetStateNode;
+            Check("`change state chase` parses as a state write marked only-when-different",
+                changeNode != null && changeNode.State == "chase" && changeNode.OnlyIfDifferent);
+            Check("`set state patrol` stays the always-write form",
+                setNode != null && setNode.State == "patrol" && !setNode.OnlyIfDifferent);
+            Check("`change state` with no name is a load error",
+                ParseFails("when think\n  change state"));
+            Check("`change` before anything but `state` is not an action",
+                ParseFails("when think\n  change stance"));
+        }
+
         // ---- 64c: gone-edges (`is destroyed`, `all … are gone`, `no … is left`) ----
         {
             Check("a single-word `is destroyed` still classifies as the building edge",

@@ -739,6 +739,10 @@ public partial class EventRuntime
         {
             string oldState = sheet.CurrentState ?? "";
             bool changed = !string.Equals(oldState, setState.State, StringComparison.OrdinalIgnoreCase);
+            // `change state <name>` (optimization task 4): already in that state means nothing
+            // happens — no entry re-fire, no `my state time` reset.
+            if (setState.OnlyIfDifferent && !changed)
+                return false;
             sheet.PreviousState = oldState;
             sheet.CurrentState = setState.State;
             sheet.StateSince = Time;

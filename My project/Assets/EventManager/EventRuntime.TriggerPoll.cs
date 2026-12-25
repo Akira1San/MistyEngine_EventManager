@@ -168,6 +168,29 @@ public partial class EventRuntime
         return 1;
     }
 
+    /// <summary>The think rate used when no usable `ThinkRate` is set (optimization task 4).</summary>
+    public const double DefaultThinkRate = 0.2;
+
+    /// <summary>The seconds between two `when think` fires: `ThinkRate` from the actor local,
+    /// else the global `ThinkRate`, when it is a number above 0; else
+    /// <see cref="DefaultThinkRate"/>. An unset value never reads 0 as "every poll" here.</summary>
+    public static double ThinkInterval(EventVariables variables, object actor)
+    {
+        if (variables == null)
+            return DefaultThinkRate;
+        ValueBox box;
+        if (actor != null && variables.HasLocal(actor, "ThinkRate"))
+            box = variables.GetLocal(actor, "ThinkRate");
+        else if (variables.HasGlobal("ThinkRate"))
+            box = variables.GetGlobal("ThinkRate");
+        else
+            return DefaultThinkRate;
+        double rate = box.AsNumber();
+        if (double.IsNaN(rate) || double.IsInfinity(rate) || rate <= 0)
+            return DefaultThinkRate;
+        return rate;
+    }
+
     private void PollTriggers(SheetInstance sheet)
     {
         // Hidden sheets do not poll (Task 32a-1 decision, above DrainPushes).
@@ -214,6 +237,18 @@ public partial class EventRuntime
                         ? context.Evaluate(trigger.WatchTarget).AsNumber()
                         : trigger.Seconds;
                     if (Time - sheet.LastFire[i] >= interval)
+                    {
+                        sheet.LastFire[i] = Time;
+                        fired = true;
+                    }
+                    break;
+                }
+                case TriggerKind.Think:
+                {
+                    // Optimization task 4: the think timer reads `my ThinkRate` (actor local, then
+                    // the global `ThinkRate`) on every poll and falls back to the safe default
+                    // rate when it is missing, 0, negative, NaN or infinite.
+                    if (Time - sheet.LastFire[i] >= ThinkInterval(sheet.Variables, sheet.Actor))
                     {
                         sheet.LastFire[i] = Time;
                         fired = true;

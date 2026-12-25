@@ -381,6 +381,12 @@ public enum TriggerKind
     /// actors, fires once when another actor comes into contact with this actor, and hands the
     /// toucher along as `other`. Appended last so no saved enum value moves.</summary>
     OtherTouchesMe,
+    /// <summary>`when think` — the single AI decision trigger (optimization task 4): polled like
+    /// `when every`, but the rate is `my ThinkRate` (or the global `ThinkRate`) when it is a
+    /// number above 0, else the safe default of <see cref="EventRuntime.DefaultThinkRate"/>
+    /// seconds. Works with the `state <name>` gate like any other polled trigger. Appended last
+    /// so no saved enum value moves.</summary>
+    Think,
 }
 
 public class TriggerDescriptor

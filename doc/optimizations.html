@@ -143,6 +143,34 @@ when every 0.25 seconds
   <p>This is the one case where <code>when every</code> directly reduces the cost of the expensive check itself. For
   one-shot reactions where a frame of latency matters, keep the edge trigger.</p>
 
+  <h3>One <code>when think</code> block for the decisions</h3>
+  <p><code>when think</code> is one decision trigger per sheet, polled at <code>my ThinkRate</code> (or the global
+  <code>ThinkRate</code>) when that is above 0, else every 0.2 seconds. It is <code>when every</code> with a safe
+  default rate and a <code>state &lt;name&gt;</code> gate. Use it for decisions only, and use
+  <code>change state &lt;name&gt;</code> so a repeated decision does not restart <code>when state is &lt;name&gt;</code>
+  or <code>my state time</code>:</p>
+  <pre class="good"><span class="tag good">Decide in one place, act on timers</span>
+when me appears
+  set my ThinkRate to 0.2
+
+when think state active
+  if my Health is lower than 10
+    change state flee
+  elif me sees Player by 15
+    change state attack
+  otherwise
+    change state patrol
+
+when every 0.8 seconds state attack
+  if me sees nearest player by my SightDistance
+    run "fire"
+
+when state is attack
+  print "Enemy state: attack"
+  face nearest player</pre>
+  <p class="alt">The <code>state</code> gate is checked after the timer moves, so a sheet back in the state thinks within
+  one rate, not at once.</p>
+
   <h2>3. Conditions</h2>
   <h3>Let the expensive condition do its own cheap gate first</h3>
   <p><code>me sees &lt;thing&gt; by &lt;dist&gt;</code> checks XZ distance first, then the sight cone (<code>my SightFOV</code>),

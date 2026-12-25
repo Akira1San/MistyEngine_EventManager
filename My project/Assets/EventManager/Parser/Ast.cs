@@ -540,6 +540,10 @@ namespace Game
     public class SetStateNode : StatementNode
     {
         public string State = "";
+        /// <summary>True for `change state <name>`: does nothing when the sheet is already in
+        /// that state (no `StateIs` re-fire, no reset of `my state time`). `set state` keeps
+        /// writing and re-firing every time.</summary>
+        public bool OnlyIfDifferent;
     }
 
     /// <summary><c>set my control group to &lt;n&gt;</c>: assigns this unit (or the current

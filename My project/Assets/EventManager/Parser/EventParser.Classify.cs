@@ -351,6 +351,15 @@ namespace Game
                 };
                 return;
             }
+            // `change state <name>` (optimization task 4): like `set state`, but it does nothing
+            // when the sheet is already in that state — no `when state is` re-fire and no reset
+            // of `my state time`.
+            if (first.Text == "change" && line.Words.Count >= 2 &&
+                line.Words[1].Type == TokenType.Word && line.Words[1].Text == "state")
+            {
+                line.Statement = ParseChangeState(line);
+                return;
+            }
             if (Array.IndexOf(WordRegistry.ActionWords, first.Text) >= 0)
             {
             if (first.Text == "set")
