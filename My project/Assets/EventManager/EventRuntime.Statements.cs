@@ -160,25 +160,36 @@ public partial class EventRuntime
         // marks a chain that used `elif`, which is the only case that reads `chainTaken` for
         // `otherwise`; a plain `if`/`otherwise` keeps its old rule byte for byte.
         //
+        // A scoped chain (any branch with an indented body) owns only its branches: when the
+        // chain ends, `gate` goes back to the gate from before it, so `if ...` / `otherwise ...`
+        // followed by more statements at the same level runs those statements. A bodyless
+        // condition line is a flat gate and still leaves its gate set for the lines below it.
+        // `gateBeforeChain` and `chainScoped` describe the chain in progress.
+        //
         // These locals are not carried across a `wait`, and they do not need to be: a `wait`
         // suspends only when its own gate is true, so a wait line at chain level sits after a
         // taken `if`/`elif` (ConditionGate true) or after a taken `otherwise`; then the resumed
-        // `otherwise` gets `!conditionGate` = false, a second `otherwise` is a load error, and
-        // a `wait` between `if` and `elif` is a load error. A wait inside a branch resumes that
-        // branch's own body, where no sibling chain lines of the outer level exist.
+        // `otherwise` gets a false gate from `conditionGate`, a second `otherwise` is a load
+        // error, and a `wait` between `if` and `elif` is a load error. A wait inside a branch
+        // resumes that branch's own body, where no sibling chain lines of the outer level exist.
         bool bodyGate = gate;
         bool chainTaken = false;
         bool chainElif = false;
+        bool chainScoped = false;
+        bool inChain = false;
+        bool gateBeforeChain = gate;
         for (int i = startIndex; i < body.Count; i++)
         {
             BodyLineNode line = body[i];
             if (line.IsElif)
             {
+                chainScoped = chainScoped || line.Body != null;
                 bool result = bodyGate && !chainTaken && EvaluateConditionLine(line, context);
                 gate = result;
                 conditionGate = result;
                 chainTaken = chainTaken || result;
                 chainElif = true;
+                inChain = true;
                 firstCondition = false;
                 if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
                     return true;
@@ -186,6 +197,12 @@ public partial class EventRuntime
             }
             if (line.IsCondition)
             {
+                // A plain `if`/`unless` starts a new chain; close the previous scoped one first.
+                if (inChain && chainScoped)
+                    gate = gateBeforeChain;
+                gateBeforeChain = gate;
+                chainScoped = line.Body != null;
+                inChain = true;
                 bool result = EvaluateConditionLine(line, context);
                 conditionGate = result;
                 gate = firstCondition ? (gate && result) : result;
@@ -198,10 +215,20 @@ public partial class EventRuntime
             }
             if (line.IsOtherwise)
             {
-                gate = chainElif ? (bodyGate && !chainTaken) : !conditionGate;
+                chainScoped = chainScoped || line.Body != null;
+                gate = chainElif || chainScoped
+                    ? (bodyGate && !chainTaken && !conditionGate)
+                    : !conditionGate;
+                inChain = true;
                 if (line.Body != null && RunBody(sheet, eventIndex, line.Body, 0, gate, conditionGate, context))
                     return true;
                 continue;
+            }
+            if (inChain)
+            {
+                if (chainScoped)
+                    gate = gateBeforeChain;
+                inChain = false;
             }
             if (line.IsRepeat)
             {

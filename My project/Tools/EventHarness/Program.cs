@@ -839,6 +839,81 @@ when scene starts
         catch (ParseException) { waitBeforeElif = true; }
         Check("a wait at chain level between if and elif fails at load", waitBeforeElif);
 
+        // Statements after a scoped if/otherwise chain run whatever branch was taken,
+        // and the surrounding flat gate still holds after the chain.
+        ProgramFile afterChain = Parse(@"
+when scene starts
+  if Flag is 1
+    set BranchResult to 1
+  otherwise
+    set BranchResult to 2
+  set Tail to 7");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(1));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runBranch(afterChain);
+        Check("a taken if branch still lets the statements after if/otherwise run",
+            branchResult() == 1 && branchSheetVars.GetGlobal("Tail").AsNumber() == 7);
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runBranch(afterChain);
+        Check("a taken otherwise branch still lets the statements after it run",
+            branchResult() == 2 && branchSheetVars.GetGlobal("Tail").AsNumber() == 7);
+
+        ProgramFile afterElifChain = Parse(@"
+when scene starts
+  if Flag is 1
+    set BranchResult to 1
+  elif Flag is 2
+    set BranchResult to 2
+  otherwise
+    set BranchResult to 3
+  set Tail to 8");
+        foreach (var chainCase in new[] { (1.0, 1.0), (2.0, 2.0), (9.0, 3.0) })
+        {
+            branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(chainCase.Item1));
+            branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+            branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+            runBranch(afterElifChain);
+            Check("elif chain: statements after the chain run for Flag " + chainCase.Item1,
+                branchResult() == chainCase.Item2 && branchSheetVars.GetGlobal("Tail").AsNumber() == 8);
+        }
+
+        ProgramFile nestedOtherwise = Parse(@"
+when scene starts
+  if Flag is 1
+    if Inner is 1
+      set BranchResult to 1
+    otherwise
+      set BranchResult to 2
+  set Tail to 9");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("Inner", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runBranch(nestedOtherwise);
+        Check("a nested otherwise does not reopen a false outer branch, and later outer lines run",
+            branchResult() == -1 && branchSheetVars.GetGlobal("Tail").AsNumber() == 9);
+
+        ProgramFile flatGate = Parse(@"
+when scene starts
+  if Flag is 1
+  set BranchResult to 1
+  set Tail to 2");
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(0));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runBranch(flatGate);
+        Check("a bodyless flat gate still skips the lines below it",
+            branchResult() == -1 && branchSheetVars.GetGlobal("Tail").AsNumber() == 0);
+        branchSheetVars.SetGlobal("Flag", ValueBox.OfNumber(1));
+        branchSheetVars.SetGlobal("BranchResult", ValueBox.OfNumber(-1));
+        branchSheetVars.SetGlobal("Tail", ValueBox.OfNumber(0));
+        runBranch(flatGate);
+        Check("a true bodyless flat gate runs the lines below it",
+            branchResult() == 1 && branchSheetVars.GetGlobal("Tail").AsNumber() == 2);
+
         ProgramFile waitCaseBranch = Parse(@"
 when scene starts
   switch Flag
