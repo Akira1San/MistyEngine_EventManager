@@ -199,6 +199,41 @@ when Escape is pressed
     <li><code>wait</code> timers keep resuming while the actor is hidden — the respawn pattern in <code>Tanks_Player.events</code> relies on it: <code>hide me</code>, <code>wait 2 seconds</code>, <code>respawn</code>, <code>show me</code>.</li>
   </ul>
 
+  <h3>Skip sheets off screen with the camera gate</h3>
+  <p>The camera gate is the automatic version of the same saving: a sheet whose actor is off screen (or far from the
+  camera) stops polling triggers and draining pushes until the actor comes back. It is off by default, so no existing
+  sheet changes until a sheet or an options button turns it on with the global <code>CameraGate</code>.</p>
+  <table>
+    <thead><tr><th style="width:30%">Setting</th><th style="width:70%">Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>CameraGate</code> (global)</td><td><code>1</code> turns the gate on, <code>0</code> (default) turns it off.</td></tr>
+      <tr><td><code>CameraGateMargin</code> (global)</td><td>Extra border around the view, as a fraction of the view. Default <code>0.15</code>; <code>0</code> is the exact view. A negative value falls back to the default.</td></tr>
+      <tr><td><code>CameraGateDistance</code> (global)</td><td>Distance in metres in front of the camera; actors farther away are gated. <code>0</code> (default) is no limit.</td></tr>
+      <tr><td><code>Always Active</code> (EventSheet check box)</td><td>Keeps this sheet running everywhere, even off screen. Use it for UI, menus, managers and game controllers.</td></tr>
+      <tr><td><code>Gate Distance</code> (EventSheet number)</td><td>Per-sheet distance limit in metres. <code>0</code> uses the global <code>CameraGateDistance</code>.</td></tr>
+    </tbody>
+  </table>
+  <pre class="good"><span class="tag good">Options panel / always-active sheet</span>
+when CameraGateButton is clicked
+  if CameraGate is 1
+    set CameraGate to 0
+  otherwise
+    set CameraGate to 1
+
+# Turn the gate on at scene start with a 40 m limit
+when scene starts
+  set CameraGate to 1
+  set CameraGateDistance to 40</pre>
+  <p>Rules the runtime follows:</p>
+  <ul>
+    <li>The test is the actor's position mapped through <code>Camera.main.WorldToViewportPoint</code>, plus the margin. Misty has no <code>Renderer.isVisible</code> and no bounds, so it does not test the mesh shape.</li>
+    <li>Never gated: the gate is off, the sheet has <code>Always Active</code>, the actor and its children have no <code>Renderer</code> (logic actors, zones, controllers), or the scene has no <code>Camera.main</code>.</li>
+    <li>While gated, the sheet skips <b>trigger polling</b> and <b>push draining</b> only, like a hidden actor. Queued pushes stay queued and answer on the first visible tick. <code>wait</code> timers and running bodies keep their clock.</li>
+    <li>When the sheet comes back, the hold timers of <code>when me stays near &lt;thing&gt; for &lt;s&gt; seconds</code>, <code>when me stays away from &lt;thing&gt; for &lt;s&gt; seconds</code> and condition-dwell triggers (<code>when &lt;condition&gt; for &lt;s&gt; seconds</code>) restart, so time off screen does not count toward the hold. Other watches keep their baseline: <code>when every n seconds</code> and <code>when state is &lt;name&gt; for &lt;s&gt; seconds</code> fire at most once on return, and a change made while away answers on the first visible tick.</li>
+  </ul>
+  <p class="alt">Put actors slightly outside the view only with purpose: a sheet on a projectile or a manager actor that must
+  keep running off screen needs <code>Always Active</code> or it stops until the camera sees it again.</p>
+
   <h3>Keep per-actor work small</h3>
   <ul>
     <li>Every active actor pays for every trigger on its sheet, every tick. A background NPC with a sight trigger, a touch-tag trigger and two timers costs that much more per tick than a simple patrol sheet.</li>
@@ -364,6 +399,7 @@ when Barracks is destroyed
   <div class="card">
     <ol>
       <li>Hide UI panels and unused groups on <code>when scene starts</code> from an always-active sheet; show them only when open.</li>
+      <li>For many enemies or props, turn on the camera gate (<code>CameraGate</code> = <code>1</code>) and mark UI and manager sheets <code>Always Active</code>; use <code>CameraGateDistance</code> or per-sheet <code>Gate Distance</code> to also stop far sheets.</li>
       <li>Count the triggers on each active actor's sheet — every one is checked every tick. Move rarely-needed logic behind a push trigger or off hidden actors.</li>
       <li>Prefer pushed triggers (messages, <code>anim starts</code>, state edges, collides, clicks, objective edges) over polling the same fact.</li>
       <li>Use edge triggers (<code>is near</code>, <code>sees</code>, <code>touches</code>, <code>becomes</code>, <code>falls below</code>) to stop repeated bodies, but remember they still poll.</li>
