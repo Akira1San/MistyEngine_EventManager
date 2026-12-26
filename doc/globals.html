@@ -100,6 +100,7 @@
 
   <h3>EnemyTypes.events — per enemy type</h3>
   <p><code>enemy type "..."</code> copies these onto the actor as <code>my Speed</code>, <code>my SightDistance</code>, <code>my Health</code>, <code>my Weapon</code>, <code>my Hostile</code>, <code>my ExplosionDeath</code>, <code>my Level</code>, <code>my Type</code>.</p>
+  <p><b>These are shared bundles, not the only way to set an actor's stats.</b> <code>my Speed</code>, <code>my SightDistance</code>, <code>my Health</code>, <code>my Weapon</code>, <code>my Hostile</code>, <code>my ExplosionDeath</code>, <code>my Level</code> and <code>my Type</code> are ordinary actor-local variables: a sheet can write <code>set my SightDistance to 2</code> and read <code>my SightDistance</code> without loading <code>EnemyTypes.events</code> at all. <code>enemy type</code> is only the shorthand that copies a named row (or the built-in <code>Zombie</code>/<code>Turret</code> fallback when the table is absent). If a sheet uses both, put manual overrides after <code>enemy type</code>, since it overwrites every stat. When setting stats by hand, also write <code>my Type</code> and <code>my Hostile</code> yourself if you need <code>my type is ...</code>, kill tracking or hostile-enemy checks.</p>
   <table>
     <thead><tr><th style="width:28%">Global</th><th style="width:44%">Meaning</th><th style="width:28%">Example (Pistolboy)</th></tr></thead>
     <tbody>

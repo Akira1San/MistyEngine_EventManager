@@ -1,0 +1,537 @@
+{
+  "objects": [
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.5,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Character Controller": {
+          "center": [
+            0.0,
+            0.49,
+            0.0
+          ],
+          "height": 1.0,
+          "min_move_distance": 0.001,
+          "radius": 0.5,
+          "skin_width": 0.08,
+          "slope_limit": 45.0,
+          "slope_speed": 0.5,
+          "step_offset": 0.3
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts",
+            "Box Collider",
+            "Nav Mesh Agent",
+            "Character Controller"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Tanks_4_leopard",
+          "tag": "Enemy"
+        },
+        "Nav Mesh Agent": {
+          "acceleration": 8.0,
+          "angular_speed": 120.0,
+          "auto_braking": true,
+          "base_offset": 0.0,
+          "enabled": true,
+          "height": 2.0,
+          "obstacle_avoidance": "HighQuality",
+          "priority": 50,
+          "radius": 0.5,
+          "speed": 3.5,
+          "stopping_distance": 0.0
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Enemy"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            20.542625,
+            -10.862253,
+            4.3086376
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": null
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Mesh Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "hull",
+          "tag": "Untagged"
+        },
+        "Mesh Collider": {
+          "convex": false,
+          "enabled": true,
+          "is_trigger": false,
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#4"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5264978566942204
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 0
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.002",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#5"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7630331013842469
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 1
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.002 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#6"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7698237728429655
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 1
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.002 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#7"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 177452779647555
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 1
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "turret",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 6008443700860548
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 1
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 641906979909625
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 5
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 1496010883832809
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 5
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 1598946480413091
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 5
+    }
+  ],
+  "version": 1,
+  "asset_guids": {
+    "Assets/EventManager/EventSheet.cs": "dced4454837e1018d4725b6e02baa150",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard.glb": "027608c887f9b6a990922cf9a4832582",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat": "1688ee35a2dded59b93a962c51cf379d",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat": "959235fac11aa93ed0515283bc3b2f05",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat": "2fe0ac04afc16794c05250c77725dbf4",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat": "52e38637ae618491f6ee3da2ee8a88cd"
+  }
+}

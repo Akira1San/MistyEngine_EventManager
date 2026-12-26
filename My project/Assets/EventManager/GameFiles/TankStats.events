@@ -1,0 +1,14 @@
+# TankStats.events — stats for the Tanks_demo enemy tank (Tanks_4_leopard).
+# Included by Tanks_Enemy.events with `include "TankStats"`.
+# The numbers are the old TankMedium row: speed 1.8 m/s, sight 8 m, 2 health hits.
+# Add more tanks later with `if my Type is ...` blocks, or a separate stats file per tank sheet.
+
+when me appears
+  set my Type to "TankLeopard"
+  set my Speed to 1.8
+  set my SightDistance to 8
+  set my Health to 2
+  set my Weapon to "Cannon"
+  set my Hostile to true
+  set my ExplosionDeath to false
+  set my Level to 2

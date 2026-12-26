@@ -79,12 +79,13 @@ when CameraButton is clicked
 when ExitButton is clicked
   quit game
 
-when Score becomes 1
-  print "Spawn 2 enemy tanks"
-  spawn Tank2_Template at SpawnPoint offset 0
-  spawn Tank2_Template at SpawnPoint offset 5
-
-when Score becomes 16
+when Score becomes 6
   show text "You win!"
   wait 3 seconds
   restart scene
+
+when Score becomes 1
+  print "Spawn first wave"
+  repeat 2 times
+    set WaveOffset to random 0 to 10
+    spawn Tanks_4_leopard at SpawnPoint offset WaveOffset

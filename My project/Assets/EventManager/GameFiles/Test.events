@@ -1,2 +1,18 @@
-when scene starts
-  set my health to 100
+# Tanks_ModelTest.events — attach this sheet to a tank model you want to test.
+# Press W/A/S/D to move. Watch which way the tank drives.
+
+when me appears
+  print "Model test ready: " + my name
+  print "Move W/A/S/D to check forward direction"
+
+when W is held
+  move forward speed 2
+
+when S is held
+  move back speed 2
+
+when A is held
+  move left speed 2
+
+when D is held
+  move right speed 2

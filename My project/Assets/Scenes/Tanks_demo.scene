@@ -3982,7 +3982,8 @@
         "GameObject": {
           "active": true,
           "component_order": [
-            "Transform"
+            "Transform",
+            "Scripts"
           ],
           "is_static": false,
           "layer": 0,
@@ -3990,8 +3991,29 @@
           "tag": "Untagged"
         },
         "Prefab": {
-          "overrides": [],
+          "overrides": [
+            {
+              "component": "Scripts",
+              "kind": "added_component",
+              "object": 0
+            },
+            {
+              "kind": "removed_object",
+              "object": 1419222577509241
+            }
+          ],
           "path": "Assets/Tanks/Prefabs/humvee.prefab"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "test"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
         },
         "Transform": {
           "euler_hint": [
@@ -4024,31 +4046,73 @@
         "GameObject": {
           "active": true,
           "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Tanks_4_leopard",
+          "tag": "Untagged"
+        },
+        "Prefab": {
+          "overrides": [],
+          "path": "Assets/Tanks/Prefabs/Tanks_4_leopard 1.prefab"
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            20.310627,
+            -10.532854,
+            2.783085
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 4
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
             "Transform",
             "Mesh Filter",
             "Mesh Renderer"
           ],
           "is_static": false,
           "layer": 0,
-          "name": "HUMVEE",
+          "name": "hull",
           "tag": "Untagged"
         },
         "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/humvee.glb#0"
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#4"
         },
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": "Assets/Tanks/models/humvee_Material.070.mat",
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat",
           "receive_shadows": true
         },
         "Prefab Source": {
-          "id": 1419222577509241
+          "id": 5264978566942204
         },
         "Transform": {
           "euler_hint": [
             0.0,
-            179.99997,
+            0.0,
             0.0
           ],
           "position": [
@@ -4058,9 +4122,9 @@
           ],
           "rotation": [
             0.0,
-            1.0,
             -0.0,
-            1.6292068e-7
+            -0.0,
+            1.0
           ],
           "scale": [
             1.0,
@@ -4069,7 +4133,7 @@
           ]
         }
       },
-      "parent": 63
+      "parent": 64
     },
     {
       "components": {
@@ -4082,20 +4146,20 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Cube.006",
+          "name": "Cube.002",
           "tag": "Untagged"
         },
         "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/humvee.glb#1"
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#5"
         },
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": "Assets/Tanks/models/humvee_Material.069.mat",
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat",
           "receive_shadows": true
         },
         "Prefab Source": {
-          "id": 7563198100109455
+          "id": 7630331013842469
         },
         "Transform": {
           "euler_hint": [
@@ -4121,7 +4185,7 @@
           ]
         }
       },
-      "parent": 64
+      "parent": 65
     },
     {
       "components": {
@@ -4134,20 +4198,20 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Cube.006 (1)",
+          "name": "Cube.002 (1)",
           "tag": "Untagged"
         },
         "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/humvee.glb#2"
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#6"
         },
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": "Assets/Tanks/models/humvee_Material.068.mat",
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat",
           "receive_shadows": true
         },
         "Prefab Source": {
-          "id": 1696274931876979
+          "id": 7698237728429655
         },
         "Transform": {
           "euler_hint": [
@@ -4173,7 +4237,7 @@
           ]
         }
       },
-      "parent": 64
+      "parent": 65
     },
     {
       "components": {
@@ -4186,20 +4250,20 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Cube.006 (2)",
+          "name": "Cube.002 (2)",
           "tag": "Untagged"
         },
         "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/humvee.glb#3"
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#7"
         },
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": "Assets/Tanks/models/humvee_Material.067.mat",
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat",
           "receive_shadows": true
         },
         "Prefab Source": {
-          "id": 7944563779294435
+          "id": 177452779647555
         },
         "Transform": {
           "euler_hint": [
@@ -4225,7 +4289,7 @@
           ]
         }
       },
-      "parent": 64
+      "parent": 65
     },
     {
       "components": {
@@ -4238,20 +4302,72 @@
           ],
           "is_static": false,
           "layer": 0,
-          "name": "Cube.006 (3)",
+          "name": "turret",
           "tag": "Untagged"
         },
         "Mesh Filter": {
-          "mesh": "Assets/Tanks/models/humvee.glb#4"
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#0"
         },
         "Mesh Renderer": {
           "cast_shadows": true,
           "enabled": true,
-          "material": "Assets/Tanks/models/humvee_Material.066.mat",
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat",
           "receive_shadows": true
         },
         "Prefab Source": {
-          "id": 8330964169486264
+          "id": 6008443700860548
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 65
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 641906979909625
         },
         "Transform": {
           "euler_hint": [
@@ -4277,7 +4393,693 @@
           ]
         }
       },
-      "parent": 64
+      "parent": 69
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 1496010883832809
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 69
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 1598946480413091
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 69
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "prefabs",
+          "tag": "Untagged"
+        },
+        "Hierarchy Folder": {
+          "color": null
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 4
+    },
+    {
+      "components": {
+        "Box Collider": {
+          "center": [
+            0.0,
+            0.5,
+            0.0
+          ],
+          "enabled": true,
+          "is_trigger": true,
+          "size": [
+            1.0,
+            1.0,
+            2.0
+          ],
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Character Controller": {
+          "center": [
+            0.0,
+            0.49,
+            0.0
+          ],
+          "height": 1.0,
+          "min_move_distance": 0.001,
+          "radius": 0.5,
+          "skin_width": 0.08,
+          "slope_limit": 45.0,
+          "slope_speed": 0.5,
+          "step_offset": 0.3
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Scripts",
+            "Box Collider",
+            "Nav Mesh Agent",
+            "Character Controller"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Tanks_4_leopard",
+          "tag": "Player"
+        },
+        "Nav Mesh Agent": {
+          "acceleration": 8.0,
+          "angular_speed": 120.0,
+          "auto_braking": true,
+          "base_offset": 0.0,
+          "enabled": true,
+          "height": 2.0,
+          "obstacle_avoidance": "HighQuality",
+          "priority": 50,
+          "radius": 0.5,
+          "speed": 3.5,
+          "stopping_distance": 0.0
+        },
+        "Prefab": {
+          "overrides": [
+            {
+              "component": "GameObject",
+              "kind": "property",
+              "object": 0,
+              "property": "tag"
+            },
+            {
+              "component": "Mesh Collider",
+              "kind": "property",
+              "object": 5264978566942204,
+              "property": "is_trigger"
+            }
+          ],
+          "path": "Assets/Tanks/Prefabs/Tanks_4_leopard.prefab"
+        },
+        "Scripts": {
+          "list": [
+            {
+              "enabled": true,
+              "fields": {
+                "EventFile": "Tanks_Enemy"
+              },
+              "path": "Assets/EventManager/EventSheet.cs"
+            }
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            20.39524,
+            -10.862253,
+            -4.576965
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 73
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer",
+            "Mesh Collider"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "hull",
+          "tag": "Untagged"
+        },
+        "Mesh Collider": {
+          "convex": false,
+          "enabled": true,
+          "is_trigger": true,
+          "surface": {
+            "bounciness": 0.0,
+            "friction": 0.6
+          }
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#4"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 5264978566942204
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 74
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.002",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#5"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7630331013842469
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 75
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.002 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#6"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 7698237728429655
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 75
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Cube.002 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#7"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 177452779647555
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 75
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "turret",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#0"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 6008443700860548
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            -0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            -0.0,
+            -0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 75
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#1"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 641906979909625
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 79
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005 (1)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#2"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 1496010883832809
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 79
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Mesh Filter",
+            "Mesh Renderer"
+          ],
+          "is_static": false,
+          "layer": 0,
+          "name": "Circle.005 (2)",
+          "tag": "Untagged"
+        },
+        "Mesh Filter": {
+          "mesh": "Assets/Tanks/models/leopard/Tanks_4_leopard.glb#3"
+        },
+        "Mesh Renderer": {
+          "cast_shadows": true,
+          "enabled": true,
+          "material": "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat",
+          "receive_shadows": true
+        },
+        "Prefab Source": {
+          "id": 1598946480413091
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 79
     },
     {
       "components": {
@@ -4393,7 +5195,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -4496,7 +5298,7 @@
           ]
         }
       },
-      "parent": 70
+      "parent": 84
     },
     {
       "components": {
@@ -4573,7 +5375,7 @@
           ]
         }
       },
-      "parent": 71
+      "parent": 85
     },
     {
       "components": {
@@ -4676,7 +5478,7 @@
           ]
         }
       },
-      "parent": 70
+      "parent": 84
     },
     {
       "components": {
@@ -4753,7 +5555,7 @@
           ]
         }
       },
-      "parent": 73
+      "parent": 87
     },
     {
       "components": {
@@ -4856,7 +5658,7 @@
           ]
         }
       },
-      "parent": 70
+      "parent": 84
     },
     {
       "components": {
@@ -4933,7 +5735,7 @@
           ]
         }
       },
-      "parent": 75
+      "parent": 89
     },
     {
       "components": {
@@ -5058,7 +5860,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5183,7 +5985,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5308,7 +6110,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5433,7 +6235,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5558,7 +6360,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5683,7 +6485,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5808,7 +6610,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -5933,7 +6735,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -6058,7 +6860,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -6131,7 +6933,7 @@
           ]
         }
       },
-      "parent": 69
+      "parent": 83
     },
     {
       "components": {
@@ -6234,7 +7036,7 @@
           ]
         }
       },
-      "parent": 86
+      "parent": 100
     },
     {
       "components": {
@@ -6311,7 +7113,7 @@
           ]
         }
       },
-      "parent": 87
+      "parent": 101
     },
     {
       "components": {
@@ -6414,7 +7216,7 @@
           ]
         }
       },
-      "parent": 86
+      "parent": 100
     },
     {
       "components": {
@@ -6491,7 +7293,7 @@
           ]
         }
       },
-      "parent": 89
+      "parent": 103
     },
     {
       "components": {
@@ -6594,7 +7396,7 @@
           ]
         }
       },
-      "parent": 86
+      "parent": 100
     },
     {
       "components": {
@@ -6671,7 +7473,7 @@
           ]
         }
       },
-      "parent": 91
+      "parent": 105
     },
     {
       "components": {
@@ -6796,7 +7598,7 @@
           ]
         }
       },
-      "parent": 86
+      "parent": 100
     },
     {
       "components": {
@@ -6921,7 +7723,187 @@
           ]
         }
       },
-      "parent": 86
+      "parent": 100
+    },
+    {
+      "components": {
+        "Button": {
+          "color_multiplier": 1.0,
+          "disabled_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            0.5
+          ],
+          "highlighted_color": [
+            0.9607843,
+            0.9607843,
+            0.9607843,
+            1.0
+          ],
+          "interactable": true,
+          "normal_color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "on_click": [],
+          "pressed_color": [
+            0.78431374,
+            0.78431374,
+            0.78431374,
+            1.0
+          ]
+        },
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Image",
+            "Button"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "CameraButton",
+          "tag": "Untagged"
+        },
+        "Image": {
+          "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "enabled": true,
+          "raycast_target": true,
+          "texture": null
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            0.5,
+            0.5
+          ],
+          "anchor_min": [
+            0.5,
+            0.5
+          ],
+          "anchored_position": [
+            0.0,
+            -50.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            160.0,
+            30.0
+          ]
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 100
+    },
+    {
+      "components": {
+        "GameObject": {
+          "active": true,
+          "component_order": [
+            "Transform",
+            "Rect Transform",
+            "Text"
+          ],
+          "is_static": false,
+          "layer": 4,
+          "name": "Text",
+          "tag": "Untagged"
+        },
+        "Rect Transform": {
+          "anchor_max": [
+            1.0,
+            1.0
+          ],
+          "anchor_min": [
+            0.0,
+            0.0
+          ],
+          "anchored_position": [
+            0.0,
+            0.0
+          ],
+          "pivot": [
+            0.5,
+            0.5
+          ],
+          "size_delta": [
+            0.0,
+            0.0
+          ]
+        },
+        "Text": {
+          "alignment": "MiddleCenter",
+          "color": [
+            0.19607843,
+            0.19607843,
+            0.19607843,
+            1.0
+          ],
+          "enabled": true,
+          "font_size": 14.0,
+          "line_spacing": 1.0,
+          "raycast_target": true,
+          "text": "Camera: Split",
+          "wrap": true
+        },
+        "Transform": {
+          "euler_hint": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "parent": 109
     },
     {
       "components": {
@@ -7471,7 +8453,7 @@
           ]
         }
       },
-      "parent": 102
+      "parent": 118
     },
     {
       "components": {
@@ -7558,7 +8540,7 @@
           ]
         }
       },
-      "parent": 102
+      "parent": 118
     },
     {
       "components": {
@@ -7645,7 +8627,7 @@
           ]
         }
       },
-      "parent": 102
+      "parent": 118
     },
     {
       "components": {
@@ -7732,7 +8714,7 @@
           ]
         }
       },
-      "parent": 102
+      "parent": 118
     },
     {
       "components": {
@@ -7819,7 +8801,7 @@
           ]
         }
       },
-      "parent": 102
+      "parent": 118
     },
     {
       "components": {
@@ -7860,7 +8842,7 @@
           ]
         }
       },
-      "parent": 102
+      "parent": 118
     },
     {
       "components": {
@@ -7940,7 +8922,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8020,7 +9002,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8100,7 +9082,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8180,7 +9162,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8260,7 +9242,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8340,7 +9322,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8420,7 +9402,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8500,7 +9482,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8580,7 +9562,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8660,7 +9642,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8740,7 +9722,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8820,7 +9802,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8900,7 +9882,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -8980,7 +9962,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9060,7 +10042,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9140,7 +10122,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9220,7 +10202,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9300,7 +10282,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9380,7 +10362,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9460,7 +10442,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9540,7 +10522,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9620,7 +10602,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9700,7 +10682,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9780,7 +10762,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -9860,7 +10842,7 @@
           ]
         }
       },
-      "parent": 108
+      "parent": 124
     },
     {
       "components": {
@@ -10511,7 +11493,7 @@
           "position": [
             5.601356,
             9.46415,
-            -0.08205414
+            5.59805
           ],
           "rotation": [
             0.49999994,
@@ -10527,186 +11509,6 @@
         }
       },
       "parent": null
-    },
-    {
-      "components": {
-        "Button": {
-          "color_multiplier": 1.0,
-          "disabled_color": [
-            0.78431374,
-            0.78431374,
-            0.78431374,
-            0.5
-          ],
-          "highlighted_color": [
-            0.9607843,
-            0.9607843,
-            0.9607843,
-            1.0
-          ],
-          "interactable": true,
-          "normal_color": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-          ],
-          "on_click": [],
-          "pressed_color": [
-            0.78431374,
-            0.78431374,
-            0.78431374,
-            1.0
-          ]
-        },
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Rect Transform",
-            "Image",
-            "Button"
-          ],
-          "is_static": false,
-          "layer": 4,
-          "name": "CameraButton",
-          "tag": "Untagged"
-        },
-        "Image": {
-          "color": [
-            1.0,
-            1.0,
-            1.0,
-            1.0
-          ],
-          "enabled": true,
-          "raycast_target": true,
-          "texture": null
-        },
-        "Rect Transform": {
-          "anchor_max": [
-            0.5,
-            0.5
-          ],
-          "anchor_min": [
-            0.5,
-            0.5
-          ],
-          "anchored_position": [
-            0.0,
-            -50.0
-          ],
-          "pivot": [
-            0.5,
-            0.5
-          ],
-          "size_delta": [
-            160.0,
-            30.0
-          ]
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 86
-    },
-    {
-      "components": {
-        "GameObject": {
-          "active": true,
-          "component_order": [
-            "Transform",
-            "Rect Transform",
-            "Text"
-          ],
-          "is_static": false,
-          "layer": 4,
-          "name": "Text",
-          "tag": "Untagged"
-        },
-        "Rect Transform": {
-          "anchor_max": [
-            1.0,
-            1.0
-          ],
-          "anchor_min": [
-            0.0,
-            0.0
-          ],
-          "anchored_position": [
-            0.0,
-            0.0
-          ],
-          "pivot": [
-            0.5,
-            0.5
-          ],
-          "size_delta": [
-            0.0,
-            0.0
-          ]
-        },
-        "Text": {
-          "alignment": "MiddleCenter",
-          "color": [
-            0.19607843,
-            0.19607843,
-            0.19607843,
-            1.0
-          ],
-          "enabled": true,
-          "font_size": 14.0,
-          "line_spacing": 1.0,
-          "raycast_target": true,
-          "text": "Camera: Split",
-          "wrap": true
-        },
-        "Transform": {
-          "euler_hint": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "position": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "rotation": [
-            0.0,
-            0.0,
-            0.0,
-            1.0
-          ],
-          "scale": [
-            1.0,
-            1.0,
-            1.0
-          ]
-        }
-      },
-      "parent": 141
     }
   ],
   "version": 1,
@@ -10716,6 +11518,8 @@
     "Assets/Materials/block_brick_concrete.mat": "21728765568717fdf28020563a28e12f",
     "Assets/Materials/block_brick_wall.mat": "110ace14cb70c9cc511fc37e5aeaf6d1",
     "Assets/Scenes/Tanks_demo/NavMesh-Plane.navmesh": "c9ed25988f69db57767ab4bb21e37b34",
+    "Assets/Tanks/Prefabs/Tanks_4_leopard 1.prefab": "80654aebab6794e42d8629a264cb52dd",
+    "Assets/Tanks/Prefabs/Tanks_4_leopard.prefab": "4073a1ad8e1c3a59154ce17371846bd2",
     "Assets/Tanks/Prefabs/humvee.prefab": "680f37e31e27bb1d61c14235703c3c38",
     "Assets/Tanks/materials/ammo box.mat": "eafbac815082a151d39985426ccd32e7",
     "Assets/Tanks/materials/brick.mat": "bf1416e9ea37e9d1f87e1aee4bb57aa2",
@@ -10737,12 +11541,11 @@
     "Assets/Tanks/models/Tanks3_Material.058.mat": "158b4ac8d245ecb57647a392232a7511",
     "Assets/Tanks/models/Tanks3_Material.059.mat": "5f0de7887a37920ddfbf9a0f7d3fd4e8",
     "Assets/Tanks/models/Tanks3_Material.060.mat": "5121d63cb5b2d0fe629df322dc61ff34",
-    "Assets/Tanks/models/humvee.glb": "bb15a6644a8c66d510a362a77ae41960",
-    "Assets/Tanks/models/humvee_Material.066.mat": "3e2bcfab2fd3c430a72ca1c92bab121c",
-    "Assets/Tanks/models/humvee_Material.067.mat": "4a314ba20cd3c7e4444c29fe396274e6",
-    "Assets/Tanks/models/humvee_Material.068.mat": "a221018d3ac69b6efb3511e319b98dce",
-    "Assets/Tanks/models/humvee_Material.069.mat": "d8a5fe95d5ed0cf8625c053da47d79ea",
-    "Assets/Tanks/models/humvee_Material.070.mat": "2687dd9b6421f433d785159e3532127c",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard.glb": "027608c887f9b6a990922cf9a4832582",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.041.mat": "1688ee35a2dded59b93a962c51cf379d",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.042.mat": "959235fac11aa93ed0515283bc3b2f05",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.043.mat": "2fe0ac04afc16794c05250c77725dbf4",
+    "Assets/Tanks/models/leopard/Tanks_4_leopard_Material.044.mat": "52e38637ae618491f6ee3da2ee8a88cd",
     "Assets/Tanks/models/turret/turret.glb": "0e0e4f6b7013643cecbe8574839bd86a",
     "Assets/Tanks/models/turret/turret_Turret.mat": "95515976295eaf38846c762b7e2d9826",
     "Assets/Tanks/sounds/Gregoire Lourme - Commando Team (Action) [loop cut].ogg": "9d7f32dd1f62d48830f71187bd648b3a",

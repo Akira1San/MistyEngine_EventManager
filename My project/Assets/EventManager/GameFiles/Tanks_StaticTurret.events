@@ -1,21 +1,20 @@
-# Tanks_StaticTurret.events — stationary defensive turret.
-# Never moves; `face Tank1` is the engine's continuous face tracker, which
-# rotates the actor each tick without translating it. Fires Tanks_EnemyBullet
-# when Tank1 is within my Range, paced by the "TurretCannon" timer.
+# Tanks_StaticTurret.events — stationary rocket turret (TurretCannon / TurretRockedCannon).
+# `still` faces the nearest actor tagged Player (yaw only) and stays armed while hidden.
+# Fires one homing Tanks_Rocked rocket every FireDelay seconds while the player is in Range.
 # 1 HP: one player bullet destroys it.
 
 when me appears
   set my Health to 1
-  set my Range to 8
+  set my Range to 9
   set my FireDelay to 2
-  face Tank1
+  still
 
-# FaceTarget is dropped while Tank1 is hidden (death/respawn wait), so re-arm it.
+# `still` is re-issued so facing re-arms after a player death/respawn hides the player.
 when every 0.25 seconds
-  face Tank1
+  still
 
 when every 0.25 seconds
-  if me is near Tank1 by my Range
+  if distance to nearest Player is lower than my Range
     run "fire"
 
 when my Health becomes 0
@@ -24,7 +23,7 @@ when my Health becomes 0
   destroy me
 
 == fire ==
-  if my "TurretCannon" is ready
+  if my "Rocket" is ready
     spawn Tanks_EnemyBullet at me offset 1.2
     play sound "tank_turret_fires"
-    put "TurretCannon" on cooldown for my FireDelay
+    put "Rocket" on cooldown for my FireDelay

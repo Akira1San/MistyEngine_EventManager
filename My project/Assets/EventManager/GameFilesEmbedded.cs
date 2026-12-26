@@ -12,7 +12,7 @@ using System.Collections.Generic;
 public static class GameFilesEmbedded
 {
     /// <summary>Every embedded sheet name (file name without <c>.events</c>), sorted.</summary>
-    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "SplitCameraTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TriggerZones", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
+    public static readonly string[] EventNames = { "ActionTest", "AffixData", "AnimationTest", "AnimParamTest", "AnimTriggerTest", "AudioExtrasTest", "BagPanel", "BagTest", "BGE Dragon", "BomberBomb", "BomberCrate", "BomberDemo", "BomberEnemy", "BuffTest", "BuildTest", "Bullet", "ButtonsTest", "CameraRig", "CameraTest", "ChaseTest", "CivilianTest", "ClimbGrabTest", "ClipAnimTest", "CollisionTest", "CombatTest", "ConditionTest", "CooldownTest", "Crosshair", "CursorTest", "DescriptionTest", "DialogTreeTest", "DialogueTest", "Door", "DoorTest", "Enemy", "EnemyReaction", "EnemyStatesPlayer", "EnemyStatesTest", "EnemyTypes", "EquipTest", "FlankTest", "FlappyDemo", "FlappyPipe", "FlappySpawner", "FocusBackButton", "FocusNameBox", "FocusPlayButton", "FocusTest", "FocusVolume", "FogTest", "FPSLookTest", "GotoTest", "GridQueryTest", "GridTest", "GroupTest", "GTA_Audio", "GTA_City", "GTA_Districts", "GTA_Factions", "GTA_Hurt", "GTA_Missions", "GTA_Police", "GTA_Radio", "GTA_Save", "GTA_Score", "GTA_SideJobs", "GTA_Token", "GTA_Vehicles", "GTA_Wanted", "GTA_Weapons", "GuardTest", "HearingTest", "Innkeeper", "InputExtrasTest", "InventoryDemo", "InventoryGridDemo", "ItemData", "JumpTest", "Keyboard", "LabMission", "LevelProgressTest", "LightTest", "Loot", "Matchups", "MinimapEnemy", "MinimapTest", "MultiplayerTest", "MusicTest", "ObjectivesTest", "OniEnemy", "OrderTest", "PacmanDemo", "PlatformTest", "Player", "PlayerBlock", "PlayerCombat", "PlayerGrab", "PlayerInputTest", "Player_Augs", "PongDemo", "PongPaddleL", "PongPaddleR", "PrintTest", "ProdTest", "QuitTest", "RallyTest", "RecipeData", "ResearchTest", "Resources", "ResourceTest", "Ring", "RowClickTest", "RTS_Camera", "RuntimeTest", "SaveTest", "ScaleParentTest", "SceneTest", "SecurityAlarm", "SecurityConeTest", "SelectTest", "Sintel", "SkillTest", "SkillTree", "SnakeDemo", "SoundTest", "SpawnTest", "SpellData", "SpellTest", "SplitCameraTest", "StanceTest", "StateTest", "StealthGuard", "StealthTest", "Suzane", "Tanks2_Turret", "TankStats", "Tanks_AmmoBox", "Tanks_Brick", "Tanks_Bullet", "Tanks_Concrete", "Tanks_Enemy", "Tanks_EnemyBullet", "Tanks_Game", "Tanks_Player", "Tanks_Player2", "Tanks_Player_Drive", "Tanks_Rocket", "Tanks_StaticTurret", "Tanks_Turret", "TechTest", "Test", "TetrisFallPace", "TetrisFallTest", "TetrisTest", "TimeScaleTest", "TPSPlayer", "TriggerTest", "TriggerZones", "TurretRockedCannon", "TwoPlayerTest", "UITest", "UseTest", "VendorData", "VendorTest", "VentCrawlTest", "VentDuct", "WalkTest", "WanderTest", "WeaponData", "WeaponTest", };
 
     /// <summary>The embedded <c>.events</c> text for one sheet name, or false when the</summary>
     /// build carries no sheet by that name.</summary>
@@ -6198,6 +6198,21 @@ when every 0.02 seconds
   if player 2 reload is held
     turn right degrees my TurretSpeed
 " },
+        { "TankStats", @"# TankStats.events — stats for the Tanks_demo enemy tank (Tanks_4_leopard).
+# Included by Tanks_Enemy.events with `include ""TankStats""`.
+# The numbers are the old TankMedium row: speed 1.8 m/s, sight 8 m, 2 health hits.
+# Add more tanks later with `if my Type is ...` blocks, or a separate stats file per tank sheet.
+
+when me appears
+  set my Type to ""TankLeopard""
+  set my Speed to 1.8
+  set my SightDistance to 8
+  set my Health to 2
+  set my Weapon to ""Cannon""
+  set my Hostile to true
+  set my ExplosionDeath to false
+  set my Level to 2
+" },
         { "Tanks_AmmoBox", @"# Tanks_AmmoBox.events — Ammo_box pickup: the player sheet hides it and posts ""taken""
 # on the touch; the box counts the respawn here and shows itself again.
 
@@ -6261,15 +6276,11 @@ when my Health becomes 0
 # Scene actors must match the names below: Player1 and Player2 (or rename Player1 to Player1 and use Player1).
 # Both player actors need Tag = Player for `nearest player`.
 
+include ""TankStats""
+
 bind Enemy_T2 to my Health format ""HP: {0}""
 
 when me appears
-  if my IsClone is true
-    enemy type ""TankMedium""
-  otherwise
-    enemy type ""TankLight""
-  set my Speed to 1.8
-  set my SightDistance to 8
   set text of Enemy_T2_name to my Type
   print ""Enemy appears: "" + my Type + "" IsClone="" + my IsClone
   set state patrol
@@ -6366,6 +6377,9 @@ when my Health becomes 0
   spawn DestroyExplosion at me
   play sound ""tank_explosion""
   add 1 to Score
+  if Score is less than 6
+    set my NextWave to random 0 to 10
+    spawn Tanks_4_leopard at SpawnPoint offset my NextWave
   destroy me
 
 == fire cannon ==
@@ -6483,15 +6497,16 @@ when CameraButton is clicked
 when ExitButton is clicked
   quit game
 
-when Score becomes 1
-  print ""Spawn 2 enemy tanks""
-  spawn Tank2_Template at SpawnPoint offset 0
-  spawn Tank2_Template at SpawnPoint offset 5
-
-when Score becomes 16
+when Score becomes 6
   show text ""You win!""
   wait 3 seconds
-  restart scene" },
+  restart scene
+
+when Score becomes 1
+  print ""Spawn first wave""
+  repeat 2 times
+    set WaveOffset to random 0 to 10
+    spawn Tanks_4_leopard at SpawnPoint offset WaveOffset" },
         { "Tanks_Player", @"# Tanks_Player.events — Tank1 (player hull): W/S drive, A/D rotate the hull, LMB fire
 # through the turret, ammo pickups, 3 HP + 3 lives. The turret aims itself (Tanks_Turret);
 # bullets spawn at the spawnbullet empty (a child of the turret) pushed 1.2 m along its
@@ -6813,9 +6828,24 @@ when 4 is pressed
   set weapon to ""Pistol""
   spawn Bullet at me offset 0.6
 " },
-        { "Test", @"when scene starts
-  set my health to 100
-" },
+        { "Test", @"# Tanks_ModelTest.events — attach this sheet to a tank model you want to test.
+# Press W/A/S/D to move. Watch which way the tank drives.
+
+when me appears
+  print ""Model test ready: "" + my name
+  print ""Move W/A/S/D to check forward direction""
+
+when W is held
+  move forward speed 2
+
+when S is held
+  move back speed 2
+
+when A is held
+  move left speed 2
+
+when D is held
+  move right speed 2" },
         { "TetrisFallPace", @"# TetrisFallPace.events (Task 65.4 smoke sheet) — attach to the ""SlowPiece"" actor.
 # Scene contract (TetrisFallTest.scene): ""SlowPiece"" is a single cube at cell (5, 4) with
 # an EventSheet (EventFile ""TetrisFallPace""). It sets the same shared `GridWidth` 8 /

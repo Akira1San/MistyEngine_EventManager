@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game;
 using Misty;
 
@@ -41,18 +42,19 @@ public partial class EventRuntime
             if (weapon != null && !string.IsNullOrEmpty(weapon.Bullet))
                 templateName = weapon.Bullet;
         }
-        GameObject template = GameObject.Find(templateName);
-        if (template == null)
-        {
-            if (warnedActions.Add("spawn:" + templateName))
-                Debug.Log("EventRuntime: spawn template not found: \"" + templateName + "\" — a template is a scene object with that name, placed away from the action");
-            return;
-        }
         // A literal and a `my Reach` both arrive here: the parser writes the number straight into
         // `SpawnOffset` and keeps a value node beside it for anything read at run time.
         double offset = spec.AmountNode != null
             ? context.Evaluate(spec.AmountNode).AsNumber()
             : spec.HasSpawnOffset ? spec.SpawnOffset : 0;
+        Vector3 spawnAt = dest.transform.position + dest.transform.forward * (float)offset;
+        GameObject template = GameObject.Find(templateName);
+        if (template == null)
+        {
+            if (warnedActions.Add("spawn:" + templateName))
+                Debug.Log("EventRuntime: spawn template not found: \"" + templateName + "\" — the template must be a scene actor placed away from the action (spawn clones a scene actor, not a .prefab file)");
+            return;
+        }
         // `Multiplier` pellets per shot, fanned across `Spread` degrees around the aim. While the
         // shooter aims down sights the fan narrows by its `my AimSpread` factor (62f, FPS Phase 4).
         int pellets = weapon == null ? 1 : Math.Max(1, (int)Math.Round(weapon.Multiplier));
@@ -60,7 +62,6 @@ public partial class EventRuntime
         if (isBullet && Aiming(context, out double aimSpread))
             spread = AimDownSights.Spread(spread, aimSpread);
         double[] yaws = BulletMath.SpreadAngles(spread, pellets);
-        Vector3 spawnAt = dest.transform.position + dest.transform.forward * (float)offset;
         Vector3 baseEuler = dest.transform.rotation.eulerAngles;
         for (int i = 0; i < pellets; i++)
         {

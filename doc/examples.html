@@ -515,7 +515,7 @@
           </div>
         </div>
       </div>
-      <p class="alt"><code>touches</code> is a distance poll (no colliders needed); <code>overlaps</code> is its 3-D, polled-enter-edge cousin. For real physics contact use <code>when me collides with &lt;thing&gt;</code> with colliders on both actors (see <a href="triggers.html">Triggers</a>).</p>
+      <p class="alt"><code>touches</code> is a distance poll (no colliders needed); <code>overlaps</code> is its 3-D, polled-enter-edge cousin. For real solid contact use <code>when me collides with &lt;thing&gt;</code> with colliders on both actors. For a trigger volume (<code>is_trigger: true</code>) use <code>when me enters trigger &lt;thing&gt;</code> / <code>when me exits trigger &lt;thing&gt;</code>, or the <code>any &lt;tag&gt;</code> forms (see <a href="triggers.html">Triggers</a> and the TriggerZones acceptance scene).</p>
     </div>
 
     <div class="card">
@@ -539,6 +539,37 @@
         &nbsp;&nbsp;<span class="kw">me is moving</span><br>
         &nbsp;&nbsp;<span class="kw">play step sound "Grass"</span>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>Contact &amp; senses: collide, touch, near, face and see (Sentry)</h3>
+      <p>One guard sheet showing the contact and awareness words together. <code>collides with</code> is a real physics contact, <code>touching</code> and <code>near</code> are distance polls, <code>facing</code> tests the forward half-space, and <code>sees</code> adds the sight range, <code>my SightFOV</code> cone and a line-of-sight ray; <code>face</code> turns the body toward the target every tick.</p>
+      <div class="syntax-box">
+        <span class="alt"># Sentry.events &mdash; collide, touch, near, face and see on one guard</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SightDistance to 4</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SightFOV to 90</span> &nbsp;<span class="alt"># only the 90&deg; cone in front of the sentry sees</span><br>
+        <br>
+        <span class="alt"># Real physics contact: both actors need colliders; other is the Player here.</span><br>
+        <span class="kw">when me collides with Player</span><br>
+        &nbsp;&nbsp;<span class="kw">face other</span> &nbsp;<span class="alt"># turn onto whoever bumped us</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Sentry: watch it!"</span><br>
+        <br>
+        <span class="alt"># Entry edge at 2 m: the touching and facing lines gate what happens on it.</span><br>
+        <span class="kw">when me is near Player by 2</span><br>
+        &nbsp;&nbsp;<span class="kw">me is touching wall</span> &nbsp;<span class="alt"># side probes, same as wall jump</span><br>
+        &nbsp;&nbsp;<span class="kw">me is facing Player</span> &nbsp;<span class="alt"># forward half-space test</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Sentry: cornered!"</span><br>
+        <br>
+        <span class="alt"># Sight: range, 90&deg; cone and line-of-sight ray; fires when it starts seeing.</span><br>
+        <span class="kw">when me sees Player by my SightDistance</span><br>
+        &nbsp;&nbsp;<span class="kw">face nearest Player</span> &nbsp;<span class="alt"># face tracks the player every tick</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Sentry: spotted!"</span><br>
+        <br>
+        <span class="kw">when me stops seeing Player by my SightDistance</span><br>
+        &nbsp;&nbsp;<span class="kw">print "Sentry: lost you"</span>
+      </div>
+      <p class="alt">Setup: the Sentry and the Player both need colliders for <code>when me collides with Player</code> (solid contacts; use <code>when me enters trigger Player</code> for a trigger volume), and the wall needs geometry for <code>me is touching wall</code>. <code>my SightFOV</code> is degrees around the actor's forward vector and defaults to 360 (full circle); <code>me sees Player by my SightDistance</code> also works as an <code>if</code> condition when a branch should check sight without a trigger.</p>
     </div>
   </section>
 
@@ -782,10 +813,10 @@
   <section id="enemies">
     <div class="card">
       <h3>Typed enemies: one data table, one gunner sheet (TK4)</h3>
-      <p>An enemy type is six numbers and a name, and they live in data. <code>enemy type "&lt;name&gt;"</code> copies them
+      <p>An enemy type is a bundle of stats and a name, and they live in data. <code>enemy type "&lt;name&gt;"</code> copies them
       onto the actor as its own <code>my</code> variables, so a sheet reads <code>my Speed</code>, <code>my SightDistance</code>,
       <code>my Health</code>, <code>my Weapon</code>, <code>my Hostile</code> and <code>my ExplosionDeath</code> instead of
-      repeating numbers. Adding a type is six more lines in <code>EnemyTypes.events</code> — no C#. Speeds are m/s and sight distances metres: the Flax table was authored in centimetres, and this port divides those numbers by 100 (see the shipped <code>EnemyTypes.events</code> header).</p>
+      repeating numbers. Adding a type is one row of assignments in <code>EnemyTypes.events</code> — no C#. Speeds are m/s and sight distances metres: the Flax table was authored in centimetres, and this port divides those numbers by 100 (see the shipped <code>EnemyTypes.events</code> header).</p>
       <div class="syntax-box">
         <span class="alt"># EnemyTypes.events — the table (one block per type; Zombie and Turret ship too)</span><br>
         <span class="kw">set PistolboySpeed to 0.7</span><br>
@@ -842,6 +873,21 @@
         &nbsp;&nbsp;<span class="kw">face other</span><br>
         &nbsp;&nbsp;<span class="kw">wander speed my FleeSpeed</span>
       </div>
+
+      <p><b>No table? Set the stats directly.</b> The stat names are ordinary <code>my</code> variables, so a sheet can skip <code>enemy type</code> and <code>EnemyTypes.events</code> completely:</p>
+      <div class="syntax-box">
+        <span class="alt"># no EnemyTypes.events needed — write the actor's own stats</span><br>
+        <span class="kw">when me appears</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Type to "Custom"</span> &nbsp;<span class="alt"># optional: my type is ..., kill tracking</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Hostile to true</span> &nbsp;<span class="alt"># optional: hostile-enemy checks</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Speed to 0.7</span><br>
+        &nbsp;&nbsp;<span class="kw">set my SightDistance to 2</span><br>
+        &nbsp;&nbsp;<span class="kw">set my Health to 45</span><br>
+        <br>
+        <span class="kw">when me sees player by my SightDistance</span><br>
+        &nbsp;&nbsp;<span class="kw">set my mode to "chase"</span>
+      </div>
+      <p class="alt">Without <code>EnemyTypes.events</code>, only the built-in <code>Zombie</code> and <code>Turret</code> names resolve through <code>enemy type</code> (plus any type already defined by live <code>&lt;Type&gt;&lt;Field&gt;</code> globals); other names write nothing and warn. If you use both, put manual overrides after <code>enemy type</code>, since it copies every stat from the row first.</p>
 
       <p class="alt">Setup: <code>EventSheet</code> on the enemy, Event File = <code>TK_Gunner</code>, and name the actor after its type
       (several actors may share a name; a spawned copy like <code>Pistolboy 2</code> still matches). A name that is not a
@@ -959,7 +1005,7 @@
       variable — <code>set my mode to "normal"</code> / <code>"calm"</code> — and read it back as a condition
       (<code>my mode is "hostile"</code>). That is the <code>my</code>-variable pattern from the
       <a href="#variables">Variables</a> section, not an engine state: nothing fires when it changes, and <code>state &lt;name&gt;</code>
-      does not gate it. Keep it for a mode you also want to print, bind to a label, or hold beside a second axis (a guard can be
+      does not gate it. <code>my SightDistance</code> here is set directly as an ordinary actor variable — no <code>EnemyTypes.events</code> row is involved. Keep it for a mode you also want to print, bind to a label, or hold beside a second axis (a guard can be
       chasing <i>and</i> crouching; one sheet state cannot say both). Reach for <code>set state</code> when you want the entry edge,
       the gate, or the save behaviour.</p>
 

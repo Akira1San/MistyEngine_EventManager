@@ -6,3 +6,4 @@ when message "taken" arrives
   hide me
   wait 8 seconds
   show me
+  set AmmoBoxTaken to 0

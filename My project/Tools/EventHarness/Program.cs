@@ -5249,6 +5249,63 @@ when scene starts
             SetNode randomRangeSet = FirstSet("when scene starts\n  set SpeedPick to random 1 to 4");
             Check("the random number range still parses as before",
                 randomRangeSet != null && randomRangeSet.Value is RandomRangeValue);
+            var rangeNode = new RandomRangeValue
+            {
+                Min = new NumberValue { Value = 1 },
+                Max = new NumberValue { Value = 3 },
+            };
+            bool rangeInBounds = true;
+            bool rangeSawOne = false;
+            bool rangeSawThree = false;
+            int[] rangeCounts = new int[4];
+            for (int i = 0; i < 600; i++)
+            {
+                double roll = ValueEvaluator.Evaluate(rangeNode, null).AsNumber();
+                if (roll != Math.Floor(roll) || roll < 1 || roll > 3)
+                    rangeInBounds = false;
+                else
+                    rangeCounts[(int)roll]++;
+                if (roll == 1) rangeSawOne = true;
+                if (roll == 3) rangeSawThree = true;
+            }
+            Check("random 1 to 3 stays in bounds with both ends included",
+                rangeInBounds && rangeSawOne && rangeSawThree);
+            Check("random 1 to 3 is spread across the range",
+                rangeCounts[1] > 100 && rangeCounts[2] > 100 && rangeCounts[3] > 100);
+            Check("a one-number range rolls that number",
+                ValueEvaluator.Evaluate(new RandomRangeValue
+                {
+                    Min = new NumberValue { Value = 5 },
+                    Max = new NumberValue { Value = 5 },
+                }, null).AsNumber() == 5);
+            bool swappedOk = true;
+            for (int i = 0; i < 60; i++)
+            {
+                double roll = ValueEvaluator.Evaluate(new RandomRangeValue
+                {
+                    Min = new NumberValue { Value = 4 },
+                    Max = new NumberValue { Value = 1 },
+                }, null).AsNumber();
+                if (roll != Math.Floor(roll) || roll < 1 || roll > 4)
+                    swappedOk = false;
+            }
+            Check("reversed random bounds are swapped", swappedOk);
+            bool fractionalOk = true;
+            for (int i = 0; i < 60; i++)
+            {
+                double roll = ValueEvaluator.Evaluate(new RandomRangeValue
+                {
+                    Min = new NumberValue { Value = 0.5 },
+                    Max = new NumberValue { Value = 1.5 },
+                }, null).AsNumber();
+                if (roll < 0.5 || roll > 1.5)
+                    fractionalOk = false;
+            }
+            Check("a fractional random range stays inside its bounds", fractionalOk);
+            bool randomMissingTo = false;
+            try { Parse("when scene starts\n  set X to random 3\n"); }
+            catch (ParseException) { randomMissingTo = true; }
+            Check("random needs a `to` range", randomMissingTo);
             bool randomFromNoChoices = false;
             try { Parse("when scene starts\n  set X to random from 1\n"); }
             catch (ParseException) { randomFromNoChoices = true; }
