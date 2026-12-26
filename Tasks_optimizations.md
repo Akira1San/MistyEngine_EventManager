@@ -118,3 +118,7 @@ when every my ThinkRate seconds state active
 - Need from the dev: `Misty.Object.Instantiate(string prefabPath, Vector3 position, Quaternion rotation)` (returns the new `GameObject`, or null). The path is the project path, for example `"Assets/Tanks/Prefabs/humvee.prefab"`.
 - When the dev adds it: in `EventRuntime.Spawn.cs` (`SpawnAction`), when the line is `spawn prefab "Name"` (or no scene actor has that name), find `Assets/…/Name.prefab` (a file under a `Prefabs` folder wins) and call the new API. Keep `GameObject.Find` for plain `spawn Name` so old sheets do not change.
 - Do not use a Lua bridge for this. The Lua `Instantiate(path, position)` works only from a Lua script on a scene actor, and the event code cannot call Lua directly.
+
+---
+
+The Rust port has its own task file: `Tasks_rust_port.md`.
